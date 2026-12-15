@@ -35,21 +35,22 @@ BRAND_AGENT = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36
 PORTAL_LANGUAGES = ("ms_MY", "zh_CN")
 BACKUP_KEEP = 7
 
-# ITTIFY identity. Bump THEME_VERSION to re-apply after changing these values.
-THEME_VERSION = "3"
+# ITTIFY identity, taken from ittify.com and the logo: a teal-to-purple gradient on white.
+# Bump THEME_VERSION to re-apply after changing these values.
+THEME_VERSION = "5"
 THEME_COLORS = {
-    "color_brand": "#14172B",      # ink: top bar
-    "color_primary": "#2A3690",    # buttons and links
+    "color_brand": "#8E4796",      # ITTIFY purple: top bar
+    "color_primary": "#7B3A82",    # deeper purple: buttons and links
     "color_success": "#178F5F",
-    "color_info": "#2A6FDB",
+    "color_info": "#2A8C82",
     "color_warning": "#E59A00",
     "color_danger": "#D92D20",
 }
 THEME_APPBAR = {
     "color_appsmenu_text": "#F4F5FA",
-    "color_appbar_text": "#C9CCE0",
-    "color_appbar_active": "#E6007E",   # magenta marks "where you are"
-    "color_appbar_background": "#14172B",
+    "color_appbar_text": "#2B2333",        # dark text on a white sidebar, where the logo sits as on the website
+    "color_appbar_active": "#CDEDE8",      # ITTIFY teal, lightened: marks "where you are"
+    "color_appbar_background": "#FFFFFF",
 }
 
 
@@ -117,15 +118,16 @@ class KolSetup(models.AbstractModel):
             settings.COLOR_ASSET_THEME_URL, settings.COLOR_BUNDLE_THEME_NAME,
             [{"name": name, "value": value} for name, value in THEME_APPBAR.items()])
         company = env.ref("base.main_company")
-        for field, filename in (("logo", "logo.png"), ("appbar_image", "logo_light.png"), ("favicon", "favicon.png")):
-            if field not in company._fields:
-                continue
-            path = file_path(f"ittify_kol/static/img/{filename}")
-            if path:
-                with open(path, "rb") as handle:
-                    company[field] = base64.b64encode(handle.read())
+        if not params.get_param("ittify_kol.brand_imported_v2"):
+            # No real logo imported yet: use the built-in wordmark until the import succeeds.
+            for field, filename in (("logo", "logo.png"), ("appbar_image", "logo.png"), ("favicon", "favicon.png")):
+                if field not in company._fields:
+                    continue
+                path = file_path(f"ittify_kol/static/img/{filename}")
+                if path:
+                    with open(path, "rb") as handle:
+                        company[field] = base64.b64encode(handle.read())
         params.set_param("ittify_kol.theme_version", THEME_VERSION)
-        params.set_param("ittify_kol.brand_imported_v2", "")
         _logger.info("ITTIFY setup: theme colours and logo applied.")
         return True
 
@@ -185,11 +187,6 @@ class KolSetup(models.AbstractModel):
         if icon and "favicon" in company._fields:
             company.favicon = base64.b64encode(_as_png(icon[0], max_width=128))
         accent = next((info["accent"] for _data, info in list(found.values()) if info["accent"]), None)
-        if accent:
-            settings = env["res.config.settings"]
-            env["web_editor.assets"].replace_color_variables_values(
-                settings.COLOR_ASSET_THEME_URL, settings.COLOR_BUNDLE_THEME_NAME,
-                [{"name": "color_appbar_active", "value": accent}])
         params.set_param("ittify_kol.brand_imported_v2", accent or "1")
         self._apply_brand_icon(company)
         _logger.info("ITTIFY brand: logo imported from %s (accent %s)", BRAND_SITE, accent)

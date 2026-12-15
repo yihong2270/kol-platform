@@ -19,7 +19,7 @@ class KolClientReport(http.Controller):
         company = request.env["res.company"].sudo().search([], limit=1, order="id")
         data = company.appbar_image if "appbar_image" in company._fields else False
         if not data:
-            return request.redirect("/ittify_kol/static/img/logo_light.png")
+            return request.redirect("/ittify_kol/static/img/logo.png")
         return request.make_response(base64.b64decode(data), headers=[
             ("Content-Type", "image/png"), ("Cache-Control", "public, max-age=3600")])
 

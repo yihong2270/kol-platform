@@ -27,12 +27,12 @@
             <field name="partner_to">{{ object.partner_id.id }}</field>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html">
-<div style="font-family: Arial, sans-serif; font-size: 15px; color: #14172B; line-height: 1.5;">
+<div style="font-family: Arial, sans-serif; font-size: 15px; color: #7B3A82; line-height: 1.5;">
     <p>Hi <t t-out="object.partner_id.name"/>,</p>
     <p>We don't have your post link for <strong t-out="object.campaign_id.name"/> yet.
        Once it's live, paste the link in the portal so we can start tracking it.</p>
     <p><a t-attf-href="{{ object.get_base_url() }}/my/kol/booking/{{ object.id }}"
-          style="display: inline-block; padding: 12px 22px; background: #14172B; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">Add post link</a></p>
+          style="display: inline-block; padding: 12px 22px; background: #7B3A82; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">Add post link</a></p>
     <p>Thank you,<br/>ITTIFY</p>
 </div>
             </field>

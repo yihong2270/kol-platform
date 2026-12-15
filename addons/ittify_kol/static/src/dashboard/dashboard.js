@@ -47,8 +47,8 @@ export class KolDashboard extends Component {
             return;
         }
         const style = getComputedStyle(this.chartRef.el);
-        const ink = style.getPropertyValue("--kd-ink").trim() || "#14172B";
-        const hot = style.getPropertyValue("--kd-hot").trim() || "#E6007E";
+        const ink = style.getPropertyValue("--kd-ink").trim() || "#241B2F";
+        const hot = style.getPropertyValue("--kd-hot").trim() || "#984E9E";
         this.chart = new Chart(this.chartRef.el, {
             type: "bar",
             data: {
@@ -67,7 +67,7 @@ export class KolDashboard extends Component {
                 scales: {
                     x: { stacked: true, grid: { display: false }, border: { display: false } },
                     y: {
-                        stacked: true, border: { display: false }, grid: { color: "rgba(20, 23, 43, 0.07)" },
+                        stacked: true, border: { display: false }, grid: { color: "rgba(36, 27, 47, 0.07)" },
                         ticks: { maxTicksLimit: 5, callback: (v) => (v >= 1000 ? v / 1000 + "k" : v) },
                     },
                 },

@@ -6,7 +6,7 @@
     <head>
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-        <meta name="theme-color" content="#14172B"/>
+        <meta name="theme-color" content="#FFFFFF"/>
         <title><t t-out="page_title"/> | ITTIFY</title>
         <link rel="icon" type="image/png" href="/ittify_kol/static/img/favicon.png"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
