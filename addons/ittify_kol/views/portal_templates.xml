@@ -15,7 +15,7 @@
         <a class="kp-skip" href="#main">Skip to content</a>
         <header class="kp-top">
             <div class="kp-top-in">
-                <a class="kp-brand" href="/my/kol" aria-label="ITTIFY home">ittify<i/></a>
+                <a class="kp-brand" href="/my/kol" aria-label="ITTIFY home"><img src="/ittify/logo/on-dark.png" alt="ITTIFY"/></a>
                 <nav class="kp-nav" aria-label="Main">
                     <a href="/my/kol" t-att-aria-current="'page' if tab == 'home' else None">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>

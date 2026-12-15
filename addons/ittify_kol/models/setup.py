@@ -30,7 +30,8 @@ BRAND_IMAGES = {
     "menu": "https://ittify.com/wp-content/uploads/2020/02/Ittify-Logo-Menu.png",
     "icon": "https://ittify.com/wp-content/uploads/2020/02/cropped-Ittify-Sdn-Bhd-270x270.png",
 }
-BRAND_AGENT = {"User-Agent": "Mozilla/5.0 (compatible; ITTIFY-KOL-setup/1.0)"}
+BRAND_AGENT = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+               "Accept": "image/avif,image/webp,image/png,image/*,text/html;q=0.9,*/*;q=0.8"}
 PORTAL_LANGUAGES = ("ms_MY", "zh_CN")
 BACKUP_KEEP = 7
 
@@ -64,8 +65,7 @@ class KolSetup(models.AbstractModel):
     def _setup_all(self):
         self._setup_company()
         self._setup_theme()
-        # self._setup_brand() imports the real logo and accent colour from the company website.
-        # Left off for now: design, logo and theme are a later round. Run it by hand when ready.
+        self._setup_brand()
         self._setup_languages()
         return True
 
@@ -131,46 +131,88 @@ class KolSetup(models.AbstractModel):
 
     @api.model
     def _setup_brand(self):
-        """Bring in the real logo from the company website, once. Falls back to the built-in wordmark."""
+        """Bring in the real ITTIFY logo from the company website (once), and put it everywhere a logo shows:
+        back-office sidebar, login page, client report, KOL portal, browser tab and the KOL app icon."""
         env = self.sudo().env
         params = env["ir.config_parameter"]
-        if params.get_param("ittify_kol.brand_imported") or not Image:
-            return False
         company = env.ref("base.main_company")
+        if params.get_param("ittify_kol.brand_imported") or not Image:
+            self._apply_brand_icon(company)
+            return False
         found = {}
-        for name, url in BRAND_IMAGES.items():
+        for name, url in self._brand_urls().items():
             try:
-                resp = requests.get(url, headers=BRAND_AGENT, timeout=10)
-                if resp.status_code != 200 or len(resp.content) > 3_000_000:
+                resp = requests.get(url, headers=BRAND_AGENT, timeout=12)
+                if resp.status_code != 200 or len(resp.content) > 4_000_000:
                     raise ValueError(f"HTTP {resp.status_code}, {len(resp.content)} bytes")
                 info = _image_info(resp.content)
-            except Exception as exc:  # noqa: BLE001 - any failure means: keep the built-in wordmark
+            except Exception as exc:  # noqa: BLE001 - any failure means: keep what is there
                 _logger.warning("ITTIFY brand: could not read %s (%s)", url, str(exc)[:200])
                 continue
             found[name] = (resp.content, info)
-            _logger.info("ITTIFY brand: %s %sx%s transparent=%s luminance=%s colours=%s accent=%s",
-                         name, info["width"], info["height"], info["transparent"], info["luminance"],
+            _logger.info("ITTIFY brand: %s %s %sx%s transparent=%s luminance=%s colours=%s accent=%s",
+                         name, url, info["width"], info["height"], info["transparent"], info["luminance"],
                          info["colours"], info["accent"])
+            thumb = base64.b64encode(_as_png(resp.content, max_width=220)).decode()
+            for i in range(0, len(thumb), 3000):
+                _logger.info("ITTIFY brand thumb %s %03d %s", name, i // 3000, thumb[i:i + 3000])
         self._log_site_styles()
-        if not found:
+        wordmarks = [item for name, item in found.items() if name != "icon"]
+        if not wordmarks:
+            _logger.warning("ITTIFY brand: no logo could be read from %s; keeping the current one.", BRAND_SITE)
             return False
-        wordmarks = {k: v for k, v in found.items() if k != "icon"} or found
-        dark = min(wordmarks.values(), key=lambda item: item[1]["luminance"])
-        light = max(wordmarks.values(), key=lambda item: item[1]["luminance"])
-        company.logo = base64.b64encode(_as_png(dark[0]))
-        if light[1]["luminance"] >= 0.7 and light[1]["transparent"] and "appbar_image" in company._fields:
-            company.appbar_image = base64.b64encode(_as_png(light[0], max_width=420))
-        if "icon" in found and "favicon" in company._fields:
-            company.favicon = base64.b64encode(_as_png(found["icon"][0], max_width=96))
-        accent = next((item[1]["accent"] for item in found.values() if item[1]["accent"]), None)
+
+        def pick(order):
+            for kind in order:
+                for data, info in wordmarks:
+                    this = "boxed" if not info["transparent"] else ("dark" if info["luminance"] < 0.55 else "light")
+                    if this == kind:
+                        return data, kind
+            return wordmarks[0][0], "boxed"
+
+        # On white pages (login, client report, documents): a dark logo, or a light one on a navy plate.
+        data, kind = pick(("dark", "boxed", "light"))
+        company.logo = base64.b64encode(_as_png(data) if kind != "light" else _on_plate(data, THEME_COLORS["color_brand"]))
+        # On the dark sidebar and the KOL portal's top bar: a light logo, or a dark one on a white plate.
+        data, kind = pick(("light", "boxed", "dark"))
+        on_dark = _as_png(data, max_width=480) if kind == "light" else _on_plate(data, "#FFFFFF", max_width=480)
+        if "appbar_image" in company._fields:
+            company.appbar_image = base64.b64encode(on_dark)
+        icon = found.get("icon")
+        if icon and "favicon" in company._fields:
+            company.favicon = base64.b64encode(_as_png(icon[0], max_width=128))
+        accent = next((info["accent"] for _data, info in list(found.values()) if info["accent"]), None)
         if accent:
             settings = env["res.config.settings"]
             env["web_editor.assets"].replace_color_variables_values(
                 settings.COLOR_ASSET_THEME_URL, settings.COLOR_BUNDLE_THEME_NAME,
                 [{"name": "color_appbar_active", "value": accent}])
         params.set_param("ittify_kol.brand_imported", accent or "1")
-        _logger.info("ITTIFY brand: logo imported from %s, accent %s", BRAND_SITE, accent)
+        self._apply_brand_icon(company)
+        _logger.info("ITTIFY brand: logo imported from %s (accent %s)", BRAND_SITE, accent)
         return True
+
+    @api.model
+    def _brand_urls(self):
+        """The known logo files, plus any other logo image the home page shows (in case the files moved)."""
+        urls = dict(BRAND_IMAGES)
+        try:
+            html = requests.get(BRAND_SITE, headers=BRAND_AGENT, timeout=12).text
+            extra = [u for u in re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', html)
+                     if "logo" in u.lower() and u not in urls.values()]
+            for i, url in enumerate(extra[:2]):
+                urls[f"page{i + 1}"] = url
+        except Exception as exc:  # noqa: BLE001
+            _logger.warning("ITTIFY brand: could not read %s (%s)", BRAND_SITE, str(exc)[:200])
+        return urls
+
+    @api.model
+    def _apply_brand_icon(self, company):
+        """The KOL app icon follows the imported brand icon. Re-applied on every start because updates reset it."""
+        menu = self.env.ref("ittify_kol.menu_kol_root", raise_if_not_found=False)
+        imported = self.env["ir.config_parameter"].sudo().get_param("ittify_kol.brand_imported")
+        if menu and imported and "favicon" in company._fields and company.favicon:
+            menu.sudo().web_icon_data = company.favicon
 
     @api.model
     def _log_site_styles(self):
@@ -320,7 +362,10 @@ def _image_info(data):
         return (max(colour) - min(colour)) / max(colour) if max(colour) else 0.0
 
     top = [(mean(bucket), count) for bucket, count in buckets.most_common(5)]
-    accent = next((c for c, _n in top if saturation(c) > 0.4 and 40 < max(c)), None)
+    # Accent: the most vivid colour that covers a real part of the logo (not dark navy, not grey, not a stray pixel).
+    vivid = [(saturation(c) * max(c), c) for c, n in ((mean(b), n) for b, n in buckets.most_common(12))
+             if n >= len(pixels) * 0.015 and max(c) >= 110 and saturation(c) >= 0.45]
+    accent = max(vivid)[1] if vivid else None
     return {
         "width": width, "height": height, "luminance": round(luminance, 2),
         "transparent": len(pixels) < image.width * image.height * 0.97,
@@ -335,6 +380,19 @@ def _as_png(data, max_width=900):
         image = image.resize((max_width, round(image.height * max_width / image.width)), Image.LANCZOS)
     out = io.BytesIO()
     image.save(out, "PNG")
+    return out.getvalue()
+
+
+def _on_plate(data, colour, max_width=900, pad=0.14):
+    """The logo on a rounded plate of the given colour, for backgrounds it would otherwise vanish into."""
+    from PIL import ImageDraw
+    logo = Image.open(io.BytesIO(_as_png(data, max_width=max_width)))
+    margin = round(logo.height * pad) + 6
+    plate = Image.new("RGBA", (logo.width + 2 * margin, logo.height + 2 * margin), (0, 0, 0, 0))
+    ImageDraw.Draw(plate).rounded_rectangle((0, 0, plate.width - 1, plate.height - 1), radius=margin, fill=colour)
+    plate.alpha_composite(logo, (margin, margin))
+    out = io.BytesIO()
+    plate.save(out, "PNG")
     return out.getvalue()
 
 

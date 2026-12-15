@@ -12,7 +12,7 @@
     </head>
     <body class="kp kr">
         <header class="kr-top">
-            <img t-if="company.logo" class="kr-logo" t-attf-src="/web/image/res.company/#{company.id}/logo" t-att-alt="company.name"/>
+            <img class="kr-logo" t-attf-src="/logo.png?company=#{company.id}" t-att-alt="company.name"/>
             <span>Campaign report<t t-if="not is_final">, live</t></span>
             <button type="button" class="kr-print" onclick="window.print()">Save as PDF</button>
         </header>

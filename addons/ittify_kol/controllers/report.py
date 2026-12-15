@@ -11,6 +11,17 @@ REPORT_STATES = ("running", "insights", "reporting", "done")
 
 class KolClientReport(http.Controller):
 
+    @http.route("/ittify/logo/on-dark.png", type="http", auth="public", sitemap=False)
+    def logo_on_dark(self, **kw):
+        """The company logo in the version made for dark backgrounds (the KOL portal's top bar)."""
+        import base64
+        company = request.env["res.company"].sudo().search([], limit=1, order="id")
+        data = company.appbar_image if "appbar_image" in company._fields else False
+        if not data:
+            return request.redirect("/ittify_kol/static/img/logo_light.png")
+        return request.make_response(base64.b64decode(data), headers=[
+            ("Content-Type", "image/png"), ("Cache-Control", "public, max-age=3600")])
+
     @http.route("/report/<string:token>", type="http", auth="public", sitemap=False)
     def client_report(self, token, **kw):
         campaign = request.env["kol.campaign"].sudo().search([("report_token", "=", token)], limit=1) \
