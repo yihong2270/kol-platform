@@ -36,6 +36,17 @@ smtp_ssl = False
 email_from = ${EMAIL_FROM:-ittify@example.com}
 CONF
 
+# Later boots: if ODOO_ADMIN_PASSWORD is set, make it the admin user's password
+# (replaces the default admin/admin). Skipped on the first boot, before the database exists.
+if [ "${ODOO_INIT:-0}" != "1" ] && [ -n "${ODOO_ADMIN_PASSWORD:-}" ]; then
+  odoo shell -c /tmp/odoo.conf -d "${DB_NAME}" --no-http --log-level=warn <<'PY' || echo "admin password step failed; continuing"
+import os
+env.ref("base.user_admin").password = os.environ["ODOO_ADMIN_PASSWORD"]
+env.cr.commit()
+print("admin password set from ODOO_ADMIN_PASSWORD")
+PY
+fi
+
 # First boot: create the database and install the module. Later boots: update the module.
 if [ "${ODOO_INIT:-0}" = "1" ]; then
   exec odoo -c /tmp/odoo.conf -d "${DB_NAME}" -i ittify_kol --without-demo=all --load-language=en_US
