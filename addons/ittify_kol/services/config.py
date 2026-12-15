@@ -1,4 +1,9 @@
-"""Read API keys and settings from Odoo system parameters (Settings > ITTIFY KOL)."""
+"""Read API keys and settings.
+
+Order: Odoo system parameter (KOL > Configuration > Settings), then an environment variable
+(set on the hosting service, so keys never sit in the database), then the default below.
+"""
+import os
 
 PREFIX = "ittify_kol."
 
@@ -26,8 +31,21 @@ DEFAULTS = {
 }
 
 
+ENV_VARS = {
+    "anthropic_api_key": "ANTHROPIC_API_KEY",
+    "youtube_api_key": "YOUTUBE_API_KEY",
+    "tikhub_api_key": "TIKHUB_API_KEY",
+    "meta_access_token": "META_ACCESS_TOKEN",
+    "meta_ig_user_id": "META_IG_USER_ID",
+    "whatsapp_token": "WHATSAPP_TOKEN",
+    "whatsapp_phone_number_id": "WHATSAPP_PHONE_NUMBER_ID",
+}
+
+
 def get(env, key, default=None):
     value = env["ir.config_parameter"].sudo().get_param(PREFIX + key)
+    if value in (None, False, "") and key in ENV_VARS:
+        value = os.environ.get(ENV_VARS[key], "").strip()
     if value in (None, False, ""):
         return DEFAULTS.get(key, default)
     return value

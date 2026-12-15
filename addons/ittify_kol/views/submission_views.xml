@@ -31,36 +31,45 @@
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
-                    <group>
-                        <group>
-                            <field name="booking_id"/>
-                            <field name="partner_id"/>
-                            <field name="post_id"/>
-                            <field name="consent_at"/>
-                            <field name="reviewer_id"/>
-                        </group>
-                        <group>
-                            <field name="ai_confidence"/>
-                            <field name="check_notes"/>
-                            <field name="reject_reason" invisible="state == 'approved'"/>
-                        </group>
-                    </group>
-                    <group string="Numbers (correct any misread value before approving)">
-                        <group>
-                            <field name="views"/>
-                            <field name="reach"/>
-                            <field name="impressions"/>
-                            <field name="story_views"/>
-                        </group>
-                        <group>
-                            <field name="likes"/>
-                            <field name="comments"/>
-                            <field name="shares"/>
-                            <field name="saves"/>
-                        </group>
-                    </group>
-                    <field name="attachment_ids" widget="many2many_binary"/>
-                    <group string="AI reading">
+                    <div class="row">
+                        <div class="col-lg-7">
+                            <field name="attachment_ids" widget="kol_screenshots" readonly="1"/>
+                        </div>
+                        <div class="col-lg-5">
+                            <group>
+                                <field name="partner_id" widget="many2one_avatar"/>
+                                <field name="booking_id" invisible="1"/>
+                                <field name="campaign_id"/>
+                                <field name="post_id" options="{'no_create': True}"/>
+                                <field name="post_url" widget="url"/>
+                            </group>
+                            <div class="alert alert-warning" role="alert" invisible="not check_notes or state == 'approved'">
+                                <field name="check_notes" nolabel="1" readonly="1"/>
+                            </div>
+                            <table class="o_kol_compare">
+                                <thead><tr><th></th><th>From screenshot</th><th class="text-muted">Public</th></tr></thead>
+                                <tbody>
+                                    <tr><td>Views</td><td><field name="views"/></td><td class="text-muted"><field name="public_views"/></td></tr>
+                                    <tr><td>Likes</td><td><field name="likes"/></td><td class="text-muted"><field name="public_likes"/></td></tr>
+                                    <tr><td>Comments</td><td><field name="comments"/></td><td class="text-muted"><field name="public_comments"/></td></tr>
+                                    <tr><td>Shares</td><td><field name="shares"/></td><td class="text-muted"><field name="public_shares"/></td></tr>
+                                    <tr><td>Saves</td><td><field name="saves"/></td><td class="text-muted"><field name="public_saves"/></td></tr>
+                                    <tr><td>Reach</td><td><field name="reach"/></td><td class="text-muted">private</td></tr>
+                                    <tr><td>Impressions</td><td><field name="impressions"/></td><td class="text-muted">private</td></tr>
+                                    <tr><td>Story views</td><td><field name="story_views"/></td><td class="text-muted">private</td></tr>
+                                </tbody>
+                            </table>
+                            <p class="text-muted small mt-2">Correct any misread number before approving. Approved numbers go into the client report.</p>
+                            <group>
+                                <field name="reject_reason" invisible="state == 'approved'"
+                                       placeholder="The KOL sees this. Say exactly what to resend."/>
+                                <field name="ai_confidence"/>
+                                <field name="reviewer_id" invisible="not reviewer_id"/>
+                                <field name="consent_at"/>
+                            </group>
+                        </div>
+                    </div>
+                    <group string="AI reading" groups="base.group_no_one">
                         <field name="ai_raw" nolabel="1"/>
                         <field name="audience_json"/>
                     </group>

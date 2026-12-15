@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <menuitem id="menu_kol_root" name="KOL" sequence="5" web_icon="ittify_kol,static/description/icon.png"
-              action="action_kol_overview" groups="ittify_kol.group_kol_staff"/>
+              action="action_kol_dashboard" groups="ittify_kol.group_kol_staff"/>
 
-    <menuitem id="menu_kol_overview" name="Overview" parent="menu_kol_root" action="action_kol_overview" sequence="1"/>
+    <menuitem id="menu_kol_overview" name="Overview" parent="menu_kol_root" action="action_kol_dashboard" sequence="1"/>
     <menuitem id="menu_kol_campaigns" name="Campaigns" parent="menu_kol_root" action="action_kol_campaign" sequence="10"/>
 
     <menuitem id="menu_kol_roster_root" name="Roster" parent="menu_kol_root" sequence="20"/>

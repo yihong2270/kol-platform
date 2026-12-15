@@ -13,6 +13,20 @@
                             <field name="kol_default_markup"/> %
                         </setting>
                     </block>
+                    <block title="Connections and backups">
+                        <setting string="Test connections"
+                                 help="Tries each outside service with one small call. Keys can be typed below or set as variables on the hosting service (ANTHROPIC_API_KEY, YOUTUBE_API_KEY, TIKHUB_API_KEY, META_ACCESS_TOKEN, META_IG_USER_ID, WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID).">
+                            <button name="action_kol_test_connections" type="object" string="Test connections"
+                                    class="btn-primary"/>
+                        </setting>
+                        <setting string="Database backup"
+                                 help="A full backup is written every night and the newest 7 are kept. Download a copy now and then to keep one outside the hosting service.">
+                            <div class="text-muted">Last backup: <field name="kol_last_backup" class="d-inline"/></div>
+                            <button name="action_kol_backup_now" type="object" string="Back up now" class="btn-secondary me-2"/>
+                            <button name="action_kol_backup_download" type="object" string="Download latest"
+                                    class="btn-link" groups="base.group_system"/>
+                        </setting>
+                    </block>
                     <block title="AI (Claude API)">
                         <setting string="Anthropic API key"><field name="kol_anthropic_api_key" password="True"/></setting>
                         <setting string="Claude model"><field name="kol_anthropic_model"/></setting>

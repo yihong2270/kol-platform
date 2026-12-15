@@ -4,7 +4,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, messaging
+from ..services import config, messaging, notes
 
 _logger = logging.getLogger(__name__)
 
@@ -36,6 +36,16 @@ class KolBooking(models.Model):
     margin_percent = fields.Float("Margin %", compute="_compute_margin", store=True, aggregator="avg",
                                   digits=(5, 1))
     insights_overdue = fields.Boolean(compute="_compute_overdue", search="_search_insights_overdue")
+    followers = fields.Integer(related="account_id.followers", string="Follower count")
+    median_views = fields.Integer(related="account_id.median_views", string="Median views")
+    engagement_rate = fields.Float(related="account_id.engagement_rate", string="Engagement %")
+    est_cpv = fields.Float("Est. cost per view", compute="_compute_est_cpv", digits=(12, 3),
+                           help="Client price divided by this account's median views.")
+    post_count = fields.Integer("Posts in", compute="_compute_post_count")
+    total_views = fields.Integer("Views", compute="_compute_post_count")
+    posts_expected = fields.Integer("Posts agreed", default=1,
+                                    help="How many posts this KOL owes. The portal asks for links until all are in.")
+    paid_on = fields.Date("Paid on", readonly=True, copy=False)
     match_score = fields.Float(digits=(5, 1), readonly=True)
     match_reason = fields.Text(readonly=True)
     match_concerns = fields.Text(readonly=True)
@@ -79,6 +89,18 @@ class KolBooking(models.Model):
             booking.margin = (booking.client_price or 0.0) - (cost or 0.0)
             booking.margin_percent = 100.0 * booking.margin / booking.client_price if booking.client_price else 0.0
 
+    @api.depends("client_price", "account_id.median_views")
+    def _compute_est_cpv(self):
+        for booking in self:
+            views = booking.account_id.median_views
+            booking.est_cpv = booking.client_price / views if views and booking.client_price else 0.0
+
+    @api.depends("post_ids.views")
+    def _compute_post_count(self):
+        for booking in self:
+            booking.post_count = len(booking.post_ids)
+            booking.total_views = sum(booking.post_ids.mapped("views"))
+
     def _compute_overdue(self):
         today = fields.Date.context_today(self)
         for booking in self:
@@ -88,6 +110,17 @@ class KolBooking(models.Model):
     def _search_insights_overdue(self, operator, value):
         domain = [("state", "=", "insights_due"), ("insights_due_date", "<", fields.Date.context_today(self))]
         return domain if (operator == "=") == bool(value) else ["!", "&"] + domain
+
+    @api.onchange("partner_id")
+    def _onchange_partner_id(self):
+        """Adding a KOL by hand: fill in their main account, usual rate and the client price."""
+        if not self.partner_id or not self.campaign_id:
+            return
+        campaign = self.campaign_id
+        self.account_id = campaign._main_account(self.partner_id)
+        if not self.proposed_rate:
+            self.proposed_rate = campaign._usual_rate(self.partner_id)
+            self.client_price = self._with_markup(self.proposed_rate) if self.proposed_rate else 0.0
 
     @api.onchange("proposed_rate")
     def _onchange_proposed_rate(self):
@@ -122,6 +155,11 @@ class KolBooking(models.Model):
             booking.payout_account_number = bank.acc_number if bank else False
             booking.payout_account_holder = bank.acc_holder_name or booking.partner_id.name if bank else False
 
+    def _portal_step(self):
+        """Where the KOL is on the four-step track: 0 booked, 1 post, 2 insights, 3 payment, 4 all done."""
+        self.ensure_one()
+        return {"approved": 1, "posted": 2, "insights_due": 2, "insights_ok": 3, "billed": 3, "paid": 4}.get(self.state, 0)
+
     def _compute_access_url(self):
         super()._compute_access_url()
         for booking in self:
@@ -130,6 +168,8 @@ class KolBooking(models.Model):
     # ------------------------------------------------------------ campaign sheet actions
 
     def action_client_approve(self):
+        if self.filtered(lambda b: b.state not in ("shortlisted", "proposed")):
+            raise UserError(_("Only shortlisted or proposed KOLs can be approved."))
         for booking in self:
             if not booking.proposed_rate:
                 raise UserError(_("Set the KOL fee for %s before approval.", booking.partner_id.name))
@@ -178,7 +218,7 @@ class KolBooking(models.Model):
             if days in REMINDER_DAYS and booking.reminders_sent < REMINDER_DAYS.index(days) + 1:
                 booking._send_insight_request()
                 booking.reminders_sent = REMINDER_DAYS.index(days) + 1
-                booking.message_post(body=_("Reminder %s sent: screenshots due %s.",
+                notes.post(booking, _("Reminder %s sent: screenshots due %s.",
                                             booking.reminders_sent, booking.insights_due_date))
             elif days > INSIGHT_DAYS and not booking.activity_ids:
                 booking.activity_schedule(
@@ -195,6 +235,12 @@ class KolBooking(models.Model):
             approved_posts = booking.submission_ids.filtered(lambda s: s.state == "approved").post_id
             if posts and not (posts - approved_posts):
                 booking.state = "insights_ok"
+                # Draft the bill straight away so the payment list is ready; the hourly job retries if this fails.
+                try:
+                    with self.env.cr.savepoint():
+                        booking._create_bill()
+                except Exception as exc:  # noqa: BLE001
+                    _logger.warning("Bill for booking %s not drafted yet: %s", booking.id, exc)
 
     # ------------------------------------------------------------ bills and payment list
 
@@ -206,7 +252,7 @@ class KolBooking(models.Model):
                 self.env.cr.commit()
             except Exception as exc:  # noqa: BLE001 - keep going for other bookings, log on the record
                 self.env.cr.rollback()
-                booking.message_post(body=_("Could not draft the vendor bill: %s", exc))
+                notes.post(booking, _("Could not draft the vendor bill: %s", exc))
 
     def _create_bill(self):
         self.ensure_one()
@@ -227,12 +273,28 @@ class KolBooking(models.Model):
         })
         self.write({"bill_id": bill.id, "state": "billed"})
 
+    def action_remind(self):
+        """Chase the KOL now for whatever they owe: a post link while the campaign runs, insights after it ends."""
+        template = self.env.ref("ittify_kol.mail_template_post_reminder", raise_if_not_found=False)
+        sent = 0
+        for booking in self:
+            if booking.state == "insights_due":
+                booking._send_insight_request()
+                notes.post(booking, _("Insights reminder sent by %s.", self.env.user.name))
+                sent += 1
+            elif booking.state in ("approved", "posted") and booking.post_count < max(booking.posts_expected, 1):
+                if template and booking.partner_id.email:
+                    template.send_mail(booking.id, force_send=False)
+                notes.post(booking, _("Post link reminder sent by %s.", self.env.user.name))
+                sent += 1
+        return {"type": "ir.actions.client", "tag": "display_notification", "params": {
+            "title": _("Reminders"), "type": "success" if sent else "warning",
+            "message": _("%s reminder(s) sent.", sent) if sent else _("Nothing to chase: these KOLs owe nothing right now.")}}
+
     def _log_payment_export(self):
         user = self.env.user.name
-        bot = self.env.ref("base.partner_root")
-        for booking in self.sudo():
-            booking.message_post(body=_("Included in the payment list for finance, downloaded by %s.", user),
-                                 author_id=bot.id)
+        for booking in self:
+            notes.post(booking, _("Included in the payment list for finance, downloaded by %s.", user))
 
     def action_download_payment_list(self):
         """Server action on the payment list: download the selected rows as Excel for finance."""
@@ -240,10 +302,14 @@ class KolBooking(models.Model):
         return {"type": "ir.actions.act_url", "url": f"/ittify/payments.xlsx?ids={ids}", "target": "self"}
 
     def action_mark_paid(self):
+        if not self.env.user.has_group("ittify_kol.group_kol_manager"):
+            raise UserError(_("Only a campaign manager can mark payments as paid."))
+        if self.filtered(lambda b: b.state != "billed"):
+            raise UserError(_("Only KOLs with a bill ready can be marked paid."))
         for booking in self:
             if booking.bill_id and booking.bill_id.state == "draft":
                 booking.bill_id.sudo().action_post()
-            booking.state = "paid"
+            booking.write({"state": "paid", "paid_on": fields.Date.context_today(booking)})
         for campaign in self.campaign_id:
             if all(b.state in ("paid", "cancelled") for b in campaign.booking_ids):
                 campaign.state = "done"

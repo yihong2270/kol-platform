@@ -1,218 +1,457 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Card on the standard /my home page -->
-    <template id="portal_my_home_kol" inherit_id="portal.portal_my_home" name="KOL portal entry">
-        <xpath expr="//div[hasclass('o_portal_docs')]" position="inside">
-            <t t-call="portal.portal_docs_entry">
-                <t t-set="title">My campaigns</t>
-                <t t-set="url" t-value="'/my/kol'"/>
-                <t t-set="text">Posts, insight screenshots, fees and payments</t>
-                <t t-set="placeholder_count" t-value="'kol_booking_count'"/>
-            </t>
-        </xpath>
+    <!-- ============================================================ shell -->
+    <template id="portal_shell" name="KOL portal: shell">&lt;!DOCTYPE html&gt;
+<html t-att-lang="(current_lang or 'en_US').replace('_', '-')">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+        <meta name="theme-color" content="#14172B"/>
+        <title><t t-out="page_title"/> | ITTIFY</title>
+        <link rel="icon" type="image/png" href="/ittify_kol/static/img/favicon.png"/>
+        <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+    </head>
+    <body class="kp">
+        <a class="kp-skip" href="#main">Skip to content</a>
+        <header class="kp-top">
+            <div class="kp-top-in">
+                <a class="kp-brand" href="/my/kol" aria-label="ITTIFY home">ittify<i/></a>
+                <nav class="kp-nav" aria-label="Main">
+                    <a href="/my/kol" t-att-aria-current="'page' if tab == 'home' else None">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
+                        <span>Home</span>
+                        <b t-if="todo_count" class="kp-nav-count" t-out="todo_count"/>
+                    </a>
+                    <a href="/my/kol/campaigns" t-att-aria-current="'page' if tab == 'campaigns' else None">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a4 4 0 0 1 0 5"/></svg>
+                        <span>Campaigns</span>
+                    </a>
+                    <a href="/my/kol/money" t-att-aria-current="'page' if tab == 'money' else None">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5A1.5 1.5 0 0 1 5.5 6H19a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5.5A1.5 1.5 0 0 1 4 17.5zM4 10h16M15.5 14.5h1.5"/></svg>
+                        <span>Money</span>
+                    </a>
+                    <a href="/my/kol/me" t-att-aria-current="'page' if tab == 'me' else None">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM5 19.5c.8-3 3.6-4.5 7-4.5s6.2 1.5 7 4.5"/></svg>
+                        <span>Profile</span>
+                    </a>
+                </nav>
+                <div class="kp-lang" role="group" aria-label="Language">
+                    <t t-foreach="languages" t-as="language">
+                        <a t-attf-href="/my/kol/lang/#{language[0]}?back=#{request.httprequest.path}"
+                           t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/>
+                    </t>
+                </div>
+            </div>
+        </header>
+        <main id="main" class="kp-main">
+            <p t-if="flash" class="kp-flash" role="status" t-out="flash"/>
+            <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
+            <t t-out="0"/>
+        </main>
+        <script defer="defer" src="/ittify_kol/static/src/portal/portal.js"/>
+    </body>
+</html>
     </template>
 
-    <template id="portal_kol_home" name="KOL portal: my campaigns">
-        <t t-call="portal.portal_layout">
-            <t t-set="breadcrumbs_searchbar" t-value="False"/>
-            <div class="container py-3">
-                <h2>My campaigns</h2>
-                <div t-if="not partner.kol_details_received" class="alert alert-warning">
-                    Please add your payment details before your first campaign.
-                    <a href="/my/kol/details" class="alert-link">Add details</a>
-                </div>
-                <p t-else="" class="text-muted">
-                    Payment details received.
-                    <a href="/my/kol/details">Update bank details</a>
+    <!-- The four-step track: booked, post, insights, payment. The one device that repeats everywhere. -->
+    <template id="portal_track" name="KOL portal: track">
+        <t t-set="step" t-value="booking._portal_step()"/>
+        <div class="kp-track" role="img" t-attf-aria-label="Step #{min(step + 1, 4)} of 4">
+            <t t-foreach="range(4)" t-as="i">
+                <i t-att-class="'is-done' if i &lt; step else ('is-now' if i == step else '')"/>
+            </t>
+        </div>
+    </template>
+
+    <template id="portal_stage_label" name="KOL portal: stage label">
+        <t t-if="booking.state == 'approved'">Waiting for your post</t>
+        <t t-elif="booking.state == 'posted'">Posted</t>
+        <t t-elif="booking.state == 'insights_due'">Insights needed</t>
+        <t t-elif="booking.state in ('insights_ok', 'billed')">Payment on the way</t>
+        <t t-elif="booking.state == 'paid'">Paid</t>
+    </template>
+
+    <template id="portal_booking_row" name="KOL portal: campaign row">
+        <a class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}">
+            <span class="kp-row-main">
+                <strong t-out="booking.campaign_id.name"/>
+                <small><t t-out="booking.campaign_id.client_id.name"/></small>
+                <t t-call="ittify_kol.portal_track"/>
+                <small class="kp-row-stage"><t t-call="ittify_kol.portal_stage_label"/></small>
+            </span>
+            <span class="kp-row-side">
+                <span class="kp-amount" t-out="money(booking.agreed_fee)"/>
+            </span>
+        </a>
+    </template>
+
+    <!-- ============================================================ home -->
+    <template id="portal_home" name="KOL portal: home">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Home</t>
+            <t t-set="first" t-value="todos[0] if todos else None"/>
+            <h1 class="kp-hello">Hi <t t-out="(partner.name or '').split(' ')[0]"/>.</h1>
+            <p class="kp-lede" t-if="len(todos) == 1">One thing needs you.</p>
+            <p class="kp-lede" t-elif="todos"><t t-out="len(todos)"/> things need you.</p>
+            <p class="kp-lede" t-elif="open_bookings">Nothing needs you right now.</p>
+            <p class="kp-lede" t-else="">No campaigns yet. We'll email you when a brand books you.</p>
+
+            <section t-if="first" t-attf-class="kp-next is-#{first['urgency']}">
+                <p class="kp-next-where" t-if="first['booking']" t-out="first['booking'].campaign_id.name"/>
+                <h2 t-out="first['title']"/>
+                <p class="kp-next-due" t-if="first['kind'] == 'insights' and first['due']">
+                    <t t-if="first['days'] &lt; 0">Was due <t t-out="day(first['due'])"/>. Payment waits until these are in.</t>
+                    <t t-elif="first['days'] == 0">Due today.</t>
+                    <t t-elif="first['days'] == 1">Due tomorrow, <t t-out="day(first['due'])"/>.</t>
+                    <t t-else="">Due <t t-out="day(first['due'])"/>, <t t-out="first['days']"/> days left.</t>
                 </p>
-                <table t-if="bookings" class="table table-sm align-middle">
-                    <thead>
-                        <tr>
-                            <th>Campaign</th>
-                            <th>Deliverables</th>
-                            <th class="text-end">Your fee</th>
-                            <th>Screenshots due</th>
-                            <th>Payment due</th>
-                            <th>Status</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr t-foreach="bookings" t-as="b">
-                            <td><a t-attf-href="/my/kol/booking/#{b.id}" t-out="b.campaign_id.name"/></td>
-                            <td t-out="b.deliverables or ''"/>
-                            <td class="text-end"><span t-field="b.agreed_fee" t-options="{'widget': 'monetary', 'display_currency': b.currency_id}"/></td>
-                            <td t-out="b.insights_due_date or '-'"/>
-                            <td t-out="b.payment_due_date or '-'"/>
-                            <td><span class="badge text-bg-secondary" t-field="b.state"/></td>
-                        </tr>
-                    </tbody>
-                </table>
-                <p t-else="">No campaigns yet.</p>
-            </div>
+                <p class="kp-next-due" t-elif="first['kind'] == 'post' and first['due']">Campaign ends <t t-out="day(first['due'])"/>.</p>
+                <p class="kp-next-note" t-if="first['note']" t-out="first['note']"/>
+                <t t-if="first['booking']">
+                    <t t-set="booking" t-value="first['booking']"/>
+                    <t t-call="ittify_kol.portal_track"/>
+                </t>
+                <a class="kp-btn kp-btn-hot" t-att-href="first['url']" t-out="first['cta']"/>
+            </section>
+
+            <section t-if="len(todos) &gt; 1" class="kp-block">
+                <h2 class="kp-h">After that</h2>
+                <div class="kp-rows">
+                    <a t-foreach="todos[1:]" t-as="todo" class="kp-row" t-att-href="todo['url']">
+                        <span class="kp-row-main">
+                            <strong t-out="todo['title']"/>
+                            <small t-if="todo['booking']" t-out="todo['booking'].campaign_id.name"/>
+                            <small t-elif="todo['note']" t-out="todo['note']"/>
+                        </span>
+                        <span class="kp-row-side">
+                            <span t-if="todo['kind'] == 'insights' and todo['due']"
+                                  t-attf-class="kp-chip is-#{todo['urgency']}" t-out="day(todo['due'], 'd MMM')"/>
+                        </span>
+                    </a>
+                </div>
+            </section>
+
+            <section t-if="open_bookings" class="kp-block">
+                <h2 class="kp-h">Your campaigns</h2>
+                <div class="kp-rows">
+                    <t t-foreach="open_bookings" t-as="booking">
+                        <t t-call="ittify_kol.portal_booking_row"/>
+                    </t>
+                </div>
+            </section>
+
+            <section t-if="on_the_way or paid_total" class="kp-block">
+                <h2 class="kp-h">Money</h2>
+                <a class="kp-money" href="/my/kol/money">
+                    <span><b t-out="money(on_the_way)"/> on the way</span>
+                    <span><b t-out="money(paid_total)"/> paid so far</span>
+                </a>
+            </section>
         </t>
     </template>
 
-    <template id="portal_kol_details" name="KOL portal: payment details">
-        <t t-call="portal.portal_layout">
-            <t t-set="breadcrumbs_searchbar" t-value="False"/>
-            <div class="container py-3" style="max-width: 640px;">
-                <a href="/my/kol">Back to my campaigns</a>
-                <h2 class="mt-2">Payment details</h2>
-                <div t-if="saved" class="alert alert-success">Thank you. Your details are saved.</div>
-                <div t-if="errors" class="alert alert-danger">
-                    <div t-foreach="errors" t-as="e" t-out="e"/>
+    <!-- ============================================================ campaigns -->
+    <template id="portal_campaigns" name="KOL portal: campaigns">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Campaigns</t>
+            <h1 class="kp-title">Campaigns</h1>
+            <p t-if="not open_bookings and not past_bookings" class="kp-empty">
+                No campaigns yet. When a brand books you, it shows up here with everything you need to do.
+            </p>
+            <section t-if="open_bookings" class="kp-block">
+                <h2 class="kp-h">Now</h2>
+                <div class="kp-rows">
+                    <t t-foreach="open_bookings" t-as="booking"><t t-call="ittify_kol.portal_booking_row"/></t>
                 </div>
-                <p t-if="partner.kol_details_received and not saved" class="text-muted">
-                    We already have your details. For your security we never show them again.
-                    Fill in the form only to change them.
+            </section>
+            <section t-if="past_bookings" class="kp-block">
+                <h2 class="kp-h">Finished</h2>
+                <div class="kp-rows">
+                    <t t-foreach="past_bookings" t-as="booking"><t t-call="ittify_kol.portal_booking_row"/></t>
+                </div>
+            </section>
+        </t>
+    </template>
+
+    <!-- ============================================================ one campaign -->
+    <template id="portal_booking" name="KOL portal: campaign">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title" t-value="campaign.name"/>
+            <t t-set="step" t-value="booking._portal_step()"/>
+            <a class="kp-back" href="/my/kol/campaigns">Campaigns</a>
+            <h1 class="kp-title" t-out="campaign.name"/>
+            <p class="kp-sub">
+                <t t-out="campaign.client_id.name"/><t t-if="booking.account_id">, on <t t-out="platforms.get(booking.account_id.platform)"/> @<t t-out="booking.account_id.handle.lstrip('@')"/></t>
+            </p>
+            <div class="kp-deal">
+                <span class="kp-deal-fee" t-out="money(booking.agreed_fee)"/>
+                <span class="kp-deal-for" t-if="booking.deliverables">for <t t-out="booking.deliverables"/></span>
+            </div>
+
+            <ol class="kp-steps">
+                <!-- 1 booked -->
+                <li class="is-done">
+                    <h2>Booked</h2>
+                    <p>The brand confirmed you<t t-if="campaign.start_date">. The campaign starts <t t-out="day(campaign.start_date)"/></t><t t-if="campaign.end_date"> and ends <t t-out="day(campaign.end_date)"/></t>.</p>
+                </li>
+
+                <!-- 2 post -->
+                <li id="post" t-att-class="'is-done' if step &gt; 1 else ('is-now' if step == 1 else '')">
+                    <h2>Post
+                        <small t-if="booking.posts_expected &gt; 1"><t t-out="len(booking.post_ids)"/> of <t t-out="booking.posts_expected"/> in</small>
+                    </h2>
+                    <ul t-if="booking.post_ids" class="kp-posts">
+                        <li t-foreach="booking.post_ids" t-as="post">
+                            <a t-att-href="post.url" target="_blank" rel="noopener">
+                                <span t-attf-class="kp-plat is-#{post.platform}" t-out="platforms.get(post.platform)"/>
+                                <span class="kp-posts-kind" t-out="formats.get(post.content_format)"/>
+                                <span class="kp-posts-day" t-out="day(post.posted_on, 'd MMM')"/>
+                            </a>
+                            <span class="kp-posts-nums" t-if="post.views or post.likes">
+                                <t t-if="post.views"><b t-out="compact(post.views)"/> views</t>
+                                <t t-if="post.likes"><b t-out="compact(post.likes)"/> likes</t>
+                            </span>
+                        </li>
+                    </ul>
+                    <form t-if="booking.state in ('approved', 'posted', 'insights_due')" class="kp-form kp-linkform" method="post"
+                          t-attf-action="/my/kol/booking/#{booking.id}/post" data-kp-link="">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <label for="kp-url">
+                            <t t-if="booking.post_ids">Posted something else for this campaign? Paste its link</t>
+                            <t t-else="">Paste the link to your post</t>
+                        </label>
+                        <div class="kp-linkform-row">
+                            <input id="kp-url" name="url" type="url" inputmode="url" required="required" autocomplete="off"
+                                   placeholder="https://www.instagram.com/reel/…"/>
+                            <select name="content_format" aria-label="Type of post">
+                                <option t-foreach="formats.items()" t-as="item" t-att-value="item[0]" t-out="item[1]"/>
+                            </select>
+                        </div>
+                        <p class="kp-hint" data-kp-link-hint="">Use the Share button on the post, then Copy link.</p>
+                        <button class="kp-btn" type="submit">Save link</button>
+                    </form>
+                </li>
+
+                <!-- 3 insights -->
+                <li id="insights" t-att-class="'is-done' if step &gt; 2 else ('is-now' if step == 2 and booking.state == 'insights_due' else '')">
+                    <h2>Insights</h2>
+                    <p t-if="booking.state in ('approved', 'posted')">
+                        When the campaign ends<t t-if="campaign.end_date"> on <t t-out="day(campaign.end_date)"/></t>, we'll ask for screenshots of your post insights. You'll have 7 days.
+                    </p>
+                    <p t-elif="booking.state == 'insights_due'">
+                        <t t-if="booking.insights_due_date and booking.insights_due_date &lt; today">
+                            <b class="kp-late">These were due <t t-out="day(booking.insights_due_date)"/>.</b> Payment waits until they're in.
+                        </t>
+                        <t t-else="">Send screenshots of each post's insights by <b t-out="day(booking.insights_due_date)"/>.</t>
+                    </p>
+                    <p t-else="">All insights received and checked.</p>
+
+                    <t t-if="booking.state == 'insights_due'">
+                        <p t-if="not booking.post_ids" class="kp-hint">Add your post link above first, then upload its insights here.</p>
+                        <details class="kp-help">
+                            <summary>Where to find your insights</summary>
+                            <dl>
+                                <dt>Instagram</dt><dd>Open the post, tap View insights, and screenshot the whole page. For Stories, swipe up on the Story.</dd>
+                                <dt>TikTok</dt><dd>Open the video, tap More data (or the three dots, then Analytics), and screenshot Overview and Viewers.</dd>
+                                <dt>YouTube</dt><dd>In YouTube Studio, open the video's Analytics and screenshot Overview and Reach.</dd>
+                                <dt>Facebook</dt><dd>Open the post and tap View insights.</dd>
+                                <dt>XiaoHongShu</dt><dd>Open the note, tap the three dots, then Data analysis (数据分析).</dd>
+                            </dl>
+                        </details>
+                        <t t-foreach="booking.post_ids" t-as="post">
+                            <t t-set="subs" t-value="booking.submission_ids.filtered_domain([('post_id', '=', post.id)])"/>
+                            <t t-set="settled" t-value="subs.filtered_domain([('state', '!=', 'rejected')])"/>
+                            <div class="kp-insight">
+                                <h3>
+                                    <span t-attf-class="kp-plat is-#{post.platform}" t-out="platforms.get(post.platform)"/>
+                                    <t t-out="formats.get(post.content_format)"/>, <t t-out="day(post.posted_on, 'd MMM')"/>
+                                </h3>
+                                <ul t-if="subs" class="kp-subs">
+                                    <li t-foreach="subs" t-as="sub">
+                                        <span><t t-out="len(sub.attachment_ids)"/> <t t-if="len(sub.attachment_ids) == 1">file</t><t t-else="">files</t>, sent <t t-out="day(sub.create_date.date(), 'd MMM')"/></span>
+                                        <span t-if="sub.state == 'new'" class="kp-chip">Checking</span>
+                                        <span t-elif="sub.state == 'review'" class="kp-chip">With our team</span>
+                                        <span t-elif="sub.state == 'approved'" class="kp-chip is-ok">Approved</span>
+                                        <span t-else="" class="kp-chip is-late">Please resend</span>
+                                        <em t-if="sub.state == 'rejected' and sub.reject_reason" t-out="sub.reject_reason"/>
+                                    </li>
+                                </ul>
+                                <form t-if="not settled" class="kp-form kp-upload" method="post" enctype="multipart/form-data"
+                                      t-attf-action="/my/kol/booking/#{booking.id}/upload"
+                                      data-kp-upload="" t-att-data-max-files="max_files" t-att-data-max-mb="max_mb">
+                                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <input type="hidden" name="post_id" t-att-value="post.id"/>
+                                    <label class="kp-drop">
+                                        <input type="file" name="screenshots" multiple="multiple" required="required"
+                                               accept="image/png,image/jpeg,image/webp,image/heic,video/mp4,video/quicktime"/>
+                                        <span class="kp-drop-main">Choose screenshots</span>
+                                        <span class="kp-drop-sub">or a screen recording. Up to <t t-out="max_files"/> files, <t t-out="max_mb"/> MB each.</span>
+                                    </label>
+                                    <div class="kp-thumbs" data-kp-thumbs="" aria-live="polite"/>
+                                    <p class="kp-flash kp-flash-bad" data-kp-upload-error="" hidden="hidden"/>
+                                    <label class="kp-check">
+                                        <input type="checkbox" name="consent" value="1" required="required"/>
+                                        <span>These are my own, unedited insights. ITTIFY may share the numbers with <t t-out="campaign.client_id.name"/>.</span>
+                                    </label>
+                                    <button class="kp-btn" type="submit">Send screenshots</button>
+                                </form>
+                            </div>
+                        </t>
+                    </t>
+                </li>
+
+                <!-- 4 payment -->
+                <li id="payment" t-att-class="'is-done' if step &gt; 3 else ('is-now' if step == 3 else '')">
+                    <h2>Payment</h2>
+                    <p t-if="booking.state == 'paid'">
+                        <b t-out="money(booking.agreed_fee)"/> paid<t t-if="booking.paid_on"> on <t t-out="day(booking.paid_on)"/></t>.
+                    </p>
+                    <p t-elif="booking.state in ('insights_ok', 'billed')">
+                        <b t-out="money(booking.agreed_fee)"/> will reach your account by <b t-out="day(booking.payment_due_date)"/>.
+                    </p>
+                    <p t-elif="booking.payment_due_date">
+                        <t t-out="money(booking.agreed_fee)"/>, paid by <t t-out="day(booking.payment_due_date)"/> once your insights are approved.
+                    </p>
+                    <p t-else="">
+                        <t t-out="money(booking.agreed_fee)"/>, paid within <t t-out="campaign.payment_term_days"/> days of the campaign ending, once your insights are approved.
+                    </p>
+                    <p t-if="partner.kol_details_received and bank" class="kp-hint">
+                        Paying to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>. <a href="/my/kol/me#payment">Change</a>
+                    </p>
+                    <p t-elif="booking.state != 'paid'">
+                        <a class="kp-btn kp-btn-quiet" href="/my/kol/me#payment">Add payment details</a>
+                    </p>
+                </li>
+            </ol>
+        </t>
+    </template>
+
+    <!-- ============================================================ money -->
+    <template id="portal_money" name="KOL portal: money">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Money</t>
+            <h1 class="kp-title">Money</h1>
+            <div class="kp-figures">
+                <p><b t-out="money(on_the_way)"/><span>on the way</span></p>
+                <p><b t-out="money(paid_year)"/><span>paid in <t t-out="year"/></span></p>
+            </div>
+            <p t-if="partner.kol_details_received and bank" class="kp-hint">
+                We pay to your <t t-out="bank.bank_id.name"/> account ending <t t-out="(bank.acc_number or '')[-4:]"/>. <a href="/my/kol/me#payment">Change</a>
+            </p>
+            <p t-elif="pending"><a class="kp-btn kp-btn-quiet" href="/my/kol/me#payment">Add payment details</a></p>
+
+            <p t-if="not pending and not paid" class="kp-empty">Payments for your campaigns will show here.</p>
+            <section t-if="pending" class="kp-block">
+                <h2 class="kp-h">On the way</h2>
+                <div class="kp-rows">
+                    <a t-foreach="pending" t-as="booking" class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}#payment">
+                        <span class="kp-row-main">
+                            <strong t-out="booking.campaign_id.name"/>
+                            <small t-if="booking.state in ('insights_ok', 'billed') and booking.payment_due_date">By <t t-out="day(booking.payment_due_date)"/></small>
+                            <small t-elif="booking.state == 'insights_due'">After your insights are approved</small>
+                            <small t-else="">After the campaign ends</small>
+                        </span>
+                        <span class="kp-row-side"><span class="kp-amount" t-out="money(booking.agreed_fee)"/></span>
+                    </a>
+                </div>
+            </section>
+            <section t-if="paid" class="kp-block">
+                <h2 class="kp-h">Paid</h2>
+                <div class="kp-rows">
+                    <a t-foreach="paid" t-as="booking" class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}">
+                        <span class="kp-row-main">
+                            <strong t-out="booking.campaign_id.name"/>
+                            <small t-if="booking.paid_on" t-out="day(booking.paid_on)"/>
+                        </span>
+                        <span class="kp-row-side"><span class="kp-amount" t-out="money(booking.agreed_fee)"/></span>
+                    </a>
+                </div>
+                <p class="kp-hint">All time: <t t-out="money(paid_total)"/></p>
+            </section>
+        </t>
+    </template>
+
+    <!-- ============================================================ profile -->
+    <template id="portal_me" name="KOL portal: profile">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Profile</t>
+            <h1 class="kp-title" t-out="partner.name"/>
+            <p class="kp-sub" t-out="partner.email"/>
+
+            <section t-if="partner.kol_account_ids" class="kp-block">
+                <h2 class="kp-h">Your accounts</h2>
+                <div class="kp-rows">
+                    <div t-foreach="partner.kol_account_ids" t-as="account" class="kp-row">
+                        <span class="kp-row-main">
+                            <strong>@<t t-out="account.handle.lstrip('@')"/></strong>
+                            <small><span t-attf-class="kp-plat is-#{account.platform}" t-out="platforms.get(account.platform)"/></small>
+                        </span>
+                        <span class="kp-row-side" t-if="account.followers">
+                            <span class="kp-amount" t-out="compact(account.followers)"/>
+                            <small>followers</small>
+                        </span>
+                    </div>
+                </div>
+                <p class="kp-hint">Wrong or missing account? Tell your ITTIFY contact.</p>
+            </section>
+
+            <section id="payment" class="kp-block">
+                <h2 class="kp-h">Payment details</h2>
+                <p t-if="partner.kol_details_received and bank" class="kp-saved">
+                    Saved. We pay to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>. To change anything, fill in the form again.
                 </p>
-                <form method="post" action="/my/kol/details">
+                <p t-else="" class="kp-hint">We need these once, to pay you and to meet Malaysian tax rules.</p>
+                <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert">
+                    <li t-foreach="errors" t-as="error" t-out="error"/>
+                </ul>
+                <form class="kp-form" method="post" action="/my/kol/me#payment">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <div class="mb-3">
-                        <label class="form-label" for="legal_name">Legal name (as in your IC)</label>
-                        <input class="form-control" id="legal_name" name="legal_name" autocomplete="name"/>
+                    <div class="kp-field">
+                        <label for="f-legal">Full name as in your IC</label>
+                        <input id="f-legal" name="legal_name" required="required" autocomplete="name"/>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="ic_number">IC number</label>
-                        <input class="form-control" id="ic_number" name="ic_number" placeholder="900101-14-5678" inputmode="numeric"/>
+                    <div class="kp-field">
+                        <label for="f-ic">IC number</label>
+                        <input id="f-ic" name="ic_number" required="required" inputmode="numeric" placeholder="900101-14-5678" autocomplete="off"/>
                     </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="email">Email</label>
-                            <input class="form-control" id="email" name="email" type="email"
+                    <div class="kp-pair">
+                        <div class="kp-field">
+                            <label for="f-email">Email</label>
+                            <input id="f-email" name="email" type="email" required="required" autocomplete="email"
                                    t-att-value="form.get('email') or partner.email"/>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="phone">WhatsApp number</label>
-                            <input class="form-control" id="phone" name="phone"
+                        <div class="kp-field">
+                            <label for="f-phone">Phone</label>
+                            <input id="f-phone" name="phone" type="tel" required="required" autocomplete="tel"
                                    t-att-value="form.get('phone') or partner.phone"/>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="bank_name">Bank</label>
-                        <input class="form-control" id="bank_name" name="bank_name" list="my_banks"
+                    <div class="kp-field">
+                        <label for="f-bank">Bank</label>
+                        <input id="f-bank" name="bank_name" required="required" list="kp-banks" autocomplete="off"
                                t-att-value="form.get('bank_name')"/>
-                        <datalist id="my_banks">
-                            <option>Maybank</option><option>CIMB Bank</option><option>Public Bank</option>
-                            <option>RHB Bank</option><option>Hong Leong Bank</option><option>AmBank</option>
-                            <option>Bank Islam</option><option>UOB Malaysia</option><option>OCBC Bank</option>
-                            <option>Bank Rakyat</option><option>BSN</option><option>Alliance Bank</option>
-                            <option>Affin Bank</option><option>HSBC Malaysia</option>
-                        </datalist>
+                        <datalist id="kp-banks"><option t-foreach="banks" t-as="bank_name" t-att-value="bank_name"/></datalist>
                     </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="acc_number">Account number</label>
-                            <input class="form-control" id="acc_number" name="acc_number" inputmode="numeric"/>
+                    <div class="kp-pair">
+                        <div class="kp-field">
+                            <label for="f-acc">Account number</label>
+                            <input id="f-acc" name="acc_number" required="required" inputmode="numeric" autocomplete="off"/>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label class="form-label" for="acc_holder">Account holder name</label>
-                            <input class="form-control" id="acc_holder" name="acc_holder"
+                        <div class="kp-field">
+                            <label for="f-holder">Account holder</label>
+                            <input id="f-holder" name="acc_holder" required="required" autocomplete="off"
                                    t-att-value="form.get('acc_holder')"/>
                         </div>
                     </div>
-                    <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" id="consent" name="consent" value="1"/>
-                        <label class="form-check-label" for="consent">
-                            I agree that ITTIFY stores these details to pay me, under its privacy notice.
-                        </label>
-                    </div>
-                    <button type="submit" class="btn btn-primary">Save details</button>
+                    <label class="kp-check">
+                        <input type="checkbox" name="consent" value="1" required="required"/>
+                        <span>I agree that ITTIFY may keep these details to pay me and for tax records, under Malaysia's Personal Data Protection Act.</span>
+                    </label>
+                    <button class="kp-btn" type="submit">Save payment details</button>
                 </form>
-            </div>
-        </t>
-    </template>
+            </section>
 
-    <template id="portal_kol_booking" name="KOL portal: one campaign">
-        <t t-call="portal.portal_layout">
-            <t t-set="breadcrumbs_searchbar" t-value="False"/>
-            <div class="container py-3">
-                <a href="/my/kol">Back to my campaigns</a>
-                <h2 class="mt-2" t-out="booking.campaign_id.name"/>
-                <div t-if="message" class="alert alert-success" t-out="message"/>
-                <div t-if="error" class="alert alert-danger" t-out="error"/>
-
-                <div class="row g-3 mb-4">
-                    <div class="col-md-3"><div class="text-muted small">Your fee</div>
-                        <span class="fs-5" t-field="booking.agreed_fee" t-options="{'widget': 'monetary', 'display_currency': booking.currency_id}"/></div>
-                    <div class="col-md-3"><div class="text-muted small">Screenshots due</div>
-                        <span class="fs-5" t-out="booking.insights_due_date or 'After the campaign ends'"/></div>
-                    <div class="col-md-3"><div class="text-muted small">Payment due</div>
-                        <span class="fs-5" t-out="booking.payment_due_date or '-'"/></div>
-                    <div class="col-md-3"><div class="text-muted small">Status</div>
-                        <span class="fs-5" t-field="booking.state"/></div>
-                </div>
-                <p t-if="booking.deliverables"><strong>Deliverables:</strong> <t t-out="booking.deliverables"/></p>
-
-                <h4>Your posts</h4>
-                <table t-if="booking.post_ids" class="table table-sm align-middle">
-                    <thead>
-                        <tr><th>Post</th><th>Type</th><th class="text-end">Views</th><th class="text-end">Likes</th>
-                            <th class="text-end">Comments</th><th class="text-end">Reach</th><th>Screenshots</th></tr>
-                    </thead>
-                    <tbody>
-                        <tr t-foreach="booking.post_ids" t-as="p">
-                            <t t-set="subs" t-value="booking.submission_ids.filtered(lambda s: s.post_id == p)"/>
-                            <td><a t-att-href="p.url" target="_blank" rel="noopener" t-out="platforms.get(p.platform)"/></td>
-                            <td t-out="formats.get(p.content_format)"/>
-                            <td class="text-end" t-out="p.views or '-'"/>
-                            <td class="text-end" t-out="p.likes or '-'"/>
-                            <td class="text-end" t-out="p.comments or '-'"/>
-                            <td class="text-end" t-out="p.reach or '-'"/>
-                            <td>
-                                <t t-if="not subs">Not sent yet</t>
-                                <t t-else="">
-                                    <t t-set="last" t-value="subs[0]"/>
-                                    <span t-field="last.state"/>
-                                    <div t-if="last.state == 'rejected' and last.reject_reason" class="small text-danger"
-                                         t-out="last.reject_reason"/>
-                                </t>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-                <p t-else="" class="text-muted">Add each post's link after it goes live.</p>
-
-                <div class="row g-4 mt-1">
-                    <div class="col-lg-5">
-                        <h5>Add a post link</h5>
-                        <form method="post" t-attf-action="/my/kol/booking/#{booking.id}/post">
-                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                            <select class="form-select mb-2" name="platform">
-                                <option t-foreach="platforms.items()" t-as="pl" t-att-value="pl[0]" t-out="pl[1]"/>
-                            </select>
-                            <select class="form-select mb-2" name="content_format">
-                                <option t-foreach="formats.items()" t-as="f" t-att-value="f[0]" t-out="f[1]"/>
-                            </select>
-                            <input class="form-control mb-2" name="url" placeholder="Link from the Share button"/>
-                            <button class="btn btn-secondary" type="submit">Save link</button>
-                        </form>
-                    </div>
-                    <div class="col-lg-7" t-if="booking.post_ids">
-                        <h5>Attach insight screenshots</h5>
-                        <p class="small text-muted">
-                            Open the post's insights in the app and capture the full screen, including views, reach,
-                            likes, comments, shares and saves. For Stories, send them within a day of posting.
-                        </p>
-                        <form method="post" enctype="multipart/form-data" t-attf-action="/my/kol/booking/#{booking.id}/upload">
-                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                            <select class="form-select mb-2" name="post_id">
-                                <option t-foreach="booking.post_ids" t-as="p" t-att-value="p.id"
-                                        t-out="'%s %s - %s' % (platforms.get(p.platform), formats.get(p.content_format), p.posted_on or '')"/>
-                            </select>
-                            <input class="form-control mb-2" type="file" name="screenshots" multiple="multiple"
-                                   accept="image/png,image/jpeg,image/webp,image/heic,video/mp4,video/quicktime"/>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input" type="checkbox" id="consent_share" name="consent" value="1"/>
-                                <label class="form-check-label" for="consent_share">
-                                    I agree that ITTIFY reads these numbers with an AI service and shares them with the client.
-                                </label>
-                            </div>
-                            <button class="btn btn-primary" type="submit">Send screenshots</button>
-                        </form>
-                    </div>
-                </div>
-            </div>
+            <p class="kp-out"><a href="/web/session/logout?redirect=/web/login">Sign out</a></p>
         </t>
     </template>
 </odoo>

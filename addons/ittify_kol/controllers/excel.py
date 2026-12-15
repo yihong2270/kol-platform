@@ -1,9 +1,11 @@
 """Excel downloads for staff: the client proposal sheet and the payment list for finance."""
 
 import io
+import os
 import re
 
 import xlsxwriter
+from werkzeug.utils import send_file
 
 from odoo import fields, http
 from odoo.http import content_disposition, request
@@ -146,3 +148,17 @@ class KolExcel(http.Controller):
             sheet.write_formula(row + 1, 9, f"=SUM(J6:J{row + 1})", x.total, sum(bookings.mapped("agreed_fee")))
         request.env["kol.booking"].browse(bookings.ids)._log_payment_export()
         return x.response(f"KOL payments {fields.Date.to_string(fields.Date.context_today(Booking))}.xlsx")
+
+
+class KolBackup(http.Controller):
+
+    @http.route("/ittify/backup/latest", type="http", auth="user")
+    def latest_backup(self, **kw):
+        """The newest nightly database dump. Administrators only."""
+        if not request.env.user.has_group("base.group_system"):
+            raise request.not_found()
+        files = request.env["kol.setup"].sudo()._backup_files()
+        if not files:
+            raise request.not_found()
+        return send_file(files[0], request.httprequest.environ, as_attachment=True,
+                         download_name=os.path.basename(files[0]), mimetype="application/octet-stream")

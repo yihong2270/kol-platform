@@ -56,6 +56,123 @@
         </field>
     </record>
 
+    <!-- KOL profile: the form the roster opens. The standard contact form keeps its KOL tab for everyone else. -->
+    <record id="view_partner_kol_form" model="ir.ui.view">
+        <field name="name">res.partner.kol.profile</field>
+        <field name="model">res.partner</field>
+        <field name="priority">95</field>
+        <field name="arch" type="xml">
+            <form string="KOL">
+                <header>
+                    <button name="action_invite_kol_portal" type="object" string="Invite to KOL portal" class="btn-primary"
+                            invisible="kol_portal_state != 'none'"/>
+                    <button name="action_invite_kol_portal" type="object" string="Resend portal invite"
+                            invisible="kol_portal_state != 'invited'"/>
+                    <field name="kol_portal_state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_kol_bookings" type="object" class="oe_stat_button" icon="fa-bullhorn">
+                            <field name="kol_booking_count" widget="statinfo" string="Campaigns"/>
+                        </button>
+                    </div>
+                    <field name="is_kol" invisible="1"/>
+                    <field name="active" invisible="1"/>
+                    <field name="avatar_128" invisible="1"/>
+                    <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'avatar_128'}"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Name or stage name"/></h1>
+                        <div class="d-flex gap-4 text-muted">
+                            <span invisible="not kol_platforms"><field name="kol_platforms" class="d-inline"/></span>
+                            <span invisible="not kol_total_followers"><field name="kol_total_followers" widget="kol_compact" class="d-inline fw-bold"/> followers</span>
+                            <span invisible="not kol_best_median_views"><field name="kol_best_median_views" widget="kol_compact" class="d-inline fw-bold"/> median views</span>
+                        </div>
+                    </div>
+                    <group>
+                        <group string="Profile">
+                            <field name="kol_niche_ids" widget="many2many_tags"/>
+                            <field name="kol_niche_locked"/>
+                            <field name="kol_language_ids" widget="many2many_tags"/>
+                            <field name="kol_location" placeholder="City"/>
+                            <field name="kol_reliability" widget="priority"/>
+                            <field name="kol_manager_id" widget="many2one_avatar_user"/>
+                        </group>
+                        <group string="Contact">
+                            <field name="phone" widget="phone"/>
+                            <field name="email" widget="email"/>
+                            <field name="kol_details_received" string="IC and bank details in"/>
+                            <field name="kol_details_received_at" readonly="1" invisible="not kol_details_received"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Social accounts" name="accounts">
+                            <field name="kol_account_ids">
+                                <list editable="bottom" decoration-danger="last_error">
+                                    <field name="platform"/>
+                                    <field name="handle"/>
+                                    <field name="profile_url" widget="url" optional="show"/>
+                                    <field name="followers" readonly="1" widget="kol_compact"/>
+                                    <field name="median_views" readonly="1" widget="kol_compact"/>
+                                    <field name="engagement_rate" readonly="1"/>
+                                    <field name="tier" readonly="1" widget="badge"/>
+                                    <field name="last_tracked" readonly="1" optional="show"/>
+                                    <field name="last_error" readonly="1" optional="show"/>
+                                    <button name="action_track_now" type="object" string="Update" icon="fa-refresh"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Usual rates" name="rates">
+                            <field name="kol_rate_ids">
+                                <list editable="bottom">
+                                    <field name="platform"/>
+                                    <field name="content_format"/>
+                                    <field name="price"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="usage_rights"/>
+                                    <field name="valid_until"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Campaign history" name="history">
+                            <field name="kol_booking_ids" readonly="1">
+                                <list decoration-muted="state == 'cancelled'">
+                                    <field name="campaign_id"/>
+                                    <field name="deliverables"/>
+                                    <field name="proposed_rate" string="KOL fee" sum="Total"/>
+                                    <field name="client_price" sum="Total"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="total_views" widget="kol_compact"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Payment details" name="payment" groups="ittify_kol.group_kol_manager">
+                            <group>
+                                <group>
+                                    <field name="kol_legal_name"/>
+                                    <field name="kol_ic_number"/>
+                                    <field name="kol_privacy_consent_at" readonly="1"/>
+                                </group>
+                            </group>
+                            <field name="bank_ids">
+                                <list editable="bottom">
+                                    <field name="bank_id"/>
+                                    <field name="acc_number"/>
+                                    <field name="acc_holder_name"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="kol_bio" placeholder="Bio"/>
+                            <field name="kol_notes" placeholder="Internal notes: past results, reliability, quirks"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
     <record id="view_partner_kol_list" model="ir.ui.view">
         <field name="name">res.partner.kol.list</field>
         <field name="model">res.partner</field>
@@ -64,14 +181,16 @@
             <list string="KOL roster">
                 <field name="name"/>
                 <field name="kol_platforms"/>
-                <field name="kol_total_followers"/>
-                <field name="kol_best_median_views" optional="show"/>
+                <field name="kol_total_followers" widget="kol_compact"/>
+                <field name="kol_best_median_views" widget="kol_compact" optional="show"/>
                 <field name="kol_niche_ids" widget="many2many_tags"/>
                 <field name="kol_language_ids" widget="many2many_tags"/>
                 <field name="kol_location"/>
                 <field name="kol_reliability" widget="priority"/>
-                <field name="kol_details_received"/>
-                <field name="email" optional="show"/>
+                <field name="kol_details_received" string="Details in"/>
+                <field name="kol_portal_state" widget="badge" optional="show" decoration-success="kol_portal_state == 'active'"
+                       decoration-info="kol_portal_state == 'invited'"/>
+                <field name="email" optional="hide"/>
                 <field name="phone" optional="show"/>
                 <field name="kol_manager_id" optional="hide"/>
             </list>
@@ -92,7 +211,7 @@
                         <main class="ms-2">
                             <field name="name" class="fw-bold"/>
                             <field name="kol_platforms" class="small text-muted"/>
-                            <div class="small"><field name="kol_total_followers"/> followers</div>
+                            <div class="small"><field name="kol_total_followers" widget="kol_compact" class="fw-bold"/> followers</div>
                             <field name="kol_niche_ids" widget="many2many_tags"/>
                             <field name="kol_reliability" widget="priority" readonly="1"/>
                         </main>
@@ -139,7 +258,8 @@
         <field name="context">{'default_is_kol': True, 'default_is_company': False}</field>
         <field name="search_view_id" ref="view_partner_kol_search"/>
         <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_partner_kol_list')}),
-                                      (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_partner_kol_kanban')})]"/>
+                                      (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_partner_kol_kanban')}),
+                                      (0, 0, {'view_mode': 'form', 'view_id': ref('view_partner_kol_form')})]"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">Add your first KOL</p>
             <p>Or import the roster from your Google Sheet with scripts/import_roster.py.</p>

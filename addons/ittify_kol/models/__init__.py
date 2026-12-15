@@ -9,3 +9,4 @@ from . import settings
 from . import report
 from . import setup
 from . import queue
+from . import dashboard

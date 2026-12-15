@@ -72,20 +72,29 @@
         <field name="arch" type="xml">
             <form>
                 <header>
+                    <!-- One highlighted button per stage: the next step. -->
                     <button name="action_match_roster" type="object" string="Find KOLs for this brief" class="btn-primary"
-                            invisible="state not in ('draft', 'proposed')"/>
-                    <button name="action_download_proposal" type="object" string="Download proposal (Excel)"
-                            invisible="state not in ('draft', 'proposed', 'approved') or not booking_count"/>
-                    <button name="action_propose" type="object" string="Send shortlist to client" invisible="state != 'draft'"/>
+                            invisible="state != 'draft' or booking_count"/>
+                    <button name="action_propose" type="object" string="Send shortlist to client" class="btn-primary"
+                            invisible="state != 'draft' or not booking_count"/>
                     <button name="action_client_approved" type="object" string="Client approved" class="btn-primary"
                             invisible="state != 'proposed'"/>
                     <button name="action_start" type="object" string="Start campaign" class="btn-primary"
                             invisible="state != 'approved'"/>
-                    <button name="action_end" type="object" string="End campaign: request screenshots"
+                    <button name="action_end" type="object" string="End campaign and request insights" class="btn-primary"
                             invisible="state != 'running'"
-                            confirm="KOLs will be asked for insight screenshots, due in 7 days."/>
-                    <button name="action_mark_reported" type="object" string="Report sent" invisible="state != 'insights'"/>
-                    <button name="action_open_report" type="object" string="Open client report" invisible="not report_url"/>
+                            confirm="Every KOL will be asked for insight screenshots, due in 7 days."/>
+                    <button name="action_mark_reported" type="object" string="Report sent to client" class="btn-primary"
+                            invisible="state != 'insights'"/>
+                    <button name="action_match_roster" type="object" string="Find more KOLs"
+                            invisible="state not in ('draft', 'proposed') or not booking_count"/>
+                    <button name="action_download_proposal" type="object" string="Download proposal (Excel)"
+                            invisible="state not in ('draft', 'proposed', 'approved') or not booking_count"/>
+                    <button name="action_remind_all" type="object" string="Remind KOLs"
+                            invisible="state not in ('running', 'insights') or (not posts_missing and state == 'running')"
+                            confirm="Send a reminder now to every KOL who still owes a post link or insight screenshots?"/>
+                    <button name="action_open_report" type="object" string="Client report"
+                            invisible="state in ('draft', 'proposed', 'approved')"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -129,7 +138,7 @@
                             <field name="margin_percent" string="Margin %"/>
                         </group>
                     </group>
-                    <group string="Who we need">
+                    <group string="Who we need" invisible="state not in ('draft', 'proposed')">
                         <group>
                             <field name="platform_ids" widget="many2many_tags" options="{'no_create': True}"/>
                             <field name="language_ids" widget="many2many_tags" options="{'no_create': True}"/>
@@ -147,20 +156,30 @@
                                 <list editable="bottom" decoration-muted="state == 'cancelled'"
                                       decoration-danger="insights_overdue"
                                       decoration-success="state in ('insights_ok', 'billed', 'paid')">
-                                    <field name="partner_id" options="{'no_create': True}"/>
-                                    <field name="account_id" optional="show"/>
+                                    <field name="partner_id" options="{'no_create': True}" widget="many2one_avatar"/>
+                                    <field name="account_id" optional="hide"/>
+                                    <field name="followers" string="Followers" widget="kol_compact" optional="show"/>
+                                    <field name="median_views" string="Med. views" widget="kol_compact" optional="show"/>
+                                    <field name="engagement_rate" optional="hide"/>
                                     <field name="deliverables"/>
+                                    <field name="posts_expected" string="Posts" optional="show" width="60px"/>
+                                    <field name="post_count" string="In" optional="show" width="50px"
+                                           decoration-danger="post_count &lt; posts_expected and state in ('approved', 'posted')"/>
                                     <field name="proposed_rate" string="KOL fee" readonly="fee_locked" sum="Total"/>
                                     <field name="client_price" readonly="fee_locked" sum="Total"/>
                                     <field name="margin" sum="Total" optional="show"/>
                                     <field name="margin_percent" optional="hide"/>
+                                    <field name="est_cpv" optional="hide"/>
+                                    <field name="total_views" widget="kol_compact" optional="hide" sum="Total"/>
                                     <field name="agreed_fee" optional="hide"/>
                                     <field name="fee_locked" column_invisible="1"/>
                                     <field name="insights_overdue" column_invisible="1"/>
                                     <field name="currency_id" column_invisible="1"/>
-                                    <field name="match_score" optional="show"/>
+                                    <field name="match_score" string="Fit" optional="show" width="60px"/>
                                     <field name="match_reason" optional="hide"/>
-                                    <field name="state" widget="badge"/>
+                                    <field name="state" widget="badge" width="150px" decoration-danger="insights_overdue"
+                                           decoration-info="state in ('shortlisted', 'proposed')"
+                                           decoration-success="state in ('insights_ok', 'billed', 'paid')"/>
                                     <button name="action_client_approve" type="object" string="Approve" icon="fa-check"
                                             invisible="state != 'proposed'"/>
                                     <button name="action_drop" type="object" string="Drop" icon="fa-times"
@@ -173,7 +192,8 @@
                                 <field name="total_views"/>
                                 <field name="total_engagements"/>
                                 <field name="cost_per_view"/>
-                                <field name="insights_progress" widget="progressbar"/>
+                                    <field name="insights_progress" widget="progressbar"/>
+                                <field name="posts_missing" invisible="1"/>
                             </group>
                             <field name="post_ids" readonly="1">
                                 <list decoration-danger="last_error">
@@ -191,12 +211,36 @@
                             </field>
                         </page>
                         <page string="Brief" name="brief">
+                            <group invisible="state in ('draft', 'proposed')">
+                                <group>
+                                    <field name="platform_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                    <field name="language_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                                    <field name="niche_ids" widget="many2many_tags"/>
+                                </group>
+                                <group>
+                                    <field name="target_location"/>
+                                    <field name="avoid_brands"/>
+                                    <field name="target_views"/>
+                                </group>
+                            </group>
                             <field name="brief" placeholder="Paste the client brief here."/>
                         </page>
-                        <page string="Client report" name="report">
+                        <page string="Client report" name="report" invisible="state in ('draft', 'proposed', 'approved')">
                             <group>
-                                <field name="report_url" widget="url"/>
+                                <field name="report_note" placeholder="For example: the campaign beat its view target by 40%, led by Reels from Aina and Mei Ling."/>
+                                <field name="report_show_cost"/>
+                                <field name="report_url" widget="CopyClipboardChar" invisible="not report_url"/>
                             </group>
+                            <div class="d-flex gap-2">
+                                <button name="action_open_report" type="object" string="Open client report" class="btn-primary"/>
+                                <button name="action_reset_report_link" type="object" string="Reset link" class="btn-secondary"
+                                        invisible="not report_url"
+                                        confirm="The current link will stop working for anyone who has it. Continue?"/>
+                            </div>
+                            <p class="text-muted mt-3">
+                                The report is a live page: views, engagements, reach, cost per view, results by platform and by creator.
+                                It never shows KOL fees or margins. Anyone with the link can open it, without a login.
+                            </p>
                         </page>
                     </notebook>
                 </sheet>

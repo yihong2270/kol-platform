@@ -1,6 +1,8 @@
 import logging
 from datetime import timedelta
 
+from odoo.addons.queue_job.job import identity_exact
+
 from odoo import api, fields, models
 
 from ..services import platforms
@@ -42,6 +44,15 @@ class KolPost(models.Model):
     engagements = fields.Integer(compute="_compute_engagements", store=True)
     last_tracked = fields.Datetime(readonly=True)
     last_error = fields.Char(readonly=True)
+
+    @api.depends("platform", "content_format", "posted_on", "partner_id")
+    def _compute_display_name(self):
+        platforms = dict(self._fields["platform"]._description_selection(self.env))
+        formats = dict(self._fields["content_format"]._description_selection(self.env))
+        for post in self:
+            when = fields.Date.to_string(post.posted_on) if post.posted_on else ""
+            post.display_name = " ".join(filter(None, [
+                post.partner_id.name, platforms.get(post.platform), formats.get(post.content_format), when]))
 
     @api.depends("platform", "booking_id.partner_id.kol_account_ids")
     def _compute_account(self):
@@ -92,8 +103,8 @@ class KolPost(models.Model):
             running = post.campaign_id.state == "running"
             tracked_today = post.last_tracked and post.last_tracked.date() == today
             if not tracked_today and (running or age in SNAPSHOT_DAYS):
-                post._track()
-                self.env.cr.commit()
+                post.with_delay(priority=20, identity_key=identity_exact,
+                                description=f"Track post {post.url}")._track()
 
 
 class KolMetricSnapshot(models.Model):

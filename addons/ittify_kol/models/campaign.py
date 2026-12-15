@@ -1,9 +1,10 @@
 import logging
+import secrets
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import ai
+from ..services import ai, notes
 from .reference import PLATFORMS
 
 _logger = logging.getLogger(__name__)
@@ -61,8 +62,13 @@ class KolCampaign(models.Model):
                                      help="Share of KOLs whose insight screenshots are approved.")
     review_count = fields.Integer(compute="_compute_progress")
     overdue_count = fields.Integer(compute="_compute_progress")
-    report_url = fields.Char("Client report link", help="Metabase public link or PDF link for this campaign.")
-    shortlist_token = fields.Char(copy=False, readonly=True)
+    report_token = fields.Char(copy=False, readonly=True, groups="ittify_kol.group_kol_staff")
+    report_url = fields.Char("Client report link", compute="_compute_report_url",
+                             help="A live report page for the client. Anyone with the link can view it; no login.")
+    report_note = fields.Text("Summary for the client", help="Shown at the top of the client report. Two or three sentences.")
+    report_show_cost = fields.Boolean("Show campaign cost in the report", default=True,
+                                      help="Shows the client total and cost per view. KOL fees and margins are never shown.")
+    posts_missing = fields.Integer(compute="_compute_progress")
 
     @api.depends("budget", "booking_ids.state", "booking_ids.agreed_fee", "booking_ids.proposed_rate",
                  "booking_ids.fee_locked", "booking_ids.client_price", "post_ids.views", "post_ids.engagements")
@@ -90,6 +96,9 @@ class KolCampaign(models.Model):
             campaign.review_count = self.env["kol.submission"].search_count(
                 [("booking_id.campaign_id", "=", campaign.id), ("state", "=", "review")])
             campaign.overdue_count = len(bookings.filtered("insights_overdue"))
+            campaign.posts_missing = sum(
+                max(max(b.posts_expected, 1) - len(b.post_ids), 0)
+                for b in bookings if b.state in ("approved", "posted") and campaign.state == "running")
 
     def _expand_states(self, states, domain):
         return [key for key, _label in self._fields["state"].selection]
@@ -132,11 +141,22 @@ class KolCampaign(models.Model):
 
     # ------------------------------------------------------------ stages
 
+    def _require_state(self, *states):
+        labels = dict(self._fields["state"]._description_selection(self.env))
+        for campaign in self:
+            if campaign.state not in states:
+                raise UserError(_("%(name)s is at stage \"%(stage)s\", so this step doesn't apply.",
+                                  name=campaign.display_name, stage=labels.get(campaign.state)))
+
     def action_propose(self):
+        self._require_state("draft")
+        if self.filtered(lambda c: not c.booking_ids):
+            raise UserError(_("Add at least one KOL to the campaign sheet first."))
         self.write({"state": "proposed"})
         self.booking_ids.filtered(lambda b: b.state == "shortlisted").write({"state": "proposed"})
 
     def action_client_approved(self):
+        self._require_state("proposed")
         for campaign in self:
             approved = campaign.booking_ids.filtered(lambda b: b.state == "approved")
             if not approved:
@@ -146,10 +166,14 @@ class KolCampaign(models.Model):
             campaign.state = "approved"
 
     def action_start(self):
+        self._require_state("approved")
+        for campaign in self.filtered(lambda c: not c.start_date):
+            campaign.start_date = fields.Date.context_today(campaign)
         self.write({"state": "running"})
 
     def action_end(self):
         """Campaign over: insight screenshots are now due within 7 days."""
+        self._require_state("running")
         for campaign in self:
             if not campaign.end_date:
                 campaign.end_date = fields.Date.today()
@@ -158,6 +182,8 @@ class KolCampaign(models.Model):
             campaign.booking_ids._send_insight_request()
 
     def action_mark_reported(self):
+        self._require_state("insights")
+        self._ensure_report_token()
         self.write({"state": "reporting"})
 
     def action_close(self):
@@ -167,11 +193,30 @@ class KolCampaign(models.Model):
         self.ensure_one()
         return {"type": "ir.actions.act_url", "url": f"/ittify/campaign/{self.id}/proposal.xlsx", "target": "self"}
 
+    @api.depends("report_token")
+    def _compute_report_url(self):
+        base = self.get_base_url() if self else ""
+        for campaign in self:
+            campaign.report_url = f"{base}/report/{campaign.report_token}" if campaign.report_token else False
+
+    def _ensure_report_token(self):
+        for campaign in self.filtered(lambda c: not c.report_token):
+            campaign.report_token = secrets.token_urlsafe(24)
+
     def action_open_report(self):
         self.ensure_one()
-        if not self.report_url:
-            raise UserError(_("Add the Metabase report link first."))
-        return {"type": "ir.actions.act_url", "url": self.report_url, "target": "new"}
+        self._ensure_report_token()
+        return {"type": "ir.actions.act_url", "url": f"/report/{self.report_token}", "target": "new"}
+
+    def action_reset_report_link(self):
+        """Old link stops working at once; a new one is made."""
+        for campaign in self:
+            campaign.report_token = secrets.token_urlsafe(24)
+            notes.post(campaign, _("Client report link reset by %s.", self.env.user.name))
+
+    def action_remind_all(self):
+        self.ensure_one()
+        return self.booking_ids.filtered(lambda b: b.state in ("approved", "posted", "insights_due")).action_remind()
 
     # ------------------------------------------------------------ matching
 
@@ -187,7 +232,7 @@ class KolCampaign(models.Model):
             explanations = ai.explain_matches(self.env, self._brief_text(), [
                 self._candidate_profile(partner, score) for score, partner in scored])
         except ai.AIError as exc:
-            self.message_post(body=_("AI explanations unavailable: %s. Rule-based scores were used.", exc))
+            notes.post(self, _("AI explanations unavailable: %s. Rule-based scores were used.", exc))
         existing = self.booking_ids.partner_id
         Booking = self.env["kol.booking"]
         for score, partner in scored:
@@ -233,9 +278,12 @@ class KolCampaign(models.Model):
         return accounts.sorted("followers", reverse=True)[:1]
 
     def _usual_rate(self, partner):
+        """The KOL's usual rate on the platform we'd book; if none is recorded there, their lowest rate anywhere."""
         account = self._main_account(partner)
-        rate = self.env["kol.rate"].search([("partner_id", "=", partner.id), ("platform", "=", account.platform)],
-                                           order="price asc", limit=1)
+        Rate = self.env["kol.rate"]
+        rate = Rate.search([("partner_id", "=", partner.id), ("platform", "=", account.platform)],
+                           order="price asc", limit=1)
+        rate = rate or Rate.search([("partner_id", "=", partner.id)], order="price asc", limit=1)
         return rate.price if rate else 0.0
 
     def _score(self, partner):

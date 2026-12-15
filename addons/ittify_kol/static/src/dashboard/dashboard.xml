@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ittify_kol.Dashboard">
+        <div class="o_kol_dash" t-if="state.data">
+            <t t-set="d" t-value="state.data"/>
+            <header class="kd-head">
+                <div>
+                    <h1><t t-esc="greeting"/>, <t t-esc="d.user"/>.</h1>
+                    <p t-esc="d.today"/>
+                </div>
+                <div class="kd-head-actions">
+                    <button class="btn btn-secondary" t-on-click="() => this.open('ittify_kol.action_kol_roster')">Roster</button>
+                    <button class="btn btn-primary" t-on-click="newCampaign">New campaign</button>
+                </div>
+            </header>
+
+            <div class="kd-grid">
+                <!-- What needs action: the largest block, read first. -->
+                <section class="kd-panel kd-needs">
+                    <h2>Needs you</h2>
+                    <p t-if="!d.needs.length" class="kd-empty">Nothing is waiting. New work shows up here as campaigns move.</p>
+                    <button t-foreach="d.needs" t-as="q" t-key="q.id" class="kd-need" t-att-class="{'is-alert': q.alert}"
+                            t-on-click="() => this.openQueue(q)">
+                        <span class="kd-need-count" t-esc="q.count"/>
+                        <span class="kd-need-text">
+                            <strong t-esc="q.name"/>
+                            <small t-esc="q.description"/>
+                        </span>
+                    </button>
+                </section>
+
+                <section class="kd-panel kd-money">
+                    <h2>Booked this quarter <small t-esc="d.money.period"/></h2>
+                    <p class="kd-money-total" t-esc="d.money.client"/>
+                    <p class="kd-money-sub">
+                        from <t t-esc="d.money.campaigns"/> campaign<t t-if="d.money.campaigns != 1">s</t>
+                        <span t-if="d.money.change !== null" t-att-class="d.money.change &lt; 0 ? 'is-down' : 'is-up'">
+                            <t t-if="d.money.change &gt;= 0">+</t><t t-esc="d.money.change"/>% on last quarter
+                        </span>
+                    </p>
+                    <div class="kd-split" role="img" t-attf-aria-label="KOL fees {{d.money.fees_share}} percent of client total">
+                        <i class="kd-split-fees" t-attf-style="width: {{d.money.fees_share}}%"/>
+                        <i class="kd-split-margin"/>
+                    </div>
+                    <dl class="kd-money-rows">
+                        <div><dt><i class="kd-dot kd-dot-ink"/>KOL fees</dt><dd t-esc="d.money.fees"/></div>
+                        <div><dt><i class="kd-dot kd-dot-hot"/>Margin</dt><dd><t t-esc="d.money.margin"/> <small><t t-esc="d.money.margin_percent"/>%</small></dd></div>
+                    </dl>
+                </section>
+
+                <!-- Pipeline: one strip, seven stages, bar height shows where campaigns pile up. -->
+                <section class="kd-panel kd-pipe">
+                    <h2>Campaigns by stage</h2>
+                    <div class="kd-pipe-row">
+                        <button t-foreach="d.pipeline" t-as="s" t-key="s.state" class="kd-stage" t-att-class="{'is-empty': !s.count}"
+                                t-on-click="() => this.openStage(s)">
+                            <span class="kd-stage-bar"><i t-attf-style="height: {{Math.min(100, Math.round(100 * s.count / busiestStage))}}%"/></span>
+                            <strong t-esc="s.count"/>
+                            <span class="kd-stage-label" t-esc="s.label"/>
+                            <small t-if="s.count" t-esc="s.amount"/>
+                        </button>
+                    </div>
+                </section>
+
+                <section class="kd-panel kd-chart">
+                    <h2>Booked by month <small>client total, split into KOL fees and margin</small></h2>
+                    <div class="kd-chart-box"><canvas t-ref="chart"/></div>
+                </section>
+
+                <section class="kd-panel kd-dates">
+                    <h2>Next 14 days</h2>
+                    <p t-if="!d.deadlines.length" class="kd-empty">No deadlines in the next two weeks.</p>
+                    <button t-foreach="d.deadlines" t-as="row" t-key="row_index" class="kd-date" t-att-class="{'is-late': row.days &lt; 0}"
+                            t-on-click="() => this.openRecord(row)">
+                        <span class="kd-date-day">
+                            <t t-if="row.days &lt; 0">Overdue</t>
+                            <t t-elif="row.days == 0">Today</t>
+                            <t t-else="" t-esc="row.date"/>
+                        </span>
+                        <span class="kd-date-text">
+                            <strong t-esc="row.title"/>
+                            <small t-esc="row.where"/>
+                        </span>
+                    </button>
+                </section>
+            </div>
+
+            <footer class="kd-foot">
+                <span><b t-esc="d.roster.kols"/> KOLs on the roster</span>
+                <span t-if="d.roster.no_details"><b t-esc="d.roster.no_details"/> without IC and bank details</span>
+                <span t-if="d.roster.errors"><b t-esc="d.roster.errors"/> accounts with tracking errors</span>
+            </footer>
+        </div>
+    </t>
+
+    <t t-name="ittify_kol.Screenshots">
+        <div class="o_kol_shots">
+            <t t-foreach="files" t-as="f" t-key="f.id">
+                <a t-attf-href="/web/content/{{f.id}}" target="_blank" t-att-title="f.name">
+                    <img t-if="f.isImage" t-attf-src="/web/image/{{f.id}}" t-att-alt="f.name"/>
+                    <span t-else="" class="o_kol_shots_file" t-esc="f.name"/>
+                </a>
+            </t>
+            <span t-if="!files.length" class="text-muted">No files attached.</span>
+        </div>
+    </t>
+
+    <t t-name="ittify_kol.Compact">
+        <span t-att-title="value.toLocaleString()" t-esc="text"/>
+    </t>
+</templates>

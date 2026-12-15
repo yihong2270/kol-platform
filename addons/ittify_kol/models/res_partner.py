@@ -19,6 +19,16 @@ class ResPartner(models.Model):
     kol_notes = fields.Text("Internal notes")
     kol_booking_ids = fields.One2many("kol.booking", "partner_id", string="Bookings")
     kol_booking_count = fields.Integer(compute="_compute_kol_booking_count")
+    kol_rate_ids = fields.One2many("kol.rate", "partner_id", string="Usual rates")
+    kol_portal_state = fields.Selection(
+        [("none", "Not invited"), ("invited", "Invited, not signed in yet"), ("active", "Uses the portal")],
+        string="KOL portal", compute="_compute_kol_portal_state")
+
+    @api.depends("user_ids.login_date")
+    def _compute_kol_portal_state(self):
+        for partner in self:
+            users = partner.sudo().with_context(active_test=False).user_ids.filtered("share")
+            partner.kol_portal_state = "active" if any(users.mapped("login_date")) else ("invited" if users else "none")
     kol_total_followers = fields.Integer("Followers (all platforms)", compute="_compute_kol_reach", store=True)
     kol_platforms = fields.Char("Platforms", compute="_compute_kol_reach", store=True)
     kol_best_median_views = fields.Integer("Median views (best account)", compute="_compute_kol_reach", store=True)

@@ -5,6 +5,8 @@
     "dockerfilePath": "odoo/Dockerfile"
   },
   "deploy": {
+    "healthcheckPath": "/web/health",
+    "healthcheckTimeout": 900,
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 5
   }

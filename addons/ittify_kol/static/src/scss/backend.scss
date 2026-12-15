@@ -1,7 +1,123 @@
-// Overview cards
-.o_kol_overview {
-    .o_kanban_record { cursor: pointer; min-height: 88px; }
-    .o_kanban_record:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
-    .o_kol_queue_count { font-size: 2rem; font-weight: 700; line-height: 1; }
-    .o_kanban_group { min-width: 320px; }
+// ITTIFY back office. The MuK theme supplies the shell; this file styles the KOL dashboard and small touches.
+
+@font-face {
+    font-family: "Bricolage Grotesque";
+    src: url("/ittify_kol/static/fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+    font-weight: 200 800;
+    font-display: swap;
 }
+
+.o_kol_dash {
+    --kd-ink: #{$o-brand-odoo};
+    --kd-hot: #{$mk-appbar-active};
+    --kd-line: #E1E3EE;
+    --kd-muted: #5C6180;
+    $display: "Bricolage Grotesque", var(--body-font-family, sans-serif);
+
+    height: 100%; overflow: auto; padding: 32px clamp(16px, 3vw, 44px) 40px; background: #F4F5FA; color: var(--kd-ink);
+
+    h1, h2, p, dl, dd, dt { margin: 0; }
+    .kd-need, .kd-stage, .kd-date { font: inherit; color: inherit; background: none; border: 0; text-align: left; }
+
+    .kd-head {
+        display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 28px;
+        h1 { font: 700 40px/1.05 $display; letter-spacing: -0.025em; }
+        p { margin-top: 6px; color: var(--kd-muted); font-size: 16px; }
+    }
+    .kd-head-actions { display: flex; gap: 8px; }
+
+    // Pipeline on top; then the to-do list beside money and dates; the chart last.
+    .kd-grid {
+        display: grid; gap: 16px; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: start;
+        grid-template-areas: "pipe pipe" "needs money" "needs dates" "chart chart";
+        .kd-pipe { grid-area: pipe; }
+        .kd-needs { grid-area: needs; }
+        .kd-money { grid-area: money; }
+        .kd-dates { grid-area: dates; }
+        .kd-chart { grid-area: chart; }
+    }
+    @media (max-width: 1100px) {
+        .kd-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "pipe" "needs" "money" "dates" "chart"; }
+    }
+
+    .kd-panel {
+        background: #fff; border: 1px solid var(--kd-line); border-radius: 16px; padding: 22px 24px;
+        > h2 {
+            font-size: 15px; font-weight: 600; color: var(--kd-muted); margin-bottom: 14px;
+            small { font-weight: 400; margin-left: 6px; }
+        }
+    }
+    .kd-empty { color: var(--kd-muted); padding: 8px 0 4px; }
+
+    // Needs you: a list, not tiles. The number leads; red only when it is a problem.
+    .kd-need {
+        display: flex; align-items: center; gap: 18px; width: 100%; padding: 12px 10px; margin: 0 -10px; border-radius: 10px;
+        & + .kd-need { border-top: 1px solid var(--kd-line); border-top-left-radius: 0; border-top-right-radius: 0; }
+        &:hover { background: #F4F5FA; }
+    }
+    .kd-need-count { font: 700 30px/1 $display; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+    .kd-need.is-alert .kd-need-count { color: #D92D20; }
+    .kd-need-text { display: flex; flex-direction: column; strong { font-size: 16px; font-weight: 600; } small { color: var(--kd-muted); font-size: 13px; } }
+
+    .kd-money-total { font: 700 46px/1 $display; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+    .kd-money-sub {
+        margin-top: 8px; color: var(--kd-muted);
+        span { margin-left: 8px; font-weight: 600; }
+        .is-up { color: #147A52; }
+        .is-down { color: #B42318; }
+    }
+    .kd-split {
+        display: flex; height: 12px; border-radius: 6px; overflow: hidden; margin: 22px 0 14px; background: var(--kd-line); gap: 2px;
+        .kd-split-fees { background: var(--kd-ink); }
+        .kd-split-margin { flex: 1; background: var(--kd-hot); }
+    }
+    .kd-money-rows {
+        > div { display: flex; justify-content: space-between; padding: 6px 0; }
+        dt { font-weight: 400; color: var(--kd-muted); }
+        dd { font-weight: 600; font-variant-numeric: tabular-nums; small { color: var(--kd-muted); font-weight: 400; margin-left: 4px; } }
+    }
+    .kd-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; }
+    .kd-dot-ink { background: var(--kd-ink); }
+    .kd-dot-hot { background: var(--kd-hot); }
+
+    .kd-pipe-row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+    .kd-stage {
+        display: flex; flex-direction: column; padding: 10px 12px 12px; border-radius: 12px; min-width: 0;
+        &:hover { background: #F4F5FA; }
+        strong { font: 700 26px/1.1 $display; margin-top: 8px; }
+        small { color: var(--kd-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+        &.is-empty strong, &.is-empty .kd-stage-label { color: #A3A7BE; }
+    }
+    .kd-stage-label { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kd-stage-bar {
+        height: 44px; display: flex; align-items: flex-end;
+        i { display: block; width: 100%; min-height: 3px; border-radius: 4px; background: var(--kd-ink); }
+    }
+    .kd-stage.is-empty .kd-stage-bar i { background: var(--kd-line); }
+    @media (max-width: 760px) {
+        .kd-pipe-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+
+    .kd-chart-box { height: 250px; position: relative; }
+
+    .kd-date {
+        display: flex; gap: 16px; width: 100%; padding: 10px; margin: 0 -10px; border-radius: 10px; align-items: baseline;
+        & + .kd-date { border-top: 1px solid var(--kd-line); border-top-left-radius: 0; border-top-right-radius: 0; }
+        &:hover { background: #F4F5FA; }
+    }
+    .kd-date-day { flex: none; width: 92px; font-weight: 600; font-size: 13.5px; color: var(--kd-muted); }
+    .kd-date.is-late .kd-date-day { color: #D92D20; }
+    .kd-date-text { display: flex; flex-direction: column; min-width: 0; strong { font-weight: 600; } small { color: var(--kd-muted); } }
+
+    .kd-foot { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 6px 28px; color: var(--kd-muted); b { color: var(--kd-ink); } }
+}
+
+// Screenshot review: the images sit beside the numbers.
+.o_kol_shots {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    a { display: block; border-radius: 10px; overflow: hidden; border: 1px solid #E1E3EE; background: #F4F5FA; }
+    img { display: block; max-height: 72vh; max-width: 100%; min-height: 120px; }
+    .o_kol_shots_file { padding: 28px 22px; font-weight: 600; }
+}
+.o_kol_compare td, .o_kol_compare th { padding: 4px 14px 4px 0; }
+.o_kol_compare .is-off { color: #B42318; font-weight: 600; }

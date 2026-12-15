@@ -1,0 +1,126 @@
+from datetime import date, timedelta
+
+from dateutil.relativedelta import relativedelta
+
+from odoo import _, api, fields, models
+from odoo.exceptions import AccessError
+from odoo.tools import format_date
+
+BOOKED_STATES = ("approved", "running", "insights", "reporting", "done")
+
+
+class KolDashboard(models.AbstractModel):
+    """Numbers for the staff home page. One call returns everything, already formatted for display."""
+
+    _name = "kol.dashboard"
+    _description = "KOL dashboard"
+
+    @api.model
+    def get_data(self):
+        if not self.env.user.has_group("ittify_kol.group_kol_staff"):
+            raise AccessError(_("The KOL dashboard is for campaign staff."))
+        today = fields.Date.context_today(self)
+        return {
+            "user": self.env.user.name.split(" ")[0],
+            "today": format_date(self.env, today, date_format="EEEE d MMMM"),
+            "is_manager": self.env.user.has_group("ittify_kol.group_kol_manager"),
+            "needs": self._needs(),
+            "pipeline": self._pipeline(),
+            "money": self._money(today),
+            "months": self._months(today),
+            "deadlines": self._deadlines(today),
+            "roster": self._roster(),
+        }
+
+    # ------------------------------------------------------------ parts
+
+    def _money_text(self, amount):
+        currency = self.env.company.currency_id
+        return f"{currency.symbol} {amount:,.0f}"
+
+    def _needs(self):
+        queues = self.env["kol.queue"].search([("key", "!=", "running")])
+        rows = [{"id": q.id, "name": q.name, "description": q.description, "count": q.count, "alert": q.is_alert}
+                for q in queues]
+        # Problems first, then the rest of the open work; empty queues are left out.
+        return sorted((r for r in rows if r["count"]), key=lambda r: (not r["alert"], -r["count"]))
+
+    def _pipeline(self):
+        Campaign = self.env["kol.campaign"]
+        groups = {state: (count, total) for state, count, total in Campaign._read_group(
+            [], ["state"], ["__count", "total_client:sum"])}
+        return [{"state": state, "label": label, "count": groups.get(state, (0, 0))[0],
+                 "amount": self._money_text(groups.get(state, (0, 0))[1] or 0)}
+                for state, label in Campaign._fields["state"]._description_selection(self.env)]
+
+    def _quarter(self, day):
+        start = date(day.year, 3 * ((day.month - 1) // 3) + 1, 1)
+        return start, start + relativedelta(months=3) - timedelta(days=1)
+
+    def _totals(self, start, end):
+        campaigns = self.env["kol.campaign"].search([
+            ("state", "in", BOOKED_STATES), ("start_date", ">=", start), ("start_date", "<=", end)])
+        client = sum(campaigns.mapped("total_client"))
+        fees = sum(campaigns.mapped("total_fees"))
+        return client, fees, len(campaigns)
+
+    def _money(self, today):
+        start, end = self._quarter(today)
+        client, fees, count = self._totals(start, end)
+        prev_start, prev_end = self._quarter(start - timedelta(days=1))
+        prev_client, _prev_fees, _prev_count = self._totals(prev_start, prev_end)
+        margin = client - fees
+        change = round(100.0 * (client - prev_client) / prev_client) if prev_client else None
+        return {
+            "period": f"{format_date(self.env, start, date_format='MMM')} to {format_date(self.env, end, date_format='MMM y')}",
+            "client": self._money_text(client),
+            "fees": self._money_text(fees),
+            "margin": self._money_text(margin),
+            "margin_percent": round(100.0 * margin / client, 1) if client else 0.0,
+            "fees_share": round(100.0 * fees / client, 1) if client else 0.0,
+            "campaigns": count,
+            "change": change,
+        }
+
+    def _months(self, today, count=6):
+        first = today.replace(day=1) - relativedelta(months=count - 1)
+        rows = []
+        for i in range(count):
+            start = first + relativedelta(months=i)
+            end = start + relativedelta(months=1) - timedelta(days=1)
+            client, fees, _n = self._totals(start, end)
+            rows.append({"label": format_date(self.env, start, date_format="MMM"), "fees": fees, "margin": client - fees})
+        return rows
+
+    def _deadlines(self, today, days=14, limit=8):
+        horizon = today + timedelta(days=days)
+        rows = []
+
+        def add(day, title, where, model, res_id, kind):
+            rows.append({
+                "date": format_date(self.env, day, date_format="EEE d MMM"), "sort": fields.Date.to_string(day),
+                "days": (day - today).days, "title": title, "where": where, "model": model, "id": res_id, "kind": kind})
+
+        Booking = self.env["kol.booking"]
+        for booking in Booking.search([("state", "=", "insights_due"), ("insights_due_date", "<=", horizon)]):
+            add(booking.insights_due_date, _("Insights from %s", booking.partner_id.name), booking.campaign_id.name,
+                "kol.booking", booking.id, "insights")
+        if self.env.user.has_group("ittify_kol.group_kol_manager"):
+            for booking in Booking.search([("state", "=", "billed"), ("payment_due_date", "<=", horizon)]):
+                add(booking.payment_due_date, _("Pay %s", booking.partner_id.name), booking.campaign_id.name,
+                    "kol.booking", booking.id, "payment")
+        Campaign = self.env["kol.campaign"]
+        for campaign in Campaign.search([("state", "=", "running"), ("end_date", "<=", horizon)]):
+            add(campaign.end_date, _("Campaign ends"), campaign.name, "kol.campaign", campaign.id, "end")
+        for campaign in Campaign.search([("state", "=", "approved"), ("start_date", "<=", horizon)]):
+            add(campaign.start_date, _("Campaign starts"), campaign.name, "kol.campaign", campaign.id, "start")
+        return sorted(rows, key=lambda r: r["sort"])[:limit]
+
+    def _roster(self):
+        Partner = self.env["res.partner"]
+        total = Partner.search_count([("is_kol", "=", True)])
+        return {
+            "kols": total,
+            "no_details": Partner.search_count([("is_kol", "=", True), ("kol_details_received", "=", False)]),
+            "errors": self.env["kol.account"].search_count([("last_error", "!=", False)]),
+        }

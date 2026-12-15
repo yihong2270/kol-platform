@@ -1,34 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Overview: the KOL app's home page. One card per job, with a live count. Click a card to open the list. -->
-    <record id="view_kol_queue_kanban" model="ir.ui.view">
-        <field name="name">kol.queue.kanban</field>
-        <field name="model">kol.queue</field>
-        <field name="arch" type="xml">
-            <kanban create="0" group_create="0" group_delete="0" group_edit="0" records_draggable="0"
-                    quick_create="0" default_group_by="section" class="o_kol_overview" action="action_open" type="object">
-                <field name="count"/>
-                <field name="is_alert"/>
-                <templates>
-                    <t t-name="card" class="o_kol_queue_card">
-                        <div class="d-flex align-items-baseline justify-content-between">
-                            <field name="name" class="fw-bold fs-5"/>
-                            <span t-att-class="'o_kol_queue_count ' + (record.is_alert.raw_value and record.count.raw_value ? 'text-danger' : (record.count.raw_value ? 'text-primary' : 'text-muted'))">
-                                <t t-out="record.count.value"/>
-                            </span>
-                        </div>
-                        <field name="description" class="text-muted small"/>
-                    </t>
-                </templates>
-            </kanban>
-        </field>
-    </record>
-
-    <record id="action_kol_overview" model="ir.actions.act_window">
+    <!-- The KOL app's home page: an OWL dashboard (static/src/dashboard). -->
+    <record id="action_kol_dashboard" model="ir.actions.client">
         <field name="name">Overview</field>
-        <field name="res_model">kol.queue</field>
-        <field name="view_mode">kanban</field>
-        <field name="view_id" ref="view_kol_queue_kanban"/>
-        <field name="help" type="html"><p>Nothing needs attention.</p></field>
+        <field name="tag">ittify_kol.dashboard</field>
     </record>
 </odoo>

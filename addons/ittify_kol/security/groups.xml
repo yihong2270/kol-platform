@@ -9,7 +9,7 @@
     <record id="group_kol_staff" model="res.groups">
         <field name="name">Campaign staff</field>
         <field name="category_id" ref="module_category_kol"/>
-        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager'))]"/>
     </record>
 
     <!-- Campaign manager: everything staff can do, plus IC, bank details, fee unlocks and the payment list. -->

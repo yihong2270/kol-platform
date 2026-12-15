@@ -5,8 +5,15 @@
         <field name="model">kol.booking</field>
         <field name="arch" type="xml">
             <list decoration-danger="insights_overdue" decoration-muted="state == 'cancelled'">
+                <header>
+                    <button name="action_client_approve" type="object" string="Client approved"/>
+                    <button name="action_remind" type="object" string="Send reminder"/>
+                    <button name="action_drop" type="object" string="Drop"/>
+                </header>
                 <field name="campaign_id"/>
-                <field name="partner_id"/>
+                <field name="partner_id" widget="many2one_avatar"/>
+                <field name="followers" widget="kol_compact" optional="show"/>
+                <field name="median_views" widget="kol_compact" optional="show"/>
                 <field name="account_id" optional="hide"/>
                 <field name="deliverables" optional="show"/>
                 <field name="proposed_rate" string="KOL fee" sum="Total"/>
@@ -31,6 +38,8 @@
                 <header>
                     <button name="action_client_approve" type="object" string="Client approved" class="btn-primary"
                             invisible="state != 'proposed'"/>
+                    <button name="action_remind" type="object" string="Send reminder"
+                            invisible="state not in ('approved', 'posted', 'insights_due')"/>
                     <button name="action_unlock_fee" type="object" string="Unlock fee" invisible="not fee_locked"
                             groups="ittify_kol.group_kol_manager"/>
                     <button name="action_mark_paid" type="object" string="Mark paid" invisible="state != 'billed'"
@@ -50,6 +59,7 @@
                             <field name="partner_id"/>
                             <field name="account_id"/>
                             <field name="deliverables"/>
+                            <field name="posts_expected"/>
                         </group>
                         <group>
                             <field name="proposed_rate" string="KOL fee" readonly="fee_locked"/>
@@ -189,6 +199,8 @@
                 <header>
                     <button name="action_download_payment_list" type="object" string="Download for finance (Excel)"
                             class="btn-primary"/>
+                    <button name="action_mark_paid" type="object" string="Mark paid"
+                            confirm="Mark the selected payments as paid? Do this after finance confirms the transfer."/>
                 </header>
                 <field name="payment_due_date"/>
                 <field name="campaign_id"/>

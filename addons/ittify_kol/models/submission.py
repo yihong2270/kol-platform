@@ -1,3 +1,4 @@
+from datetime import timedelta
 import json
 import logging
 
@@ -35,10 +36,11 @@ class KolSubmission(models.Model):
     consent_at = fields.Datetime("Consent given", readonly=True)
 
     ai_raw = fields.Text("AI reading (JSON)", readonly=True)
-    ai_confidence = fields.Selection([("high", "High"), ("medium", "Medium"), ("low", "Low")], readonly=True)
+    ai_confidence = fields.Selection([("high", "High"), ("medium", "Medium"), ("low", "Low")], readonly=True,
+                                     string="AI confidence")
     check_notes = fields.Text("Check results", readonly=True)
     reviewer_id = fields.Many2one("res.users", readonly=True)
-    reject_reason = fields.Char()
+    reject_reason = fields.Char("What to resend")
 
     views = fields.Integer()
     reach = fields.Integer()
@@ -50,11 +52,36 @@ class KolSubmission(models.Model):
     story_views = fields.Integer()
     audience_json = fields.Text("Audience (JSON)")
 
+    # Public numbers for the same post, shown beside the submitted ones when reviewing.
+    post_url = fields.Char(related="post_id.url", string="Post link")
+    public_views = fields.Integer(related="post_id.views", string="Public views")
+    public_likes = fields.Integer(related="post_id.likes", string="Public likes")
+    public_comments = fields.Integer(related="post_id.comments", string="Public comments")
+    public_shares = fields.Integer(related="post_id.shares", string="Public shares")
+    public_saves = fields.Integer(related="post_id.saves", string="Public saves")
+
+    @api.depends("partner_id", "campaign_id")
+    def _compute_display_name(self):
+        for submission in self:
+            submission.display_name = f"{submission.partner_id.name or ''}, {submission.campaign_id.name or ''}"
+
     # ------------------------------------------------------------ AI reading
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        submissions = super().create(vals_list)
+        if not self.env.context.get("kol_no_autoread"):
+            for submission in submissions:
+                # Read as soon as the upload is saved, in the background.
+                submission.with_delay(priority=5, eta=20, description="Read insight screenshots")._read_with_ai()
+        return submissions
 
     @api.model
     def _cron_read_submissions(self, limit=30):
-        for submission in self.search([("state", "=", "new")], limit=limit, order="create_date asc"):
+        """Safety net: anything still unread 15 minutes after upload."""
+        cutoff = fields.Datetime.now() - timedelta(minutes=15)
+        for submission in self.search([("state", "=", "new"), ("create_date", "<", cutoff)],
+                                      limit=limit, order="create_date asc"):
             submission._read_with_ai()
             self.env.cr.commit()
 
@@ -65,6 +92,8 @@ class KolSubmission(models.Model):
 
     def _read_with_ai(self):
         self.ensure_one()
+        if not self.exists() or self.state != "new":
+            return  # already handled
         images = [(a.mimetype, a.datas.decode() if isinstance(a.datas, bytes) else a.datas)
                   for a in self.attachment_ids.sudo() if (a.mimetype or "").startswith("image/")]
         if not images:

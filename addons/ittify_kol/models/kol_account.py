@@ -1,9 +1,11 @@
 import logging
 from datetime import timedelta
 
+from odoo.addons.queue_job.job import identity_exact
+
 from odoo import api, fields, models
 
-from ..services import ai, platforms
+from ..services import ai, notes, platforms
 from .reference import PLATFORMS
 
 _logger = logging.getLogger(__name__)
@@ -111,9 +113,10 @@ class KolAccount(models.Model):
     @api.model
     def _cron_track_accounts(self, limit=400):
         self._update_tiers()
+        # One background job per account: jobs run in parallel, retry on their own and show in Job Queue.
         for account in self._due_for_tracking(limit):
-            account._track()
-            self.env.cr.commit()  # keep progress if a later call times out
+            account.with_delay(priority=30, identity_key=identity_exact,
+                               description=f"Track {account.display_name}")._track()
 
     # ------------------------------------------------------------ AI niche tagging
 
@@ -136,11 +139,11 @@ class KolAccount(models.Model):
                 _logger.warning("Niche tagging failed for %s: %s", partner.name, exc)
                 continue
             if result.get("confidence") == "low":
-                partner.message_post(body=f"AI could not tag niches with confidence. Suggested: {result}")
+                notes.post(partner, f"AI could not tag niches with confidence. Suggested: {result}")
                 continue
             partner.write({
                 "kol_niche_ids": [(6, 0, niches.filtered(lambda n: n.name in result["niches"]).ids)],
                 "kol_language_ids": [(6, 0, languages.filtered(lambda l: l.name in result["languages"]).ids)],
             })
-            partner.message_post(body=f"AI tagged niches: {', '.join(result['niches'])}. Evidence: {result.get('evidence', '')}")
+            notes.post(partner, f"AI tagged niches: {', '.join(result['niches'])}. Evidence: {result.get('evidence', '')}")
             self.env.cr.commit()

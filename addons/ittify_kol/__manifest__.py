@@ -1,6 +1,6 @@
 {
     "name": "ITTIFY KOL Operations",
-    "version": "18.0.1.1.0",
+    "version": "18.0.2.0.0",
     "summary": "KOL roster, campaigns, KOL portal, insight screenshots read by AI, payment list",
     "category": "Marketing",
     "author": "iMedia Asia",
@@ -13,6 +13,8 @@
         "account",
         "auth_totp",
         "l10n_my",
+        "muk_web_theme",
+        "queue_job",
     ],
     "data": [
         "security/groups.xml",
@@ -31,14 +33,18 @@
         "views/settings_views.xml",
         "views/menus.xml",
         "views/portal_templates.xml",
+        "views/report_templates.xml",
     ],
     "assets": {
-        "web._assets_primary_variables": [
-            ("before", "web/static/src/scss/primary_variables.scss",
-             "ittify_kol/static/src/scss/primary_variables.scss"),
+        # The KOL portal and the client report: standalone, no Odoo web client.
+        "ittify_kol.assets_portal": [
+            "ittify_kol/static/src/portal/portal.scss",
+            "ittify_kol/static/src/portal/report.scss",
         ],
         "web.assets_backend": [
             "ittify_kol/static/src/scss/backend.scss",
+            "ittify_kol/static/src/dashboard/*.js",
+            "ittify_kol/static/src/dashboard/*.xml",
         ],
     },
     "application": True,

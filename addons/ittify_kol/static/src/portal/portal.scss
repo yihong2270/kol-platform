@@ -1,0 +1,342 @@
+// ITTIFY KOL portal. Standalone: no Bootstrap, no Odoo web client. Written phone-first.
+//
+// Rules of the design
+//   Ink does the work; magenta marks "now". Green and amber only ever mean status.
+//   The four-step track is the one device that repeats.
+//   Corners follow hierarchy: blocks 20, rows 14, fields 12, chips round.
+
+@font-face {
+    font-family: "Bricolage Grotesque";
+    src: url("/ittify_kol/static/fonts/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+    font-weight: 200 800;
+    font-display: swap;
+}
+@font-face {
+    font-family: "Instrument Sans";
+    src: url("/ittify_kol/static/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
+    font-weight: 400 700;
+    font-display: swap;
+}
+
+$ink: #14172B;
+$ink-soft: #2A2E4A;
+$paper: #F4F5FA;
+$surface: #FFFFFF;
+$line: #E1E3EE;
+$muted: #5C6180;
+$hot: #E6007E;
+$hot-text: #B80065;
+$ok: #147A52;
+$ok-bg: #DDF3E8;
+$warn: #8A5300;
+$warn-bg: #FFEBC2;
+$bad: #B42318;
+$bad-bg: #FDE3E0;
+
+$cjk: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei";
+$text: "Instrument Sans", system-ui, -apple-system, "Segoe UI", $cjk, sans-serif;
+$display: "Bricolage Grotesque", "Instrument Sans", system-ui, $cjk, sans-serif;
+
+$nav-h: 64px;
+$wide: 760px;
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 84px; }
+
+body.kp {
+    margin: 0;
+    background: $paper;
+    color: $ink;
+    font: 400 16px/1.5 $text;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: calc(#{$nav-h} + env(safe-area-inset-bottom, 0px));
+}
+
+:where(.kp) :where(h1, h2, h3, p, ul, ol, dl, dd, dt, figure) { margin: 0; padding: 0; }
+:where(.kp) :where(ul, ol) { list-style: none; }
+
+.kp {
+    a { color: inherit; }
+    b, strong { font-weight: 600; }
+    :focus-visible { outline: 3px solid $hot; outline-offset: 2px; border-radius: 6px; }
+}
+
+.kp-skip {
+    position: absolute; left: -999px; top: 8px; background: $ink; color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 50;
+    &:focus { left: 8px; }
+}
+
+// ------------------------------------------------------------ top bar and navigation
+
+.kp-top { background: $ink; color: #fff; position: sticky; top: 0; z-index: 20; }
+.kp-top-in { max-width: $wide; margin: 0 auto; padding: 0 20px; height: 56px; display: flex; align-items: center; gap: 24px; }
+
+.kp-brand {
+    font: 700 24px/1 $display; letter-spacing: -0.02em; text-decoration: none; display: inline-flex; align-items: baseline;
+    i { width: 7px; height: 7px; border-radius: 50%; background: $hot; margin-left: 3px; }
+}
+
+.kp-lang {
+    margin-left: auto; display: flex; gap: 2px; font-size: 13px; font-weight: 600;
+    a { text-decoration: none; padding: 6px 9px; border-radius: 999px; color: rgba(#fff, .66); }
+    a[aria-current] { background: rgba(#fff, .14); color: #fff; }
+}
+
+// Phone: a bar fixed to the bottom, within thumb reach.
+.kp-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    height: calc(#{$nav-h} + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: $surface; border-top: 1px solid $line; display: grid; grid-template-columns: repeat(4, 1fr);
+    a {
+        position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        text-decoration: none; color: $muted; font-size: 12px; font-weight: 600;
+    }
+    svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+    a[aria-current] { color: $ink; }
+    a[aria-current] svg { stroke-width: 2.1; }
+    a[aria-current]::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: $hot; }
+}
+.kp-nav-count {
+    position: absolute; top: 9px; left: calc(50% + 8px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    background: $hot; color: #fff; font-size: 11px; line-height: 18px; text-align: center;
+}
+
+// ------------------------------------------------------------ page
+
+.kp-main { max-width: $wide; margin: 0 auto; padding: 28px 20px 40px; }
+
+.kp-hello, .kp-title { font: 700 40px/1.05 $display; letter-spacing: -0.025em; }
+.kp-title { font-size: 34px; overflow-wrap: anywhere; }
+.kp-lede { margin-top: 8px; font-size: 18px; color: $muted; }
+.kp-sub { margin-top: 6px; color: $muted; }
+.kp-h { font: 600 15px/1.2 $text; color: $muted; margin-bottom: 10px; }
+.kp-block { margin-top: 36px; }
+.kp-hint { margin-top: 10px; font-size: 14px; color: $muted; a { color: $ink; font-weight: 600; } }
+.kp-empty { margin-top: 28px; padding: 28px 22px; border: 1.5px dashed $line; border-radius: 20px; color: $muted; }
+.kp-late { color: $bad; }
+.kp-back {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font-size: 14px; font-weight: 600; color: $muted; text-decoration: none;
+    &::before { content: ""; width: 8px; height: 8px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
+}
+.kp-out { margin-top: 44px; a { color: $muted; font-weight: 600; } }
+
+.kp-flash {
+    margin: 0 0 20px; padding: 12px 16px; border-radius: 12px; background: $ok-bg; color: $ok; font-weight: 600; list-style: none;
+    &.kp-flash-bad { background: $bad-bg; color: $bad; }
+    li + li { margin-top: 4px; }
+}
+.kp-saved { padding: 12px 16px; border-radius: 12px; background: $ok-bg; color: $ok; margin-bottom: 14px; }
+
+// ------------------------------------------------------------ the track
+
+.kp-track {
+    display: flex; gap: 4px; margin-top: 10px; max-width: 220px;
+    i { flex: 1; height: 6px; border-radius: 3px; background: $line; }
+    i.is-done { background: $ink; }
+    i.is-now { background: $hot; }
+}
+
+// ------------------------------------------------------------ the next thing to do
+
+.kp-next {
+    margin-top: 24px; padding: 24px 22px 22px; border-radius: 20px; background: $ink; color: #fff;
+    h2 { font: 700 28px/1.12 $display; letter-spacing: -0.02em; }
+    .kp-next-where { font-size: 14px; font-weight: 600; color: rgba(#fff, .7); margin-bottom: 6px; }
+    .kp-next-due { margin-top: 8px; color: rgba(#fff, .86); }
+    .kp-next-note { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(#fff, .1); font-size: 15px; }
+    .kp-track { margin-top: 18px; max-width: none; }
+    .kp-track i { background: rgba(#fff, .2); }
+    .kp-track i.is-done { background: rgba(#fff, .78); }
+    .kp-track i.is-now { background: $hot; }
+    .kp-btn { margin-top: 20px; }
+    &.is-late .kp-next-due { color: #FFB4AB; font-weight: 600; }
+    &.is-soon .kp-next-due { color: #FFD98A; font-weight: 600; }
+}
+
+// ------------------------------------------------------------ buttons, chips, platform names
+
+.kp-btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border: 0; border-radius: 12px;
+    background: $ink; color: #fff; font: 600 16px/1 $text; text-decoration: none; cursor: pointer; width: 100%;
+    &:hover { background: $ink-soft; }
+    &:disabled { opacity: .45; cursor: not-allowed; }
+    &.kp-btn-hot { background: $hot; &:hover { background: #cf0071; } }
+    &.kp-btn-quiet { background: transparent; color: $ink; box-shadow: inset 0 0 0 1.5px $ink; &:hover { background: rgba($ink, .06); } }
+}
+
+.kp-chip {
+    display: inline-block; padding: 3px 10px; border-radius: 999px; background: $paper; color: $muted; font-size: 13px; font-weight: 600; white-space: nowrap;
+    &.is-ok { background: $ok-bg; color: $ok; }
+    &.is-soon { background: $warn-bg; color: $warn; }
+    &.is-late { background: $bad-bg; color: $bad; }
+}
+
+.kp-plat {
+    font-weight: 600;
+    &::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: $muted; }
+    &.is-instagram::before { background: #D62976; }
+    &.is-tiktok::before { background: #111; }
+    &.is-youtube::before { background: #E62117; }
+    &.is-facebook::before { background: #1877F2; }
+    &.is-xhs::before { background: #FF2442; }
+}
+
+// ------------------------------------------------------------ rows
+
+.kp-rows { background: $surface; border-radius: 14px; border: 1px solid $line; overflow: hidden; }
+.kp-row {
+    display: flex; align-items: center; gap: 16px; padding: 16px 18px; text-decoration: none; min-height: 64px;
+    & + .kp-row { border-top: 1px solid $line; }
+}
+a.kp-row:hover { background: #FAFAFD; }
+.kp-row-main {
+    flex: 1; min-width: 0; display: flex; flex-direction: column;
+    strong { font-size: 17px; overflow-wrap: anywhere; }
+    small { font-size: 14px; color: $muted; }
+    .kp-row-stage { margin-top: 6px; color: $ink; font-weight: 600; }
+}
+.kp-row-side { text-align: right; display: flex; flex-direction: column; align-items: flex-end; small { font-size: 13px; color: $muted; } }
+.kp-amount { font: 600 18px/1.2 $display; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.kp-money {
+    display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 18px; background: $surface; border: 1px solid $line; border-radius: 14px; text-decoration: none; color: $muted;
+    b { font: 700 22px/1 $display; color: $ink; margin-right: 4px; }
+}
+.kp-figures {
+    display: flex; flex-wrap: wrap; gap: 12px 40px; margin-top: 22px;
+    p { display: flex; flex-direction: column; }
+    b { font: 700 38px/1.05 $display; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    span { color: $muted; }
+}
+
+// ------------------------------------------------------------ one campaign: the steps
+
+.kp-deal { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.kp-deal-fee { font: 700 30px/1 $display; letter-spacing: -0.02em; }
+.kp-deal-for { color: $muted; }
+
+.kp-steps {
+    margin-top: 32px; counter-reset: step;
+    > li {
+        position: relative; padding: 0 0 34px 44px; counter-increment: step;
+        &::before {
+            content: counter(step); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 50%;
+            background: $surface; box-shadow: inset 0 0 0 1.5px $line; color: $muted; font: 600 14px/28px $text; text-align: center;
+        }
+        &::after { content: ""; position: absolute; left: 13px; top: 32px; bottom: 4px; width: 2px; background: $line; }
+        &:last-child { padding-bottom: 0; &::after { display: none; } }
+        > h2 { font: 700 22px/28px $display; letter-spacing: -0.01em; small { font: 600 14px/1 $text; color: $muted; margin-left: 8px; } }
+        > p { margin-top: 6px; color: $muted; b { color: $ink; } }
+    }
+    > li.is-done::before { content: ""; background: $ink; box-shadow: none; }
+    > li.is-done::after { background: $ink; }
+    > li.is-done > h2::after {
+        content: ""; position: absolute; left: 9px; top: 8px; width: 10px; height: 6px;
+        border-left: 2px solid #fff; border-bottom: 2px solid #fff; transform: rotate(-45deg);
+    }
+    > li.is-now::before { background: $hot; color: #fff; box-shadow: 0 0 0 5px rgba($hot, .16); }
+    > li.is-now > p { color: $ink; }
+}
+
+.kp-posts {
+    margin-top: 12px; background: $surface; border: 1px solid $line; border-radius: 14px;
+    li { padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+    li + li { border-top: 1px solid $line; }
+    a { text-decoration: none; display: inline-flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+    a:hover .kp-plat { text-decoration: underline; }
+}
+.kp-posts-kind, .kp-posts-day { color: $muted; font-size: 14px; }
+.kp-posts-nums { font-size: 14px; color: $muted; b { color: $ink; margin-left: 10px; } }
+
+.kp-help {
+    margin-top: 14px; border: 1px solid $line; border-radius: 12px; background: $surface;
+    summary { padding: 12px 16px; font-weight: 600; cursor: pointer; }
+    dl { padding: 0 16px 14px; }
+    dt { font-weight: 600; margin-top: 10px; }
+    dd { color: $muted; font-size: 15px; }
+}
+
+.kp-insight {
+    margin-top: 16px; padding: 18px; background: $surface; border: 1px solid $line; border-radius: 14px;
+    h3 { font: 600 16px/1.3 $text; }
+}
+.kp-subs {
+    margin-top: 10px;
+    li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 0; font-size: 15px; color: $muted; }
+    li + li { border-top: 1px solid $line; }
+    em { flex-basis: 100%; font-style: normal; color: $bad; }
+}
+
+// ------------------------------------------------------------ forms
+
+.kp-form { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+.kp-form label, .kp-field label { font-weight: 600; font-size: 15px; }
+.kp-field { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; }
+.kp-pair { display: flex; flex-direction: column; gap: 14px; }
+
+.kp input[type="text"], .kp input[type="url"], .kp input[type="email"], .kp input[type="tel"], .kp input:not([type]), .kp select {
+    width: 100%; min-height: 48px; padding: 0 14px; border: 1.5px solid $line; border-radius: 12px; background: $surface; color: $ink;
+    font: 400 16px/1.2 $text; appearance: none;
+    &::placeholder { color: #9A9EB6; }
+    &:focus { outline: none; border-color: $ink; box-shadow: 0 0 0 3px rgba($ink, .12); }
+}
+.kp select {
+    background-image: linear-gradient(45deg, transparent 50%, $ink 50%), linear-gradient(135deg, $ink 50%, transparent 50%);
+    background-position: calc(100% - 20px) 21px, calc(100% - 14px) 21px; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px;
+}
+.kp-linkform-row { display: flex; flex-direction: column; gap: 10px; }
+
+.kp-check {
+    display: flex; gap: 12px; align-items: flex-start; font-weight: 400 !important; color: $muted; font-size: 15px !important;
+    input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: $ink; }
+}
+
+.kp-drop {
+    position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 26px 16px;
+    border: 1.5px dashed #B9BDD3; border-radius: 14px; background: $paper; cursor: pointer;
+    input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    &:hover, &.is-over { border-color: $ink; background: #ECEEF6; }
+    &:focus-within { outline: 3px solid $hot; outline-offset: 2px; }
+}
+.kp-drop-main { font-weight: 600; font-size: 16px; color: $ink; }
+.kp-drop-sub { font-weight: 400; font-size: 14px; color: $muted; }
+
+.kp-thumbs {
+    display: flex; flex-wrap: wrap; gap: 8px;
+    &:empty { display: none; }
+    figure { margin: 0; width: 72px; }
+    img, .kp-thumb-video { width: 72px; height: 96px; border-radius: 10px; object-fit: cover; background: $ink; display: block; }
+    .kp-thumb-video { color: #fff; font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+    figcaption { font-size: 11px; color: $muted; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+}
+
+// ------------------------------------------------------------ wider screens
+
+@media (min-width: 720px) {
+    body.kp { padding-bottom: 0; }
+    .kp-top-in { height: 64px; }
+    .kp-nav {
+        position: static; height: auto; padding: 0; background: none; border: 0; display: flex; gap: 4px;
+        a { flex-direction: row; gap: 8px; padding: 8px 14px; border-radius: 999px; color: rgba(#fff, .7); font-size: 15px; }
+        svg { display: none; }
+        a[aria-current] { color: #fff; background: rgba(#fff, .14); }
+        a[aria-current]::before { display: none; }
+    }
+    .kp-nav-count { position: static; }
+    .kp-main { padding-top: 48px; }
+    .kp-hello { font-size: 56px; }
+    .kp-title { font-size: 44px; }
+    .kp-btn { width: auto; }
+    .kp-pair { flex-direction: row; }
+    .kp-linkform-row { flex-direction: row; select { width: 220px; flex: none; } }
+    .kp-next { padding: 32px; h2 { font-size: 34px; } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+}
+
+@media print {
+    .kp-top, .kp-nav { display: none; }
+}

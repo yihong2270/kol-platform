@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <template id="client_report" name="Client campaign report">&lt;!DOCTYPE html&gt;
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <meta name="robots" content="noindex, nofollow"/>
+        <title><t t-out="campaign.name"/> | Campaign report | <t t-out="company.name"/></title>
+        <link rel="icon" type="image/png" href="/ittify_kol/static/img/favicon.png"/>
+        <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+    </head>
+    <body class="kp kr">
+        <header class="kr-top">
+            <img t-if="company.logo" class="kr-logo" t-attf-src="/web/image/res.company/#{company.id}/logo" t-att-alt="company.name"/>
+            <span>Campaign report<t t-if="not is_final">, live</t></span>
+            <button type="button" class="kr-print" onclick="window.print()">Save as PDF</button>
+        </header>
+        <main class="kr-main">
+            <p class="kr-client" t-out="campaign.client_id.name"/>
+            <h1 t-out="campaign.name"/>
+            <p class="kr-dates" t-out="dates"/>
+
+            <p class="kr-headline" t-if="post_count">
+                <t t-out="creator_count"/> <t t-if="creator_count == 1">creator</t><t t-else="">creators</t> made
+                <t t-out="post_count"/> <t t-if="post_count == 1">post</t><t t-else="">posts</t>.
+                Together they were watched <t t-out="views_text"/> times<t t-if="target and is_final">, <t t-out="target_percent"/>% of the target</t>.
+            </p>
+            <p class="kr-headline" t-else="">No posts are live yet. This page fills in as creators publish.</p>
+            <p class="kr-note" t-if="campaign.report_note" t-out="campaign.report_note"/>
+
+            <dl class="kr-figures" t-if="post_count">
+                <div t-foreach="figures" t-as="figure">
+                    <dt t-out="figure[0]"/>
+                    <dd t-out="figure[1]"/>
+                    <small t-out="figure[2]"/>
+                </div>
+            </dl>
+            <dl class="kr-costs" t-if="costs and post_count">
+                <div t-foreach="costs" t-as="cost"><dt t-out="cost[0]"/><dd t-out="cost[1]"/></div>
+            </dl>
+
+            <section t-if="len(platforms) &gt; 1">
+                <h2>By platform</h2>
+                <div class="kr-bars">
+                    <div t-foreach="platforms" t-as="platform" class="kr-bar">
+                        <span class="kr-bar-name"><span t-attf-class="kp-plat is-#{platform['code']}" t-out="platform['name']"/></span>
+                        <span class="kr-bar-track"><i t-attf-style="width: #{max(platform['share'], 1)}%"/></span>
+                        <span class="kr-bar-num"><b t-out="platform['views']"/> views</span>
+                        <span class="kr-bar-sub"><t t-out="platform['posts']"/> <t t-if="platform['posts'] == 1">post</t><t t-else="">posts</t>, <t t-out="platform['rate']"/> engagement</span>
+                    </div>
+                </div>
+            </section>
+
+            <section t-if="creators">
+                <h2>Creators</h2>
+                <div class="kr-table">
+                    <table>
+                        <thead><tr><th>Creator</th><th>Account</th><th class="n">Followers</th><th class="n">Posts</th><th class="n">Views</th><th class="n">Engagements</th><th class="n">Rate</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="creators" t-as="creator">
+                                <td><b t-out="creator['name']"/></td>
+                                <td><t t-if="creator['handle']"><t t-out="creator['platform']"/> @<t t-out="creator['handle']"/></t></td>
+                                <td class="n" t-out="creator['followers']"/>
+                                <td class="n" t-out="creator['posts']"/>
+                                <td class="n"><b t-out="creator['views']"/></td>
+                                <td class="n" t-out="creator['engagements']"/>
+                                <td class="n" t-out="creator['rate']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section t-if="posts">
+                <h2>Posts</h2>
+                <div class="kr-table">
+                    <table>
+                        <thead><tr><th>Post</th><th>Creator</th><th>Date</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th><th class="n">Saves</th></tr></thead>
+                        <tbody>
+                            <tr t-foreach="posts" t-as="post">
+                                <td><a t-att-href="post['url']" target="_blank" rel="noopener"><span t-attf-class="kp-plat is-#{post['code']}" t-out="post['platform']"/> <t t-out="post['format']"/></a></td>
+                                <td t-out="post['creator']"/>
+                                <td t-out="post['date']"/>
+                                <td class="n"><b t-out="post['views']"/></td>
+                                <td class="n" t-out="post['likes']"/>
+                                <td class="n" t-out="post['comments']"/>
+                                <td class="n" t-out="post['shares']"/>
+                                <td class="n" t-out="post['saves']"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <footer class="kr-foot">
+                <p>Views, likes, comments, shares and saves are the public counts on each post, last read on <t t-out="updated"/>.
+                   Reach comes from each creator's own insight screenshots, checked by <t t-out="company.name"/>.</p>
+                <p>Prepared by <t t-out="campaign.user_id.name or company.name"/>, <t t-out="company.name"/>. Reference <t t-out="campaign.code"/>.</p>
+            </footer>
+        </main>
+    </body>
+</html>
+    </template>
+</odoo>
