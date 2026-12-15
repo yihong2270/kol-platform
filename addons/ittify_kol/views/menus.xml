@@ -28,7 +28,8 @@
     <menuitem id="menu_kol_analysis_posts" name="Post results" parent="menu_kol_analysis"
               action="action_kol_post" sequence="3"/>
 
+    <!-- Settings hold API keys and backups: administrators only (Odoo allows nobody else to open Settings). -->
     <menuitem id="menu_kol_config" name="Configuration" parent="menu_kol_root" sequence="90"
-              groups="ittify_kol.group_kol_manager"/>
+              groups="base.group_system"/>
     <menuitem id="menu_kol_settings" name="Settings" parent="menu_kol_config" action="action_kol_settings" sequence="1"/>
 </odoo>

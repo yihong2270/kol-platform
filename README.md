@@ -28,8 +28,11 @@ Metabase is no longer needed for the client report: the report is now a page in 
 | 1. Brief | **New campaign**: client, dates, budget, platforms, languages, niches, audience, competitor brands to avoid. |
 | Explore | **KOL > Explore**: the roster as cards with followers, median views, engagement, platforms, niches, languages and usual rate. Filter by platform, size, language, niche and track record; sort by followers, views, engagement, rate or views per ringgit. Click a card for the KOL in depth: every account, follower trend, recent posts, rates, past campaigns with us, notes. Pick several and add them to a campaign's shortlist. |
 | 2. Shortlist | **Find KOLs for this brief** scores each KOL who meets the brief (niche 30, audience 25, views for the price 25, track record 10, no competitor posts 10), Claude explains the top 50, and Explore opens ranked for that brief with the fit score and reason on each card. Staff pick who goes on the shortlist; nothing is added automatically. The campaign sheet then shows followers, median views, KOL fee, client price, margin and fit. Add a KOL by hand and the system fills in their account, usual rate and client price. |
-| 3. Propose | Client price starts at the KOL fee plus the default markup (30%, in Settings). **Download proposal (Excel)**: KOLs, numbers and client prices, never fees or margins. **Send shortlist to client**. |
-| 4. Approve | **Approve** per row, or select rows in KOLs > **Client approved**. Approval locks the fee and client price; only a Campaign manager can unlock them. KOLs not approved are dropped. |
+| New KOLs | **Roster > Add prospects from links**: paste profile links found anywhere (ZXKOL, a hashtag search, a client's wish list), one per line. Each becomes a prospect, tagged in Explore, and the system starts reading their numbers. ZXKOL has no connection of its own: its finds come in as links. **Move to roster** once they agree to work with ITTIFY. |
+| Niche tags | The AI tags a KOL by itself only when it is sure. Otherwise its suggestion waits in **Niche tags to confirm** (on the Overview): accept or dismiss, one by one or in bulk. Accepted tags are locked so the AI won't change them. |
+| Outreach | On the KOL's profile, **Create portal invite link** makes their login and a personal link to send by WhatsApp; **Email the invite** sends Odoo's invitation instead. The profile shows whether they are not invited, invited or using the portal. |
+| 3. Propose | Client price starts at the KOL fee plus the default markup (30%, in Settings). **Client shortlist link** opens a view-only page for the client: each proposed KOL with accounts, numbers, deliverables and the client price, no login. **Proposal (Excel)** gives the same as a sheet. Neither ever shows fees or margins. **Send shortlist to client** moves the campaign on. |
+| 4. Approve | The client tells you who to go ahead with. **Approve** per row, or select rows in KOLs > **Client approved**. Approval locks the fee and client price; only a Campaign manager can unlock them. KOLs not approved are dropped. |
 | 5. Run | **Start campaign**. KOLs paste post links in the portal (staff can add them too). The sheet shows posts in against posts agreed. **Remind KOLs** chases everyone who still owes a link. Public numbers are read on days 1, 3, 7 and 30, and daily while the campaign runs. |
 | 6. Insights, 7 days | **End campaign and request insights** emails and WhatsApps every KOL. Automatic reminders on days 3, 5 and 7, then a to-do for the campaign owner. Claude reads each upload within a minute; only doubtful ones reach **Screenshots to review**, where the images sit beside the numbers and the public counts. Rejecting with a reason asks the KOL to resend. |
 | 7. Report | **Client report** opens a live page with a secret link: views, reach, engagements, cost per view, results by platform, creator and post. No login for the client; **Save as PDF** prints it. It never shows KOL fees or margins. **Reset link** cancels an old link. |
@@ -71,7 +74,7 @@ KOL fees, margins and markups stay inside the back office.
    - `ODOO_ADMIN_PASSWORD`: the `admin` login's password, set on every start
    - `PORT`: `8069`
    - API keys, any of: `ANTHROPIC_API_KEY`, `YOUTUBE_API_KEY`, `TIKHUB_API_KEY`, `META_ACCESS_TOKEN`, `META_IG_USER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`. A key typed in KOL > Configuration > Settings wins over the variable.
-   - `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`: from Brevo. Railway's Hobby plan blocks outgoing SMTP.
+   - Email: `BREVO_API_KEY` and `EMAIL_FROM` (a sender verified in Brevo). Emails then go through Brevo's web API, which works on Railway's Hobby plan (that plan blocks SMTP). Without the key, Odoo uses SMTP with `SMTP_USER` and `SMTP_PASSWORD`.
    - Optional: `ODOO_WORKERS` (default 2), `QUEUE_WORKERS` (default 2), `ODOO_PROXY=0` to run one Odoo process without Caddy.
 
 How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `ITTIFY check: ...`), then start Caddy on `$PORT` in front of Odoo's worker processes. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
@@ -95,20 +98,21 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 | Google Cloud | YouTube Data API v3 | API key |
 | TikHub | TikTok and XHS public numbers | API key. The endpoint paths in `services/config.py` are unverified; **Test connections** reports whether the response has the expected fields. |
 | Meta WhatsApp Cloud API | Reminders | Phone number ID, token, and an approved utility template `insights_reminder` with 3 variables: name, campaign, due date |
-| Brevo | Email | SMTP login |
+| Brevo | Email (portal invites, reminders) | API key and a verified sender address |
 
 ## Design, logo and KOL portal: next round
 
 - The ITTIFY logo is imported once from ittify.com on the server (`kol.setup._setup_brand()`) and used in the sidebar, login page, client report, KOL portal, browser tab and app icon. To change it later, upload a new one under Settings > Companies.
 - The colours are still a placeholder navy; the full theme is a later round. Colours are in `models/setup.py` (`THEME_COLORS`); bump `THEME_VERSION` to re-apply.
-- The KOL portal at `/my/kol` has been rebuilt phone-first (home with the next thing to do, campaign timeline, uploads with previews, money, profile). Malay and Chinese are switched on but the portal's own text is not translated yet.
+- The KOL portal at `/my/kol` is phone-first: home with the next thing to do, campaign timeline, uploads with previews, money, profile. It runs in English, Malay and Chinese (`i18n/ms.po`, `i18n/zh_CN.po`); the KOL switches language at the top.
 
 ## What was tested
 
 - Clean install and upgrade on Odoo 18 Community with the Malaysian setup.
 - The whole campaign, over the API, as a Campaign staff user and a Campaign manager (not as administrator): brief, shortlist, proposal Excel, approval and fee lock, start, reminders, posts, end, screenshot review, bill, client report without login, payment Excel, mark paid, automatic close. Staff were refused IC numbers, the payment list, fee unlock and mark paid; out-of-order steps were refused.
+- New in this round, also run as staff: Explore search and shortlist, client shortlist page without login, prospects from links, niche accept, portal invite link (opens the set-password page), email through the Brevo API against a stand-in server, the portal in Malay and Chinese.
 - Background jobs ran through the job queue. Every back-office screen was opened in a browser with no errors.
 
-- Client privacy check: 29 checks across 13 test campaigns found no fee, margin or markup in any client report, proposal Excel or KOL portal page, including a proposal where a leaky AI sentence was planted.
+- Client privacy check: 40 checks across 17 test campaigns found no fee, margin or markup in any client report, proposal Excel or KOL portal page, including a proposal where a leaky AI sentence was planted.
 
 Not tested: live calls to Claude, Meta, YouTube, TikHub and WhatsApp (no keys yet), and email delivery.
