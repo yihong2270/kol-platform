@@ -86,7 +86,7 @@
                             confirm="Every KOL will be asked for insight screenshots, due in 7 days."/>
                     <button name="action_mark_reported" type="object" string="Report sent to client" class="btn-primary"
                             invisible="state != 'insights'"/>
-                    <button name="action_match_roster" type="object" string="Find more KOLs"
+                    <button name="action_explore" type="object" string="Find more KOLs"
                             invisible="state not in ('draft', 'proposed') or not booking_count"/>
                     <button name="action_download_proposal" type="object" string="Download proposal (Excel)"
                             invisible="state not in ('draft', 'proposed', 'approved') or not booking_count"/>

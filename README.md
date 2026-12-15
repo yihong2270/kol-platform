@@ -26,7 +26,8 @@ Metabase is no longer needed for the client report: the report is now a page in 
 | --- | --- |
 | Start of day | **Overview**: campaigns by stage, a list of what needs action (overdue insights, screenshots to review, missing IC or bank details, payments due), money booked this quarter, the next 14 days of deadlines. Every row opens the records behind it. |
 | 1. Brief | **New campaign**: client, dates, budget, platforms, languages, niches, audience, competitor brands to avoid. |
-| 2. Shortlist | **Find KOLs for this brief** filters the roster and scores each KOL (niche 30, audience 25, views for the price 25, track record 10, no competitor posts 10); Claude explains the top 50. The campaign sheet shows followers, median views, KOL fee, client price, margin and fit. Add a KOL by hand and the system fills in their account, usual rate and client price. |
+| Explore | **KOL > Explore**: the roster as cards with followers, median views, engagement, platforms, niches, languages and usual rate. Filter by platform, size, language, niche and track record; sort by followers, views, engagement, rate or views per ringgit. Click a card for the KOL in depth: every account, follower trend, recent posts, rates, past campaigns with us, notes. Pick several and add them to a campaign's shortlist. |
+| 2. Shortlist | **Find KOLs for this brief** scores each KOL who meets the brief (niche 30, audience 25, views for the price 25, track record 10, no competitor posts 10), Claude explains the top 50, and Explore opens ranked for that brief with the fit score and reason on each card. Staff pick who goes on the shortlist; nothing is added automatically. The campaign sheet then shows followers, median views, KOL fee, client price, margin and fit. Add a KOL by hand and the system fills in their account, usual rate and client price. |
 | 3. Propose | Client price starts at the KOL fee plus the default markup (30%, in Settings). **Download proposal (Excel)**: KOLs, numbers and client prices, never fees or margins. **Send shortlist to client**. |
 | 4. Approve | **Approve** per row, or select rows in KOLs > **Client approved**. Approval locks the fee and client price; only a Campaign manager can unlock them. KOLs not approved are dropped. |
 | 5. Run | **Start campaign**. KOLs paste post links in the portal (staff can add them too). The sheet shows posts in against posts agreed. **Remind KOLs** chases everyone who still owes a link. Public numbers are read on days 1, 3, 7 and 30, and daily while the campaign runs. |
@@ -98,8 +99,8 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 
 ## Design, logo and KOL portal: next round
 
-- The back office uses a placeholder identity: navy and magenta, and an "ittify" wordmark drawn from the name. Colours are in `models/setup.py` (`THEME_COLORS`); bump `THEME_VERSION` to re-apply.
-- `kol.setup._setup_brand()` can import the real logo and accent colour from ittify.com on the server. It is written but switched off until the design round.
+- The ITTIFY logo is imported once from ittify.com on the server (`kol.setup._setup_brand()`) and used in the sidebar, login page, client report, KOL portal, browser tab and app icon. To change it later, upload a new one under Settings > Companies.
+- The colours are still a placeholder navy; the full theme is a later round. Colours are in `models/setup.py` (`THEME_COLORS`); bump `THEME_VERSION` to re-apply.
 - The KOL portal at `/my/kol` has been rebuilt phone-first (home with the next thing to do, campaign timeline, uploads with previews, money, profile). Malay and Chinese are switched on but the portal's own text is not translated yet.
 
 ## What was tested

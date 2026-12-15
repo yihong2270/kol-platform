@@ -125,7 +125,7 @@ class KolSetup(models.AbstractModel):
                 with open(path, "rb") as handle:
                     company[field] = base64.b64encode(handle.read())
         params.set_param("ittify_kol.theme_version", THEME_VERSION)
-        params.set_param("ittify_kol.brand_imported", "")
+        params.set_param("ittify_kol.brand_imported_v2", "")
         _logger.info("ITTIFY setup: theme colours and logo applied.")
         return True
 
@@ -136,7 +136,7 @@ class KolSetup(models.AbstractModel):
         env = self.sudo().env
         params = env["ir.config_parameter"]
         company = env.ref("base.main_company")
-        if params.get_param("ittify_kol.brand_imported") or not Image:
+        if params.get_param("ittify_kol.brand_imported_v2") or not Image:
             self._apply_brand_icon(company)
             return False
         found = {}
@@ -165,17 +165,20 @@ class KolSetup(models.AbstractModel):
         def pick(order):
             for kind in order:
                 for data, info in wordmarks:
-                    this = "boxed" if not info["transparent"] else ("dark" if info["luminance"] < 0.55 else "light")
+                    # A mid-tone logo (like ITTIFY's teal-to-purple mark) reads on white and on navy alike.
+                    this = "boxed" if not info["transparent"] else (
+                        "dark" if info["luminance"] < 0.4 else ("light" if info["luminance"] > 0.85 else "any"))
                     if this == kind:
                         return data, kind
             return wordmarks[0][0], "boxed"
 
         # On white pages (login, client report, documents): a dark logo, or a light one on a navy plate.
-        data, kind = pick(("dark", "boxed", "light"))
+        wordmarks.sort(key=lambda item: -item[1]["width"])  # sharpest version first
+        data, kind = pick(("any", "dark", "boxed", "light"))
         company.logo = base64.b64encode(_as_png(data) if kind != "light" else _on_plate(data, THEME_COLORS["color_brand"]))
         # On the dark sidebar and the KOL portal's top bar: a light logo, or a dark one on a white plate.
-        data, kind = pick(("light", "boxed", "dark"))
-        on_dark = _as_png(data, max_width=480) if kind == "light" else _on_plate(data, "#FFFFFF", max_width=480)
+        data, kind = pick(("any", "light", "boxed", "dark"))
+        on_dark = _as_png(data, max_width=480) if kind in ("any", "light") else _on_plate(data, "#FFFFFF", max_width=480)
         if "appbar_image" in company._fields:
             company.appbar_image = base64.b64encode(on_dark)
         icon = found.get("icon")
@@ -187,30 +190,20 @@ class KolSetup(models.AbstractModel):
             env["web_editor.assets"].replace_color_variables_values(
                 settings.COLOR_ASSET_THEME_URL, settings.COLOR_BUNDLE_THEME_NAME,
                 [{"name": "color_appbar_active", "value": accent}])
-        params.set_param("ittify_kol.brand_imported", accent or "1")
+        params.set_param("ittify_kol.brand_imported_v2", accent or "1")
         self._apply_brand_icon(company)
         _logger.info("ITTIFY brand: logo imported from %s (accent %s)", BRAND_SITE, accent)
         return True
 
     @api.model
     def _brand_urls(self):
-        """The known logo files, plus any other logo image the home page shows (in case the files moved)."""
-        urls = dict(BRAND_IMAGES)
-        try:
-            html = requests.get(BRAND_SITE, headers=BRAND_AGENT, timeout=12).text
-            extra = [u for u in re.findall(r'<img[^>]+src=["\']([^"\']+)["\']', html)
-                     if "logo" in u.lower() and u not in urls.values()]
-            for i, url in enumerate(extra[:2]):
-                urls[f"page{i + 1}"] = url
-        except Exception as exc:  # noqa: BLE001
-            _logger.warning("ITTIFY brand: could not read %s (%s)", BRAND_SITE, str(exc)[:200])
-        return urls
+        return dict(BRAND_IMAGES)
 
     @api.model
     def _apply_brand_icon(self, company):
         """The KOL app icon follows the imported brand icon. Re-applied on every start because updates reset it."""
         menu = self.env.ref("ittify_kol.menu_kol_root", raise_if_not_found=False)
-        imported = self.env["ir.config_parameter"].sudo().get_param("ittify_kol.brand_imported")
+        imported = self.env["ir.config_parameter"].sudo().get_param("ittify_kol.brand_imported_v2")
         if menu and imported and "favicon" in company._fields and company.favicon:
             menu.sudo().web_icon_data = company.favicon
 

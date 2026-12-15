@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="ittify_kol.Explore">
+        <div class="o_kol_explore" t-if="state.options">
+            <!-- Filters -->
+            <aside class="ke-filters">
+                <input class="ke-search" type="search" placeholder="Name, handle or city" t-att-value="state.filters.q" t-on-input="onSearch"/>
+                <div class="ke-group">
+                    <h3>Platform</h3>
+                    <button t-foreach="state.options.platforms" t-as="p" t-key="p.code" class="ke-chip"
+                            t-att-class="{'is-on': state.filters.platforms.includes(p.code)}"
+                            t-on-click="() => this.toggle('platforms', p.code)" t-esc="p.name"/>
+                </div>
+                <div class="ke-group">
+                    <h3>Followers</h3>
+                    <button t-foreach="sizes" t-as="s" t-key="s.key" class="ke-chip" t-att-class="{'is-on': state.filters.size === s.key}"
+                            t-on-click="() => this.setSize(s.key)" t-esc="s.label"/>
+                </div>
+                <div class="ke-group">
+                    <h3>Language</h3>
+                    <button t-foreach="state.options.languages" t-as="l" t-key="l.id" class="ke-chip"
+                            t-att-class="{'is-on': state.filters.languages.includes(l.id)}"
+                            t-on-click="() => this.toggle('languages', l.id)" t-esc="l.name"/>
+                </div>
+                <div class="ke-group">
+                    <h3>Niche</h3>
+                    <button t-foreach="state.options.niches" t-as="n" t-key="n.id" class="ke-chip"
+                            t-att-class="{'is-on': state.filters.niches.includes(n.id)}"
+                            t-on-click="() => this.toggle('niches', n.id)" t-esc="n.name"/>
+                </div>
+                <div class="ke-group">
+                    <h3>Track record</h3>
+                    <button class="ke-chip" t-att-class="{'is-on': state.filters.reliable}" t-on-click="toggleReliable">Very good or better</button>
+                </div>
+                <button t-if="hasFilters" class="btn btn-link p-0" t-on-click="clearFilters">Clear filters</button>
+            </aside>
+
+            <!-- Results -->
+            <main class="ke-main">
+                <header class="ke-head">
+                    <div>
+                        <h1 t-if="campaign">Pick KOLs for <t t-esc="campaign.name"/></h1>
+                        <h1 t-else="">Explore the roster</h1>
+                        <p>
+                            <t t-esc="state.total"/> KOL<t t-if="state.total != 1">s</t>
+                            <t t-if="campaign and campaign.brief">match so far. Brief: <t t-esc="campaign.brief"/></t>
+                        </p>
+                    </div>
+                    <div class="ke-head-tools">
+                        <select class="form-select" t-on-change="setSort">
+                            <option t-foreach="sorts" t-as="s" t-key="s.key" t-att-value="s.key"
+                                    t-att-selected="state.filters.sort === s.key" t-esc="s.label"/>
+                        </select>
+                        <button t-if="campaign" class="btn btn-secondary" t-on-click="openCampaign">Back to campaign</button>
+                    </div>
+                </header>
+
+                <p t-if="!state.loading and !state.rows.length" class="ke-empty">
+                    No KOL matches these filters. Remove a filter, or add KOLs to the roster first.
+                </p>
+                <div class="ke-grid">
+                    <article t-foreach="state.rows" t-as="row" t-key="row.id" class="ke-card"
+                             t-att-class="{'is-picked': isSelected(row), 'is-in': row.in_campaign}" t-on-click="() => this.openDetail(row)">
+                        <div class="ke-card-top">
+                            <img t-att-src="row.avatar" alt="" loading="lazy"/>
+                            <div class="ke-card-who">
+                                <strong t-esc="row.name"/>
+                                <span t-esc="row.location"/>
+                            </div>
+                            <span t-if="row.fit" class="ke-fit" t-att-title="'Fit for this brief: ' + row.fit + ' of 100'" t-esc="Math.round(row.fit)"/>
+                        </div>
+                        <div class="ke-nums">
+                            <span><b t-esc="row.followers_text"/> followers</span>
+                            <span><b t-esc="row.views_text"/> median views</span>
+                            <span t-if="row.best_er"><b><t t-esc="row.best_er.toFixed(1)"/>%</b> engagement</span>
+                        </div>
+                        <ul class="ke-accounts">
+                            <li t-foreach="row.accounts.slice(0, 3)" t-as="a" t-key="a_index">
+                                <span t-attf-class="ke-plat is-{{a.platform}}" t-esc="a.label"/>
+                                <span class="ke-handle">@<t t-esc="a.handle"/></span>
+                                <span class="ke-acc-num" t-esc="a.followers"/>
+                            </li>
+                        </ul>
+                        <p t-if="row.reason" class="ke-reason" t-esc="row.reason"/>
+                        <div class="ke-tags">
+                            <span t-foreach="row.niches.slice(0, 3)" t-as="n" t-key="n" t-esc="n"/>
+                            <span t-foreach="row.languages" t-as="l" t-key="l" class="is-lang" t-esc="l"/>
+                        </div>
+                        <footer class="ke-card-foot">
+                            <span class="ke-rate"><t t-if="row.rate_text">from <b t-esc="row.rate_text"/></t><t t-else="">No rate yet</t></span>
+                            <span t-if="row.in_campaign" class="ke-in" t-esc="row.in_campaign"/>
+                            <button t-else="" class="ke-pick" t-att-class="{'is-on': isSelected(row)}" t-on-click="(ev) => this.select(row, ev)">
+                                <t t-if="isSelected(row)">Picked</t><t t-else="">Pick</t>
+                            </button>
+                        </footer>
+                    </article>
+                </div>
+            </main>
+
+            <!-- One KOL in depth -->
+            <aside t-if="state.detail" class="ke-detail">
+                <t t-set="k" t-value="state.detail"/>
+                <button class="ke-close" t-on-click="closeDetail" aria-label="Close">×</button>
+                <div class="ke-card-top">
+                    <img t-att-src="k.avatar" alt=""/>
+                    <div class="ke-card-who">
+                        <strong t-esc="k.name"/>
+                        <span t-esc="k.location"/>
+                    </div>
+                    <span t-if="k.fit" class="ke-fit" t-esc="Math.round(k.fit)"/>
+                </div>
+                <p t-if="k.reason" class="ke-reason" t-esc="k.reason"/>
+                <p t-if="k.concerns" class="ke-concern">Watch out: <t t-esc="k.concerns"/></p>
+                <div class="ke-detail-actions">
+                    <button t-if="state.campaignId and !k.in_campaign" class="btn btn-primary" t-on-click="() => this.addSelected([k.id])">Add to shortlist</button>
+                    <span t-if="k.in_campaign" class="ke-in" t-esc="k.in_campaign"/>
+                    <button class="btn btn-secondary" t-on-click="() => this.openProfile(k.id)">Open full profile</button>
+                </div>
+
+                <h3>Accounts</h3>
+                <table class="ke-table">
+                    <thead><tr><th></th><th>Followers</th><th>Median views</th><th>Engagement</th></tr></thead>
+                    <tbody>
+                        <tr t-foreach="k.accounts" t-as="a" t-key="a_index">
+                            <td>
+                                <span t-attf-class="ke-plat is-{{a.platform}}" t-esc="a.label"/>
+                                <a t-if="a.url" t-att-href="a.url" target="_blank" class="ke-handle">@<t t-esc="a.handle"/></a>
+                                <span t-else="" class="ke-handle">@<t t-esc="a.handle"/></span>
+                                <span t-if="a.error" class="text-danger" title="The last tracking run failed"> !</span>
+                            </td>
+                            <td t-esc="a.followers"/><td t-esc="a.views"/><td><t t-esc="a.er"/>%</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <t t-if="k.trend.length &gt; 1">
+                    <h3>Followers over time <small t-esc="k.trend_account"/></h3>
+                    <svg class="ke-trend" viewBox="0 0 300 60" preserveAspectRatio="none" role="img" aria-label="Follower trend">
+                        <polyline t-att-points="trendPoints(k.trend)"/>
+                    </svg>
+                    <p class="ke-muted"><t t-esc="k.trend[0].date"/> to <t t-esc="k.trend[k.trend.length - 1].date"/></p>
+                </t>
+                <p t-elif="k.tracked" class="ke-muted">Numbers last read on <t t-esc="k.tracked"/>. The trend appears after a few readings.</p>
+                <p t-else="" class="ke-muted">Not tracked yet. Numbers fill in once the platform keys are set.</p>
+
+                <t t-if="k.captions.length">
+                    <h3>Recent posts</h3>
+                    <ul class="ke-captions"><li t-foreach="k.captions" t-as="c" t-key="c_index" t-esc="c"/></ul>
+                </t>
+
+                <h3>Usual rates</h3>
+                <p t-if="!k.rates.length" class="ke-muted">No rate recorded.</p>
+                <table t-else="" class="ke-table">
+                    <tbody><tr t-foreach="k.rates" t-as="r" t-key="r_index"><td><t t-esc="r.platform"/> <t t-esc="r.format"/></td><td class="text-end"><b t-esc="r.price"/></td></tr></tbody>
+                </table>
+
+                <h3>Campaigns with us</h3>
+                <p t-if="!k.history.length" class="ke-muted">None yet.</p>
+                <table t-else="" class="ke-table">
+                    <tbody>
+                        <tr t-foreach="k.history" t-as="h" t-key="h.id">
+                            <td><b t-esc="h.campaign"/><br/><span class="ke-muted" t-esc="h.client"/></td>
+                            <td><t t-esc="h.views"/> views</td><td t-esc="h.fee"/><td class="ke-muted" t-esc="h.state"/>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <t t-if="k.notes"><h3>Internal notes</h3><p class="ke-notes" t-esc="k.notes"/></t>
+                <p class="ke-muted mt-3">
+                    <t t-if="k.details">IC and bank details are in.</t><t t-else="">No IC or bank details yet.</t>
+                    <t t-if="k.manager"> Managed by <t t-esc="k.manager"/>.</t>
+                </p>
+            </aside>
+
+            <!-- Shortlist bar -->
+            <footer t-if="state.selected.length" class="ke-bar">
+                <strong><t t-esc="state.selected.length"/> picked</strong>
+                <t t-if="campaign">
+                    <button class="btn btn-primary" t-on-click="() => this.addSelected()">Add to the shortlist</button>
+                </t>
+                <t t-else="">
+                    <select class="form-select" t-on-change="pickCampaign">
+                        <option value="">Choose a campaign</option>
+                        <option t-foreach="state.options.campaigns" t-as="c" t-key="c.id" t-att-value="c.id" t-esc="c.name"/>
+                    </select>
+                    <button class="btn btn-primary" t-att-disabled="!state.campaignId" t-on-click="() => this.addSelected()">Add to its shortlist</button>
+                </t>
+                <button class="btn btn-link" t-on-click="() => { state.selected = []; }">Clear</button>
+            </footer>
+        </div>
+    </t>
+</templates>

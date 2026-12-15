@@ -5,4 +5,10 @@
         <field name="name">Overview</field>
         <field name="tag">ittify_kol.dashboard</field>
     </record>
+
+    <!-- Explore: search and compare the roster, and build shortlists. -->
+    <record id="action_kol_explore" model="ir.actions.client">
+        <field name="name">Explore</field>
+        <field name="tag">ittify_kol.explore</field>
+    </record>
 </odoo>

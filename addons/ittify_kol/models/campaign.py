@@ -220,46 +220,6 @@ class KolCampaign(models.Model):
 
     # ------------------------------------------------------------ matching
 
-    def action_match_roster(self):
-        """Filter the roster on firm requirements, score with fixed weights, then AI explains the top 50."""
-        self.ensure_one()
-        candidates = self._filter_candidates()
-        scored = sorted(((self._score(p), p) for p in candidates), key=lambda x: x[0], reverse=True)[:50]
-        if not scored:
-            raise UserError(_("No KOL on the roster meets the platform and language requirements."))
-        explanations = {}
-        try:
-            explanations = ai.explain_matches(self.env, self._brief_text(), [
-                self._candidate_profile(partner, score) for score, partner in scored])
-        except ai.AIError as exc:
-            notes.post(self, _("AI explanations unavailable: %s. Rule-based scores were used.", exc))
-        existing = self.booking_ids.partner_id
-        Booking = self.env["kol.booking"]
-        for score, partner in scored:
-            if partner in existing:
-                continue
-            note = explanations.get(partner.id, {})
-            final = round(0.6 * score + 0.4 * note["fit"], 1) if isinstance(note.get("fit"), (int, float)) else score
-            Booking.create({
-                "campaign_id": self.id,
-                "partner_id": partner.id,
-                "account_id": self._main_account(partner).id,
-                "match_score": final,
-                "match_reason": note.get("reason") or "",
-                "match_concerns": note.get("concerns") or "",
-                "proposed_rate": self._usual_rate(partner),
-                "client_price": Booking._with_markup(self._usual_rate(partner)),
-                "state": "shortlisted",
-            })
-        return {
-            "type": "ir.actions.act_window",
-            "name": _("Shortlist"),
-            "res_model": "kol.booking",
-            "view_mode": "list,form",
-            "domain": [("campaign_id", "=", self.id)],
-            "context": {"search_default_group_state": 1},
-        }
-
     def _filter_candidates(self):
         domain = [("is_kol", "=", True), ("active", "=", True)]
         if self.platform_ids:

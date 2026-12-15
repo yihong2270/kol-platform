@@ -10,3 +10,4 @@ from . import report
 from . import setup
 from . import queue
 from . import dashboard
+from . import explore

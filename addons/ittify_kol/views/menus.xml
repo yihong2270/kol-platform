@@ -4,6 +4,7 @@
               action="action_kol_dashboard" groups="ittify_kol.group_kol_staff"/>
 
     <menuitem id="menu_kol_overview" name="Overview" parent="menu_kol_root" action="action_kol_dashboard" sequence="1"/>
+    <menuitem id="menu_kol_explore" name="Explore" parent="menu_kol_root" action="action_kol_explore" sequence="5"/>
     <menuitem id="menu_kol_campaigns" name="Campaigns" parent="menu_kol_root" action="action_kol_campaign" sequence="10"/>
 
     <menuitem id="menu_kol_roster_root" name="Roster" parent="menu_kol_root" sequence="20"/>
