@@ -4,17 +4,21 @@
         <field name="name">kol.booking.list</field>
         <field name="model">kol.booking</field>
         <field name="arch" type="xml">
-            <list>
+            <list decoration-danger="insights_overdue" decoration-muted="state == 'cancelled'">
                 <field name="campaign_id"/>
                 <field name="partner_id"/>
-                <field name="deliverables"/>
-                <field name="proposed_rate"/>
-                <field name="agreed_fee" sum="Total"/>
+                <field name="account_id" optional="hide"/>
+                <field name="deliverables" optional="show"/>
+                <field name="proposed_rate" string="KOL fee" sum="Total"/>
+                <field name="client_price" sum="Total"/>
+                <field name="margin" sum="Total" optional="show"/>
                 <field name="currency_id" column_invisible="1"/>
-                <field name="match_score" optional="show"/>
+                <field name="insights_overdue" column_invisible="1"/>
+                <field name="match_score" optional="hide"/>
                 <field name="insights_due_date" optional="show"/>
                 <field name="payment_due_date" optional="show"/>
-                <field name="state" widget="badge"/>
+                <field name="state" widget="badge" decoration-danger="state == 'insights_due'"
+                       decoration-success="state in ('insights_ok', 'billed', 'paid')"/>
             </list>
         </field>
     </record>
@@ -31,11 +35,15 @@
                             groups="ittify_kol.group_kol_manager"/>
                     <button name="action_mark_paid" type="object" string="Mark paid" invisible="state != 'billed'"
                             groups="ittify_kol.group_kol_manager"/>
-                    <button name="action_drop" type="object" string="Drop" invisible="state in ('paid', 'cancelled')"/>
+                    <button name="action_drop" type="object" string="Drop"
+                            invisible="state not in ('shortlisted', 'proposed', 'approved')"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="proposed,approved,posted,insights_due,insights_ok,billed,paid"/>
                 </header>
                 <sheet>
+                    <div class="alert alert-danger" role="alert" invisible="not insights_overdue">
+                        Insight screenshots are overdue (due <field name="insights_due_date" readonly="1" class="d-inline"/>).
+                    </div>
                     <group>
                         <group>
                             <field name="campaign_id"/>
@@ -44,9 +52,13 @@
                             <field name="deliverables"/>
                         </group>
                         <group>
-                            <field name="proposed_rate" readonly="fee_locked"/>
+                            <field name="proposed_rate" string="KOL fee" readonly="fee_locked"/>
+                            <field name="client_price" readonly="fee_locked"/>
+                            <field name="margin"/>
+                            <field name="margin_percent" string="Margin %"/>
                             <field name="agreed_fee"/>
-                            <field name="fee_locked"/>
+                            <field name="fee_locked" string="Locked (client approved)"/>
+                            <field name="insights_overdue" invisible="1"/>
                             <field name="currency_id" invisible="1"/>
                             <field name="insights_due_date"/>
                             <field name="payment_due_date"/>
@@ -102,31 +114,85 @@
             <search>
                 <field name="partner_id"/>
                 <field name="campaign_id"/>
+                <filter name="open" string="Not cancelled" domain="[('state', '!=', 'cancelled')]"/>
+                <separator/>
                 <filter name="insights_due" string="Insights due" domain="[('state', '=', 'insights_due')]"/>
+                <filter name="overdue" string="Insights overdue" domain="[('insights_overdue', '=', True)]"/>
+                <filter name="details_missing" string="IC or bank details missing"
+                        domain="[('partner_id.kol_details_received', '=', False)]"/>
                 <filter name="to_pay" string="To pay" domain="[('state', '=', 'billed')]"/>
                 <group expand="0" string="Group by">
                     <filter name="group_state" string="Stage" context="{'group_by': 'state'}"/>
                     <filter name="group_campaign" string="Campaign" context="{'group_by': 'campaign_id'}"/>
+                    <filter name="group_kol" string="KOL" context="{'group_by': 'partner_id'}"/>
                 </group>
             </search>
+        </field>
+    </record>
+
+    <record id="view_kol_booking_kanban" model="ir.ui.view">
+        <field name="name">kol.booking.kanban</field>
+        <field name="model">kol.booking</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" records_draggable="0" quick_create="0">
+                <field name="insights_overdue"/>
+                <field name="currency_id"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="partner_id" class="fw-bold"/>
+                        <field name="campaign_id" class="text-muted small"/>
+                        <div class="d-flex justify-content-between mt-1">
+                            <field name="client_price" widget="monetary"/>
+                            <span t-if="record.insights_overdue.raw_value" class="badge text-bg-danger">Overdue</span>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_kol_booking_pivot" model="ir.ui.view">
+        <field name="name">kol.booking.pivot</field>
+        <field name="model">kol.booking</field>
+        <field name="arch" type="xml">
+            <pivot string="KOL bookings">
+                <field name="partner_id" type="row"/>
+                <field name="state" type="col"/>
+                <field name="client_price" type="measure"/>
+                <field name="proposed_rate" type="measure"/>
+                <field name="margin" type="measure"/>
+            </pivot>
         </field>
     </record>
 
     <record id="action_kol_booking" model="ir.actions.act_window">
         <field name="name">Bookings</field>
         <field name="res_model">kol.booking</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,kanban,form,pivot</field>
+        <field name="context">{'search_default_open': 1}</field>
     </record>
 
-    <!-- Payment list: campaign managers export this to Excel (Select all > Export) and send it to finance. -->
+    <record id="action_kol_booking_analysis" model="ir.actions.act_window">
+        <field name="name">KOL earnings and margin</field>
+        <field name="res_model">kol.booking</field>
+        <field name="view_mode">pivot,list</field>
+        <field name="domain">[('state', 'not in', ('shortlisted', 'proposed', 'cancelled'))]</field>
+    </record>
+
+    <!-- Payment list: campaign managers select rows, then Actions > Download payment list (Excel) for finance. -->
     <record id="view_kol_payment_list" model="ir.ui.view">
         <field name="name">kol.booking.payment.list</field>
         <field name="model">kol.booking</field>
         <field name="priority">50</field>
         <field name="arch" type="xml">
             <list string="Payment list" create="0" export_xlsx="1">
+                <header>
+                    <button name="action_download_payment_list" type="object" string="Download for finance (Excel)"
+                            class="btn-primary"/>
+                </header>
                 <field name="payment_due_date"/>
                 <field name="campaign_id"/>
+                <field name="partner_id"/>
                 <field name="payout_legal_name"/>
                 <field name="payout_ic_number"/>
                 <field name="payout_bank_name"/>

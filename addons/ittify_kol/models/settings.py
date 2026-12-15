@@ -21,3 +21,6 @@ class ResConfigSettings(models.TransientModel):
                                        default="insights_reminder")
     kol_match_tolerance = fields.Float("Screenshot vs public tolerance", config_parameter=P + "screenshot_match_tolerance",
                                        default=0.10, help="0.10 = screenshots may differ from public numbers by 10%.")
+    kol_default_markup = fields.Float("Default markup on KOL fee (%)", config_parameter=P + "default_markup",
+                                      default=30.0,
+                                      help="Client price starts at the KOL fee plus this markup. Staff can change it per KOL.")

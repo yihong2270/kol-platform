@@ -7,6 +7,12 @@
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
                 <app string="ITTIFY KOL" name="ittify_kol" groups="ittify_kol.group_kol_manager">
+                    <block title="Pricing">
+                        <setting string="Default markup on KOL fee"
+                                 help="The client price starts at the KOL fee plus this percentage. Staff can change it per KOL.">
+                            <field name="kol_default_markup"/> %
+                        </setting>
+                    </block>
                     <block title="AI (Claude API)">
                         <setting string="Anthropic API key"><field name="kol_anthropic_api_key" password="True"/></setting>
                         <setting string="Claude model"><field name="kol_anthropic_model"/></setting>

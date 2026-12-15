@@ -1,0 +1,7 @@
+// Overview cards
+.o_kol_overview {
+    .o_kanban_record { cursor: pointer; min-height: 88px; }
+    .o_kanban_record:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+    .o_kol_queue_count { font-size: 2rem; font-weight: 700; line-height: 1; }
+    .o_kanban_group { min-width: 320px; }
+}

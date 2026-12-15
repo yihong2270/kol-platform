@@ -1,6 +1,6 @@
 {
     "name": "ITTIFY KOL Operations",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "summary": "KOL roster, campaigns, KOL portal, insight screenshots read by AI, payment list",
     "category": "Marketing",
     "author": "iMedia Asia",
@@ -12,6 +12,7 @@
         "portal",
         "account",
         "auth_totp",
+        "l10n_my",
     ],
     "data": [
         "security/groups.xml",
@@ -20,14 +21,26 @@
         "data/reference_data.xml",
         "data/mail_templates.xml",
         "data/cron.xml",
+        "data/queue_data.xml",
         "views/kol_views.xml",
         "views/campaign_views.xml",
         "views/booking_views.xml",
         "views/submission_views.xml",
+        "views/post_views.xml",
+        "views/overview_views.xml",
         "views/settings_views.xml",
         "views/menus.xml",
         "views/portal_templates.xml",
     ],
+    "assets": {
+        "web._assets_primary_variables": [
+            ("before", "web/static/src/scss/primary_variables.scss",
+             "ittify_kol/static/src/scss/primary_variables.scss"),
+        ],
+        "web.assets_backend": [
+            "ittify_kol/static/src/scss/backend.scss",
+        ],
+    },
     "application": True,
     "installable": True,
 }

@@ -63,6 +63,9 @@
         <field name="arch" type="xml">
             <list string="KOL roster">
                 <field name="name"/>
+                <field name="kol_platforms"/>
+                <field name="kol_total_followers"/>
+                <field name="kol_best_median_views" optional="show"/>
                 <field name="kol_niche_ids" widget="many2many_tags"/>
                 <field name="kol_language_ids" widget="many2many_tags"/>
                 <field name="kol_location"/>
@@ -72,6 +75,30 @@
                 <field name="phone" optional="show"/>
                 <field name="kol_manager_id" optional="hide"/>
             </list>
+        </field>
+    </record>
+
+    <record id="view_partner_kol_kanban" model="ir.ui.view">
+        <field name="name">res.partner.kol.kanban</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <kanban>
+                <templates>
+                    <t t-name="card" class="flex-row">
+                        <aside class="o_kanban_aside_full">
+                            <field name="avatar_128" widget="image" options="{'img_class': 'object-fit-cover'}"/>
+                        </aside>
+                        <main class="ms-2">
+                            <field name="name" class="fw-bold"/>
+                            <field name="kol_platforms" class="small text-muted"/>
+                            <div class="small"><field name="kol_total_followers"/> followers</div>
+                            <field name="kol_niche_ids" widget="many2many_tags"/>
+                            <field name="kol_reliability" widget="priority" readonly="1"/>
+                        </main>
+                    </t>
+                </templates>
+            </kanban>
         </field>
     </record>
 
@@ -87,9 +114,19 @@
                 <field name="kol_location"/>
                 <field name="kol_account_ids" string="Handle" filter_domain="[('kol_account_ids.handle', 'ilike', self)]"/>
                 <filter name="no_details" string="Details missing" domain="[('kol_details_received', '=', False)]"/>
+                <filter name="reliable" string="Very good or better" domain="[('kol_reliability', 'in', ('4', '5'))]"/>
+                <separator/>
+                <filter name="nano" string="Under 10k followers" domain="[('kol_total_followers', '&lt;', 10000)]"/>
+                <filter name="micro" string="10k to 100k" domain="[('kol_total_followers', '&gt;=', 10000), ('kol_total_followers', '&lt;', 100000)]"/>
+                <filter name="macro" string="100k and up" domain="[('kol_total_followers', '&gt;=', 100000)]"/>
                 <group expand="0" string="Group by">
                     <filter name="group_manager" string="KOL manager" context="{'group_by': 'kol_manager_id'}"/>
+                    <filter name="group_location" string="Based in" context="{'group_by': 'kol_location'}"/>
                 </group>
+                <searchpanel>
+                    <field name="kol_niche_ids" string="Niche" select="multi" enable_counters="1" icon="fa-tags"/>
+                    <field name="kol_language_ids" string="Language" select="multi" enable_counters="1" icon="fa-language"/>
+                </searchpanel>
             </search>
         </field>
     </record>
@@ -97,11 +134,16 @@
     <record id="action_kol_roster" model="ir.actions.act_window">
         <field name="name">KOL roster</field>
         <field name="res_model">res.partner</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">list,kanban,form</field>
         <field name="domain">[('is_kol', '=', True)]</field>
         <field name="context">{'default_is_kol': True, 'default_is_company': False}</field>
         <field name="search_view_id" ref="view_partner_kol_search"/>
-        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_partner_kol_list')})]"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_partner_kol_list')}),
+                                      (0, 0, {'view_mode': 'kanban', 'view_id': ref('view_partner_kol_kanban')})]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add your first KOL</p>
+            <p>Or import the roster from your Google Sheet with scripts/import_roster.py.</p>
+        </field>
     </record>
 
     <!-- Social accounts -->

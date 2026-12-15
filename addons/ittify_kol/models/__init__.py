@@ -7,3 +7,5 @@ from . import post
 from . import submission
 from . import settings
 from . import report
+from . import setup
+from . import queue

@@ -22,6 +22,7 @@ DEFAULTS = {
     "whatsapp_reminder_template": "insights_reminder",
     "whatsapp_template_language": "en",
     "screenshot_match_tolerance": "0.10",
+    "default_markup": "30",
 }
 
 

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <menuitem id="menu_kol_root" name="KOL" sequence="5" web_icon="ittify_kol,static/description/icon.png"
-              groups="ittify_kol.group_kol_staff"/>
+              action="action_kol_overview" groups="ittify_kol.group_kol_staff"/>
 
+    <menuitem id="menu_kol_overview" name="Overview" parent="menu_kol_root" action="action_kol_overview" sequence="1"/>
     <menuitem id="menu_kol_campaigns" name="Campaigns" parent="menu_kol_root" action="action_kol_campaign" sequence="10"/>
 
     <menuitem id="menu_kol_roster_root" name="Roster" parent="menu_kol_root" sequence="20"/>
@@ -12,9 +13,18 @@
 
     <menuitem id="menu_kol_work" name="Work" parent="menu_kol_root" sequence="30"/>
     <menuitem id="menu_kol_bookings" name="Bookings" parent="menu_kol_work" action="action_kol_booking" sequence="1"/>
-    <menuitem id="menu_kol_review" name="Screenshots to review" parent="menu_kol_work" action="action_kol_submission_review" sequence="2"/>
-    <menuitem id="menu_kol_payments" name="Payment list" parent="menu_kol_work" action="action_kol_payment_list" sequence="3"
+    <menuitem id="menu_kol_posts" name="Posts" parent="menu_kol_work" action="action_kol_post" sequence="2"/>
+    <menuitem id="menu_kol_review" name="Screenshots to review" parent="menu_kol_work" action="action_kol_submission_review" sequence="3"/>
+    <menuitem id="menu_kol_payments" name="Payment list" parent="menu_kol_work" action="action_kol_payment_list" sequence="4"
               groups="ittify_kol.group_kol_manager"/>
+
+    <menuitem id="menu_kol_analysis" name="Analysis" parent="menu_kol_root" sequence="40"/>
+    <menuitem id="menu_kol_analysis_campaign" name="Campaign money" parent="menu_kol_analysis"
+              action="action_kol_campaign_analysis" sequence="1" groups="ittify_kol.group_kol_manager"/>
+    <menuitem id="menu_kol_analysis_booking" name="KOL earnings and margin" parent="menu_kol_analysis"
+              action="action_kol_booking_analysis" sequence="2" groups="ittify_kol.group_kol_manager"/>
+    <menuitem id="menu_kol_analysis_posts" name="Post results" parent="menu_kol_analysis"
+              action="action_kol_post" sequence="3"/>
 
     <menuitem id="menu_kol_config" name="Configuration" parent="menu_kol_root" sequence="90"
               groups="ittify_kol.group_kol_manager"/>

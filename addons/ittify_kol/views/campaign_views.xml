@@ -5,15 +5,20 @@
         <field name="model">kol.campaign</field>
         <field name="arch" type="xml">
             <list decoration-muted="state == 'done'">
+                <field name="code"/>
                 <field name="name"/>
                 <field name="client_id"/>
                 <field name="start_date"/>
                 <field name="end_date"/>
-                <field name="booking_count" string="KOLs"/>
-                <field name="total_fees" sum="Total"/>
+                <field name="booking_count"/>
+                <field name="total_client" sum="Total"/>
+                <field name="total_fees" sum="Total" optional="show"/>
+                <field name="margin" sum="Total" optional="show"/>
+                <field name="margin_percent" optional="show"/>
                 <field name="currency_id" column_invisible="1"/>
-                <field name="total_views"/>
-                <field name="state" widget="badge"/>
+                <field name="total_views" sum="Total" optional="show"/>
+                <field name="state" widget="badge" decoration-info="state in ('draft', 'proposed')"
+                       decoration-warning="state == 'insights'" decoration-success="state in ('running', 'done')"/>
                 <field name="user_id" widget="many2one_avatar_user" optional="show"/>
             </list>
         </field>
@@ -23,16 +28,38 @@
         <field name="name">kol.campaign.kanban</field>
         <field name="model">kol.campaign</field>
         <field name="arch" type="xml">
-            <kanban default_group_by="state">
+            <kanban default_group_by="state" records_draggable="0" quick_create="0">
                 <field name="state"/>
+                <field name="currency_id"/>
+                <field name="overdue_count"/>
+                <field name="review_count"/>
                 <templates>
                     <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="code" class="text-muted small"/>
+                            <field name="end_date" class="text-muted small"/>
+                        </div>
                         <field name="name" class="fw-bold"/>
                         <field name="client_id"/>
-                        <div class="d-flex justify-content-between">
+                        <div class="d-flex justify-content-between mt-1">
                             <span><field name="booking_count"/> KOLs</span>
-                            <field name="end_date"/>
+                            <field name="total_client" widget="monetary"/>
                         </div>
+                        <div t-if="record.state.raw_value == 'insights'" class="mt-1">
+                            <span class="small text-muted">Insights in</span>
+                            <field name="insights_progress" widget="progressbar"/>
+                        </div>
+                        <footer class="mt-1">
+                            <div class="d-flex gap-1">
+                                <span t-if="record.overdue_count.raw_value" class="badge text-bg-danger">
+                                    <t t-out="record.overdue_count.value"/> overdue
+                                </span>
+                                <span t-if="record.review_count.raw_value" class="badge text-bg-warning">
+                                    <t t-out="record.review_count.value"/> to review
+                                </span>
+                            </div>
+                            <field name="user_id" widget="many2one_avatar_user" class="ms-auto"/>
+                        </footer>
                     </t>
                 </templates>
             </kanban>
@@ -47,33 +74,68 @@
                 <header>
                     <button name="action_match_roster" type="object" string="Find KOLs for this brief" class="btn-primary"
                             invisible="state not in ('draft', 'proposed')"/>
+                    <button name="action_download_proposal" type="object" string="Download proposal (Excel)"
+                            invisible="state not in ('draft', 'proposed', 'approved') or not booking_count"/>
                     <button name="action_propose" type="object" string="Send shortlist to client" invisible="state != 'draft'"/>
-                    <button name="action_client_approved" type="object" string="Client approved" invisible="state != 'proposed'"/>
-                    <button name="action_start" type="object" string="Start campaign" invisible="state != 'approved'"/>
-                    <button name="action_end" type="object" string="End campaign: request screenshots" invisible="state != 'running'"
+                    <button name="action_client_approved" type="object" string="Client approved" class="btn-primary"
+                            invisible="state != 'proposed'"/>
+                    <button name="action_start" type="object" string="Start campaign" class="btn-primary"
+                            invisible="state != 'approved'"/>
+                    <button name="action_end" type="object" string="End campaign: request screenshots"
+                            invisible="state != 'running'"
                             confirm="KOLs will be asked for insight screenshots, due in 7 days."/>
                     <button name="action_mark_reported" type="object" string="Report sent" invisible="state != 'insights'"/>
                     <button name="action_open_report" type="object" string="Open client report" invisible="not report_url"/>
                     <field name="state" widget="statusbar"/>
                 </header>
                 <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_bookings" type="object" class="oe_stat_button" icon="fa-users">
+                            <field name="booking_count" widget="statinfo" string="KOLs"/>
+                        </button>
+                        <button name="action_view_posts" type="object" class="oe_stat_button" icon="fa-instagram">
+                            <field name="total_views" widget="statinfo" string="Views"/>
+                        </button>
+                        <button name="action_view_review" type="object" class="oe_stat_button" icon="fa-picture-o"
+                                invisible="not review_count">
+                            <field name="review_count" widget="statinfo" string="To review"/>
+                        </button>
+                        <button name="action_view_bills" type="object" class="oe_stat_button" icon="fa-money"
+                                groups="ittify_kol.group_kol_manager"
+                                invisible="state not in ('insights', 'reporting', 'done')">
+                            <div class="o_stat_info"><span class="o_stat_text">KOL bills</span></div>
+                        </button>
+                    </div>
                     <div class="oe_title">
+                        <field name="code" class="text-muted" invisible="code == 'New'"/>
                         <h1><field name="name" placeholder="Campaign name"/></h1>
                     </div>
                     <group>
                         <group string="Client">
-                            <field name="client_id"/>
-                            <field name="user_id"/>
-                            <field name="budget"/>
-                            <field name="currency_id" groups="base.group_multi_currency"/>
+                            <field name="client_id" context="{'default_is_company': True}"/>
+                            <field name="user_id" widget="many2one_avatar_user"/>
                             <field name="start_date"/>
                             <field name="end_date"/>
                             <field name="payment_term_days"/>
+                            <field name="currency_id" groups="base.group_multi_currency"/>
                         </group>
-                        <group string="Who we need">
-                            <field name="platform_ids" widget="many2many_tags"/>
-                            <field name="language_ids" widget="many2many_tags"/>
+                        <group string="Money">
+                            <field name="budget"/>
+                            <field name="total_client"/>
+                            <field name="budget_left" invisible="not budget"
+                                   decoration-danger="budget_left &lt; 0"/>
+                            <field name="total_fees"/>
+                            <field name="margin" decoration-danger="margin &lt; 0"/>
+                            <field name="margin_percent" string="Margin %"/>
+                        </group>
+                    </group>
+                    <group string="Who we need">
+                        <group>
+                            <field name="platform_ids" widget="many2many_tags" options="{'no_create': True}"/>
+                            <field name="language_ids" widget="many2many_tags" options="{'no_create': True}"/>
                             <field name="niche_ids" widget="many2many_tags"/>
+                        </group>
+                        <group>
                             <field name="target_location"/>
                             <field name="avoid_brands"/>
                             <field name="target_views"/>
@@ -83,13 +145,18 @@
                         <page string="Campaign sheet" name="sheet">
                             <field name="booking_ids" context="{'default_campaign_id': id}">
                                 <list editable="bottom" decoration-muted="state == 'cancelled'"
+                                      decoration-danger="insights_overdue"
                                       decoration-success="state in ('insights_ok', 'billed', 'paid')">
-                                    <field name="partner_id"/>
+                                    <field name="partner_id" options="{'no_create': True}"/>
                                     <field name="account_id" optional="show"/>
                                     <field name="deliverables"/>
-                                    <field name="proposed_rate" readonly="fee_locked" sum="Total"/>
-                                    <field name="agreed_fee" sum="Total"/>
+                                    <field name="proposed_rate" string="KOL fee" readonly="fee_locked" sum="Total"/>
+                                    <field name="client_price" readonly="fee_locked" sum="Total"/>
+                                    <field name="margin" sum="Total" optional="show"/>
+                                    <field name="margin_percent" optional="hide"/>
+                                    <field name="agreed_fee" optional="hide"/>
                                     <field name="fee_locked" column_invisible="1"/>
+                                    <field name="insights_overdue" column_invisible="1"/>
                                     <field name="currency_id" column_invisible="1"/>
                                     <field name="match_score" optional="show"/>
                                     <field name="match_reason" optional="hide"/>
@@ -97,18 +164,38 @@
                                     <button name="action_client_approve" type="object" string="Approve" icon="fa-check"
                                             invisible="state != 'proposed'"/>
                                     <button name="action_drop" type="object" string="Drop" icon="fa-times"
-                                            invisible="state in ('paid', 'cancelled')"/>
+                                            invisible="state not in ('shortlisted', 'proposed', 'approved')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Posts and results" name="posts" invisible="state in ('draft', 'proposed')">
+                            <group col="4">
+                                <field name="total_views"/>
+                                <field name="total_engagements"/>
+                                <field name="cost_per_view"/>
+                                <field name="insights_progress" widget="progressbar"/>
+                            </group>
+                            <field name="post_ids" readonly="1">
+                                <list decoration-danger="last_error">
+                                    <field name="partner_id"/>
+                                    <field name="platform"/>
+                                    <field name="content_format"/>
+                                    <field name="url" widget="url"/>
+                                    <field name="posted_on"/>
+                                    <field name="views" sum="Total"/>
+                                    <field name="engagements" sum="Total"/>
+                                    <field name="reach" sum="Total"/>
+                                    <field name="last_tracked" optional="hide"/>
+                                    <field name="last_error" optional="show"/>
                                 </list>
                             </field>
                         </page>
                         <page string="Brief" name="brief">
                             <field name="brief" placeholder="Paste the client brief here."/>
                         </page>
-                        <page string="Report" name="report">
+                        <page string="Client report" name="report">
                             <group>
                                 <field name="report_url" widget="url"/>
-                                <field name="total_fees"/>
-                                <field name="total_views"/>
                             </group>
                         </page>
                     </notebook>
@@ -123,18 +210,63 @@
         <field name="model">kol.campaign</field>
         <field name="arch" type="xml">
             <search>
-                <field name="name"/>
+                <field name="name" filter_domain="['|', ('name', 'ilike', self), ('code', 'ilike', self)]"/>
                 <field name="client_id"/>
+                <field name="user_id"/>
                 <filter name="mine" string="My campaigns" domain="[('user_id', '=', uid)]"/>
                 <filter name="open" string="Open" domain="[('state', '!=', 'done')]"/>
+                <separator/>
+                <filter name="this_year" string="Started this year"
+                        domain="[('start_date', '&gt;=', context_today().strftime('%Y-01-01'))]"/>
+                <group expand="0" string="Group by">
+                    <filter name="group_client" string="Client" context="{'group_by': 'client_id'}"/>
+                    <filter name="group_owner" string="Owner" context="{'group_by': 'user_id'}"/>
+                    <filter name="group_stage" string="Stage" context="{'group_by': 'state'}"/>
+                    <filter name="group_month" string="Start month" context="{'group_by': 'start_date:month'}"/>
+                </group>
             </search>
+        </field>
+    </record>
+
+    <record id="view_kol_campaign_pivot" model="ir.ui.view">
+        <field name="name">kol.campaign.pivot</field>
+        <field name="model">kol.campaign</field>
+        <field name="arch" type="xml">
+            <pivot string="Campaign money">
+                <field name="client_id" type="row"/>
+                <field name="start_date" interval="quarter" type="col"/>
+                <field name="total_client" type="measure"/>
+                <field name="total_fees" type="measure"/>
+                <field name="margin" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_kol_campaign_graph" model="ir.ui.view">
+        <field name="name">kol.campaign.graph</field>
+        <field name="model">kol.campaign</field>
+        <field name="arch" type="xml">
+            <graph string="Margin by month" type="bar">
+                <field name="start_date" interval="month"/>
+                <field name="margin" type="measure"/>
+            </graph>
         </field>
     </record>
 
     <record id="action_kol_campaign" model="ir.actions.act_window">
         <field name="name">Campaigns</field>
         <field name="res_model">kol.campaign</field>
-        <field name="view_mode">kanban,list,form</field>
+        <field name="view_mode">kanban,list,form,pivot,graph</field>
         <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create your first campaign</p>
+            <p>Add the client brief, then press <b>Find KOLs for this brief</b> to build a shortlist from the roster.</p>
+        </field>
+    </record>
+
+    <record id="action_kol_campaign_analysis" model="ir.actions.act_window">
+        <field name="name">Campaign money</field>
+        <field name="res_model">kol.campaign</field>
+        <field name="view_mode">pivot,graph,list</field>
     </record>
 </odoo>

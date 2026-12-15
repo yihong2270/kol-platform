@@ -23,3 +23,5 @@ access_kol_report_post_staff,kol_report_post staff,model_kol_report_post,group_k
 access_kol_report_post_manager,kol_report_post manager,model_kol_report_post,group_kol_manager,1,0,0,0
 access_kol_report_campaign_staff,kol_report_campaign staff,model_kol_report_campaign,group_kol_staff,1,0,0,0
 access_kol_report_campaign_manager,kol_report_campaign manager,model_kol_report_campaign,group_kol_manager,1,0,0,0
+access_kol_queue_staff,kol_queue staff,model_kol_queue,group_kol_staff,1,0,0,0
+access_kol_queue_manager,kol_queue manager,model_kol_queue,group_kol_manager,1,1,0,0

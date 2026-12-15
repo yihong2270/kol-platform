@@ -30,6 +30,12 @@ class KolBooking(models.Model):
     agreed_fee = fields.Monetary("Agreed fee", readonly=True, tracking=True,
                                  help="Locked from the proposed rate when the client approves.")
     fee_locked = fields.Boolean(readonly=True)
+    client_price = fields.Monetary("Client price", tracking=True,
+                                   help="What the client pays ITTIFY for this KOL. Shown on the proposal sheet.")
+    margin = fields.Monetary(compute="_compute_margin", store=True, help="Client price minus KOL fee.")
+    margin_percent = fields.Float("Margin %", compute="_compute_margin", store=True, aggregator="avg",
+                                  digits=(5, 1))
+    insights_overdue = fields.Boolean(compute="_compute_overdue", search="_search_insights_overdue")
     match_score = fields.Float(digits=(5, 1), readonly=True)
     match_reason = fields.Text(readonly=True)
     match_concerns = fields.Text(readonly=True)
@@ -66,6 +72,40 @@ class KolBooking(models.Model):
     payout_account_holder = fields.Char(compute="_compute_payout_bank", groups="ittify_kol.group_kol_manager",
                                         string="Account holder")
 
+    @api.depends("client_price", "agreed_fee", "proposed_rate", "fee_locked")
+    def _compute_margin(self):
+        for booking in self:
+            cost = booking.agreed_fee if booking.fee_locked else booking.proposed_rate
+            booking.margin = (booking.client_price or 0.0) - (cost or 0.0)
+            booking.margin_percent = 100.0 * booking.margin / booking.client_price if booking.client_price else 0.0
+
+    def _compute_overdue(self):
+        today = fields.Date.context_today(self)
+        for booking in self:
+            booking.insights_overdue = (booking.state == "insights_due" and booking.insights_due_date
+                                        and booking.insights_due_date < today)
+
+    def _search_insights_overdue(self, operator, value):
+        domain = [("state", "=", "insights_due"), ("insights_due_date", "<", fields.Date.context_today(self))]
+        return domain if (operator == "=") == bool(value) else ["!", "&"] + domain
+
+    @api.onchange("proposed_rate")
+    def _onchange_proposed_rate(self):
+        if self.proposed_rate and not self.client_price:
+            self.client_price = self.env["kol.booking"]._with_markup(self.proposed_rate)
+
+    @api.model
+    def _with_markup(self, rate):
+        markup = float(config.get(self.env, "default_markup") or 30.0)
+        return round(rate * (1 + markup / 100.0), 0)
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("proposed_rate") and not vals.get("client_price"):
+                vals["client_price"] = self._with_markup(vals["proposed_rate"])
+        return super().create(vals_list)
+
     @api.depends("campaign_id.end_date", "campaign_id.payment_term_days")
     def _compute_dates(self):
         for booking in self:
@@ -92,23 +132,29 @@ class KolBooking(models.Model):
     def action_client_approve(self):
         for booking in self:
             if not booking.proposed_rate:
-                raise UserError(_("Set a proposed rate for %s before approval.", booking.partner_id.name))
+                raise UserError(_("Set the KOL fee for %s before approval.", booking.partner_id.name))
+            if not booking.client_price:
+                raise UserError(_("Set the client price for %s before approval.", booking.partner_id.name))
             booking.write({"agreed_fee": booking.proposed_rate, "fee_locked": True, "state": "approved"})
 
     def action_drop(self):
+        if self.filtered(lambda b: b.state not in ("shortlisted", "proposed", "approved")):
+            raise UserError(_("A KOL who has posted, been billed or paid can't be dropped."))
         self.write({"state": "cancelled"})
 
     def action_unlock_fee(self):
         if not self.env.user.has_group("ittify_kol.group_kol_manager"):
             raise UserError(_("Only a campaign manager can change an agreed fee."))
-        self.write({"fee_locked": False, "state": "proposed"})
+        self.with_context(kol_unlock=True).write({"fee_locked": False, "state": "proposed"})
 
-    @api.constrains("proposed_rate", "fee_locked")
-    def _check_locked_fee(self):
-        for booking in self:
-            if booking.fee_locked and booking.proposed_rate != booking.agreed_fee:
-                raise UserError(_("The fee for %s is locked. A campaign manager must unlock it first.",
-                                  booking.partner_id.name))
+    def write(self, vals):
+        if {"proposed_rate", "client_price"} & set(vals) and not self.env.context.get("kol_unlock"):
+            for booking in self.filtered("fee_locked"):
+                changed = [f for f in ("proposed_rate", "client_price") if f in vals and vals[f] != booking[f]]
+                if changed:
+                    raise UserError(_("The fee and client price for %s are locked since the client approved. "
+                                      "A campaign manager must unlock them first.", booking.partner_id.name))
+        return super().write(vals)
 
     # ------------------------------------------------------------ insight requests and reminders
 
@@ -180,6 +226,18 @@ class KolBooking(models.Model):
             })],
         })
         self.write({"bill_id": bill.id, "state": "billed"})
+
+    def _log_payment_export(self):
+        user = self.env.user.name
+        bot = self.env.ref("base.partner_root")
+        for booking in self.sudo():
+            booking.message_post(body=_("Included in the payment list for finance, downloaded by %s.", user),
+                                 author_id=bot.id)
+
+    def action_download_payment_list(self):
+        """Server action on the payment list: download the selected rows as Excel for finance."""
+        ids = ",".join(str(i) for i in self.ids)
+        return {"type": "ir.actions.act_url", "url": f"/ittify/payments.xlsx?ids={ids}", "target": "self"}
 
     def action_mark_paid(self):
         for booking in self:

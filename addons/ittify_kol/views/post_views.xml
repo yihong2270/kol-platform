@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kol_post_list" model="ir.ui.view">
+        <field name="name">kol.post.list</field>
+        <field name="model">kol.post</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="last_error">
+                <field name="campaign_id"/>
+                <field name="partner_id"/>
+                <field name="platform"/>
+                <field name="content_format"/>
+                <field name="url" widget="url"/>
+                <field name="posted_on"/>
+                <field name="views" sum="Total"/>
+                <field name="engagements" sum="Total"/>
+                <field name="likes" optional="hide" sum="Total"/>
+                <field name="comments" optional="hide" sum="Total"/>
+                <field name="shares" optional="hide" sum="Total"/>
+                <field name="saves" optional="hide" sum="Total"/>
+                <field name="reach" optional="show" sum="Total"/>
+                <field name="last_tracked" optional="show"/>
+                <field name="last_error" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kol_post_form" model="ir.ui.view">
+        <field name="name">kol.post.form</field>
+        <field name="model">kol.post</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_track_now" type="object" string="Update numbers now"
+                            invisible="content_format == 'story' or platform == 'facebook'"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="booking_id"/>
+                            <field name="campaign_id"/>
+                            <field name="partner_id"/>
+                            <field name="platform"/>
+                            <field name="content_format"/>
+                            <field name="url" widget="url"/>
+                            <field name="posted_on"/>
+                        </group>
+                        <group string="Latest numbers">
+                            <field name="views"/>
+                            <field name="likes"/>
+                            <field name="comments"/>
+                            <field name="shares"/>
+                            <field name="saves"/>
+                            <field name="engagements"/>
+                            <field name="reach"/>
+                            <field name="impressions"/>
+                            <field name="story_views"/>
+                            <field name="last_tracked"/>
+                            <field name="last_error"/>
+                        </group>
+                    </group>
+                    <field name="snapshot_ids" readonly="1">
+                        <list>
+                            <field name="captured_at"/>
+                            <field name="source"/>
+                            <field name="views"/>
+                            <field name="reach"/>
+                            <field name="likes"/>
+                            <field name="comments"/>
+                            <field name="shares"/>
+                            <field name="saves"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_kol_post_search" model="ir.ui.view">
+        <field name="name">kol.post.search</field>
+        <field name="model">kol.post</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="campaign_id"/>
+                <field name="partner_id"/>
+                <field name="url"/>
+                <filter name="errors" string="Tracking problems" domain="[('last_error', '!=', False)]"/>
+                <group expand="0" string="Group by">
+                    <filter name="group_campaign" string="Campaign" context="{'group_by': 'campaign_id'}"/>
+                    <filter name="group_platform" string="Platform" context="{'group_by': 'platform'}"/>
+                    <filter name="group_kol" string="KOL" context="{'group_by': 'partner_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_kol_post_pivot" model="ir.ui.view">
+        <field name="name">kol.post.pivot</field>
+        <field name="model">kol.post</field>
+        <field name="arch" type="xml">
+            <pivot string="Post results">
+                <field name="campaign_id" type="row"/>
+                <field name="platform" type="col"/>
+                <field name="views" type="measure"/>
+                <field name="engagements" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_kol_post" model="ir.actions.act_window">
+        <field name="name">Posts</field>
+        <field name="res_model">kol.post</field>
+        <field name="view_mode">list,pivot,form</field>
+    </record>
+</odoo>

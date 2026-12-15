@@ -1,0 +1,79 @@
+from datetime import timedelta
+
+from odoo import _, fields, models
+
+# Each card on the Overview: what it counts, and the list it opens.
+#   key: (model, domain builder, list title, view mode, extra context)
+QUEUES = {
+    "briefs": ("kol.campaign", lambda env, today: [("state", "=", "draft")],
+               "Briefs to shortlist", "list,kanban,form", {}),
+    "with_client": ("kol.campaign", lambda env, today: [("state", "=", "proposed")],
+                    "Waiting for client approval", "list,kanban,form", {}),
+    "running": ("kol.campaign", lambda env, today: [("state", "=", "running")],
+                "Running campaigns", "list,kanban,form", {}),
+    "not_posted": ("kol.booking", lambda env, today: [
+        ("state", "=", "approved"), ("campaign_id.state", "=", "running")],
+        "Approved KOLs with no post link yet", "list,form", {}),
+    "details_missing": ("kol.booking", lambda env, today: [
+        ("state", "in", ("approved", "posted", "insights_due", "insights_ok")),
+        ("partner_id.kol_details_received", "=", False)],
+        "Booked KOLs missing IC or bank details", "list,form", {}),
+    "insights_overdue": ("kol.booking", lambda env, today: [("insights_overdue", "=", True)],
+                         "Insight screenshots overdue", "list,form", {}),
+    "insights_due": ("kol.booking", lambda env, today: [
+        ("state", "=", "insights_due"), ("insights_overdue", "=", False)],
+        "Waiting for insight screenshots", "list,form", {}),
+    "review": ("kol.submission", lambda env, today: [("state", "=", "review")],
+               "Screenshots to review", "list,form", {}),
+    "tracking_errors": ("kol.post", lambda env, today: [
+        ("last_error", "!=", False), ("posted_on", ">=", today - timedelta(days=31))],
+        "Posts that could not be tracked", "list,form", {}),
+    "to_report": ("kol.campaign", lambda env, today: [("state", "=", "insights")],
+                  "Campaigns to report to client", "list,kanban,form", {}),
+    "pay_soon": ("kol.booking", lambda env, today: [
+        ("state", "=", "billed"), ("payment_due_date", "<=", today + timedelta(days=7))],
+        "KOL payments due within 7 days", "list", {"payment_list": True}),
+    "to_pay": ("kol.booking", lambda env, today: [("state", "=", "billed")],
+               "All KOL payments to send to finance", "list", {"payment_list": True}),
+}
+
+
+class KolQueue(models.Model):
+    """A card on the Overview: a count of records that need someone's attention."""
+
+    _name = "kol.queue"
+    _description = "Overview card"
+    _order = "section, sequence"
+
+    name = fields.Char(required=True, translate=True)
+    description = fields.Char(translate=True)
+    key = fields.Selection([(k, k) for k in QUEUES], required=True)
+    section = fields.Selection([("1_sell", "Selling"), ("2_run", "Running"), ("3_close", "Closing and paying")],
+                               required=True)
+    sequence = fields.Integer(default=10)
+    is_alert = fields.Boolean(help="Shown in red when the count is above zero.")
+    manager_only = fields.Boolean()
+    count = fields.Integer(compute="_compute_count")
+
+    def _domain(self):
+        self.ensure_one()
+        return QUEUES[self.key][1](self.env, fields.Date.context_today(self))
+
+    def _compute_count(self):
+        for queue in self:
+            queue.count = self.env[QUEUES[queue.key][0]].search_count(queue._domain())
+
+    def action_open(self):
+        self.ensure_one()
+        model, _domain, title, views, context = QUEUES[self.key]
+        action = {
+            "type": "ir.actions.act_window",
+            "name": _(title),
+            "res_model": model,
+            "view_mode": views,
+            "domain": self._domain(),
+            "context": dict(context),
+        }
+        if context.get("payment_list"):
+            action["views"] = [(self.env.ref("ittify_kol.view_kol_payment_list").id, "list")]
+        return action

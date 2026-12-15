@@ -14,4 +14,18 @@
         <field name="domain_force">[(1, '=', 1)]</field>
         <field name="groups" eval="[(4, ref('group_kol_manager'))]"/>
     </record>
+
+    <!-- Overview: payment cards are for campaign managers only. -->
+    <record id="rule_queue_staff" model="ir.rule">
+        <field name="name">Campaign staff: overview cards without payments</field>
+        <field name="model_id" ref="model_kol_queue"/>
+        <field name="domain_force">[('manager_only', '=', False)]</field>
+        <field name="groups" eval="[(4, ref('group_kol_staff'))]"/>
+    </record>
+    <record id="rule_queue_manager" model="ir.rule">
+        <field name="name">Campaign manager: all overview cards</field>
+        <field name="model_id" ref="model_kol_queue"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kol_manager'))]"/>
+    </record>
 </odoo>

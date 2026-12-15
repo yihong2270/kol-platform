@@ -1,0 +1,148 @@
+"""Excel downloads for staff: the client proposal sheet and the payment list for finance."""
+
+import io
+import re
+
+import xlsxwriter
+
+from odoo import fields, http
+from odoo.http import content_disposition, request
+
+
+
+def _filename(text):
+    return re.sub(r"[^A-Za-z0-9 ._-]+", "", text).strip() or "export"
+
+
+class _Book:
+    """Small helper so both sheets share the same look."""
+
+    def __init__(self):
+        self.buffer = io.BytesIO()
+        self.book = xlsxwriter.Workbook(self.buffer, {"in_memory": True})
+        b = self.book
+        self.title = b.add_format({"bold": True, "font_size": 14})
+        self.label = b.add_format({"bold": True, "font_color": "#555555"})
+        self.head = b.add_format({"bold": True, "bg_color": "#2B2D42", "font_color": "#FFFFFF", "border": 1,
+                                  "text_wrap": True, "valign": "vcenter"})
+        self.cell = b.add_format({"border": 1, "valign": "top", "text_wrap": True})
+        self.int = b.add_format({"border": 1, "valign": "top", "num_format": "#,##0"})
+        self.pct = b.add_format({"border": 1, "valign": "top", "num_format": "0.0%"})
+        self.money = b.add_format({"border": 1, "valign": "top", "num_format": "#,##0.00"})
+        self.date = b.add_format({"border": 1, "valign": "top", "num_format": "dd mmm yyyy"})
+        self.text = b.add_format({"border": 1, "valign": "top", "num_format": "@"})
+        self.total = b.add_format({"bold": True, "top": 2, "num_format": "#,##0.00"})
+        self.total_label = b.add_format({"bold": True, "top": 2})
+
+    def table(self, sheet, row, headers):
+        for col, (name, width) in enumerate(headers):
+            sheet.write(row, col, name, self.head)
+            sheet.set_column(col, col, width)
+        sheet.set_row(row, 30)
+        sheet.freeze_panes(row + 1, 0)
+
+    def response(self, name):
+        self.book.close()
+        return request.make_response(self.buffer.getvalue(), headers=[
+            ("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
+            ("Content-Disposition", content_disposition(name)),
+        ])
+
+
+class KolExcel(http.Controller):
+
+    @http.route("/ittify/campaign/<int:campaign_id>/proposal.xlsx", type="http", auth="user")
+    def proposal(self, campaign_id, **kw):
+        """Client-facing: KOLs, their numbers and the client price. No KOL fees or margins."""
+        if not request.env.user.has_group("ittify_kol.group_kol_staff"):
+            raise request.not_found()
+        campaign = request.env["kol.campaign"].browse(campaign_id).exists()
+        if not campaign:
+            raise request.not_found()
+        campaign.check_access("read")
+        bookings = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").sorted(
+            lambda b: (-b.match_score, b.partner_id.name or ""))
+        currency = campaign.currency_id.name or "MYR"
+        platforms = dict(request.env["kol.account"]._fields["platform"].selection)
+
+        x = _Book()
+        sheet = x.book.add_worksheet("Proposal")
+        sheet.write(0, 0, f"KOL proposal: {campaign.name}", x.title)
+        sheet.write(1, 0, "Client", x.label)
+        sheet.write(1, 1, campaign.client_id.display_name or "")
+        sheet.write(2, 0, "Campaign dates", x.label)
+        dates = " to ".join(fields.Date.to_string(d) for d in (campaign.start_date, campaign.end_date) if d)
+        sheet.write(2, 1, dates or "To be confirmed")
+        sheet.write(3, 0, "Prepared", x.label)
+        sheet.write(3, 1, f"{fields.Date.to_string(fields.Date.context_today(campaign))} by "
+                          f"{campaign.user_id.name or request.env.user.name}, {campaign.code}")
+
+        headers = [("No.", 5), ("KOL", 24), ("Platform", 12), ("Profile", 34), ("Followers", 12),
+                   ("Median views", 13), ("Engagement rate", 12), ("Niches", 22), ("Languages", 14),
+                   ("Based in", 14), ("Deliverables", 30), (f"Price ({currency})", 14), ("Why this KOL", 50)]
+        row = 5
+        x.table(sheet, row, headers)
+        for n, booking in enumerate(bookings, 1):
+            row += 1
+            account = booking.account_id or booking.partner_id.kol_account_ids.sorted("followers", reverse=True)[:1]
+            partner = booking.partner_id
+            values = [
+                (n, x.cell), (partner.name, x.cell), (platforms.get(account.platform, ""), x.cell),
+                (account.profile_url or account.handle or "", x.cell),
+                (account.followers or 0, x.int), (account.median_views or 0, x.int),
+                ((account.engagement_rate or 0) / 100.0, x.pct),
+                (", ".join(partner.kol_niche_ids.mapped("name")), x.cell),
+                (", ".join(partner.kol_language_ids.mapped("name")), x.cell),
+                (partner.kol_location or "", x.cell), (booking.deliverables or "", x.cell),
+                (booking.client_price or 0.0, x.money), (booking.match_reason or "", x.cell),
+            ]
+            for col, (value, fmt) in enumerate(values):
+                sheet.write(row, col, value, fmt)
+        if bookings:
+            sheet.write(row + 1, 10, "Total", x.total_label)
+            sheet.write_formula(row + 1, 11, f"=SUM(L7:L{row + 1})", x.total, sum(bookings.mapped("client_price")))
+        return x.response(f"{_filename(campaign.code + ' ' + campaign.name)} proposal.xlsx")
+
+    @http.route("/ittify/payments.xlsx", type="http", auth="user")
+    def payments(self, ids="", **kw):
+        """Finance: who to pay, how much and where. Campaign managers only."""
+        if not request.env.user.has_group("ittify_kol.group_kol_manager"):
+            raise request.not_found()
+        booking_ids = [int(i) for i in ids.split(",") if i.strip().isdigit()]
+        Booking = request.env["kol.booking"]
+        bookings = Booking.browse(booking_ids).exists() if booking_ids else Booking.search([("state", "=", "billed")])
+        bookings.check_access("read")
+        bookings = bookings.sorted(lambda b: (b.payment_due_date or fields.Date.today(), b.partner_id.name or ""))
+        currency = (bookings[:1].currency_id or request.env.company.currency_id).name
+
+        x = _Book()
+        sheet = x.book.add_worksheet("Payments")
+        sheet.write(0, 0, "KOL payment list", x.title)
+        sheet.write(1, 0, "Prepared", x.label)
+        sheet.write(1, 1, f"{fields.Date.to_string(fields.Date.context_today(Booking))} by {request.env.user.name}")
+        sheet.write(2, 0, "Payments", x.label)
+        sheet.write(2, 1, len(bookings))
+
+        headers = [("No.", 5), ("Pay by", 13), ("Campaign", 28), ("KOL", 22), ("Legal name (as in IC)", 26),
+                   ("IC number", 16), ("Bank", 20), ("Account number", 20), ("Account holder", 24),
+                   (f"Amount ({currency})", 14), ("Bill", 16), ("Status", 12)]
+        row = 4
+        x.table(sheet, row, headers)
+        states = dict(Booking._fields["state"].selection)
+        for n, booking in enumerate(bookings, 1):
+            row += 1
+            values = [
+                (n, x.cell), (booking.payment_due_date or "", x.date if booking.payment_due_date else x.cell),
+                (booking.campaign_id.display_name, x.cell), (booking.partner_id.name, x.cell),
+                (booking.payout_legal_name or "MISSING", x.cell), (booking.payout_ic_number or "MISSING", x.text),
+                (booking.payout_bank_name or "MISSING", x.cell), (booking.payout_account_number or "MISSING", x.text),
+                (booking.payout_account_holder or "", x.cell), (booking.agreed_fee or 0.0, x.money),
+                (booking.bill_id.name or "", x.cell), (states.get(booking.state, booking.state), x.cell),
+            ]
+            for col, (value, fmt) in enumerate(values):
+                sheet.write(row, col, value, fmt)
+        if bookings:
+            sheet.write(row + 1, 8, "Total", x.total_label)
+            sheet.write_formula(row + 1, 9, f"=SUM(J6:J{row + 1})", x.total, sum(bookings.mapped("agreed_fee")))
+        request.env["kol.booking"].browse(bookings.ids)._log_payment_export()
+        return x.response(f"KOL payments {fields.Date.to_string(fields.Date.context_today(Booking))}.xlsx")

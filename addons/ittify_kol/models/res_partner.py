@@ -19,6 +19,18 @@ class ResPartner(models.Model):
     kol_notes = fields.Text("Internal notes")
     kol_booking_ids = fields.One2many("kol.booking", "partner_id", string="Bookings")
     kol_booking_count = fields.Integer(compute="_compute_kol_booking_count")
+    kol_total_followers = fields.Integer("Followers (all platforms)", compute="_compute_kol_reach", store=True)
+    kol_platforms = fields.Char("Platforms", compute="_compute_kol_reach", store=True)
+    kol_best_median_views = fields.Integer("Median views (best account)", compute="_compute_kol_reach", store=True)
+
+    @api.depends("kol_account_ids.followers", "kol_account_ids.platform", "kol_account_ids.median_views")
+    def _compute_kol_reach(self):
+        labels = dict(self.env["kol.account"]._fields["platform"].selection)
+        for partner in self:
+            accounts = partner.kol_account_ids
+            partner.kol_total_followers = sum(accounts.mapped("followers"))
+            partner.kol_platforms = ", ".join(labels.get(p, p) for p in sorted(set(accounts.mapped("platform"))))
+            partner.kol_best_median_views = max(accounts.mapped("median_views") or [0])
 
     # Sensitive: only campaign managers can read these fields.
     kol_legal_name = fields.Char("Legal name (as in IC)", groups="ittify_kol.group_kol_manager", copy=False)

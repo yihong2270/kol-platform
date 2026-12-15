@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="seq_kol_campaign" model="ir.sequence">
+        <field name="name">KOL campaign</field>
+        <field name="code">kol.campaign</field>
+        <field name="prefix">KC%(year)s-</field>
+        <field name="padding">3</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <!-- Overview cards -->
+    <record id="queue_briefs" model="kol.queue">
+        <field name="name">Briefs to shortlist</field>
+        <field name="description">New client briefs with no proposal yet</field>
+        <field name="key">briefs</field><field name="section">1_sell</field><field name="sequence">1</field>
+    </record>
+    <record id="queue_with_client" model="kol.queue">
+        <field name="name">With client</field>
+        <field name="description">Shortlists waiting for client approval</field>
+        <field name="key">with_client</field><field name="section">1_sell</field><field name="sequence">2</field>
+    </record>
+    <record id="queue_details_missing" model="kol.queue">
+        <field name="name">Details missing</field>
+        <field name="description">Booked KOLs who haven't sent IC and bank details</field>
+        <field name="key">details_missing</field><field name="section">1_sell</field><field name="sequence">3</field>
+        <field name="is_alert" eval="True"/>
+    </record>
+
+    <record id="queue_running" model="kol.queue">
+        <field name="name">Running</field>
+        <field name="description">Campaigns live now</field>
+        <field name="key">running</field><field name="section">2_run</field><field name="sequence">1</field>
+    </record>
+    <record id="queue_not_posted" model="kol.queue">
+        <field name="name">Not posted yet</field>
+        <field name="description">Approved KOLs in running campaigns with no post link</field>
+        <field name="key">not_posted</field><field name="section">2_run</field><field name="sequence">2</field>
+    </record>
+    <record id="queue_tracking_errors" model="kol.queue">
+        <field name="name">Tracking problems</field>
+        <field name="description">Posts whose numbers could not be fetched</field>
+        <field name="key">tracking_errors</field><field name="section">2_run</field><field name="sequence">3</field>
+        <field name="is_alert" eval="True"/>
+    </record>
+
+    <record id="queue_insights_overdue" model="kol.queue">
+        <field name="name">Insights overdue</field>
+        <field name="description">Past the 7-day deadline for screenshots</field>
+        <field name="key">insights_overdue</field><field name="section">3_close</field><field name="sequence">1</field>
+        <field name="is_alert" eval="True"/>
+    </record>
+    <record id="queue_insights_due" model="kol.queue">
+        <field name="name">Waiting for insights</field>
+        <field name="description">Screenshots requested, still within 7 days</field>
+        <field name="key">insights_due</field><field name="section">3_close</field><field name="sequence">2</field>
+    </record>
+    <record id="queue_review" model="kol.queue">
+        <field name="name">Screenshots to review</field>
+        <field name="description">AI flagged these for a person to check</field>
+        <field name="key">review</field><field name="section">3_close</field><field name="sequence">3</field>
+        <field name="is_alert" eval="True"/>
+    </record>
+    <record id="queue_to_report" model="kol.queue">
+        <field name="name">To report</field>
+        <field name="description">Campaigns ready for the client report</field>
+        <field name="key">to_report</field><field name="section">3_close</field><field name="sequence">4</field>
+    </record>
+    <record id="queue_pay_soon" model="kol.queue">
+        <field name="name">Pay within 7 days</field>
+        <field name="description">KOL payments due soon: send to finance</field>
+        <field name="key">pay_soon</field><field name="section">3_close</field><field name="sequence">5</field>
+        <field name="is_alert" eval="True"/><field name="manager_only" eval="True"/>
+    </record>
+    <record id="queue_to_pay" model="kol.queue">
+        <field name="name">All payments to send</field>
+        <field name="description">Every approved KOL bill not yet paid</field>
+        <field name="key">to_pay</field><field name="section">3_close</field><field name="sequence">6</field>
+        <field name="manager_only" eval="True"/>
+    </record>
+</odoo>

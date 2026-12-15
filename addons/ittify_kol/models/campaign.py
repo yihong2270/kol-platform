@@ -18,6 +18,7 @@ class KolCampaign(models.Model):
     _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "start_date desc, id desc"
 
+    code = fields.Char("Reference", readonly=True, copy=False, default="New", index=True)
     name = fields.Char(required=True, tracking=True)
     client_id = fields.Many2one("res.partner", string="Client", required=True, tracking=True)
     user_id = fields.Many2one("res.users", string="Campaign owner", default=lambda self: self.env.user)
@@ -30,8 +31,8 @@ class KolCampaign(models.Model):
     target_location = fields.Char("Audience location")
     avoid_brands = fields.Char("Competitor brands to avoid", help="Comma-separated.")
     target_views = fields.Integer("Target views")
-    start_date = fields.Date(tracking=True)
-    end_date = fields.Date(tracking=True)
+    start_date = fields.Date("Start date", tracking=True)
+    end_date = fields.Date("End date", tracking=True)
     payment_term_days = fields.Selection([("30", "30 days"), ("60", "60 days")], default="30", required=True,
                                          string="Pay KOLs within")
     state = fields.Selection([
@@ -42,21 +43,92 @@ class KolCampaign(models.Model):
         ("insights", "Collecting insights"),
         ("reporting", "Reported"),
         ("done", "Paid and closed"),
-    ], default="draft", tracking=True, index=True)
+    ], default="draft", tracking=True, index=True, group_expand="_expand_states")
     booking_ids = fields.One2many("kol.booking", "campaign_id", string="KOLs")
-    booking_count = fields.Integer(compute="_compute_totals")
-    total_fees = fields.Monetary(compute="_compute_totals")
-    total_views = fields.Integer(compute="_compute_totals")
+    post_ids = fields.One2many("kol.post", "campaign_id", string="Posts")
+    booking_count = fields.Integer("Number of KOLs", compute="_compute_totals", store=True)
+    total_client = fields.Monetary("Client total", compute="_compute_totals", store=True,
+                                   help="Sum of client prices for KOLs still in the campaign.")
+    total_fees = fields.Monetary("KOL fees", compute="_compute_totals", store=True)
+    margin = fields.Monetary(compute="_compute_totals", store=True)
+    margin_percent = fields.Float("Margin %", compute="_compute_totals", store=True, aggregator="avg", digits=(5, 1))
+    budget_left = fields.Monetary("Budget left", compute="_compute_totals", store=True)
+    total_views = fields.Integer("Views", compute="_compute_totals", store=True)
+    total_engagements = fields.Integer("Engagements", compute="_compute_totals", store=True)
+    cost_per_view = fields.Float("Client cost per view", compute="_compute_totals", store=True, digits=(12, 4),
+                                 aggregator="avg")
+    insights_progress = fields.Float("Insights in", compute="_compute_progress",
+                                     help="Share of KOLs whose insight screenshots are approved.")
+    review_count = fields.Integer(compute="_compute_progress")
+    overdue_count = fields.Integer(compute="_compute_progress")
     report_url = fields.Char("Client report link", help="Metabase public link or PDF link for this campaign.")
     shortlist_token = fields.Char(copy=False, readonly=True)
 
-    @api.depends("booking_ids.agreed_fee", "booking_ids.proposed_rate", "booking_ids.post_ids.views")
+    @api.depends("budget", "booking_ids.state", "booking_ids.agreed_fee", "booking_ids.proposed_rate",
+                 "booking_ids.fee_locked", "booking_ids.client_price", "post_ids.views", "post_ids.engagements")
     def _compute_totals(self):
         for campaign in self:
             bookings = campaign.booking_ids.filtered(lambda b: b.state != "cancelled")
             campaign.booking_count = len(bookings)
-            campaign.total_fees = sum(b.agreed_fee or b.proposed_rate for b in bookings)
-            campaign.total_views = sum(bookings.post_ids.mapped("views"))
+            campaign.total_client = sum(bookings.mapped("client_price"))
+            campaign.total_fees = sum(b.agreed_fee if b.fee_locked else b.proposed_rate for b in bookings)
+            campaign.margin = campaign.total_client - campaign.total_fees
+            campaign.margin_percent = 100.0 * campaign.margin / campaign.total_client if campaign.total_client else 0.0
+            campaign.budget_left = (campaign.budget - campaign.total_client) if campaign.budget else 0.0
+            posts = campaign.post_ids.filtered(lambda p: p.booking_id.state != "cancelled")
+            campaign.total_views = sum(posts.mapped("views"))
+            campaign.total_engagements = sum(posts.mapped("engagements"))
+            campaign.cost_per_view = campaign.total_client / campaign.total_views if campaign.total_views else 0.0
+
+    @api.depends("booking_ids.state", "booking_ids.insights_due_date", "booking_ids.submission_ids.state")
+    def _compute_progress(self):
+        done_states = ("insights_ok", "billed", "paid")
+        for campaign in self:
+            bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "shortlisted", "proposed"))
+            done = bookings.filtered(lambda b: b.state in done_states)
+            campaign.insights_progress = 100.0 * len(done) / len(bookings) if bookings else 0.0
+            campaign.review_count = self.env["kol.submission"].search_count(
+                [("booking_id.campaign_id", "=", campaign.id), ("state", "=", "review")])
+            campaign.overdue_count = len(bookings.filtered("insights_overdue"))
+
+    def _expand_states(self, states, domain):
+        return [key for key, _label in self._fields["state"].selection]
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        for vals in vals_list:
+            if vals.get("code", "New") == "New":
+                vals["code"] = self.env["ir.sequence"].next_by_code("kol.campaign") or "New"
+        return super().create(vals_list)
+
+    @api.depends("code", "name")
+    def _compute_display_name(self):
+        for campaign in self:
+            campaign.display_name = f"{campaign.code} {campaign.name}" if campaign.code not in (False, "New") else campaign.name
+
+    # ------------------------------------------------------------ smart buttons
+
+    def _open(self, model, name, domain, views="list,form", context=None):
+        return {"type": "ir.actions.act_window", "name": name, "res_model": model, "view_mode": views,
+                "domain": domain, "context": context or {}}
+
+    def action_view_bookings(self):
+        self.ensure_one()
+        return self._open("kol.booking", _("KOLs"), [("campaign_id", "=", self.id)], "list,kanban,form",
+                          {"default_campaign_id": self.id})
+
+    def action_view_posts(self):
+        self.ensure_one()
+        return self._open("kol.post", _("Posts"), [("campaign_id", "=", self.id)])
+
+    def action_view_review(self):
+        self.ensure_one()
+        return self._open("kol.submission", _("Screenshots to review"),
+                          [("booking_id.campaign_id", "=", self.id), ("state", "=", "review")])
+
+    def action_view_bills(self):
+        self.ensure_one()
+        return self._open("account.move", _("KOL bills"), [("id", "in", self.booking_ids.bill_id.ids)])
 
     # ------------------------------------------------------------ stages
 
@@ -90,6 +162,10 @@ class KolCampaign(models.Model):
 
     def action_close(self):
         self.write({"state": "done"})
+
+    def action_download_proposal(self):
+        self.ensure_one()
+        return {"type": "ir.actions.act_url", "url": f"/ittify/campaign/{self.id}/proposal.xlsx", "target": "self"}
 
     def action_open_report(self):
         self.ensure_one()
@@ -127,6 +203,7 @@ class KolCampaign(models.Model):
                 "match_reason": note.get("reason") or "",
                 "match_concerns": note.get("concerns") or "",
                 "proposed_rate": self._usual_rate(partner),
+                "client_price": Booking._with_markup(self._usual_rate(partner)),
                 "state": "shortlisted",
             })
         return {
