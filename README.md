@@ -56,14 +56,13 @@ Each campaign step also checks the stage on the server, so a step can't be run t
    - `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`: reference the Postgres service variables
    - `ODOO_MASTER_PASSWORD`: a long random string
    - `ODOO_DB_NAME`: `ittify`
-   - `ODOO_INIT`: `1` for the first deploy only, then delete it
    - `ODOO_ADMIN_PASSWORD`: the `admin` login's password, set on every start
    - `PORT`: `8069`
    - API keys, any of: `ANTHROPIC_API_KEY`, `YOUTUBE_API_KEY`, `TIKHUB_API_KEY`, `META_ACCESS_TOKEN`, `META_IG_USER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`. A key typed in KOL > Configuration > Settings wins over the variable.
    - `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`: from Brevo. Railway's Hobby plan blocks outgoing SMTP.
    - Optional: `ODOO_WORKERS` (default 2), `QUEUE_WORKERS` (default 2), `ODOO_PROXY=0` to run one Odoo process without Caddy.
 
-How a start works (`odoo/start.sh`): update the module, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `ITTIFY check: ...`), then start Caddy on `$PORT` in front of Odoo's worker processes. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
+How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `ITTIFY check: ...`), then start Caddy on `$PORT` in front of Odoo's worker processes. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
 
 **Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. KOL > Configuration > Settings shows the last backup, with **Back up now** and **Download latest**. Download one now and then to keep a copy outside Railway.
 

@@ -58,8 +58,11 @@ CONF
 
 ODOO="odoo -c /tmp/odoo.conf -d ${DB_NAME}"
 
-# 1. Install on the first boot, update on later boots (picks up new code on each deploy).
-if [ "${ODOO_INIT:-0}" = "1" ]; then
+# 1. Install the module if this database doesn't have it yet; otherwise update it (new code on each deploy).
+STATE=$(PGPASSWORD="$PGPASSWORD" psql -h "$PGHOST" -p "${PGPORT:-5432}" -U "$PGUSER" -d "$DB_NAME" -Atc \
+  "select state from ir_module_module where name = 'ittify_kol'" 2>/dev/null || true)
+if [ "$STATE" != "installed" ] && [ "$STATE" != "to upgrade" ]; then
+  echo "ITTIFY start: module not installed in '${DB_NAME}' (state: ${STATE:-no database}); installing"
   $ODOO -i ittify_kol --without-demo=all --load-language=en_US --stop-after-init --workers=0
 elif [ "${ODOO_UPDATE:-1}" = "1" ]; then
   $ODOO -u ittify_kol --stop-after-init --workers=0
@@ -79,14 +82,30 @@ env.cr.commit()
 print("ITTIFY setup done")
 PY
 
-# 3. Serve. If either process stops, stop the container so the host restarts it.
-trap 'kill -TERM $(jobs -p) 2>/dev/null; wait' TERM INT
+# 3. Serve. If Caddy or Odoo stops, stop the container so the host restarts it.
+PIDS=()
+trap 'kill -TERM "${PIDS[@]}" 2>/dev/null; wait' TERM INT
 if [ "$PROXY" = "1" ]; then
   caddy run --config /etc/caddy/Caddyfile --adapter caddyfile &
+  PIDS+=($!)
 fi
 $ODOO &
-wait -n
+PIDS+=($!)
+
+# Once up, ask for two pages through the public port and write the result to the log.
+(
+  code=000
+  for _ in $(seq 1 90); do
+    code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${PORT:-8069}/web/health" || true)
+    [ "$code" = "200" ] && break
+    sleep 2
+  done
+  login=$(curl -s -o /dev/null -w "%{http_code}" -H "X-Forwarded-Proto: https" "http://127.0.0.1:${PORT:-8069}/web/login" || true)
+  echo "ITTIFY front door check: /web/health ${code}, /web/login ${login} on port ${PORT:-8069} (proxy ${PROXY}, workers ${WORKERS})"
+) &
+
+wait -n "${PIDS[@]}"
 echo "a process exited; stopping the container"
-kill -TERM $(jobs -p) 2>/dev/null
+kill -TERM "${PIDS[@]}" 2>/dev/null
 wait
 exit 1
