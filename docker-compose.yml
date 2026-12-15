@@ -1,0 +1,43 @@
+# Local test copy of the Railway setup: Postgres, Odoo (with the KOL module) and Metabase.
+# Start: ODOO_INIT=1 docker compose up --build   (first time only, then plain: docker compose up)
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./dev/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  odoo:
+    build: {context: ., dockerfile: odoo/Dockerfile}
+    depends_on: [db]
+    ports: ["8069:8069"]
+    environment:
+      PGHOST: db
+      PGUSER: odoo
+      PGPASSWORD: odoo
+      ODOO_MASTER_PASSWORD: change-me
+      ODOO_DB_NAME: ittify
+      ODOO_INIT: ${ODOO_INIT:-0}
+      ODOO_WORKERS: 0
+    volumes: [odoodata:/var/lib/odoo]
+
+  metabase:
+    image: metabase/metabase:latest
+    depends_on: [db]
+    ports: ["3000:3000"]
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabase
+      MB_DB_PORT: 5432
+      MB_DB_USER: odoo
+      MB_DB_PASS: odoo
+      MB_DB_HOST: db
+      JAVA_TOOL_OPTIONS: -Xmx1g
+
+volumes:
+  pgdata:
+  odoodata:

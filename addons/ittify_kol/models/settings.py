@@ -1,0 +1,23 @@
+from odoo import fields, models
+
+P = "ittify_kol."
+
+
+class ResConfigSettings(models.TransientModel):
+    _inherit = "res.config.settings"
+
+    kol_anthropic_api_key = fields.Char("Anthropic API key", config_parameter=P + "anthropic_api_key")
+    kol_anthropic_model = fields.Char("Claude model", config_parameter=P + "anthropic_model",
+                                      default="claude-haiku-5-5")
+    kol_meta_access_token = fields.Char("Meta access token", config_parameter=P + "meta_access_token")
+    kol_meta_ig_user_id = fields.Char("ITTIFY Instagram user ID", config_parameter=P + "meta_ig_user_id")
+    kol_youtube_api_key = fields.Char("YouTube Data API key", config_parameter=P + "youtube_api_key")
+    kol_tikhub_api_key = fields.Char("TikHub API key", config_parameter=P + "tikhub_api_key")
+    kol_tikhub_cap = fields.Integer("TikHub requests per month (cap)", config_parameter=P + "tikhub_monthly_request_cap",
+                                    default=25000)
+    kol_whatsapp_token = fields.Char("WhatsApp Cloud API token", config_parameter=P + "whatsapp_token")
+    kol_whatsapp_phone_id = fields.Char("WhatsApp phone number ID", config_parameter=P + "whatsapp_phone_number_id")
+    kol_whatsapp_template = fields.Char("Reminder template name", config_parameter=P + "whatsapp_reminder_template",
+                                       default="insights_reminder")
+    kol_match_tolerance = fields.Float("Screenshot vs public tolerance", config_parameter=P + "screenshot_match_tolerance",
+                                       default=0.10, help="0.10 = screenshots may differ from public numbers by 10%.")

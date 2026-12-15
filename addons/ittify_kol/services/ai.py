@@ -1,0 +1,132 @@
+"""Claude API calls: read insight screenshots, tag niches, explain brief matches.
+
+Every call asks for JSON only and the code checks the shape before using it.
+The model must leave unreadable numbers as null: it never guesses.
+"""
+import json
+import logging
+import re
+
+import requests
+
+from . import config
+
+_logger = logging.getLogger(__name__)
+API_URL = "https://api.anthropic.com/v1/messages"
+
+
+class AIError(Exception):
+    pass
+
+
+def _call(env, system, content, max_tokens=1500):
+    key = config.get(env, "anthropic_api_key")
+    if not key:
+        raise AIError("Set the Anthropic API key in Settings.")
+    resp = requests.post(
+        API_URL,
+        headers={
+            "x-api-key": key,
+            "anthropic-version": config.get(env, "anthropic_version"),
+            "content-type": "application/json",
+        },
+        json={
+            "model": config.get(env, "anthropic_model"),
+            "max_tokens": max_tokens,
+            "system": system,
+            "messages": [{"role": "user", "content": content}],
+        },
+        timeout=120,
+    )
+    if resp.status_code != 200:
+        raise AIError(f"Claude API {resp.status_code}: {resp.text[:300]}")
+    text = "".join(block.get("text", "") for block in resp.json().get("content", []) if block.get("type") == "text")
+    return _parse_json(text)
+
+
+def _parse_json(text):
+    match = re.search(r"\{.*\}|\[.*\]", text, re.S)
+    if not match:
+        raise AIError("Claude did not return JSON.")
+    try:
+        return json.loads(match.group(0))
+    except json.JSONDecodeError as exc:
+        raise AIError(f"Claude returned invalid JSON: {exc}") from exc
+
+
+# ---------------------------------------------------------------- screenshots
+
+SCREENSHOT_FIELDS = ["views", "reach", "impressions", "likes", "comments", "shares", "saves",
+                     "story_views", "replies", "link_taps", "avg_watch_seconds"]
+
+SCREENSHOT_SYSTEM = (
+    "You read social media insight screenshots (Instagram, TikTok, YouTube, Facebook, XiaoHongShu) "
+    "that may be in English, Malay or Chinese. Return ONLY a JSON object with these keys: "
+    "platform, account_name, post_date (YYYY-MM-DD or null), content_type (post|reel|video|story|audience), "
+    + ", ".join(SCREENSHOT_FIELDS)
+    + ", audience (object with top_countries, top_cities, age_bands, gender_split, or null), "
+    "evidence (object mapping each number you filled to the exact text you read), "
+    "confidence (high|medium|low), problems (list of short strings). "
+    "Rules: copy numbers exactly as shown and convert 1.2K, 1.2万, 3,400 to plain integers. "
+    "If a number is cut off, blurred, hidden or not on screen, use null. Never estimate or calculate a number. "
+    "If the images show a different account or no insights, say so in problems."
+)
+
+
+def read_screenshots(env, images, platform=None, content_type=None):
+    """images: list of (mime_type, base64_string)."""
+    if not images:
+        raise AIError("No images to read.")
+    content = []
+    for mime, data in images[:10]:
+        content.append({"type": "image", "source": {"type": "base64", "media_type": mime, "data": data}})
+    hint = f"Expected platform: {platform or 'unknown'}. Expected content: {content_type or 'unknown'}."
+    content.append({"type": "text", "text": hint + " Read every insight number visible across these screenshots."})
+    result = _call(env, SCREENSHOT_SYSTEM, content, max_tokens=2000)
+    if not isinstance(result, dict):
+        raise AIError("Unexpected screenshot result.")
+    for field in SCREENSHOT_FIELDS:
+        value = result.get(field)
+        if value is not None and not isinstance(value, int):
+            try:
+                result[field] = int(str(value).replace(",", ""))
+            except ValueError:
+                result[field] = None
+    return result
+
+
+# ---------------------------------------------------------------- niche tagging
+
+def tag_niches(env, bio, captions, niche_names, language_names):
+    system = (
+        "You tag Malaysian influencers. Choose niches ONLY from the given list and languages ONLY from the given list. "
+        "Return ONLY JSON: {\"niches\": [..max 3..], \"languages\": [..], \"confidence\": \"high|medium|low\", "
+        "\"evidence\": \"one short quote from the captions that supports the main niche\"}. "
+        "If the content is unclear, return fewer tags with low confidence."
+    )
+    text = (
+        f"Allowed niches: {', '.join(niche_names)}\nAllowed languages: {', '.join(language_names)}\n"
+        f"Bio: {bio or '(none)'}\nRecent captions:\n" + "\n".join(f"- {c[:300]}" for c in captions[:15] if c)
+    )
+    result = _call(env, system, [{"type": "text", "text": text}], max_tokens=500)
+    if not isinstance(result, dict):
+        raise AIError("Unexpected tagging result.")
+    result["niches"] = [n for n in result.get("niches", []) if n in niche_names][:3]
+    result["languages"] = [n for n in result.get("languages", []) if n in language_names]
+    return result
+
+
+# ---------------------------------------------------------------- brief matching
+
+def explain_matches(env, brief, candidates):
+    """candidates: list of dicts with id and a short profile. Returns {id: {"reason", "concerns", "fit"}}."""
+    system = (
+        "You help an influencer agency shortlist KOLs from its own roster for a client brief. "
+        "For each candidate return a fit score 0-100, one-sentence reason and one-sentence concern. "
+        "Use only the facts given; do not invent audience data. "
+        "Return ONLY JSON: {\"results\": [{\"id\": int, \"fit\": int, \"reason\": str, \"concerns\": str}]}"
+    )
+    text = "Brief:\n" + (brief or "") + "\n\nCandidates (JSON):\n" + json.dumps(candidates, ensure_ascii=False)
+    result = _call(env, system, [{"type": "text", "text": text}], max_tokens=6000)
+    rows = result.get("results", []) if isinstance(result, dict) else []
+    return {int(r["id"]): r for r in rows if isinstance(r, dict) and "id" in r}

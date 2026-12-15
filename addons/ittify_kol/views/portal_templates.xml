@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Card on the standard /my home page -->
+    <template id="portal_my_home_kol" inherit_id="portal.portal_my_home" name="KOL portal entry">
+        <xpath expr="//div[hasclass('o_portal_docs')]" position="inside">
+            <t t-call="portal.portal_docs_entry">
+                <t t-set="title">My campaigns</t>
+                <t t-set="url" t-value="'/my/kol'"/>
+                <t t-set="text">Posts, insight screenshots, fees and payments</t>
+                <t t-set="placeholder_count" t-value="'kol_booking_count'"/>
+            </t>
+        </xpath>
+    </template>
+
+    <template id="portal_kol_home" name="KOL portal: my campaigns">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container py-3">
+                <h2>My campaigns</h2>
+                <div t-if="not partner.kol_details_received" class="alert alert-warning">
+                    Please add your payment details before your first campaign.
+                    <a href="/my/kol/details" class="alert-link">Add details</a>
+                </div>
+                <p t-else="" class="text-muted">
+                    Payment details received.
+                    <a href="/my/kol/details">Update bank details</a>
+                </p>
+                <table t-if="bookings" class="table table-sm align-middle">
+                    <thead>
+                        <tr>
+                            <th>Campaign</th>
+                            <th>Deliverables</th>
+                            <th class="text-end">Your fee</th>
+                            <th>Screenshots due</th>
+                            <th>Payment due</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="bookings" t-as="b">
+                            <td><a t-attf-href="/my/kol/booking/#{b.id}" t-out="b.campaign_id.name"/></td>
+                            <td t-out="b.deliverables or ''"/>
+                            <td class="text-end"><span t-field="b.agreed_fee" t-options="{'widget': 'monetary', 'display_currency': b.currency_id}"/></td>
+                            <td t-out="b.insights_due_date or '-'"/>
+                            <td t-out="b.payment_due_date or '-'"/>
+                            <td><span class="badge text-bg-secondary" t-field="b.state"/></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p t-else="">No campaigns yet.</p>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_kol_details" name="KOL portal: payment details">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container py-3" style="max-width: 640px;">
+                <a href="/my/kol">Back to my campaigns</a>
+                <h2 class="mt-2">Payment details</h2>
+                <div t-if="saved" class="alert alert-success">Thank you. Your details are saved.</div>
+                <div t-if="errors" class="alert alert-danger">
+                    <div t-foreach="errors" t-as="e" t-out="e"/>
+                </div>
+                <p t-if="partner.kol_details_received and not saved" class="text-muted">
+                    We already have your details. For your security we never show them again.
+                    Fill in the form only to change them.
+                </p>
+                <form method="post" action="/my/kol/details">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="mb-3">
+                        <label class="form-label" for="legal_name">Legal name (as in your IC)</label>
+                        <input class="form-control" id="legal_name" name="legal_name" autocomplete="name"/>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="ic_number">IC number</label>
+                        <input class="form-control" id="ic_number" name="ic_number" placeholder="900101-14-5678" inputmode="numeric"/>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="email">Email</label>
+                            <input class="form-control" id="email" name="email" type="email"
+                                   t-att-value="form.get('email') or partner.email"/>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="phone">WhatsApp number</label>
+                            <input class="form-control" id="phone" name="phone"
+                                   t-att-value="form.get('phone') or partner.phone"/>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="bank_name">Bank</label>
+                        <input class="form-control" id="bank_name" name="bank_name" list="my_banks"
+                               t-att-value="form.get('bank_name')"/>
+                        <datalist id="my_banks">
+                            <option>Maybank</option><option>CIMB Bank</option><option>Public Bank</option>
+                            <option>RHB Bank</option><option>Hong Leong Bank</option><option>AmBank</option>
+                            <option>Bank Islam</option><option>UOB Malaysia</option><option>OCBC Bank</option>
+                            <option>Bank Rakyat</option><option>BSN</option><option>Alliance Bank</option>
+                            <option>Affin Bank</option><option>HSBC Malaysia</option>
+                        </datalist>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="acc_number">Account number</label>
+                            <input class="form-control" id="acc_number" name="acc_number" inputmode="numeric"/>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="acc_holder">Account holder name</label>
+                            <input class="form-control" id="acc_holder" name="acc_holder"
+                                   t-att-value="form.get('acc_holder')"/>
+                        </div>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="consent" name="consent" value="1"/>
+                        <label class="form-check-label" for="consent">
+                            I agree that ITTIFY stores these details to pay me, under its privacy notice.
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save details</button>
+                </form>
+            </div>
+        </t>
+    </template>
+
+    <template id="portal_kol_booking" name="KOL portal: one campaign">
+        <t t-call="portal.portal_layout">
+            <t t-set="breadcrumbs_searchbar" t-value="False"/>
+            <div class="container py-3">
+                <a href="/my/kol">Back to my campaigns</a>
+                <h2 class="mt-2" t-out="booking.campaign_id.name"/>
+                <div t-if="message" class="alert alert-success" t-out="message"/>
+                <div t-if="error" class="alert alert-danger" t-out="error"/>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3"><div class="text-muted small">Your fee</div>
+                        <span class="fs-5" t-field="booking.agreed_fee" t-options="{'widget': 'monetary', 'display_currency': booking.currency_id}"/></div>
+                    <div class="col-md-3"><div class="text-muted small">Screenshots due</div>
+                        <span class="fs-5" t-out="booking.insights_due_date or 'After the campaign ends'"/></div>
+                    <div class="col-md-3"><div class="text-muted small">Payment due</div>
+                        <span class="fs-5" t-out="booking.payment_due_date or '-'"/></div>
+                    <div class="col-md-3"><div class="text-muted small">Status</div>
+                        <span class="fs-5" t-field="booking.state"/></div>
+                </div>
+                <p t-if="booking.deliverables"><strong>Deliverables:</strong> <t t-out="booking.deliverables"/></p>
+
+                <h4>Your posts</h4>
+                <table t-if="booking.post_ids" class="table table-sm align-middle">
+                    <thead>
+                        <tr><th>Post</th><th>Type</th><th class="text-end">Views</th><th class="text-end">Likes</th>
+                            <th class="text-end">Comments</th><th class="text-end">Reach</th><th>Screenshots</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="booking.post_ids" t-as="p">
+                            <t t-set="subs" t-value="booking.submission_ids.filtered(lambda s: s.post_id == p)"/>
+                            <td><a t-att-href="p.url" target="_blank" rel="noopener" t-out="platforms.get(p.platform)"/></td>
+                            <td t-out="formats.get(p.content_format)"/>
+                            <td class="text-end" t-out="p.views or '-'"/>
+                            <td class="text-end" t-out="p.likes or '-'"/>
+                            <td class="text-end" t-out="p.comments or '-'"/>
+                            <td class="text-end" t-out="p.reach or '-'"/>
+                            <td>
+                                <t t-if="not subs">Not sent yet</t>
+                                <t t-else="">
+                                    <t t-set="last" t-value="subs[0]"/>
+                                    <span t-field="last.state"/>
+                                    <div t-if="last.state == 'rejected' and last.reject_reason" class="small text-danger"
+                                         t-out="last.reject_reason"/>
+                                </t>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p t-else="" class="text-muted">Add each post's link after it goes live.</p>
+
+                <div class="row g-4 mt-1">
+                    <div class="col-lg-5">
+                        <h5>Add a post link</h5>
+                        <form method="post" t-attf-action="/my/kol/booking/#{booking.id}/post">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <select class="form-select mb-2" name="platform">
+                                <option t-foreach="platforms.items()" t-as="pl" t-att-value="pl[0]" t-out="pl[1]"/>
+                            </select>
+                            <select class="form-select mb-2" name="content_format">
+                                <option t-foreach="formats.items()" t-as="f" t-att-value="f[0]" t-out="f[1]"/>
+                            </select>
+                            <input class="form-control mb-2" name="url" placeholder="Link from the Share button"/>
+                            <button class="btn btn-secondary" type="submit">Save link</button>
+                        </form>
+                    </div>
+                    <div class="col-lg-7" t-if="booking.post_ids">
+                        <h5>Attach insight screenshots</h5>
+                        <p class="small text-muted">
+                            Open the post's insights in the app and capture the full screen, including views, reach,
+                            likes, comments, shares and saves. For Stories, send them within a day of posting.
+                        </p>
+                        <form method="post" enctype="multipart/form-data" t-attf-action="/my/kol/booking/#{booking.id}/upload">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <select class="form-select mb-2" name="post_id">
+                                <option t-foreach="booking.post_ids" t-as="p" t-att-value="p.id"
+                                        t-out="'%s %s - %s' % (platforms.get(p.platform), formats.get(p.content_format), p.posted_on or '')"/>
+                            </select>
+                            <input class="form-control mb-2" type="file" name="screenshots" multiple="multiple"
+                                   accept="image/png,image/jpeg,image/webp,image/heic,video/mp4,video/quicktime"/>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input" type="checkbox" id="consent_share" name="consent" value="1"/>
+                                <label class="form-check-label" for="consent_share">
+                                    I agree that ITTIFY reads these numbers with an AI service and shares them with the client.
+                                </label>
+                            </div>
+                            <button class="btn btn-primary" type="submit">Send screenshots</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </t>
+    </template>
+</odoo>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Campaign staff cannot see KOL bank accounts. Campaign managers can.
+         Group rules combine with OR, so a manager (who is also staff) sees all. -->
+    <record id="rule_bank_staff_no_kol" model="ir.rule">
+        <field name="name">Campaign staff: no KOL bank accounts</field>
+        <field name="model_id" ref="base.model_res_partner_bank"/>
+        <field name="domain_force">[('partner_id.is_kol', '=', False)]</field>
+        <field name="groups" eval="[(4, ref('group_kol_staff'))]"/>
+    </record>
+    <record id="rule_bank_manager_all" model="ir.rule">
+        <field name="name">Campaign manager: all bank accounts</field>
+        <field name="model_id" ref="base.model_res_partner_bank"/>
+        <field name="domain_force">[(1, '=', 1)]</field>
+        <field name="groups" eval="[(4, ref('group_kol_manager'))]"/>
+    </record>
+</odoo>

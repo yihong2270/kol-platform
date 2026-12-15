@@ -1,0 +1,191 @@
+import logging
+from datetime import timedelta
+
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+
+from ..services import config, messaging
+
+_logger = logging.getLogger(__name__)
+
+INSIGHT_DAYS = 7
+REMINDER_DAYS = (3, 5, 7)
+
+
+class KolBooking(models.Model):
+    """One KOL in one campaign: the row on the campaign sheet."""
+
+    _name = "kol.booking"
+    _description = "KOL booking"
+    _inherit = ["mail.thread", "mail.activity.mixin", "portal.mixin"]
+    _order = "campaign_id desc, match_score desc, id"
+
+    campaign_id = fields.Many2one("kol.campaign", required=True, ondelete="cascade", index=True, tracking=True)
+    partner_id = fields.Many2one("res.partner", string="KOL", required=True, domain=[("is_kol", "=", True)],
+                                 index=True, tracking=True)
+    account_id = fields.Many2one("kol.account", string="Main account", domain="[('partner_id', '=', partner_id)]")
+    deliverables = fields.Text(help="For example: 1 Instagram Reel + 2 Stories.")
+    currency_id = fields.Many2one("res.currency", related="campaign_id.currency_id", store=True)
+    proposed_rate = fields.Monetary("Proposed rate", tracking=True)
+    agreed_fee = fields.Monetary("Agreed fee", readonly=True, tracking=True,
+                                 help="Locked from the proposed rate when the client approves.")
+    fee_locked = fields.Boolean(readonly=True)
+    match_score = fields.Float(digits=(5, 1), readonly=True)
+    match_reason = fields.Text(readonly=True)
+    match_concerns = fields.Text(readonly=True)
+    state = fields.Selection([
+        ("shortlisted", "Shortlisted"),
+        ("proposed", "Proposed to client"),
+        ("approved", "Client approved"),
+        ("posted", "Posted"),
+        ("insights_due", "Insights due"),
+        ("insights_ok", "Insights approved"),
+        ("billed", "Bill ready"),
+        ("paid", "Paid"),
+        ("cancelled", "Dropped"),
+    ], default="shortlisted", tracking=True, index=True)
+
+    post_ids = fields.One2many("kol.post", "booking_id", string="Posts")
+    submission_ids = fields.One2many("kol.submission", "booking_id", string="Insight submissions")
+    insights_due_date = fields.Date(compute="_compute_dates", store=True)
+    payment_due_date = fields.Date(compute="_compute_dates", store=True)
+    reminders_sent = fields.Integer(readonly=True)
+    bill_id = fields.Many2one("account.move", string="Vendor bill", readonly=True, copy=False)
+
+    # Payment list columns, readable by campaign managers only.
+    payout_legal_name = fields.Char(related="partner_id.kol_legal_name", string="Legal name",
+                                    groups="ittify_kol.group_kol_manager")
+    payout_ic_number = fields.Char(related="partner_id.kol_ic_number", string="IC number",
+                                   groups="ittify_kol.group_kol_manager")
+    payout_bank_account_id = fields.Many2one("res.partner.bank", compute="_compute_payout_bank",
+                                             groups="ittify_kol.group_kol_manager", string="Bank account")
+    payout_bank_name = fields.Char(compute="_compute_payout_bank", groups="ittify_kol.group_kol_manager",
+                                   string="Bank")
+    payout_account_number = fields.Char(compute="_compute_payout_bank", groups="ittify_kol.group_kol_manager",
+                                        string="Account number")
+    payout_account_holder = fields.Char(compute="_compute_payout_bank", groups="ittify_kol.group_kol_manager",
+                                        string="Account holder")
+
+    @api.depends("campaign_id.end_date", "campaign_id.payment_term_days")
+    def _compute_dates(self):
+        for booking in self:
+            end = booking.campaign_id.end_date
+            booking.insights_due_date = end + timedelta(days=INSIGHT_DAYS) if end else False
+            term = int(booking.campaign_id.payment_term_days or 30)
+            booking.payment_due_date = end + timedelta(days=term) if end else False
+
+    def _compute_payout_bank(self):
+        for booking in self:
+            bank = booking.partner_id.sudo().bank_ids[:1]
+            booking.payout_bank_account_id = bank
+            booking.payout_bank_name = bank.bank_id.name if bank else False
+            booking.payout_account_number = bank.acc_number if bank else False
+            booking.payout_account_holder = bank.acc_holder_name or booking.partner_id.name if bank else False
+
+    def _compute_access_url(self):
+        super()._compute_access_url()
+        for booking in self:
+            booking.access_url = f"/my/kol/booking/{booking.id}"
+
+    # ------------------------------------------------------------ campaign sheet actions
+
+    def action_client_approve(self):
+        for booking in self:
+            if not booking.proposed_rate:
+                raise UserError(_("Set a proposed rate for %s before approval.", booking.partner_id.name))
+            booking.write({"agreed_fee": booking.proposed_rate, "fee_locked": True, "state": "approved"})
+
+    def action_drop(self):
+        self.write({"state": "cancelled"})
+
+    def action_unlock_fee(self):
+        if not self.env.user.has_group("ittify_kol.group_kol_manager"):
+            raise UserError(_("Only a campaign manager can change an agreed fee."))
+        self.write({"fee_locked": False, "state": "proposed"})
+
+    @api.constrains("proposed_rate", "fee_locked")
+    def _check_locked_fee(self):
+        for booking in self:
+            if booking.fee_locked and booking.proposed_rate != booking.agreed_fee:
+                raise UserError(_("The fee for %s is locked. A campaign manager must unlock it first.",
+                                  booking.partner_id.name))
+
+    # ------------------------------------------------------------ insight requests and reminders
+
+    def _send_insight_request(self):
+        template = self.env.ref("ittify_kol.mail_template_insight_request", raise_if_not_found=False)
+        for booking in self:
+            if template and booking.partner_id.email:
+                template.send_mail(booking.id, force_send=False)
+            messaging.send_whatsapp_template(
+                self.env, booking.partner_id.phone,
+                config.get(self.env, "whatsapp_reminder_template"),
+                [booking.partner_id.name, booking.campaign_id.name,
+                 fields.Date.to_string(booking.insights_due_date) if booking.insights_due_date else ""],
+            )
+
+    @api.model
+    def _cron_insight_reminders(self):
+        today = fields.Date.today()
+        for booking in self.search([("state", "=", "insights_due"), ("campaign_id.end_date", "!=", False)]):
+            days = (today - booking.campaign_id.end_date).days
+            if days in REMINDER_DAYS and booking.reminders_sent < REMINDER_DAYS.index(days) + 1:
+                booking._send_insight_request()
+                booking.reminders_sent = REMINDER_DAYS.index(days) + 1
+                booking.message_post(body=_("Reminder %s sent: screenshots due %s.",
+                                            booking.reminders_sent, booking.insights_due_date))
+            elif days > INSIGHT_DAYS and not booking.activity_ids:
+                booking.activity_schedule(
+                    "mail.mail_activity_data_todo",
+                    summary=_("Insights overdue"),
+                    note=_("%s has not submitted approved screenshots.", booking.partner_id.name),
+                    user_id=(booking.campaign_id.user_id or self.env.user).id,
+                )
+
+    def _check_insights_complete(self):
+        """Insights are approved when every post has an approved submission."""
+        for booking in self.filtered(lambda b: b.state == "insights_due"):
+            posts = booking.post_ids
+            approved_posts = booking.submission_ids.filtered(lambda s: s.state == "approved").post_id
+            if posts and not (posts - approved_posts):
+                booking.state = "insights_ok"
+
+    # ------------------------------------------------------------ bills and payment list
+
+    @api.model
+    def _cron_create_bills(self):
+        for booking in self.search([("state", "=", "insights_ok"), ("bill_id", "=", False)]):
+            try:
+                booking._create_bill()
+                self.env.cr.commit()
+            except Exception as exc:  # noqa: BLE001 - keep going for other bookings, log on the record
+                self.env.cr.rollback()
+                booking.message_post(body=_("Could not draft the vendor bill: %s", exc))
+
+    def _create_bill(self):
+        self.ensure_one()
+        partner = self.partner_id
+        bank = partner.sudo().bank_ids[:1]
+        bill = self.env["account.move"].sudo().create({
+            "move_type": "in_invoice",
+            "partner_id": partner.id,
+            "invoice_date": fields.Date.today(),
+            "invoice_date_due": self.payment_due_date or fields.Date.today(),
+            "ref": f"{self.campaign_id.name} / {partner.name}",
+            "partner_bank_id": bank.id if bank else False,
+            "invoice_line_ids": [(0, 0, {
+                "name": f"KOL fee: {self.campaign_id.name} ({self.deliverables or 'deliverables as agreed'})",
+                "quantity": 1,
+                "price_unit": self.agreed_fee,
+            })],
+        })
+        self.write({"bill_id": bill.id, "state": "billed"})
+
+    def action_mark_paid(self):
+        for booking in self:
+            if booking.bill_id and booking.bill_id.state == "draft":
+                booking.bill_id.sudo().action_post()
+            booking.state = "paid"
+        for campaign in self.campaign_id:
+            if all(b.state in ("paid", "cancelled") for b in campaign.booking_ids):
+                campaign.state = "done"

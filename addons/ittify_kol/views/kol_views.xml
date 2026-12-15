@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- KOL page on the standard contact form -->
+    <record id="view_partner_form_kol" model="ir.ui.view">
+        <field name="name">res.partner.form.kol</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_view_kol_bookings" type="object" class="oe_stat_button" icon="fa-bullhorn"
+                        invisible="not is_kol">
+                    <field name="kol_booking_count" widget="statinfo" string="Campaigns"/>
+                </button>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="KOL" name="kol" invisible="not is_kol">
+                    <group>
+                        <group>
+                            <field name="kol_niche_ids" widget="many2many_tags"/>
+                            <field name="kol_niche_locked"/>
+                            <field name="kol_language_ids" widget="many2many_tags"/>
+                            <field name="kol_location"/>
+                            <field name="kol_manager_id"/>
+                            <field name="kol_reliability" widget="priority"/>
+                        </group>
+                        <group>
+                            <field name="kol_details_received"/>
+                            <field name="kol_details_received_at" readonly="1"/>
+                            <field name="kol_privacy_consent_at" readonly="1"/>
+                            <field name="kol_legal_name" groups="ittify_kol.group_kol_manager"/>
+                            <field name="kol_ic_number" groups="ittify_kol.group_kol_manager"/>
+                            <button name="action_invite_kol_portal" type="object" string="Invite to KOL portal"
+                                    class="btn-secondary"/>
+                        </group>
+                    </group>
+                    <field name="kol_bio" placeholder="Bio"/>
+                    <field name="kol_account_ids">
+                        <list editable="bottom">
+                            <field name="platform"/>
+                            <field name="handle"/>
+                            <field name="profile_url" widget="url"/>
+                            <field name="followers" readonly="1"/>
+                            <field name="median_views" readonly="1"/>
+                            <field name="engagement_rate" readonly="1"/>
+                            <field name="tier" readonly="1"/>
+                            <field name="last_tracked" readonly="1"/>
+                            <field name="last_error" readonly="1" optional="hide"/>
+                        </list>
+                    </field>
+                    <field name="kol_notes" placeholder="Internal notes: past results, reliability, quirks"/>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='category_id']" position="after">
+                <field name="is_kol"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_partner_kol_list" model="ir.ui.view">
+        <field name="name">res.partner.kol.list</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list string="KOL roster">
+                <field name="name"/>
+                <field name="kol_niche_ids" widget="many2many_tags"/>
+                <field name="kol_language_ids" widget="many2many_tags"/>
+                <field name="kol_location"/>
+                <field name="kol_reliability" widget="priority"/>
+                <field name="kol_details_received"/>
+                <field name="email" optional="show"/>
+                <field name="phone" optional="show"/>
+                <field name="kol_manager_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_partner_kol_search" model="ir.ui.view">
+        <field name="name">res.partner.kol.search</field>
+        <field name="model">res.partner</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="kol_niche_ids"/>
+                <field name="kol_language_ids"/>
+                <field name="kol_location"/>
+                <field name="kol_account_ids" string="Handle" filter_domain="[('kol_account_ids.handle', 'ilike', self)]"/>
+                <filter name="no_details" string="Details missing" domain="[('kol_details_received', '=', False)]"/>
+                <group expand="0" string="Group by">
+                    <filter name="group_manager" string="KOL manager" context="{'group_by': 'kol_manager_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kol_roster" model="ir.actions.act_window">
+        <field name="name">KOL roster</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_kol', '=', True)]</field>
+        <field name="context">{'default_is_kol': True, 'default_is_company': False}</field>
+        <field name="search_view_id" ref="view_partner_kol_search"/>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('view_partner_kol_list')})]"/>
+    </record>
+
+    <!-- Social accounts -->
+    <record id="view_kol_account_list" model="ir.ui.view">
+        <field name="name">kol.account.list</field>
+        <field name="model">kol.account</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="partner_id"/>
+                <field name="platform"/>
+                <field name="handle"/>
+                <field name="followers"/>
+                <field name="median_views"/>
+                <field name="engagement_rate"/>
+                <field name="tier"/>
+                <field name="last_tracked"/>
+                <field name="last_error" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kol_account_form" model="ir.ui.view">
+        <field name="name">kol.account.form</field>
+        <field name="model">kol.account</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_track_now" type="object" string="Update numbers now"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="platform"/>
+                            <field name="handle"/>
+                            <field name="profile_url" widget="url"/>
+                            <field name="external_id"/>
+                        </group>
+                        <group>
+                            <field name="followers"/>
+                            <field name="median_views"/>
+                            <field name="engagement_rate"/>
+                            <field name="tier"/>
+                            <field name="last_tracked"/>
+                            <field name="last_error"/>
+                        </group>
+                    </group>
+                    <field name="recent_captions" readonly="1"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_kol_account_search" model="ir.ui.view">
+        <field name="name">kol.account.search</field>
+        <field name="model">kol.account</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="handle"/>
+                <field name="partner_id"/>
+                <filter name="errors" string="Tracking errors" domain="[('last_error', '!=', False)]"/>
+                <group expand="0" string="Group by">
+                    <filter name="group_platform" string="Platform" context="{'group_by': 'platform'}"/>
+                    <filter name="group_tier" string="Tier" context="{'group_by': 'tier'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kol_account" model="ir.actions.act_window">
+        <field name="name">Social accounts</field>
+        <field name="res_model">kol.account</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Usual rates -->
+    <record id="view_kol_rate_list" model="ir.ui.view">
+        <field name="name">kol.rate.list</field>
+        <field name="model">kol.rate</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="partner_id"/>
+                <field name="platform"/>
+                <field name="content_format"/>
+                <field name="price"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="usage_rights"/>
+                <field name="valid_until"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_kol_rate" model="ir.actions.act_window">
+        <field name="name">Usual rates</field>
+        <field name="res_model">kol.rate</field>
+        <field name="view_mode">list</field>
+    </record>
+</odoo>

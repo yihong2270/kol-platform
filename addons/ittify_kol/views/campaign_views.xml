@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kol_campaign_list" model="ir.ui.view">
+        <field name="name">kol.campaign.list</field>
+        <field name="model">kol.campaign</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'done'">
+                <field name="name"/>
+                <field name="client_id"/>
+                <field name="start_date"/>
+                <field name="end_date"/>
+                <field name="booking_count" string="KOLs"/>
+                <field name="total_fees" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="total_views"/>
+                <field name="state" widget="badge"/>
+                <field name="user_id" widget="many2one_avatar_user" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kol_campaign_kanban" model="ir.ui.view">
+        <field name="name">kol.campaign.kanban</field>
+        <field name="model">kol.campaign</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state">
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <field name="name" class="fw-bold"/>
+                        <field name="client_id"/>
+                        <div class="d-flex justify-content-between">
+                            <span><field name="booking_count"/> KOLs</span>
+                            <field name="end_date"/>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_kol_campaign_form" model="ir.ui.view">
+        <field name="name">kol.campaign.form</field>
+        <field name="model">kol.campaign</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_match_roster" type="object" string="Find KOLs for this brief" class="btn-primary"
+                            invisible="state not in ('draft', 'proposed')"/>
+                    <button name="action_propose" type="object" string="Send shortlist to client" invisible="state != 'draft'"/>
+                    <button name="action_client_approved" type="object" string="Client approved" invisible="state != 'proposed'"/>
+                    <button name="action_start" type="object" string="Start campaign" invisible="state != 'approved'"/>
+                    <button name="action_end" type="object" string="End campaign: request screenshots" invisible="state != 'running'"
+                            confirm="KOLs will be asked for insight screenshots, due in 7 days."/>
+                    <button name="action_mark_reported" type="object" string="Report sent" invisible="state != 'insights'"/>
+                    <button name="action_open_report" type="object" string="Open client report" invisible="not report_url"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Campaign name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Client">
+                            <field name="client_id"/>
+                            <field name="user_id"/>
+                            <field name="budget"/>
+                            <field name="currency_id" groups="base.group_multi_currency"/>
+                            <field name="start_date"/>
+                            <field name="end_date"/>
+                            <field name="payment_term_days"/>
+                        </group>
+                        <group string="Who we need">
+                            <field name="platform_ids" widget="many2many_tags"/>
+                            <field name="language_ids" widget="many2many_tags"/>
+                            <field name="niche_ids" widget="many2many_tags"/>
+                            <field name="target_location"/>
+                            <field name="avoid_brands"/>
+                            <field name="target_views"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Campaign sheet" name="sheet">
+                            <field name="booking_ids" context="{'default_campaign_id': id}">
+                                <list editable="bottom" decoration-muted="state == 'cancelled'"
+                                      decoration-success="state in ('insights_ok', 'billed', 'paid')">
+                                    <field name="partner_id"/>
+                                    <field name="account_id" optional="show"/>
+                                    <field name="deliverables"/>
+                                    <field name="proposed_rate" readonly="fee_locked" sum="Total"/>
+                                    <field name="agreed_fee" sum="Total"/>
+                                    <field name="fee_locked" column_invisible="1"/>
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="match_score" optional="show"/>
+                                    <field name="match_reason" optional="hide"/>
+                                    <field name="state" widget="badge"/>
+                                    <button name="action_client_approve" type="object" string="Approve" icon="fa-check"
+                                            invisible="state != 'proposed'"/>
+                                    <button name="action_drop" type="object" string="Drop" icon="fa-times"
+                                            invisible="state in ('paid', 'cancelled')"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Brief" name="brief">
+                            <field name="brief" placeholder="Paste the client brief here."/>
+                        </page>
+                        <page string="Report" name="report">
+                            <group>
+                                <field name="report_url" widget="url"/>
+                                <field name="total_fees"/>
+                                <field name="total_views"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_kol_campaign_search" model="ir.ui.view">
+        <field name="name">kol.campaign.search</field>
+        <field name="model">kol.campaign</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="client_id"/>
+                <filter name="mine" string="My campaigns" domain="[('user_id', '=', uid)]"/>
+                <filter name="open" string="Open" domain="[('state', '!=', 'done')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kol_campaign" model="ir.actions.act_window">
+        <field name="name">Campaigns</field>
+        <field name="res_model">kol.campaign</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+    </record>
+</odoo>

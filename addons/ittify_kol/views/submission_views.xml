@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kol_submission_list" model="ir.ui.view">
+        <field name="name">kol.submission.list</field>
+        <field name="model">kol.submission</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="state == 'review'" decoration-success="state == 'approved'">
+                <field name="create_date" string="Received"/>
+                <field name="campaign_id"/>
+                <field name="partner_id"/>
+                <field name="post_id"/>
+                <field name="ai_confidence"/>
+                <field name="check_notes"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kol_submission_form" model="ir.ui.view">
+        <field name="name">kol.submission.form</field>
+        <field name="model">kol.submission</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_approve" type="object" string="Approve numbers" class="btn-primary"
+                            invisible="state != 'review'"/>
+                    <button name="action_reject" type="object" string="Reject and ask again"
+                            invisible="state not in ('review', 'new')"/>
+                    <button name="action_read_again" type="object" string="Read again with AI"
+                            invisible="state == 'approved'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="booking_id"/>
+                            <field name="partner_id"/>
+                            <field name="post_id"/>
+                            <field name="consent_at"/>
+                            <field name="reviewer_id"/>
+                        </group>
+                        <group>
+                            <field name="ai_confidence"/>
+                            <field name="check_notes"/>
+                            <field name="reject_reason" invisible="state == 'approved'"/>
+                        </group>
+                    </group>
+                    <group string="Numbers (correct any misread value before approving)">
+                        <group>
+                            <field name="views"/>
+                            <field name="reach"/>
+                            <field name="impressions"/>
+                            <field name="story_views"/>
+                        </group>
+                        <group>
+                            <field name="likes"/>
+                            <field name="comments"/>
+                            <field name="shares"/>
+                            <field name="saves"/>
+                        </group>
+                    </group>
+                    <field name="attachment_ids" widget="many2many_binary"/>
+                    <group string="AI reading">
+                        <field name="ai_raw" nolabel="1"/>
+                        <field name="audience_json"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_kol_submission_search" model="ir.ui.view">
+        <field name="name">kol.submission.search</field>
+        <field name="model">kol.submission</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="campaign_id"/>
+                <filter name="to_review" string="Needs review" domain="[('state', '=', 'review')]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kol_submission_review" model="ir.actions.act_window">
+        <field name="name">Screenshots to review</field>
+        <field name="res_model">kol.submission</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_to_review': 1}</field>
+    </record>
+</odoo>

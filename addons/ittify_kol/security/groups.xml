@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_kol" model="ir.module.category">
+        <field name="name">ITTIFY KOL</field>
+        <field name="sequence">20</field>
+    </record>
+
+    <!-- Campaign staff: roster, campaigns, shortlists, screenshot review. No IC or bank details. -->
+    <record id="group_kol_staff" model="res.groups">
+        <field name="name">Campaign staff</field>
+        <field name="category_id" ref="module_category_kol"/>
+        <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+    </record>
+
+    <!-- Campaign manager: everything staff can do, plus IC, bank details, fee unlocks and the payment list. -->
+    <record id="group_kol_manager" model="res.groups">
+        <field name="name">Campaign manager</field>
+        <field name="category_id" ref="module_category_kol"/>
+        <field name="implied_ids" eval="[(4, ref('group_kol_staff')), (4, ref('account.group_account_invoice'))]"/>
+        <field name="users" eval="[(4, ref('base.user_admin'))]"/>
+    </record>
+</odoo>

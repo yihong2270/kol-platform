@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_kol_booking_list" model="ir.ui.view">
+        <field name="name">kol.booking.list</field>
+        <field name="model">kol.booking</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="campaign_id"/>
+                <field name="partner_id"/>
+                <field name="deliverables"/>
+                <field name="proposed_rate"/>
+                <field name="agreed_fee" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="match_score" optional="show"/>
+                <field name="insights_due_date" optional="show"/>
+                <field name="payment_due_date" optional="show"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kol_booking_form" model="ir.ui.view">
+        <field name="name">kol.booking.form</field>
+        <field name="model">kol.booking</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_client_approve" type="object" string="Client approved" class="btn-primary"
+                            invisible="state != 'proposed'"/>
+                    <button name="action_unlock_fee" type="object" string="Unlock fee" invisible="not fee_locked"
+                            groups="ittify_kol.group_kol_manager"/>
+                    <button name="action_mark_paid" type="object" string="Mark paid" invisible="state != 'billed'"
+                            groups="ittify_kol.group_kol_manager"/>
+                    <button name="action_drop" type="object" string="Drop" invisible="state in ('paid', 'cancelled')"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="proposed,approved,posted,insights_due,insights_ok,billed,paid"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="campaign_id"/>
+                            <field name="partner_id"/>
+                            <field name="account_id"/>
+                            <field name="deliverables"/>
+                        </group>
+                        <group>
+                            <field name="proposed_rate" readonly="fee_locked"/>
+                            <field name="agreed_fee"/>
+                            <field name="fee_locked"/>
+                            <field name="currency_id" invisible="1"/>
+                            <field name="insights_due_date"/>
+                            <field name="payment_due_date"/>
+                            <field name="bill_id" groups="ittify_kol.group_kol_manager"/>
+                        </group>
+                    </group>
+                    <group string="Why this KOL" invisible="not match_reason">
+                        <field name="match_score"/>
+                        <field name="match_reason"/>
+                        <field name="match_concerns"/>
+                    </group>
+                    <notebook>
+                        <page string="Posts" name="posts">
+                            <field name="post_ids" context="{'default_booking_id': id}">
+                                <list editable="bottom">
+                                    <field name="platform"/>
+                                    <field name="content_format"/>
+                                    <field name="url" widget="url"/>
+                                    <field name="posted_on"/>
+                                    <field name="views"/>
+                                    <field name="likes"/>
+                                    <field name="comments"/>
+                                    <field name="shares"/>
+                                    <field name="saves"/>
+                                    <field name="reach"/>
+                                    <field name="story_views" optional="hide"/>
+                                    <field name="last_error" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Insight screenshots" name="submissions">
+                            <field name="submission_ids" readonly="1">
+                                <list>
+                                    <field name="create_date" string="Received"/>
+                                    <field name="post_id"/>
+                                    <field name="state" widget="badge"/>
+                                    <field name="ai_confidence"/>
+                                    <field name="check_notes"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_kol_booking_search" model="ir.ui.view">
+        <field name="name">kol.booking.search</field>
+        <field name="model">kol.booking</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="partner_id"/>
+                <field name="campaign_id"/>
+                <filter name="insights_due" string="Insights due" domain="[('state', '=', 'insights_due')]"/>
+                <filter name="to_pay" string="To pay" domain="[('state', '=', 'billed')]"/>
+                <group expand="0" string="Group by">
+                    <filter name="group_state" string="Stage" context="{'group_by': 'state'}"/>
+                    <filter name="group_campaign" string="Campaign" context="{'group_by': 'campaign_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_kol_booking" model="ir.actions.act_window">
+        <field name="name">Bookings</field>
+        <field name="res_model">kol.booking</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <!-- Payment list: campaign managers export this to Excel (Select all > Export) and send it to finance. -->
+    <record id="view_kol_payment_list" model="ir.ui.view">
+        <field name="name">kol.booking.payment.list</field>
+        <field name="model">kol.booking</field>
+        <field name="priority">50</field>
+        <field name="arch" type="xml">
+            <list string="Payment list" create="0" export_xlsx="1">
+                <field name="payment_due_date"/>
+                <field name="campaign_id"/>
+                <field name="payout_legal_name"/>
+                <field name="payout_ic_number"/>
+                <field name="payout_bank_name"/>
+                <field name="payout_account_number"/>
+                <field name="payout_account_holder"/>
+                <field name="agreed_fee" sum="Total"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="state" widget="badge"/>
+                <button name="action_mark_paid" type="object" string="Mark paid" icon="fa-check"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_kol_payment_list" model="ir.actions.act_window">
+        <field name="name">Payment list</field>
+        <field name="res_model">kol.booking</field>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="view_kol_payment_list"/>
+        <field name="domain">[('state', '=', 'billed')]</field>
+        <field name="context">{'group_by': 'payment_due_date:day'}</field>
+    </record>
+</odoo>

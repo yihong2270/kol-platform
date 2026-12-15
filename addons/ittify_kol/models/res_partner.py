@@ -1,0 +1,61 @@
+from odoo import api, fields, models
+
+
+class ResPartner(models.Model):
+    _inherit = "res.partner"
+
+    is_kol = fields.Boolean("Is a KOL", index=True)
+    kol_account_ids = fields.One2many("kol.account", "partner_id", string="Social accounts")
+    kol_niche_ids = fields.Many2many("kol.niche", string="Niches")
+    kol_niche_locked = fields.Boolean(
+        "Niches set by staff", help="When ticked, AI re-tagging never overwrites these niches.")
+    kol_language_ids = fields.Many2many("kol.language", string="Content languages")
+    kol_location = fields.Char("Based in")
+    kol_bio = fields.Text("Bio")
+    kol_manager_id = fields.Many2one("res.users", string="KOL manager")
+    kol_reliability = fields.Selection(
+        [("1", "Poor"), ("2", "Fair"), ("3", "Good"), ("4", "Very good"), ("5", "Excellent")],
+        string="Reliability")
+    kol_notes = fields.Text("Internal notes")
+    kol_booking_ids = fields.One2many("kol.booking", "partner_id", string="Bookings")
+    kol_booking_count = fields.Integer(compute="_compute_kol_booking_count")
+
+    # Sensitive: only campaign managers can read these fields.
+    kol_legal_name = fields.Char("Legal name (as in IC)", groups="ittify_kol.group_kol_manager", copy=False)
+    kol_ic_number = fields.Char("IC number", groups="ittify_kol.group_kol_manager", copy=False)
+    kol_details_received = fields.Boolean(
+        "Details received", compute="_compute_kol_details_received", store=True,
+        help="Shows that IC and bank details were submitted, without showing them.")
+    kol_details_received_at = fields.Datetime(copy=False)
+    kol_privacy_consent_at = fields.Datetime("Privacy consent given", copy=False)
+
+    @api.depends("kol_details_received_at")
+    def _compute_kol_details_received(self):
+        for partner in self:
+            partner.kol_details_received = bool(partner.kol_details_received_at)
+
+    def _compute_kol_booking_count(self):
+        for partner in self:
+            partner.kol_booking_count = len(partner.kol_booking_ids)
+
+    def action_view_kol_bookings(self):
+        self.ensure_one()
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Bookings",
+            "res_model": "kol.booking",
+            "view_mode": "list,form",
+            "domain": [("partner_id", "=", self.id)],
+            "context": {"default_partner_id": self.id},
+        }
+
+    def action_invite_kol_portal(self):
+        """Opens Odoo's standard portal invitation wizard: the KOL gets an email to set a password."""
+        return {
+            "type": "ir.actions.act_window",
+            "name": "Invite to KOL portal",
+            "res_model": "portal.wizard",
+            "view_mode": "form",
+            "target": "new",
+            "context": {"active_ids": self.ids, "active_model": "res.partner"},
+        }

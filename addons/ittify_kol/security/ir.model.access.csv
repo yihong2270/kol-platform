@@ -1,0 +1,25 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_kol_niche_staff,kol_niche staff,model_kol_niche,group_kol_staff,1,0,0,0
+access_kol_niche_manager,kol_niche manager,model_kol_niche,group_kol_manager,1,1,1,1
+access_kol_language_staff,kol_language staff,model_kol_language,group_kol_staff,1,0,0,0
+access_kol_language_manager,kol_language manager,model_kol_language,group_kol_manager,1,1,1,1
+access_kol_platform_staff,kol_platform staff,model_kol_platform,group_kol_staff,1,0,0,0
+access_kol_platform_manager,kol_platform manager,model_kol_platform,group_kol_manager,1,1,1,1
+access_kol_account_staff,kol_account staff,model_kol_account,group_kol_staff,1,1,1,0
+access_kol_account_manager,kol_account manager,model_kol_account,group_kol_manager,1,1,1,1
+access_kol_rate_staff,kol_rate staff,model_kol_rate,group_kol_staff,1,1,1,1
+access_kol_rate_manager,kol_rate manager,model_kol_rate,group_kol_manager,1,1,1,1
+access_kol_campaign_staff,kol_campaign staff,model_kol_campaign,group_kol_staff,1,1,1,0
+access_kol_campaign_manager,kol_campaign manager,model_kol_campaign,group_kol_manager,1,1,1,1
+access_kol_booking_staff,kol_booking staff,model_kol_booking,group_kol_staff,1,1,1,0
+access_kol_booking_manager,kol_booking manager,model_kol_booking,group_kol_manager,1,1,1,1
+access_kol_post_staff,kol_post staff,model_kol_post,group_kol_staff,1,1,1,1
+access_kol_post_manager,kol_post manager,model_kol_post,group_kol_manager,1,1,1,1
+access_kol_metric_snapshot_staff,kol_metric_snapshot staff,model_kol_metric_snapshot,group_kol_staff,1,0,1,0
+access_kol_metric_snapshot_manager,kol_metric_snapshot manager,model_kol_metric_snapshot,group_kol_manager,1,1,1,1
+access_kol_submission_staff,kol_submission staff,model_kol_submission,group_kol_staff,1,1,1,0
+access_kol_submission_manager,kol_submission manager,model_kol_submission,group_kol_manager,1,1,1,1
+access_kol_report_post_staff,kol_report_post staff,model_kol_report_post,group_kol_staff,1,0,0,0
+access_kol_report_post_manager,kol_report_post manager,model_kol_report_post,group_kol_manager,1,0,0,0
+access_kol_report_campaign_staff,kol_report_campaign staff,model_kol_report_campaign,group_kol_staff,1,0,0,0
+access_kol_report_campaign_manager,kol_report_campaign manager,model_kol_report_campaign,group_kol_manager,1,0,0,0

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="platform_instagram" model="kol.platform"><field name="name">Instagram</field><field name="code">instagram</field><field name="sequence">1</field></record>
+        <record id="platform_tiktok" model="kol.platform"><field name="name">TikTok</field><field name="code">tiktok</field><field name="sequence">2</field></record>
+        <record id="platform_youtube" model="kol.platform"><field name="name">YouTube</field><field name="code">youtube</field><field name="sequence">3</field></record>
+        <record id="platform_facebook" model="kol.platform"><field name="name">Facebook</field><field name="code">facebook</field><field name="sequence">4</field></record>
+        <record id="platform_xhs" model="kol.platform"><field name="name">XiaoHongShu</field><field name="code">xhs</field><field name="sequence">5</field></record>
+
+        <record id="language_ms" model="kol.language"><field name="name">Malay</field><field name="code">ms</field></record>
+        <record id="language_en" model="kol.language"><field name="name">English</field><field name="code">en</field></record>
+        <record id="language_zh" model="kol.language"><field name="name">Chinese</field><field name="code">zh</field></record>
+
+        <!-- Starter niche list: replace with ITTIFY's own list before AI tagging runs. -->
+        <record id="niche_beauty" model="kol.niche"><field name="name">Beauty</field></record>
+        <record id="niche_fashion" model="kol.niche"><field name="name">Fashion</field></record>
+        <record id="niche_food" model="kol.niche"><field name="name">Food</field></record>
+        <record id="niche_travel" model="kol.niche"><field name="name">Travel</field></record>
+        <record id="niche_parenting" model="kol.niche"><field name="name">Parenting</field></record>
+        <record id="niche_tech" model="kol.niche"><field name="name">Tech</field></record>
+        <record id="niche_gaming" model="kol.niche"><field name="name">Gaming</field></record>
+        <record id="niche_fitness" model="kol.niche"><field name="name">Fitness</field></record>
+        <record id="niche_lifestyle" model="kol.niche"><field name="name">Lifestyle</field></record>
+        <record id="niche_finance" model="kol.niche"><field name="name">Finance</field></record>
+        <record id="niche_automotive" model="kol.niche"><field name="name">Automotive</field></record>
+        <record id="niche_home" model="kol.niche"><field name="name">Home and living</field></record>
+    </data>
+</odoo>
