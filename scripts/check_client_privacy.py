@@ -1,0 +1,122 @@
+#!/usr/bin/env python3
+"""Check that nothing a client or a KOL can open shows ITTIFY's costs or margin.
+
+Run against any instance:
+    python3 scripts/check_client_privacy.py --url https://<site> --db ittify --user staff@ittify.my --password ... \
+        [--kol-user kol@example.com --kol-password ...]
+
+For every campaign it reads the KOL fees, margins and totals as staff, then fetches what outsiders get
+(the client report page and the proposal Excel) and fails if any of those figures or words appear.
+"""
+import argparse
+import io
+import re
+import sys
+
+import requests
+
+WORDS = re.compile(r"margin|mark-?up|kol fee|agreed fee|proposed rate", re.IGNORECASE)
+
+
+def figures(amount):
+    """The ways an amount could be printed: 6600, 6,600, 6600.00, 6,600.00."""
+    if not amount:
+        return set()
+    whole = f"{amount:,.0f}"
+    return {whole, whole.replace(",", ""), f"{amount:,.2f}", f"{amount:.2f}"}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--url", required=True)
+    ap.add_argument("--db", required=True)
+    ap.add_argument("--user", required=True)
+    ap.add_argument("--password", required=True)
+    ap.add_argument("--kol-user")
+    ap.add_argument("--kol-password")
+    args = ap.parse_args()
+    base = args.url.rstrip("/")
+
+    def login(user, password):
+        session = requests.Session()
+        result = session.post(base + "/web/session/authenticate", json={"params": {
+            "db": args.db, "login": user, "password": password}}).json()
+        if not result.get("result", {}).get("uid"):
+            sys.exit(f"Could not sign in as {user}")
+        return session
+
+    def call(session, model, method, *a, **kw):
+        reply = session.post(f"{base}/web/dataset/call_kw/{model}/{method}", json={"params": {
+            "model": model, "method": method, "args": list(a), "kwargs": kw}}).json()
+        return reply.get("result"), (reply.get("error") or {}).get("data", {}).get("message")
+
+    staff = login(args.user, args.password)
+    outsider = requests.Session()
+    outsider.get(f"{base}/web/login?db={args.db}")
+    problems, checked = [], 0
+    campaigns, error = call(staff, "kol.campaign", "search_read", [], fields=[
+        "name", "state", "total_fees", "margin", "total_client", "report_url"])
+    if error:
+        sys.exit(f"Could not read campaigns as staff: {error}")
+    for campaign in campaigns or []:
+        bookings, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", campaign["id"]]],
+                              fields=["proposed_rate", "agreed_fee", "margin", "client_price", "state"])
+        client_prices = set().union(*(figures(b["client_price"]) for b in bookings)) | figures(campaign["total_client"])
+        secret = set().union(*(figures(b["proposed_rate"]) | figures(b["agreed_fee"]) | figures(b["margin"]) for b in bookings))
+        secret |= figures(campaign["total_fees"]) | figures(campaign["margin"])
+        secret -= client_prices  # a KOL fee can equal another KOL's client price by coincidence
+
+        def scan(what, text):
+            nonlocal checked
+            checked += 1
+            if WORDS.search(text):
+                problems.append(f"{campaign['name']}: {what} contains the word '{WORDS.search(text).group(0)}'")
+            for figure in secret:
+                if len(figure) >= 4 and re.search(rf"(?<![\d,.]){re.escape(figure)}(?![\d,])", text):
+                    problems.append(f"{campaign['name']}: {what} contains the internal figure {figure}")
+
+        if campaign["report_url"]:
+            page = outsider.get(base + "/report/" + campaign["report_url"].rsplit("/", 1)[1])
+            if page.status_code == 200:
+                scan("client report", re.sub(r"<[^>]+>", " ", page.text))
+        sheet = staff.get(f"{base}/ittify/campaign/{campaign['id']}/proposal.xlsx")
+        if sheet.status_code == 200:
+            import openpyxl
+            book = openpyxl.load_workbook(io.BytesIO(sheet.content))
+            cells = " | ".join(str(c) for ws in book.worksheets for row in ws.iter_rows(values_only=True) for c in row if c is not None)
+            if len(book.worksheets) != 1:
+                problems.append(f"{campaign['name']}: proposal has {len(book.worksheets)} sheets, expected 1")
+            scan("proposal Excel", cells)
+
+    # Nobody without a staff login reaches staff data.
+    for path in ("/ittify/payments.xlsx", "/ittify/campaign/1/proposal.xlsx", "/ittify/backup/latest"):
+        reply = outsider.get(base + path, allow_redirects=False)
+        checked += 1
+        if reply.status_code == 200:
+            problems.append(f"{path} opens without a login")
+    _res, err = call(outsider, "kol.booking", "search_read", [], fields=["margin"])
+    if not err:
+        problems.append("kol.booking is readable without a login")
+
+    if args.kol_user:
+        kol = login(args.kol_user, args.kol_password)
+        for model, fields in (("kol.booking", ["client_price", "margin"]), ("kol.campaign", ["margin", "total_fees"])):
+            res, err = call(kol, model, "search_read", [], fields=fields)
+            checked += 1
+            if not err:
+                problems.append(f"A KOL login can read {model} {fields}")
+        for path in ("/my/kol", "/my/kol/money", "/my/kol/campaigns"):
+            text = re.sub(r"<[^>]+>", " ", kol.get(base + path).text)
+            checked += 1
+            if WORDS.search(text) or re.search(r"client price", text, re.IGNORECASE):
+                problems.append(f"KOL portal page {path} mentions margin or client price")
+
+    print(f"{checked} checks on {len(campaigns or [])} campaigns")
+    for problem in problems:
+        print("PROBLEM:", problem)
+    print("OK: no costs or margins visible to clients or KOLs" if not problems else f"{len(problems)} problem(s)")
+    sys.exit(1 if problems else 0)
+
+
+if __name__ == "__main__":
+    main()

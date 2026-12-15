@@ -123,6 +123,9 @@ def explain_matches(env, brief, candidates):
     system = (
         "You help an influencer agency shortlist KOLs from its own roster for a client brief. "
         "For each candidate return a fit score 0-100, one-sentence reason and one-sentence concern. "
+        "The reason is shown to the client in the proposal: write it for the client, about audience and content fit. "
+        "Never mention fees, rates, prices, budgets, margins, scores or internal ratings in the reason. "
+        "The concern is for agency staff only. "
         "Use only the facts given; do not invent audience data. "
         "Return ONLY JSON: {\"results\": [{\"id\": int, \"fit\": int, \"reason\": str, \"concerns\": str}]}"
     )

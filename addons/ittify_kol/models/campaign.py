@@ -195,7 +195,7 @@ class KolCampaign(models.Model):
 
     @api.depends("report_token")
     def _compute_report_url(self):
-        base = self.get_base_url() if self else ""
+        base = self.env["ir.config_parameter"].sudo().get_param("web.base.url") or ""
         for campaign in self:
             campaign.report_url = f"{base}/report/{campaign.report_token}" if campaign.report_token else False
 
@@ -333,8 +333,7 @@ class KolCampaign(models.Model):
             "followers": account.followers,
             "median_views": account.median_views,
             "engagement_rate": account.engagement_rate,
-            "usual_rate": self._usual_rate(partner),
-            "reliability": partner.kol_reliability,
+            # No rates or internal ratings here: the AI's reason is shown to the client.
             "recent_captions": (account.recent_captions or "")[:600],
         }
 

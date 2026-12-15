@@ -12,6 +12,19 @@ from odoo.http import content_disposition, request
 
 
 
+# The proposal goes to the client. Anything about our costs must never be in it.
+_MONEY = re.compile(
+    r"(\brm\s?\d|\bmyr\b|[$€£]\s?\d|\bfees?\b|\bprice[ds]?\b|\bpricing\b|\bcosts?\b|\bbudgets?\b|\bmargins?\b"
+    r"|\bmark-?ups?\b|\bcheap(er)?\b|\bexpensive\b|\baffordable\b|\bscores?\b|\breliab\w+"
+    r"|(?<!engagement )(?<!save )(?<!view )(?<!growth )(?<!click )\brates?\b)", re.IGNORECASE)
+
+
+def client_safe(text):
+    """Drop any sentence that talks about money or internal ratings. Used for text the client will read."""
+    sentences = re.split(r"(?<=[.!?。！？])\s+", (text or "").strip())
+    return " ".join(s for s in sentences if s and not _MONEY.search(s))
+
+
 def _filename(text):
     return re.sub(r"[^A-Za-z0-9 ._-]+", "", text).strip() or "export"
 
@@ -96,7 +109,7 @@ class KolExcel(http.Controller):
                 (", ".join(partner.kol_niche_ids.mapped("name")), x.cell),
                 (", ".join(partner.kol_language_ids.mapped("name")), x.cell),
                 (partner.kol_location or "", x.cell), (booking.deliverables or "", x.cell),
-                (booking.client_price or 0.0, x.money), (booking.match_reason or "", x.cell),
+                (booking.client_price or 0.0, x.money), (client_safe(booking.match_reason), x.cell),
             ]
             for col, (value, fmt) in enumerate(values):
                 sheet.write(row, col, value, fmt)

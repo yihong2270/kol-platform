@@ -48,6 +48,17 @@ Roster: each KOL has a profile page with social accounts, usual rates, campaign 
 
 Each campaign step also checks the stage on the server, so a step can't be run twice or out of order.
 
+## What clients and KOLs can never see
+
+KOL fees, margins and markups stay inside the back office.
+
+- **Client report page:** built from results and the client's own total only. KOL fees and margins are not in the page at all.
+- **Proposal Excel:** one sheet with KOLs, their numbers and client prices. The "Why this KOL" text is written by AI, so the AI is never given rates, and any sentence that mentions money, scores or ratings is removed before export.
+- **KOLs:** a KOL login sees only that KOL's own agreed fee. It cannot read client prices, margins or other KOLs' records.
+- **No login:** staff downloads (proposal, payment list, backup) refuse anyone who isn't signed in as staff.
+
+`scripts/check_client_privacy.py` tests all of this against a running system: it reads the real fees and margins as staff, then fails if any of those figures or words appear in a client report, a proposal or the KOL portal.
+
 ## Deploy on Railway (Singapore region)
 
 1. **Postgres:** a PostgreSQL service whose user is not `postgres` (Odoo refuses that user).
@@ -96,5 +107,7 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 - Clean install and upgrade on Odoo 18 Community with the Malaysian setup.
 - The whole campaign, over the API, as a Campaign staff user and a Campaign manager (not as administrator): brief, shortlist, proposal Excel, approval and fee lock, start, reminders, posts, end, screenshot review, bill, client report without login, payment Excel, mark paid, automatic close. Staff were refused IC numbers, the payment list, fee unlock and mark paid; out-of-order steps were refused.
 - Background jobs ran through the job queue. Every back-office screen was opened in a browser with no errors.
+
+- Client privacy check: 29 checks across 13 test campaigns found no fee, margin or markup in any client report, proposal Excel or KOL portal page, including a proposal where a leaky AI sentence was planted.
 
 Not tested: live calls to Claude, Meta, YouTube, TikHub and WhatsApp (no keys yet), and email delivery.
