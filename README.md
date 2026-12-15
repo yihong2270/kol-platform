@@ -100,11 +100,15 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 | Meta WhatsApp Cloud API | Reminders | Phone number ID, token, and an approved utility template `insights_reminder` with 3 variables: name, campaign, due date |
 | Brevo | Email (portal invites, reminders) | API key and a verified sender address |
 
-## Design, logo and KOL portal: next round
+## Look and languages
 
-- The ITTIFY logo is imported once from ittify.com on the server (`kol.setup._setup_brand()`) and used in the sidebar, login page, client report, KOL portal, browser tab and app icon. To change it later, upload a new one under Settings > Companies.
-- The colours are still a placeholder navy; the full theme is a later round. Colours are in `models/setup.py` (`THEME_COLORS`); bump `THEME_VERSION` to re-apply.
-- The KOL portal at `/my/kol` is phone-first: home with the next thing to do, campaign timeline, uploads with previews, money, profile. It runs in English, Malay and Chinese (`i18n/ms.po`, `i18n/zh_CN.po`); the KOL switches language at the top.
+- **Logo:** imported once from ittify.com on the server (`kol.setup._setup_brand()`) and used in the sidebar, login page, client report, shortlist page, KOL portal, browser tab and app icon. To change it, upload a new one under Settings > Companies.
+- **Colours:** ITTIFY's purple top bar, a white sidebar carrying the logo, and the logo's teal-to-purple gradient as a thin line under page headings. Values are in `models/setup.py` (`THEME_COLORS`, `THEME_APPBAR`); bump `THEME_VERSION` to re-apply them.
+- **KOL portal** at `/my/kol`: phone-first, with the next thing to do, a campaign timeline, uploads with previews, money and profile. It runs in English, Malay and Chinese (`i18n/ms.po`, `i18n/zh_CN.po`); the KOL switches language at the top.
+
+## Where it runs
+
+Railway project "ITTIFY KOL Platform", both services in the Singapore region (`asia-southeast1-eqsg3a`).
 
 ## What was tested
 
