@@ -12,6 +12,19 @@
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp">
+        <t t-call="ittify_kol.portal_chrome"/>
+        <main id="main" class="kp-main">
+            <p t-if="flash" class="kp-flash" role="status" t-out="flash"/>
+            <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
+            <t t-out="0"/>
+        </main>
+        <script defer="defer" src="/ittify_kol/static/src/portal/portal.js"/>
+    </body>
+</html>
+    </template>
+
+    <!-- Top bar and navigation. Kept out of the shell so its words can be translated. -->
+    <template id="portal_chrome" name="KOL portal: top bar">
         <a class="kp-skip" href="#main">Skip to content</a>
         <header class="kp-top">
             <div class="kp-top-in">
@@ -43,14 +56,6 @@
                 </div>
             </div>
         </header>
-        <main id="main" class="kp-main">
-            <p t-if="flash" class="kp-flash" role="status" t-out="flash"/>
-            <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
-            <t t-out="0"/>
-        </main>
-        <script defer="defer" src="/ittify_kol/static/src/portal/portal.js"/>
-    </body>
-</html>
     </template>
 
     <!-- The four-step track: booked, post, insights, payment. The one device that repeats everywhere. -->

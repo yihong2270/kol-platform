@@ -26,6 +26,17 @@
         <field name="is_alert" eval="True"/>
     </record>
 
+    <record id="queue_niches" model="kol.queue">
+        <field name="name">Niche tags to confirm</field>
+        <field name="description">The AI wasn't sure: accept or dismiss its suggestion</field>
+        <field name="key">niches</field><field name="section">1_sell</field><field name="sequence">4</field>
+    </record>
+    <record id="queue_prospects" model="kol.queue">
+        <field name="name">Prospects</field>
+        <field name="description">Found but not on the roster yet: reach out and invite</field>
+        <field name="key">prospects</field><field name="section">1_sell</field><field name="sequence">5</field>
+    </record>
+
     <record id="queue_running" model="kol.queue">
         <field name="name">Running</field>
         <field name="description">Campaigns live now</field>

@@ -88,7 +88,9 @@
                             invisible="state != 'insights'"/>
                     <button name="action_explore" type="object" string="Find more KOLs"
                             invisible="state not in ('draft', 'proposed') or not booking_count"/>
-                    <button name="action_download_proposal" type="object" string="Download proposal (Excel)"
+                    <button name="action_open_shortlist" type="object" string="Client shortlist link"
+                            invisible="state not in ('draft', 'proposed', 'approved') or not booking_count"/>
+                    <button name="action_download_proposal" type="object" string="Proposal (Excel)"
                             invisible="state not in ('draft', 'proposed', 'approved') or not booking_count"/>
                     <button name="action_remind_all" type="object" string="Remind KOLs"
                             invisible="state not in ('running', 'insights') or (not posts_missing and state == 'running')"
@@ -224,6 +226,21 @@
                                 </group>
                             </group>
                             <field name="brief" placeholder="Paste the client brief here."/>
+                        </page>
+                        <page string="Client shortlist" name="shortlist" invisible="state not in ('draft', 'proposed', 'approved') or not booking_count">
+                            <group>
+                                <field name="shortlist_url" widget="CopyClipboardChar" invisible="not shortlist_url"/>
+                            </group>
+                            <div class="d-flex gap-2">
+                                <button name="action_open_shortlist" type="object" string="Open client shortlist" class="btn-primary"/>
+                                <button name="action_reset_shortlist_link" type="object" string="Reset link" class="btn-secondary"
+                                        invisible="not shortlist_url"
+                                        confirm="The current link will stop working for anyone who has it. Continue?"/>
+                            </div>
+                            <p class="text-muted mt-3">
+                                A view-only page for the client: each proposed KOL with their accounts, numbers, deliverables and the client price.
+                                It never shows KOL fees or margins, and needs no login. The client tells you who to approve; you mark it on the campaign sheet.
+                            </p>
                         </page>
                         <page string="Client report" name="report" invisible="state in ('draft', 'proposed', 'approved')">
                             <group>

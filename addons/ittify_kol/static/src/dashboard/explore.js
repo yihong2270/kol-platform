@@ -36,7 +36,7 @@ export class KolExplore extends Component {
         this.state = useState({
             options: null,
             campaignId: params.campaign_id || false,
-            filters: { q: "", platforms: [], niches: [], languages: [], size: "", reliable: false, sort: "" },
+            filters: { q: "", platforms: [], niches: [], languages: [], size: "", stage: "", reliable: false, sort: "" },
             rows: [],
             total: 0,
             selected: [],
@@ -70,7 +70,7 @@ export class KolExplore extends Component {
 
     get hasFilters() {
         const f = this.state.filters;
-        return Boolean(f.q || f.platforms.length || f.niches.length || f.languages.length || f.size || f.reliable);
+        return Boolean(f.q || f.platforms.length || f.niches.length || f.languages.length || f.size || f.stage || f.reliable);
     }
 
     async load() {
@@ -104,13 +104,22 @@ export class KolExplore extends Component {
         this.load();
     }
 
+    setStage(key) {
+        this.state.filters.stage = this.state.filters.stage === key ? "" : key;
+        this.load();
+    }
+
+    addProspects() {
+        this.action.doAction("ittify_kol.action_kol_prospect_wizard", { onClose: () => this.load() });
+    }
+
     toggleReliable() {
         this.state.filters.reliable = !this.state.filters.reliable;
         this.load();
     }
 
     clearFilters() {
-        Object.assign(this.state.filters, { q: "", platforms: [], niches: [], languages: [], size: "", reliable: false });
+        Object.assign(this.state.filters, { q: "", platforms: [], niches: [], languages: [], size: "", stage: "", reliable: false });
         this.load();
     }
 

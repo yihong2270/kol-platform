@@ -55,7 +55,7 @@ def main():
     outsider.get(f"{base}/web/login?db={args.db}")
     problems, checked = [], 0
     campaigns, error = call(staff, "kol.campaign", "search_read", [], fields=[
-        "name", "state", "total_fees", "margin", "total_client", "report_url"])
+        "name", "state", "total_fees", "margin", "total_client", "report_url", "shortlist_url"])
     if error:
         sys.exit(f"Could not read campaigns as staff: {error}")
     for campaign in campaigns or []:
@@ -79,6 +79,10 @@ def main():
             page = outsider.get(base + "/report/" + campaign["report_url"].rsplit("/", 1)[1])
             if page.status_code == 200:
                 scan("client report", re.sub(r"<[^>]+>", " ", page.text))
+        if campaign["shortlist_url"]:
+            page = outsider.get(base + "/shortlist/" + campaign["shortlist_url"].rsplit("/", 1)[1])
+            if page.status_code == 200:
+                scan("client shortlist page", re.sub(r"<[^>]+>", " ", page.text))
         sheet = staff.get(f"{base}/ittify/campaign/{campaign['id']}/proposal.xlsx")
         if sheet.status_code == 200:
             import openpyxl

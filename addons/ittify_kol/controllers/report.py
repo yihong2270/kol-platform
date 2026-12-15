@@ -4,6 +4,7 @@ from odoo import fields, http
 from odoo.http import request
 from odoo.tools import format_date
 
+from .excel import client_safe
 from .portal import compact
 
 REPORT_STATES = ("running", "insights", "reporting", "done")
@@ -21,6 +22,42 @@ class KolClientReport(http.Controller):
             return request.redirect("/ittify_kol/static/img/logo_light.png")
         return request.make_response(base64.b64decode(data), headers=[
             ("Content-Type", "image/png"), ("Cache-Control", "public, max-age=3600")])
+
+    @http.route("/shortlist/<string:token>", type="http", auth="public", sitemap=False)
+    def client_shortlist(self, token, **kw):
+        """View-only shortlist for the client: who we propose, their numbers, what they'd deliver, the client price."""
+        campaign = request.env["kol.campaign"].sudo().search([("shortlist_token", "=", token)], limit=1) \
+            if len(token) >= 20 else None
+        if not campaign:
+            raise request.not_found()
+        env = request.env
+        labels = dict(env["kol.account"]._fields["platform"].selection)
+        currency = campaign.currency_id
+        bookings = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").sorted(
+            lambda b: (-b.match_score, b.partner_id.name or ""))
+        rows = []
+        for booking in bookings:
+            partner = booking.partner_id
+            accounts = partner.kol_account_ids.sorted("followers", reverse=True)
+            rows.append({
+                "name": partner.name, "location": partner.kol_location or "",
+                "approved": booking.state not in ("shortlisted", "proposed"),
+                "accounts": [{"code": a.platform, "name": labels.get(a.platform), "handle": (a.handle or "").lstrip("@"),
+                              "url": a.profile_url or "", "followers": compact(a.followers) if a.followers else "",
+                              "views": compact(a.median_views) if a.median_views else "",
+                              "rate": f"{a.engagement_rate:.1f}%" if a.engagement_rate else ""} for a in accounts[:3]],
+                "niches": partner.kol_niche_ids.mapped("name"), "languages": partner.kol_language_ids.mapped("name"),
+                "deliverables": booking.deliverables or "",
+                "price": f"{currency.symbol} {booking.client_price:,.0f}" if booking.client_price else "",
+                "why": client_safe(booking.match_reason),
+            })
+        total = sum(bookings.mapped("client_price"))
+        return request.render("ittify_kol.client_shortlist", {
+            "campaign": campaign, "company": env.company.sudo(), "rows": rows,
+            "dates": " to ".join(format_date(env, d, date_format="d MMM y") for d in (campaign.start_date, campaign.end_date) if d),
+            "total": f"{currency.symbol} {total:,.0f}" if total else "",
+            "decided": campaign.state not in ("draft", "proposed"),
+        }, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, max-age=120"})
 
     @http.route("/report/<string:token>", type="http", auth="public", sitemap=False)
     def client_report(self, token, **kw):

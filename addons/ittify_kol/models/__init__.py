@@ -11,3 +11,5 @@ from . import setup
 from . import queue
 from . import dashboard
 from . import explore
+from . import roster
+from . import mail_brevo

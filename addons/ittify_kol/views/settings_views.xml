@@ -41,6 +41,14 @@
                         <setting string="TikHub API key"><field name="kol_tikhub_api_key" password="True"/></setting>
                         <setting string="TikHub monthly request cap"><field name="kol_tikhub_cap"/></setting>
                     </block>
+                    <block title="Email">
+                        <setting string="Brevo API key" help="Emails go through Brevo's web API, which works on hosts that block SMTP. Or set BREVO_API_KEY on the hosting service.">
+                            <field name="kol_brevo_api_key" password="True"/>
+                        </setting>
+                        <setting string="Send email as" help="A sender address verified in Brevo. Or set EMAIL_FROM on the hosting service.">
+                            <field name="kol_email_from"/>
+                        </setting>
+                    </block>
                     <block title="WhatsApp reminders">
                         <setting string="WhatsApp Cloud API token"><field name="kol_whatsapp_token" password="True"/></setting>
                         <setting string="Phone number ID"><field name="kol_whatsapp_phone_id"/></setting>

@@ -28,6 +28,12 @@ QUEUES = {
     "tracking_errors": ("kol.post", lambda env, today: [
         ("last_error", "!=", False), ("posted_on", ">=", today - timedelta(days=31))],
         "Posts that could not be tracked", "list,form", {}),
+    "niches": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_niche_pending", "=", True)],
+               "Niche tags to confirm", "list,form", {"list_view": "ittify_kol.view_partner_kol_niche_list",
+                                                      "form_view": "ittify_kol.view_partner_kol_form"}),
+    "prospects": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_stage", "=", "prospect")],
+                  "Prospects to reach out to", "list,form", {"list_view": "ittify_kol.view_partner_kol_list",
+                                                             "form_view": "ittify_kol.view_partner_kol_form"}),
     "to_report": ("kol.campaign", lambda env, today: [("state", "=", "insights")],
                   "Campaigns to report to client", "list,kanban,form", {}),
     "pay_soon": ("kol.booking", lambda env, today: [
@@ -76,4 +82,7 @@ class KolQueue(models.Model):
         }
         if context.get("payment_list"):
             action["views"] = [(self.env.ref("ittify_kol.view_kol_payment_list").id, "list")]
+        if context.get("list_view"):
+            action["views"] = [(self.env.ref(context["list_view"]).id, "list"), (self.env.ref(context["form_view"]).id, "form")]
+            action["context"] = {}
         return action

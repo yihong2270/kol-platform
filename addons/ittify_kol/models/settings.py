@@ -24,3 +24,6 @@ class ResConfigSettings(models.TransientModel):
     kol_default_markup = fields.Float("Default markup on KOL fee (%)", config_parameter=P + "default_markup",
                                       default=30.0,
                                       help="Client price starts at the KOL fee plus this markup. Staff can change it per KOL.")
+    kol_brevo_api_key = fields.Char("Brevo API key", config_parameter=P + "brevo_api_key")
+    kol_email_from = fields.Char("Send email as", config_parameter=P + "email_from",
+                                 help="A sender address verified in Brevo, for example kol@ittify.com.")

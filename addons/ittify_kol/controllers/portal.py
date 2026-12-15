@@ -241,6 +241,8 @@ class KolPortal(CustomerPortal):
         allowed = request.env["res.lang"].sudo().search([("code", "in", [c for c, _label in LANGUAGES])]).mapped("code")
         if partner and code in allowed:
             partner.sudo().lang = code
+            # The session remembers the language from sign-in; change it there too so it applies at once.
+            request.session.context = dict(request.session.context, lang=code)
         return request.redirect(back if back.startswith("/my/kol") else "/my/kol")
 
     def _validate_details(self, post):

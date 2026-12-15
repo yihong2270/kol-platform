@@ -71,6 +71,8 @@ class KolExplore(models.AbstractModel):
         if filters.get("size") in SIZES:
             low, high = SIZES[filters["size"]]
             domain += [("kol_total_followers", ">=", low), ("kol_total_followers", "<", high)]
+        if filters.get("stage") in ("prospect", "roster"):
+            domain.append(("kol_stage", "=", filters["stage"]))
         if filters.get("reliable"):
             domain.append(("kol_reliability", "in", ("4", "5")))
         partners = self.env["res.partner"].search(domain, limit=600)
@@ -114,7 +116,7 @@ class KolExplore(models.AbstractModel):
             "best_er": max(accounts.mapped("engagement_rate") or [0.0]),
             "rate": rates[:1].price or 0.0, "rate_text": self._money(rates[:1].price) if rates else "",
             "campaigns": len(partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)),
-            "details": partner.kol_details_received,
+            "details": partner.kol_details_received, "prospect": partner.kol_stage == "prospect",
             "fit": cache.get("score"), "reason": cache.get("reason") or "", "concerns": cache.get("concerns") or "",
             "in_campaign": states.get(booking.state) if booking else False,
         }
@@ -146,7 +148,13 @@ class KolExplore(models.AbstractModel):
             } for b in partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)[:8]],
             "trend": [{"date": fields.Date.to_string(s.captured_at.date()), "followers": s.followers} for s in snapshots],
             "trend_account": f"{labels.get(main.platform)} @{(main.handle or '').lstrip('@')}" if main else "",
+            "posts": [{
+                "url": c.url or "", "date": fields.Date.to_string(c.posted_at.date()) if c.posted_at else "",
+                "caption": (c.caption or "")[:140], "platform": labels.get(c.platform),
+                "views": compact(c.views), "likes": compact(c.likes), "comments": compact(c.comments),
+            } for c in partner.kol_content_ids[:6]],
             "captions": [c for c in (main.recent_captions or "").splitlines() if c.strip()][:4],
+            "source": partner.kol_source or "", "invite_state": partner.kol_portal_state,
             "tracked": fields.Date.to_string(main.last_tracked.date()) if main.last_tracked else "",
         })
         return card

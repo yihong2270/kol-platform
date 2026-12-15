@@ -102,4 +102,69 @@
     </body>
 </html>
     </template>
+
+    <template id="client_shortlist" name="Client shortlist">&lt;!DOCTYPE html&gt;
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <meta name="robots" content="noindex, nofollow"/>
+        <title><t t-out="campaign.name"/> | Proposed creators | <t t-out="company.name"/></title>
+        <link rel="icon" type="image/png" href="/ittify_kol/static/img/favicon.png"/>
+        <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+    </head>
+    <body class="kp kr">
+        <header class="kr-top">
+            <img class="kr-logo" t-attf-src="/logo.png?company=#{company.id}" t-att-alt="company.name"/>
+            <span>Proposed creators</span>
+            <button type="button" class="kr-print" onclick="window.print()">Save as PDF</button>
+        </header>
+        <main class="kr-main">
+            <p class="kr-client" t-out="campaign.client_id.name"/>
+            <h1 t-out="campaign.name"/>
+            <p class="kr-dates" t-if="dates" t-out="dates"/>
+            <p class="kr-headline">
+                <t t-if="decided">These are the creators confirmed for this campaign.</t>
+                <t t-else="">We propose <t t-out="len(rows)"/> <t t-if="len(rows) == 1">creator</t><t t-else="">creators</t> for this campaign<t t-if="total">, <t t-out="total"/> in all</t>.</t>
+            </p>
+            <p class="kr-note" t-if="not decided">Tell <t t-out="campaign.user_id.name or company.name"/> who you would like to go ahead with. Prices are per creator for the deliverables listed.</p>
+
+            <section class="kr-people">
+                <article t-foreach="rows" t-as="row" t-att-class="'kr-person is-off' if decided and not row['approved'] else 'kr-person'">
+                    <header>
+                        <h2 t-out="row['name']"/>
+                        <span class="kr-person-price" t-out="row['price']"/>
+                    </header>
+                    <p class="kr-person-meta">
+                        <t t-out="row['location']"/><t t-if="row['location'] and row['languages']">, </t><t t-out="', '.join(row['languages'])"/>
+                        <t t-if="decided and row['approved']"> <b class="kr-ok">Confirmed</b></t>
+                    </p>
+                    <table>
+                        <tbody>
+                            <tr t-foreach="row['accounts']" t-as="account">
+                                <td>
+                                    <span t-attf-class="kp-plat is-#{account['code']}" t-out="account['name']"/>
+                                    <a t-if="account['url']" t-att-href="account['url']" target="_blank" rel="noopener">@<t t-out="account['handle']"/></a>
+                                    <t t-else="">@<t t-out="account['handle']"/></t>
+                                </td>
+                                <td class="n"><b t-out="account['followers']"/> followers</td>
+                                <td class="n"><t t-if="account['views']"><b t-out="account['views']"/> median views</t></td>
+                                <td class="n"><t t-if="account['rate']"><b t-out="account['rate']"/> engagement</t></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p t-if="row['deliverables']" class="kr-person-deal">Delivers: <b t-out="row['deliverables']"/></p>
+                    <p t-if="row['why']" class="kr-person-why" t-out="row['why']"/>
+                    <p t-if="row['niches']" class="kr-person-tags"><span t-foreach="row['niches']" t-as="niche" t-out="niche"/></p>
+                </article>
+            </section>
+
+            <footer class="kr-foot">
+                <p>Follower counts, median views and engagement come from each creator's public posts, read by <t t-out="company.name"/>.</p>
+                <p>Prepared by <t t-out="campaign.user_id.name or company.name"/>, <t t-out="company.name"/>. Reference <t t-out="campaign.code"/>.</p>
+            </footer>
+        </main>
+    </body>
+</html>
+    </template>
 </odoo>

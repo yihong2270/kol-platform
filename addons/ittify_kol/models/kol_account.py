@@ -103,6 +103,8 @@ class KolAccount(models.Model):
             values["engagement_rate"] = platforms.engagement_rate(posts, data.get("followers") or self.followers)
             values["recent_captions"] = "\n".join(p.get("caption") or "" for p in posts if p.get("caption"))[:6000]
         self.write(values)
+        if posts:
+            self.env["kol.content"]._store(self, posts)
         self.env["kol.metric.snapshot"].create({
             "account_id": self.id,
             "source": "public",
@@ -138,8 +140,14 @@ class KolAccount(models.Model):
             except ai.AIError as exc:
                 _logger.warning("Niche tagging failed for %s: %s", partner.name, exc)
                 continue
-            if result.get("confidence") == "low":
-                notes.post(partner, f"AI could not tag niches with confidence. Suggested: {result}")
+            suggested = niches.filtered(lambda n: n.name in (result.get("niches") or []))
+            if result.get("confidence") != "high":
+                # Not sure enough to tag by itself: park the suggestion for staff to confirm.
+                partner.write({
+                    "kol_niche_pending": True, "kol_niche_suggested_ids": [(6, 0, suggested.ids)],
+                    "kol_niche_evidence": (result.get("evidence") or "")[:250],
+                })
+                self.env.cr.commit()
                 continue
             partner.write({
                 "kol_niche_ids": [(6, 0, niches.filtered(lambda n: n.name in result["niches"]).ids)],

@@ -29,6 +29,11 @@
                             t-on-click="() => this.toggle('niches', n.id)" t-esc="n.name"/>
                 </div>
                 <div class="ke-group">
+                    <h3>Roster status</h3>
+                    <button class="ke-chip" t-att-class="{'is-on': state.filters.stage === 'roster'}" t-on-click="() => this.setStage('roster')">On the roster</button>
+                    <button class="ke-chip" t-att-class="{'is-on': state.filters.stage === 'prospect'}" t-on-click="() => this.setStage('prospect')">Prospects</button>
+                </div>
+                <div class="ke-group">
                     <h3>Track record</h3>
                     <button class="ke-chip" t-att-class="{'is-on': state.filters.reliable}" t-on-click="toggleReliable">Very good or better</button>
                 </div>
@@ -51,6 +56,7 @@
                             <option t-foreach="sorts" t-as="s" t-key="s.key" t-att-value="s.key"
                                     t-att-selected="state.filters.sort === s.key" t-esc="s.label"/>
                         </select>
+                        <button class="btn btn-secondary" t-on-click="addProspects">Add prospects</button>
                         <button t-if="campaign" class="btn btn-secondary" t-on-click="openCampaign">Back to campaign</button>
                     </div>
                 </header>
@@ -65,7 +71,7 @@
                             <img t-att-src="row.avatar" alt="" loading="lazy"/>
                             <div class="ke-card-who">
                                 <strong t-esc="row.name"/>
-                                <span t-esc="row.location"/>
+                                <span><t t-esc="row.location"/><b t-if="row.prospect" class="ke-prospect">Prospect</b></span>
                             </div>
                             <span t-if="row.fit" class="ke-fit" t-att-title="'Fit for this brief: ' + row.fit + ' of 100'" t-esc="Math.round(row.fit)"/>
                         </div>
@@ -143,7 +149,17 @@
                 <p t-elif="k.tracked" class="ke-muted">Numbers last read on <t t-esc="k.tracked"/>. The trend appears after a few readings.</p>
                 <p t-else="" class="ke-muted">Not tracked yet. Numbers fill in once the platform keys are set.</p>
 
-                <t t-if="k.captions.length">
+                <t t-if="k.posts.length">
+                    <h3>Recent posts</h3>
+                    <ul class="ke-posts">
+                        <li t-foreach="k.posts" t-as="post" t-key="post_index">
+                            <a t-if="post.url" t-att-href="post.url" target="_blank" t-esc="post.caption || post.platform"/>
+                            <span t-else="" t-esc="post.caption || post.platform"/>
+                            <small><t t-esc="post.date"/>, <b t-esc="post.views"/> views, <b t-esc="post.likes"/> likes, <b t-esc="post.comments"/> comments</small>
+                        </li>
+                    </ul>
+                </t>
+                <t t-elif="k.captions.length">
                     <h3>Recent posts</h3>
                     <ul class="ke-captions"><li t-foreach="k.captions" t-as="c" t-key="c_index" t-esc="c"/></ul>
                 </t>
@@ -169,6 +185,7 @@
                 <p class="ke-muted mt-3">
                     <t t-if="k.details">IC and bank details are in.</t><t t-else="">No IC or bank details yet.</t>
                     <t t-if="k.manager"> Managed by <t t-esc="k.manager"/>.</t>
+                    <t t-if="k.prospect"> Prospect<t t-if="k.source">, found through <t t-esc="k.source"/></t>.</t>
                 </p>
             </aside>
 

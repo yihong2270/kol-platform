@@ -76,3 +76,22 @@ body.kr { background: #fff; padding-bottom: 0; }
     tr { break-inside: avoid; }
     a { color: inherit; }
 }
+
+// Client shortlist: one block per proposed creator.
+.kr-people { border-top: 2px solid $ink; }
+.kr .kr-person {
+    padding: 22px 0; border-bottom: 1px solid $line; break-inside: avoid;
+    > header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+    h2 { margin: 0; font-size: 26px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 15px; }
+    td { padding: 7px 12px 7px 0; border-top: 1px solid $line; color: $muted; b { color: $ink; } a { color: $ink; } }
+    td.n { text-align: right; white-space: nowrap; padding-right: 0; padding-left: 12px; }
+    &.is-off { opacity: .45; }
+}
+.kr-person-price { font: 700 24px/1 $display; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kr .kr-person-meta { color: $muted; margin-top: 4px; }
+.kr .kr-person-deal { margin-top: 12px; }
+.kr .kr-person-why { margin-top: 8px; color: $muted; max-width: 52em; }
+.kr .kr-person-tags { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; span { font-size: 13px; padding: 2px 10px; border-radius: 999px; background: #F0F1F7; } }
+.kr-ok { color: #147A52; margin-left: 8px; }
+@media (max-width: 620px) { .kr .kr-person td.n { display: block; text-align: left; padding-left: 0; border-top: 0; padding-top: 0; } }

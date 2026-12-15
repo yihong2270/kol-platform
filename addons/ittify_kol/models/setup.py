@@ -289,6 +289,21 @@ class KolSetup(models.AbstractModel):
                 raise ValueError(f"HTTP {resp.status_code}: {resp.text[:200]}")
             return f"sender verified as {resp.json().get('verified_name', 'unknown')}"
 
+        def brevo():
+            key = env["ir.mail_server"]._brevo_key()
+            resp = requests.get("https://api.brevo.com/v3/account", headers={"api-key": key}, timeout=20)
+            if resp.status_code != 200:
+                raise ValueError(f"HTTP {resp.status_code}: {resp.text[:200]}")
+            sender = env["ir.mail_server"]._brevo_sender()
+            return f"account ok, sending as {sender or 'NO SENDER SET (set EMAIL_FROM)'}"
+
+        if env["ir.mail_server"]._brevo_key():
+            try:
+                results.append(("Email (Brevo API)", "ok", brevo()))
+            except Exception as exc:  # noqa: BLE001
+                results.append(("Email (Brevo API)", "failed", str(exc)[:300]))
+        else:
+            results.append(("Email (Brevo API)", "missing", "no key set"))
         run("Claude API", ["anthropic_api_key"], claude)
         run("YouTube Data API", ["youtube_api_key"], youtube)
         run("Instagram (Meta)", ["meta_access_token", "meta_ig_user_id"], instagram)

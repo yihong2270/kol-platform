@@ -64,10 +64,11 @@
         <field name="arch" type="xml">
             <form string="KOL">
                 <header>
-                    <button name="action_invite_kol_portal" type="object" string="Invite to KOL portal" class="btn-primary"
-                            invisible="kol_portal_state != 'none'"/>
-                    <button name="action_invite_kol_portal" type="object" string="Resend portal invite"
-                            invisible="kol_portal_state != 'invited'"/>
+                    <button name="action_kol_invite_link" type="object" string="Create portal invite link" class="btn-primary"
+                            invisible="kol_portal_state == 'active'"/>
+                    <button name="action_invite_kol_portal" type="object" string="Email the invite"
+                            invisible="kol_portal_state == 'active'"/>
+                    <button name="action_kol_to_roster" type="object" string="Move to roster" invisible="kol_stage != 'prospect'"/>
                     <field name="kol_portal_state" widget="statusbar"/>
                 </header>
                 <sheet>
@@ -76,7 +77,20 @@
                             <field name="kol_booking_count" widget="statinfo" string="Campaigns"/>
                         </button>
                     </div>
+                    <widget name="web_ribbon" title="Prospect" bg_color="text-bg-warning" invisible="kol_stage != 'prospect'"/>
+                    <div class="alert alert-info" role="alert" groups="ittify_kol.group_kol_staff" invisible="not kol_invite_url or kol_portal_state == 'active'">
+                        Send this personal link to the KOL by WhatsApp. They set a password and land in the KOL portal.
+                        <field name="kol_invite_url" widget="CopyClipboardChar" readonly="1"/>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="not kol_niche_pending">
+                        The AI suggests these niches but isn't sure:
+                        <field name="kol_niche_suggested_ids" widget="many2many_tags" readonly="1" class="d-inline"/>
+                        <span class="text-muted"><field name="kol_niche_evidence" readonly="1" class="d-inline"/></span>
+                        <button name="action_kol_accept_niches" type="object" string="Accept" class="btn-primary btn-sm ms-2"/>
+                        <button name="action_kol_dismiss_niches" type="object" string="Dismiss" class="btn-secondary btn-sm ms-1"/>
+                    </div>
                     <field name="is_kol" invisible="1"/>
+                    <field name="kol_niche_pending" invisible="1"/>
                     <field name="active" invisible="1"/>
                     <field name="avatar_128" invisible="1"/>
                     <field name="image_1920" widget="image" class="oe_avatar" options="{'preview_image': 'avatar_128'}"/>
@@ -96,6 +110,8 @@
                             <field name="kol_location" placeholder="City"/>
                             <field name="kol_reliability" widget="priority"/>
                             <field name="kol_manager_id" widget="many2one_avatar_user"/>
+                            <field name="kol_stage"/>
+                            <field name="kol_source" invisible="not kol_source and kol_stage != 'prospect'"/>
                         </group>
                         <group string="Contact">
                             <field name="phone" widget="phone"/>
@@ -120,6 +136,20 @@
                                     <button name="action_track_now" type="object" string="Update" icon="fa-refresh"/>
                                 </list>
                             </field>
+                        </page>
+                        <page string="Recent posts" name="content">
+                            <field name="kol_content_ids" readonly="1">
+                                <list>
+                                    <field name="posted_at"/>
+                                    <field name="platform"/>
+                                    <field name="caption"/>
+                                    <field name="views" widget="kol_compact"/>
+                                    <field name="likes" widget="kol_compact"/>
+                                    <field name="comments" widget="kol_compact"/>
+                                    <field name="url" widget="url" optional="show"/>
+                                </list>
+                            </field>
+                            <p class="text-muted" invisible="kol_content_ids">Posts appear here after the first tracking run. Instagram and YouTube need their API keys; TikTok and XiaoHongShu need TikHub.</p>
                         </page>
                         <page string="Usual rates" name="rates">
                             <field name="kol_rate_ids">
@@ -178,8 +208,12 @@
         <field name="model">res.partner</field>
         <field name="priority">90</field>
         <field name="arch" type="xml">
-            <list string="KOL roster">
+            <list string="KOL roster" decoration-warning="kol_stage == 'prospect'">
+                <header>
+                    <button name="action_kol_to_roster" type="object" string="Move to roster"/>
+                </header>
                 <field name="name"/>
+                <field name="kol_stage" widget="badge" optional="show" decoration-warning="kol_stage == 'prospect'"/>
                 <field name="kol_platforms"/>
                 <field name="kol_total_followers" widget="kol_compact"/>
                 <field name="kol_best_median_views" widget="kol_compact" optional="show"/>
@@ -195,6 +229,58 @@
                 <field name="kol_manager_id" optional="hide"/>
             </list>
         </field>
+    </record>
+
+    <!-- Niche tags the AI wasn't sure about -->
+    <record id="view_partner_kol_niche_list" model="ir.ui.view">
+        <field name="name">res.partner.kol.niche.list</field>
+        <field name="model">res.partner</field>
+        <field name="priority">96</field>
+        <field name="arch" type="xml">
+            <list string="Niche tags to confirm" create="0">
+                <header>
+                    <button name="action_kol_accept_niches" type="object" string="Accept suggestions" class="btn-primary"/>
+                    <button name="action_kol_dismiss_niches" type="object" string="Dismiss"/>
+                </header>
+                <field name="name"/>
+                <field name="kol_platforms"/>
+                <field name="kol_niche_ids" widget="many2many_tags" string="Current niches"/>
+                <field name="kol_niche_suggested_ids" widget="many2many_tags"/>
+                <field name="kol_niche_evidence"/>
+                <button name="action_kol_accept_niches" type="object" string="Accept" icon="fa-check"/>
+                <button name="action_kol_dismiss_niches" type="object" string="Dismiss" icon="fa-times"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_kol_prospect_wizard" model="ir.ui.view">
+        <field name="name">kol.prospect.wizard.form</field>
+        <field name="model">kol.prospect.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Add prospects">
+                <p class="text-muted">
+                    Paste the profile links of KOLs you found outside the roster, one per line: from ZXKOL, a hashtag search or a client's wish list.
+                    Each becomes a prospect, and the system starts reading their numbers.
+                </p>
+                <group>
+                    <field name="links" placeholder="https://www.instagram.com/handle/&#10;https://www.tiktok.com/@handle&#10;https://www.xiaohongshu.com/user/profile/..."/>
+                    <field name="source"/>
+                    <field name="niche_ids" widget="many2many_tags"/>
+                    <field name="language_ids" widget="many2many_tags"/>
+                </group>
+                <footer>
+                    <button name="action_add" type="object" string="Add prospects" class="btn-primary"/>
+                    <button string="Cancel" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_kol_prospect_wizard" model="ir.actions.act_window">
+        <field name="name">Add prospects from links</field>
+        <field name="res_model">kol.prospect.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
     </record>
 
     <record id="view_partner_kol_kanban" model="ir.ui.view">
@@ -232,6 +318,10 @@
                 <field name="kol_language_ids"/>
                 <field name="kol_location"/>
                 <field name="kol_account_ids" string="Handle" filter_domain="[('kol_account_ids.handle', 'ilike', self)]"/>
+                <filter name="roster_only" string="On the roster" domain="[('kol_stage', '=', 'roster')]"/>
+                <filter name="prospects" string="Prospects" domain="[('kol_stage', '=', 'prospect')]"/>
+                <filter name="niche_pending" string="Niche tags to confirm" domain="[('kol_niche_pending', '=', True)]"/>
+                <separator/>
                 <filter name="no_details" string="Details missing" domain="[('kol_details_received', '=', False)]"/>
                 <filter name="reliable" string="Very good or better" domain="[('kol_reliability', 'in', ('4', '5'))]"/>
                 <separator/>

@@ -65,6 +65,9 @@ class KolCampaign(models.Model):
     report_token = fields.Char(copy=False, readonly=True, groups="ittify_kol.group_kol_staff")
     report_url = fields.Char("Client report link", compute="_compute_report_url",
                              help="A live report page for the client. Anyone with the link can view it; no login.")
+    shortlist_token = fields.Char(copy=False, readonly=True, groups="ittify_kol.group_kol_staff")
+    shortlist_url = fields.Char("Client shortlist link", compute="_compute_report_url",
+                                help="A view-only page of the proposed KOLs and client prices. No login for the client.")
     report_note = fields.Text("Summary for the client", help="Shown at the top of the client report. Two or three sentences.")
     report_show_cost = fields.Boolean("Show campaign cost in the report", default=True,
                                       help="Shows the client total and cost per view. KOL fees and margins are never shown.")
@@ -193,11 +196,12 @@ class KolCampaign(models.Model):
         self.ensure_one()
         return {"type": "ir.actions.act_url", "url": f"/ittify/campaign/{self.id}/proposal.xlsx", "target": "self"}
 
-    @api.depends("report_token")
+    @api.depends("report_token", "shortlist_token")
     def _compute_report_url(self):
         base = self.env["ir.config_parameter"].sudo().get_param("web.base.url") or ""
         for campaign in self:
             campaign.report_url = f"{base}/report/{campaign.report_token}" if campaign.report_token else False
+            campaign.shortlist_url = f"{base}/shortlist/{campaign.shortlist_token}" if campaign.shortlist_token else False
 
     def _ensure_report_token(self):
         for campaign in self.filtered(lambda c: not c.report_token):
@@ -207,6 +211,18 @@ class KolCampaign(models.Model):
         self.ensure_one()
         self._ensure_report_token()
         return {"type": "ir.actions.act_url", "url": f"/report/{self.report_token}", "target": "new"}
+
+    def action_open_shortlist(self):
+        """The client's view-only shortlist page. The link is made the first time this is pressed."""
+        self.ensure_one()
+        if not self.shortlist_token:
+            self.shortlist_token = secrets.token_urlsafe(24)
+        return {"type": "ir.actions.act_url", "url": f"/shortlist/{self.shortlist_token}", "target": "new"}
+
+    def action_reset_shortlist_link(self):
+        for campaign in self:
+            campaign.shortlist_token = secrets.token_urlsafe(24)
+            notes.post(campaign, _("Client shortlist link reset by %s.", self.env.user.name))
 
     def action_reset_report_link(self):
         """Old link stops working at once; a new one is made."""

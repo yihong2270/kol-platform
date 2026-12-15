@@ -1,0 +1,799 @@
+# Translation of the ITTIFY KOL portal.
+msgid ""
+msgstr ""
+"Project-Id-Version: ittify_kol 18.0\n"
+"Language: ms\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "%s is required."
+msgstr "%s diperlukan."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ", on"
+msgstr ", di"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ", paid by"
+msgstr ", dibayar sebelum"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ", paid within"
+msgstr ", dibayar dalam"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ", sent"
+msgstr ", dihantar"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ", we'll ask for screenshots of your post insights. You'll have 7 days."
+msgstr ", kami akan minta tangkap layar insights post anda. Anda ada 7 hari."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid ". Payment waits until these are in."
+msgstr ". Bayaran ditahan sehingga ini dihantar."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ". The campaign starts"
+msgstr ". Kempen bermula"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid ". To change anything, fill in the form again."
+msgstr ". Untuk ubah, isi semula borang ini."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "<small>followers</small>"
+msgstr "<small>pengikut</small>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "<span class=\"kp-drop-main\">Choose screenshots</span>"
+msgstr "<span class=\"kp-drop-main\">Pilih tangkap layar</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+msgid "<span>Campaigns</span>"
+msgstr "<span>Kempen</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+msgid "<span>Home</span>"
+msgstr "<span>Utama</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid ""
+"<span>I agree that ITTIFY may keep these details to pay me and for tax "
+"records, under Malaysia's Personal Data Protection Act.</span>"
+msgstr "<span>Saya setuju ITTIFY menyimpan butiran ini untuk membayar saya dan untuk rekod cukai, di bawah Akta Perlindungan Data Peribadi Malaysia.</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+msgid "<span>Money</span>"
+msgstr "<span>Bayaran</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+msgid "<span>Profile</span>"
+msgstr "<span>Profil</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "<span>on the way</span>"
+msgstr "<span>dalam proses</span>"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_booking__payout_account_holder
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Account holder"
+msgstr "Nama pemegang akaun"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_booking__payout_account_number
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Account number"
+msgstr "Nombor akaun"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Account number should contain only digits."
+msgstr "Nombor akaun mesti nombor sahaja."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "Add payment details"
+msgstr "Tambah butiran bayaran"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Add post link"
+msgstr "Tambah pautan post"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Add your payment details"
+msgstr "Tambah butiran bayaran anda"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Add your post link"
+msgstr "Tambah pautan post anda"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Add your post link above first, then upload its insights here."
+msgstr "Tambah pautan post di atas dahulu, kemudian muat naik insights di sini."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "After that"
+msgstr "Selepas itu"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "After the campaign ends"
+msgstr "Selepas kempen tamat"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "After your insights are approved"
+msgstr "Selepas insights anda diluluskan"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "All insights received and checked."
+msgstr "Semua insights telah diterima dan disemak."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "All time:"
+msgstr "Keseluruhan:"
+
+#. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_submission__state__approved
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Approved"
+msgstr "Diluluskan"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Attach at least one screenshot."
+msgstr "Lampirkan sekurang-kurangnya satu tangkap layar."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_booking__payout_bank_name
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Bank"
+msgstr "Bank"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid ""
+"Bank details changed through the KOL portal. Confirm by phone on the number "
+"already on file before the next payment."
+msgstr "Butiran bank diubah melalui portal KOL. Sahkan melalui telefon pada nombor dalam rekod sebelum bayaran seterusnya."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Booked"
+msgstr "Ditempah"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "By"
+msgstr "Sebelum"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/dashboard.py:0
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Campaign ends"
+msgstr "Kempen tamat"
+
+#. module: ittify_kol
+#: model:ir.actions.act_window,name:ittify_kol.action_kol_campaign
+#: model:ir.ui.menu,name:ittify_kol.menu_kol_campaigns
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns
+#: model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_form_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_form
+msgid "Campaigns"
+msgstr "Kempen"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "Change"
+msgstr "Ubah"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Checking"
+msgstr "Sedang disemak"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Choose which post these screenshots are for."
+msgstr "Pilih post untuk tangkap layar ini."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Due"
+msgstr "Tarikh akhir"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Due today."
+msgstr "Tarikh akhir hari ini."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Due tomorrow,"
+msgstr "Tarikh akhir esok,"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+#: model_terms:ir.ui.view,arch_db:ittify_kol.view_settings_kol
+msgid "Email"
+msgstr "E-mel"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns
+msgid "Finished"
+msgstr "Selesai"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Full name as in your IC"
+msgstr "Nama penuh seperti dalam IC"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Hi"
+msgstr "Hai"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Home"
+msgstr "Utama"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_booking__payout_ic_number
+#: model:ir.model.fields,field_description:ittify_kol.field_res_partner__kol_ic_number
+#: model:ir.model.fields,field_description:ittify_kol.field_res_users__kol_ic_number
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "IC number"
+msgstr "Nombor IC"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "IC number should be 12 digits, for example 900101-14-5678."
+msgstr "Nombor IC mesti 12 digit, contohnya 900101-14-5678."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ""
+"In YouTube Studio, open the video's Analytics and screenshot Overview and "
+"Reach."
+msgstr "Dalam YouTube Studio, buka Analytics video dan tangkap layar Overview dan Reach."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Insights"
+msgstr "Insights"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
+msgid "Insights needed"
+msgstr "Insights diperlukan"
+
+#. module: ittify_kol
+#. odoo-javascript
+#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+#: model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_search
+msgid "Language"
+msgstr "Bahasa"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_booking__payout_legal_name
+msgid "Legal name"
+msgstr "Nama penuh"
+
+#. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__video
+msgid "Long video"
+msgstr "Video panjang"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "MB each."
+msgstr "MB setiap satu."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+#: model_terms:ir.ui.view,arch_db:ittify_kol.view_kol_campaign_form
+msgid "Money"
+msgstr "Bayaran"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "No campaigns yet. We'll email you when a brand books you."
+msgstr "Belum ada kempen. Kami akan e-mel anda apabila ada jenama menempah anda."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns
+msgid ""
+"No campaigns yet. When a brand books you, it shows up here with everything "
+"you need to do."
+msgstr "Belum ada kempen. Apabila jenama menempah anda, ia akan muncul di sini bersama semua yang perlu anda buat."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Nothing needs you right now."
+msgstr "Tiada apa yang perlu dibuat sekarang."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns
+msgid "Now"
+msgstr "Sekarang"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "On the way"
+msgstr "Dalam proses"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "One thing needs you."
+msgstr "Ada satu perkara untuk anda."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Open the note, tap the three dots, then Data analysis (数据分析)."
+msgstr "Buka nota, tekan tiga titik, kemudian Data analysis (数据分析)."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Open the post and tap View insights."
+msgstr "Buka post dan tekan View insights."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ""
+"Open the post, tap View insights, and screenshot the whole page. For "
+"Stories, swipe up on the Story."
+msgstr "Buka post, tekan View insights, dan tangkap layar seluruh halaman. Untuk Story, leret ke atas pada Story itu."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ""
+"Open the video, tap More data (or the three dots, then Analytics), and "
+"screenshot Overview and Viewers."
+msgstr "Buka video, tekan More data (atau tiga titik, kemudian Analytics), dan tangkap layar Overview dan Viewers."
+
+#. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__state__paid
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
+msgid "Paid"
+msgstr "Dibayar"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Paste the link to your post"
+msgstr "Tampal pautan post anda"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Paying to"
+msgstr "Dibayar ke"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Payment"
+msgstr "Bayaran"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+#: model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_form
+msgid "Payment details"
+msgstr "Butiran bayaran"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Payment details saved."
+msgstr "Butiran bayaran disimpan."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
+msgid "Payment on the way"
+msgstr "Bayaran dalam proses"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Payment waits until they're in."
+msgstr "Bayaran ditahan sehingga ia dihantar."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "Payments for your campaigns will show here."
+msgstr "Bayaran untuk kempen anda akan dipaparkan di sini."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Phone"
+msgstr "Telefon"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Please agree to share these numbers with the client."
+msgstr "Sila setuju untuk kongsi angka ini dengan klien."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Please agree to the privacy notice."
+msgstr "Sila setuju dengan notis privasi."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Please resend"
+msgstr "Sila hantar semula"
+
+#. module: ittify_kol
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_metric_snapshot__post_id
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_submission__post_id
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__post
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Post"
+msgstr "Post"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Post link saved."
+msgstr "Pautan post disimpan."
+
+#. module: ittify_kol
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_content__posted_at
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__state__posted
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
+msgid "Posted"
+msgstr "Telah dipost"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Posted something else for this campaign? Paste its link"
+msgstr "Ada post lain untuk kempen ini? Tampal pautannya"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+#: model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_form
+msgid "Profile"
+msgstr "Profil"
+
+#. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__reel
+msgid "Reel or short video"
+msgstr "Reel atau video pendek"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Save link"
+msgstr "Simpan pautan"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Save payment details"
+msgstr "Simpan butiran bayaran"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Saved. We pay to"
+msgstr "Disimpan. Kami bayar ke"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Screenshots received. We'll tell you here if anything is unclear."
+msgstr "Tangkap layar diterima. Kami akan maklumkan di sini jika ada yang tidak jelas."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Send clearer screenshots"
+msgstr "Hantar tangkap layar yang lebih jelas"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Send screenshots"
+msgstr "Hantar tangkap layar"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Send screenshots of each post's insights by"
+msgstr "Hantar tangkap layar insights setiap post sebelum"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Sign out"
+msgstr "Log keluar"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+msgid "Skip to content"
+msgstr "Terus ke kandungan"
+
+#. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__story
+msgid "Story"
+msgstr "Story"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid ""
+"That link isn't from Instagram, TikTok, YouTube, Facebook or XiaoHongShu. "
+"Paste the full link from the Share button."
+msgstr "Pautan itu bukan dari Instagram, TikTok, YouTube, Facebook atau XiaoHongShu. Tampal pautan penuh dari butang Share."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "The brand confirmed you"
+msgstr "Jenama telah mengesahkan anda"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "These are my own, unedited insights. ITTIFY may share the numbers with"
+msgstr "Ini insights saya sendiri yang tidak diedit. ITTIFY boleh kongsi angka ini dengan"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "These were due"
+msgstr "Tarikh akhir ialah"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Type of post"
+msgstr "Jenis post"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Upload screenshots"
+msgstr "Muat naik tangkap layar"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Upload your insight screenshots"
+msgstr "Muat naik tangkap layar insights anda"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Use PNG or JPEG screenshots, or an MP4 recording, under 15 MB each."
+msgstr "Gunakan tangkap layar PNG atau JPEG, atau rakaman MP4, bawah 15 MB setiap satu."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Use the Share button on the post, then Copy link."
+msgstr "Guna butang Share pada post, kemudian Copy link."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
+msgid "Waiting for your post"
+msgstr "Menunggu post anda"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Was due"
+msgstr "Tarikh akhir ialah"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "We need these once, to pay you and to meet Malaysian tax rules."
+msgstr "Kami perlukan ini sekali sahaja, untuk membayar anda dan mematuhi peraturan cukai Malaysia."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "We need your IC and bank account before we can pay you."
+msgstr "Kami perlukan IC dan akaun bank anda sebelum boleh membayar anda."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "We pay to your"
+msgstr "Kami bayar ke akaun"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "When the campaign ends"
+msgstr "Apabila kempen tamat"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Where to find your insights"
+msgstr "Di mana nak cari insights anda"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "With our team"
+msgstr "Dengan pasukan kami"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Wrong or missing account? Tell your ITTIFY contact."
+msgstr "Akaun salah atau tiada? Beritahu wakil ITTIFY anda."
+
+#. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__note
+msgid "XHS note"
+msgstr "Nota XHS"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "You already added this link."
+msgstr "Anda sudah tambah pautan ini."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Your accounts"
+msgstr "Akaun anda"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "Your campaigns"
+msgstr "Kempen anda"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "account ending"
+msgstr "akaun berakhir"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "and ends"
+msgstr "dan tamat"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "days left."
+msgstr "hari lagi."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "days of the campaign ending, once your insights are approved."
+msgstr "hari selepas kempen tamat, setelah insights anda diluluskan."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "file"
+msgstr "fail"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "files"
+msgstr "fail"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "files,"
+msgstr "fail,"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "for"
+msgstr "untuk"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "in"
+msgstr "masuk"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "likes"
+msgstr "suka"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "of"
+msgstr "daripada"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "on"
+msgstr "pada"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "on the way"
+msgstr "dalam proses"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "once your insights are approved."
+msgstr "setelah insights anda diluluskan."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "or a screen recording. Up to"
+msgstr "atau rakaman skrin. Sehingga"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "paid"
+msgstr "dibayar"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "paid in"
+msgstr "dibayar pada"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "paid so far"
+msgstr "dibayar setakat ini"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+msgid "things need you."
+msgstr "perkara untuk anda."
+
+#. module: ittify_kol
+#. odoo-javascript
+#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "views"
+msgstr "tontonan"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "will reach your account by"
+msgstr "akan masuk ke akaun anda sebelum"
