@@ -66,7 +66,7 @@ class _Book:
 
 class KolExcel(http.Controller):
 
-    @http.route("/ittify/campaign/<int:campaign_id>/proposal.xlsx", type="http", auth="user")
+    @http.route(["/kolab/campaign/<int:campaign_id>/proposal.xlsx", "/ittify/campaign/<int:campaign_id>/proposal.xlsx"], type="http", auth="user")
     def proposal(self, campaign_id, **kw):
         """Client-facing: KOLs, their numbers and the client price. No KOL fees or margins."""
         if not request.env.user.has_group("ittify_kol.group_kol_staff"):
@@ -118,7 +118,7 @@ class KolExcel(http.Controller):
             sheet.write_formula(row + 1, 11, f"=SUM(L7:L{row + 1})", x.total, sum(bookings.mapped("client_price")))
         return x.response(f"{_filename(campaign.code + ' ' + campaign.name)} proposal.xlsx")
 
-    @http.route("/ittify/payments.xlsx", type="http", auth="user")
+    @http.route(["/kolab/payments.xlsx", "/ittify/payments.xlsx"], type="http", auth="user")
     def payments(self, ids="", **kw):
         """Finance: who to pay, how much and where. Campaign managers only."""
         if not request.env.user.has_group("ittify_kol.group_kol_manager"):
@@ -165,7 +165,7 @@ class KolExcel(http.Controller):
 
 class KolBackup(http.Controller):
 
-    @http.route("/ittify/backup/latest", type="http", auth="user")
+    @http.route(["/kolab/backup/latest", "/ittify/backup/latest"], type="http", auth="user")
     def latest_backup(self, **kw):
         """The newest nightly database dump. Administrators only."""
         if not request.env.user.has_group("base.group_system"):

@@ -6,7 +6,7 @@
         <field name="inherit_id" ref="base.res_config_settings_view_form"/>
         <field name="arch" type="xml">
             <xpath expr="//form" position="inside">
-                <app string="ITTIFY KOL" name="ittify_kol" groups="ittify_kol.group_kol_manager">
+                <app string="Kolab" name="ittify_kol" groups="ittify_kol.group_kol_manager">
                     <block title="Pricing">
                         <setting string="Default markup on KOL fee"
                                  help="The client price starts at the KOL fee plus this percentage. Staff can change it per KOL.">
@@ -36,7 +36,7 @@
                     </block>
                     <block title="Public numbers">
                         <setting string="Meta access token"><field name="kol_meta_access_token" password="True"/></setting>
-                        <setting string="ITTIFY Instagram user ID"><field name="kol_meta_ig_user_id"/></setting>
+                        <setting string="Kolab Instagram user ID"><field name="kol_meta_ig_user_id"/></setting>
                         <setting string="YouTube Data API key"><field name="kol_youtube_api_key" password="True"/></setting>
                         <setting string="TikHub API key"><field name="kol_tikhub_api_key" password="True"/></setting>
                         <setting string="TikHub monthly request cap"><field name="kol_tikhub_cap"/></setting>

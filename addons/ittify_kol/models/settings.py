@@ -10,7 +10,7 @@ class ResConfigSettings(models.TransientModel):
     kol_anthropic_model = fields.Char("Claude model", config_parameter=P + "anthropic_model",
                                       default="claude-haiku-5-5")
     kol_meta_access_token = fields.Char("Meta access token", config_parameter=P + "meta_access_token")
-    kol_meta_ig_user_id = fields.Char("ITTIFY Instagram user ID", config_parameter=P + "meta_ig_user_id")
+    kol_meta_ig_user_id = fields.Char("Kolab Instagram user ID", config_parameter=P + "meta_ig_user_id")
     kol_youtube_api_key = fields.Char("YouTube Data API key", config_parameter=P + "youtube_api_key")
     kol_tikhub_api_key = fields.Char("TikHub API key", config_parameter=P + "tikhub_api_key")
     kol_tikhub_cap = fields.Integer("TikHub requests per month (cap)", config_parameter=P + "tikhub_monthly_request_cap",
@@ -26,7 +26,7 @@ class ResConfigSettings(models.TransientModel):
                                       help="Client price starts at the KOL fee plus this markup. Staff can change it per KOL.")
     kol_brevo_api_key = fields.Char("Brevo API key", config_parameter=P + "brevo_api_key")
     kol_email_from = fields.Char("Send email as", config_parameter=P + "email_from",
-                                 help="A sender address verified in Brevo, for example kol@ittify.com.")
+                                 help="A sender address verified in Brevo, for example hello@kolab.my.")
     kol_stripe_secret_key = fields.Char("Stripe secret key", config_parameter=P + "stripe_secret_key")
     kol_stripe_webhook_secret = fields.Char("Stripe webhook signing secret", config_parameter=P + "stripe_webhook_secret")
     kol_min_budget = fields.Float("Minimum brand budget", config_parameter=P + "min_budget", default=1000.0)

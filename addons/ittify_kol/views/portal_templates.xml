@@ -7,7 +7,7 @@
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
         <meta name="theme-color" content="#FFFFFF"/>
-        <title><t t-out="page_title"/> | ITTIFY</title>
+        <title><t t-out="page_title"/> | Kolab</title>
         <link rel="icon" type="image/png" href="/ittify_kol/static/img/favicon.png"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
@@ -28,7 +28,7 @@
         <a class="kp-skip" href="#main">Skip to content</a>
         <header class="kp-top">
             <div class="kp-top-in">
-                <a class="kp-brand" href="/my/kol" aria-label="ITTIFY home"><img src="/ittify/logo/on-dark.png" alt="ITTIFY"/></a>
+                <a class="kp-brand" href="/my/kol" aria-label="Kolab home"><img src="/kolab/logo.png" alt="Kolab"/></a>
                 <nav class="kp-nav" aria-label="Main">
                     <a href="/my/kol" t-att-aria-current="'page' if tab == 'home' else None">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
@@ -318,7 +318,7 @@
                                     <p class="kp-flash kp-flash-bad" data-kp-upload-error="" hidden="hidden"/>
                                     <label class="kp-check">
                                         <input type="checkbox" name="consent" value="1" required="required"/>
-                                        <span>These are my own, unedited insights. ITTIFY may share the numbers with <t t-out="campaign.client_id.name"/>.</span>
+                                        <span>These are my own, unedited insights. Kolab may share the numbers with <t t-out="campaign.client_id.name"/>.</span>
                                     </label>
                                     <button class="kp-btn" type="submit">Send screenshots</button>
                                 </form>
@@ -419,7 +419,7 @@
                         </span>
                     </div>
                 </div>
-                <p class="kp-hint">Wrong or missing account? Tell your ITTIFY contact.</p>
+                <p class="kp-hint">Wrong or missing account? Tell your Kolab contact.</p>
             </section>
 
             <section id="payment" class="kp-block">
@@ -472,7 +472,7 @@
                     </div>
                     <label class="kp-check">
                         <input type="checkbox" name="consent" value="1" required="required"/>
-                        <span>I agree that ITTIFY may keep these details to pay me and for tax records, under Malaysia's Personal Data Protection Act.</span>
+                        <span>I agree that Kolab may keep these details to pay me and for tax records, under Malaysia's Personal Data Protection Act.</span>
                     </label>
                     <button class="kp-btn" type="submit">Save payment details</button>
                 </form>

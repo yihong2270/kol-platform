@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Check that nothing a client or a KOL can open shows ITTIFY's costs or margin.
+"""Check that nothing a client or a KOL can open shows Kolab's costs or margin.
 
 Run against any instance:
-    python3 scripts/check_client_privacy.py --url https://<site> --db ittify --user staff@ittify.my --password ... \
+    python3 scripts/check_client_privacy.py --url https://<site> --db ittify --user staff@kolab.my --password ... \
         [--kol-user kol@example.com --kol-password ...]
 
 For every campaign it reads the KOL fees, margins and totals as staff, then fetches what outsiders get
@@ -85,7 +85,7 @@ def main():
             page = outsider.get(base + "/shortlist/" + campaign["shortlist_url"].rsplit("/", 1)[1])
             if page.status_code == 200:
                 scan("client shortlist page", re.sub(r"<[^>]+>", " ", page.text))
-        sheet = staff.get(f"{base}/ittify/campaign/{campaign['id']}/proposal.xlsx")
+        sheet = staff.get(f"{base}/kolab/campaign/{campaign['id']}/proposal.xlsx")
         if sheet.status_code == 200:
             import openpyxl
             book = openpyxl.load_workbook(io.BytesIO(sheet.content))
@@ -95,7 +95,7 @@ def main():
             scan("proposal Excel", cells)
 
     # Nobody without a staff login reaches staff data.
-    for path in ("/ittify/payments.xlsx", "/ittify/campaign/1/proposal.xlsx", "/ittify/backup/latest"):
+    for path in ("/kolab/payments.xlsx", "/kolab/campaign/1/proposal.xlsx", "/kolab/backup/latest"):
         reply = outsider.get(base + path, allow_redirects=False)
         checked += 1
         if reply.status_code == 200:

@@ -1,9 +1,9 @@
 // Brand channel at /brand. Shares the portal's type and colours; laid out wider, for a laptop first.
-$ink: #241B2F;
+$ink: #1D1B3A;
 $line: #E5E2EA;
 $muted: #645C70;
-$hot: #984E9E;
-$teal: #75CABD;
+$hot: #5B4BDB;
+$sun: #FFC53D;
 $display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
 
 body.kb { padding-bottom: 0; }
@@ -27,7 +27,7 @@ body.kb { padding-bottom: 0; }
 .kb-block { margin-top: 56px; }
 .kb .kb-how {
     counter-reset: how; display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0;
-    border-top: 3px solid transparent; border-image: linear-gradient(90deg, $teal, $hot) 1;
+    border-top: 3px solid transparent; border-image: linear-gradient(90deg, $sun, $hot) 1;
     li { counter-increment: how; padding: 18px 18px 18px 0; display: flex; flex-direction: column; gap: 6px; }
     li::before { content: counter(how); font: 700 28px/1 $display; color: $hot; }
     b { font-size: 17px; }
@@ -54,7 +54,7 @@ body.kb { padding-bottom: 0; }
     display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px;
     li { padding: 6px 14px; border-radius: 999px; background: #F0EEF3; color: $muted; font-size: 14px; font-weight: 600; }
     li.is-done { background: $ink; color: #fff; }
-    li.is-now { background: linear-gradient(90deg, $teal, $hot); color: #fff; }
+    li.is-now { background: $hot; color: #fff; }
 }
 .kb .kb-summary { margin-top: 28px; }
 .kb .kb-summary-text { font: 500 20px/1.4 $display; max-width: 40em; margin-bottom: 18px; }
@@ -69,7 +69,7 @@ body.kb { padding-bottom: 0; }
     background: #fff; border: 1px solid $line; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 10px;
     > header { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
     h3 { font: 700 20px/1.2 $display; a { text-decoration: none; } }
-    &.is-approved, &.is-posted, &.is-insights_due, &.is-insights_ok, &.is-billed, &.is-paid { border-color: $teal; }
+    &.is-approved, &.is-posted, &.is-insights_due, &.is-insights_ok, &.is-billed, &.is-paid { border-color: $sun; }
     > footer { margin-top: auto; padding-top: 10px; border-top: 1px solid $line; }
 }
 .kb .kb-creator-meta { color: $muted; font-size: 14px; margin-top: 2px; }

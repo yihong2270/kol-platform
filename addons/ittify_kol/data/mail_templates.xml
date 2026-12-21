@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <data noupdate="1">
+    <data noupdate="0">
         <record id="mail_template_insight_request" model="mail.template">
             <field name="name">KOL: insight screenshots due</field>
             <field name="model_id" ref="model_kol_booking"/>
@@ -10,11 +10,11 @@
 <div>
     <p>Hi <t t-out="object.partner_id.name or ''"/>,</p>
     <p>Thank you for joining <strong><t t-out="object.campaign_id.name or ''"/></strong>.
-       Please sign in to the ITTIFY KOL portal and attach your insight screenshots for each post
+       Please sign in to the Kolab portal and attach your insight screenshots for each post
        by <strong><t t-out="object.insights_due_date or ''"/></strong>.</p>
     <p>Your fee is released once all screenshots are approved.</p>
     <p><a t-att-href="object.get_base_url() + '/my/kol/booking/' + str(object.id)">Open the KOL portal</a></p>
-    <p>ITTIFY</p>
+    <p>Kolab</p>
 </div>
             </field>
             <field name="auto_delete" eval="True"/>
@@ -27,13 +27,13 @@
             <field name="partner_to">{{ object.partner_id.id }}</field>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html">
-<div style="font-family: Arial, sans-serif; font-size: 15px; color: #7B3A82; line-height: 1.5;">
+<div style="font-family: Arial, sans-serif; font-size: 15px; color: #5B4BDB; line-height: 1.5;">
     <p>Hi <t t-out="object.partner_id.name"/>,</p>
     <p>We don't have your post link for <strong t-out="object.campaign_id.name"/> yet.
        Once it's live, paste the link in the portal so we can start tracking it.</p>
     <p><a t-attf-href="{{ object.get_base_url() }}/my/kol/booking/{{ object.id }}"
-          style="display: inline-block; padding: 12px 22px; background: #7B3A82; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">Add post link</a></p>
-    <p>Thank you,<br/>ITTIFY</p>
+          style="display: inline-block; padding: 12px 22px; background: #5B4BDB; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">Add post link</a></p>
+    <p>Thank you,<br/>Kolab</p>
 </div>
             </field>
         </record>
@@ -44,15 +44,15 @@
             <field name="partner_to">{{ object.partner_id.id }}</field>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html">
-<div style="font-family: Arial, sans-serif; font-size: 15px; color: #241B2F; line-height: 1.5;">
+<div style="font-family: Arial, sans-serif; font-size: 15px; color: #1D1B3A; line-height: 1.5;">
     <p>Hi <t t-out="object.partner_id.name"/>,</p>
     <p><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> would like you for <strong t-out="object.campaign_id.name"/>:
        <t t-out="object.deliverables or '1 post'"/>, posted between <t t-out="object.campaign_id.start_date"/> and <t t-out="object.campaign_id.end_date"/>.
        The fee is <strong>RM <t t-out="'%.0f' % object.proposed_rate"/></strong>.</p>
     <p>Please accept or decline within 48 hours. After that the offer goes to another creator.</p>
-    <p><a t-attf-href="{{ object.get_base_url() }}/my/kol/booking/{{ object.id }}#offer" style="display: inline-block; padding: 12px 22px; background: #7B3A82; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">See the offer</a></p>
+    <p><a t-attf-href="{{ object.get_base_url() }}/my/kol/booking/{{ object.id }}#offer" style="display: inline-block; padding: 12px 22px; background: #5B4BDB; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">See the offer</a></p>
     <p t-if="object.partner_id.sudo().kol_invite_url">First time? <a t-att-href="object.partner_id.sudo().kol_invite_url">Set your password here</a>.</p>
-    <p>ITTIFY</p>
+    <p>Kolab</p>
 </div>
             </field>
         </record>
@@ -63,11 +63,11 @@
             <field name="partner_to">{{ object.client_id.id }}</field>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html">
-<div style="font-family: Arial, sans-serif; font-size: 15px; color: #241B2F; line-height: 1.5;">
+<div style="font-family: Arial, sans-serif; font-size: 15px; color: #1D1B3A; line-height: 1.5;">
     <p>Hi <t t-out="object.client_id.name"/>,</p>
     <p>Every offer for <strong t-out="object.name"/> has been answered. You can now see who is booked and what they'll post.</p>
-    <p><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 12px 22px; background: #7B3A82; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">See your creators</a></p>
-    <p>ITTIFY</p>
+    <p><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 12px 22px; background: #5B4BDB; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">See your creators</a></p>
+    <p>Kolab</p>
 </div>
             </field>
         </record>
@@ -78,11 +78,11 @@
             <field name="partner_to">{{ object.client_id.id }}</field>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html">
-<div style="font-family: Arial, sans-serif; font-size: 15px; color: #241B2F; line-height: 1.5;">
+<div style="font-family: Arial, sans-serif; font-size: 15px; color: #1D1B3A; line-height: 1.5;">
     <p>Hi <t t-out="object.client_id.name"/>,</p>
     <p><strong t-out="object.name"/> starts today. Posts appear on your campaign page as creators publish, with their numbers.</p>
-    <p><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 12px 22px; background: #7B3A82; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">Follow the campaign</a></p>
-    <p>ITTIFY</p>
+    <p><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 12px 22px; background: #5B4BDB; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">Follow the campaign</a></p>
+    <p>Kolab</p>
 </div>
             </field>
         </record>
@@ -93,11 +93,11 @@
             <field name="partner_to">{{ object.client_id.id }}</field>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html">
-<div style="font-family: Arial, sans-serif; font-size: 15px; color: #241B2F; line-height: 1.5;">
+<div style="font-family: Arial, sans-serif; font-size: 15px; color: #1D1B3A; line-height: 1.5;">
     <p>Hi <t t-out="object.client_id.name"/>,</p>
     <p>The results for <strong t-out="object.name"/> are in: views, reach, engagement and cost per view, checked against each creator's own insights.</p>
-    <p><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 12px 22px; background: #7B3A82; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">See the results</a></p>
-    <p>ITTIFY</p>
+    <p><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 12px 22px; background: #5B4BDB; color: #ffffff; text-decoration: none; border-radius: 10px; font-weight: bold;">See the results</a></p>
+    <p>Kolab</p>
 </div>
             </field>
         </record>

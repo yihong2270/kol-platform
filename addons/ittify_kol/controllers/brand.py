@@ -1,7 +1,7 @@
 """The brand side of the self-serve channel, at /brand.
 
 Brands are portal users whose company is marked as a brand. They never see the back office, other brands,
-creators' names before they accept, KOL fees or ITTIFY's margin. Every route checks ownership before sudo().
+creators' names before they accept, KOL fees or Kolab's margin. Every route checks ownership before sudo().
 """
 import json
 import logging

@@ -1,4 +1,4 @@
-// ITTIFY KOL portal. Standalone: no Bootstrap, no Odoo web client. Written phone-first.
+// Kolab portal. Standalone: no Bootstrap, no Odoo web client. Written phone-first.
 //
 // Rules of the design
 //   Ink does the work; magenta marks "now". Green and amber only ever mean status.
@@ -18,15 +18,15 @@
     font-display: swap;
 }
 
-$ink: #241B2F;
-$ink-soft: #3A2E49;
+$ink: #1D1B3A;
+$ink-soft: #34315E;
 $paper: #F6F5F8;
 $surface: #FFFFFF;
 $line: #E5E2EA;
 $muted: #645C70;
-$hot: #984E9E;
-$teal: #75CABD;
-$hot-text: #7B3A82;
+$hot: #5B4BDB;
+$sun: #FFC53D;
+$hot-text: #5B4BDB;
 $ok: #147A52;
 $ok-bg: #DDF3E8;
 $warn: #8A5300;
@@ -72,7 +72,7 @@ body.kp {
 
 .kp-top {
     background: #fff; color: $ink; position: sticky; top: 0; z-index: 20;
-    border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, $teal, $hot) 1;
+    border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, $sun, $hot) 1;
 }
 .kp-top-in { max-width: $wide; margin: 0 auto; padding: 0 20px; height: 60px; display: flex; align-items: center; gap: 24px; }
 
@@ -152,7 +152,7 @@ body.kp {
     .kp-track { margin-top: 18px; max-width: none; }
     .kp-track i { background: rgba(#fff, .2); }
     .kp-track i.is-done { background: rgba(#fff, .78); }
-    .kp-track i.is-now { background: $teal; }
+    .kp-track i.is-now { background: $sun; }
     .kp-btn { margin-top: 20px; }
     &.is-late .kp-next-due { color: #FFB4AB; font-weight: 600; }
     &.is-soon .kp-next-due { color: #FFD98A; font-weight: 600; }
@@ -165,7 +165,7 @@ body.kp {
     background: $ink; color: #fff; font: 600 16px/1 $text; text-decoration: none; cursor: pointer; width: 100%;
     &:hover { background: $ink-soft; }
     &:disabled { opacity: .45; cursor: not-allowed; }
-    &.kp-btn-hot { background: $teal; color: $ink; &:hover { background: #8AD6CA; } }
+    &.kp-btn-hot { background: $sun; color: $ink; &:hover { background: #FFD266; } }
     &.kp-btn-quiet { background: transparent; color: $ink; box-shadow: inset 0 0 0 1.5px $ink; &:hover { background: rgba($ink, .06); } }
 }
 

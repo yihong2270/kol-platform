@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <record id="module_category_kol" model="ir.module.category">
-        <field name="name">ITTIFY KOL</field>
+        <field name="name">Kolab</field>
         <field name="sequence">20</field>
     </record>
 

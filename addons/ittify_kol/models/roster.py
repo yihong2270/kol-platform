@@ -100,7 +100,7 @@ class ResPartnerRoster(models.Model):
 
     kol_stage = fields.Selection(
         [("prospect", "Prospect"), ("roster", "On the roster")], string="Roster status", default="roster", index=True,
-        help="A prospect is someone staff found but ITTIFY hasn't worked with or signed up yet.")
+        help="A prospect is someone staff found but Kolab hasn't worked with or signed up yet.")
     kol_source = fields.Char("Found through", help="For example ZXKOL, a client suggestion, or a hashtag search.")
     kol_content_ids = fields.One2many("kol.content", "partner_id", string="Recent posts")
 

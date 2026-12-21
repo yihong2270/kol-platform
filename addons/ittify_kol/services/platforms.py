@@ -85,7 +85,7 @@ def _instagram(env, username, limit=15):
     token = config.get(env, "meta_access_token")
     ig_user = config.get(env, "meta_ig_user_id")
     if not token or not ig_user:
-        raise PlatformError("Instagram: set the Meta access token and ITTIFY's Instagram user ID in Settings.")
+        raise PlatformError("Instagram: set the Meta access token and Kolab's Instagram user ID in Settings.")
     version = config.get(env, "meta_graph_version")
     fields = (
         f"business_discovery.username({username})"

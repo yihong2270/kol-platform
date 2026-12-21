@@ -1,4 +1,4 @@
-# Translation of the ITTIFY KOL portal.
+# Translation of the Kolab portal.
 msgid ""
 msgstr ""
 "Project-Id-Version: ittify_kol 18.0\n"
@@ -76,9 +76,9 @@ msgstr "<span>首页</span>"
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid ""
-"<span>I agree that ITTIFY may keep these details to pay me and for tax "
+"<span>I agree that Kolab may keep these details to pay me and for tax "
 "records, under Malaysia's Personal Data Protection Act.</span>"
-msgstr "<span>我同意 ITTIFY 根据马来西亚《个人资料保护法》保存这些资料，用于向我付款及税务记录。</span>"
+msgstr "<span>我同意 Kolab 根据马来西亚《个人资料保护法》保存这些资料，用于向我付款及税务记录。</span>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
@@ -586,8 +586,8 @@ msgstr "品牌已确认与你合作"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
-msgid "These are my own, unedited insights. ITTIFY may share the numbers with"
-msgstr "这些是我本人未经修改的数据。ITTIFY 可以将数据分享给"
+msgid "These are my own, unedited insights. Kolab may share the numbers with"
+msgstr "这些是我本人未经修改的数据。Kolab 可以将数据分享给"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -665,8 +665,8 @@ msgstr "团队审核中"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
-msgid "Wrong or missing account? Tell your ITTIFY contact."
-msgstr "账号有误或缺少？请联系你的 ITTIFY 负责人。"
+msgid "Wrong or missing account? Tell your Kolab contact."
+msgstr "账号有误或缺少？请联系你的 Kolab 负责人。"
 
 #. module: ittify_kol
 #: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__note

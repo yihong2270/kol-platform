@@ -10,6 +10,7 @@ from datetime import datetime
 import requests
 
 from odoo import _, api, fields, models, tools
+from odoo.tools.convert import convert_file
 from odoo.tools.misc import exec_pg_environ, file_path, find_pg_tool
 
 from ..services import config, platforms
@@ -23,33 +24,21 @@ except ImportError:  # pragma: no cover - Pillow ships with Odoo
 
 TIMEZONE = "Asia/Kuala_Lumpur"
 
-# The company's own website is the source for its logo and colours (read once, on the server).
-BRAND_SITE = "https://ittify.com/"
-BRAND_IMAGES = {
-    "logo": "https://ittify.com/wp-content/uploads/2020/02/Ittify-Sdn-Bhd.png",
-    "menu": "https://ittify.com/wp-content/uploads/2020/02/Ittify-Logo-Menu.png",
-    "icon": "https://ittify.com/wp-content/uploads/2020/02/cropped-Ittify-Sdn-Bhd-270x270.png",
-}
-BRAND_AGENT = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
-               "Accept": "image/avif,image/webp,image/png,image/*,text/html;q=0.9,*/*;q=0.8"}
-PORTAL_LANGUAGES = ("ms_MY", "zh_CN")
-BACKUP_KEEP = 7
-
-# ITTIFY identity, taken from ittify.com and the logo: a teal-to-purple gradient on white.
-# Bump THEME_VERSION to re-apply after changing these values.
-THEME_VERSION = "5"
+# Kolab identity: deep ink, a violet for actions, a warm yellow that marks "where you are" and "now".
+# Bump THEME_VERSION to re-apply after changing these values or the logo files in static/img.
+THEME_VERSION = "7"
 THEME_COLORS = {
-    "color_brand": "#8E4796",      # ITTIFY purple: top bar
-    "color_primary": "#7B3A82",    # deeper purple: buttons and links
+    "color_brand": "#1D1B3A",      # ink: top bar
+    "color_primary": "#5B4BDB",    # violet: buttons and links
     "color_success": "#178F5F",
-    "color_info": "#2A8C82",
+    "color_info": "#3B6FE0",
     "color_warning": "#E59A00",
     "color_danger": "#D92D20",
 }
 THEME_APPBAR = {
-    "color_appsmenu_text": "#F4F5FA",
-    "color_appbar_text": "#2B2333",        # dark text on a white sidebar, where the logo sits as on the website
-    "color_appbar_active": "#CDEDE8",      # ITTIFY teal, lightened: marks "where you are"
+    "color_appsmenu_text": "#F5F4FA",
+    "color_appbar_text": "#2A2840",
+    "color_appbar_active": "#FFE7A3",      # warm yellow: marks "where you are"
     "color_appbar_background": "#FFFFFF",
 }
 
@@ -58,7 +47,7 @@ class KolSetup(models.AbstractModel):
     """Company setup, health checks and backups. Safe to run on every start: each step only acts when needed."""
 
     _name = "kol.setup"
-    _description = "ITTIFY setup and maintenance"
+    _description = "Kolab setup and maintenance"
 
     # ------------------------------------------------------------ run on every start
 
@@ -66,7 +55,6 @@ class KolSetup(models.AbstractModel):
     def _setup_all(self):
         self._setup_company()
         self._setup_theme()
-        self._setup_brand()
         self._setup_languages()
         return True
 
@@ -79,13 +67,13 @@ class KolSetup(models.AbstractModel):
         has_entries = bool(env["account.move"].search_count([("company_id", "=", company.id)], limit=1))
 
         if company.name in ("My Company", "YourCompany"):
-            company.name = "ITTIFY"
+            company.name = "Kolab"
         if not myr.active:
             myr.active = True
         if has_entries:
             # Currency and chart of accounts cannot change once there are accounting entries.
             if company.currency_id != myr or company.chart_template != "my":
-                _logger.warning("ITTIFY setup: accounting entries exist, currency/chart left unchanged.")
+                _logger.warning("Kolab setup: accounting entries exist, currency/chart left unchanged.")
         else:
             if company.country_id != malaysia:
                 company.country_id = malaysia
@@ -93,7 +81,7 @@ class KolSetup(models.AbstractModel):
                 company.currency_id = myr
             if company.chart_template != "my":
                 env["account.chart.template"].try_loading("my", company, install_demo=False)
-                _logger.info("ITTIFY setup: Malaysian chart of accounts loaded.")
+                _logger.info("Kolab setup: Malaysian chart of accounts loaded.")
         english = env.ref("base.lang_en", raise_if_not_found=False)
         if english and english.date_format == "%m/%d/%Y":
             english.write({"date_format": "%d/%m/%Y", "week_start": "1"})
@@ -104,7 +92,7 @@ class KolSetup(models.AbstractModel):
 
     @api.model
     def _setup_theme(self):
-        """Apply ITTIFY colours and logo once per THEME_VERSION, so later changes in Settings are kept."""
+        """Apply Kolab colours and logo once per THEME_VERSION, so later changes in Settings are kept."""
         env = self.sudo().env
         params = env["ir.config_parameter"]
         if params.get_param("ittify_kol.theme_version") == THEME_VERSION:
@@ -118,108 +106,27 @@ class KolSetup(models.AbstractModel):
             settings.COLOR_ASSET_THEME_URL, settings.COLOR_BUNDLE_THEME_NAME,
             [{"name": name, "value": value} for name, value in THEME_APPBAR.items()])
         company = env.ref("base.main_company")
-        if not params.get_param("ittify_kol.brand_imported_v2"):
-            # No real logo imported yet: use the built-in wordmark until the import succeeds.
-            for field, filename in (("logo", "logo.png"), ("appbar_image", "logo.png"), ("favicon", "favicon.png")):
-                if field not in company._fields:
-                    continue
-                path = file_path(f"ittify_kol/static/img/{filename}")
-                if path:
-                    with open(path, "rb") as handle:
-                        company[field] = base64.b64encode(handle.read())
-        params.set_param("ittify_kol.theme_version", THEME_VERSION)
-        _logger.info("ITTIFY setup: theme colours and logo applied.")
-        return True
-
-    @api.model
-    def _setup_brand(self):
-        """Bring in the real ITTIFY logo from the company website (once), and put it everywhere a logo shows:
-        back-office sidebar, login page, client report, KOL portal, browser tab and the KOL app icon."""
-        env = self.sudo().env
-        params = env["ir.config_parameter"]
-        company = env.ref("base.main_company")
-        if params.get_param("ittify_kol.brand_imported_v2") or not Image:
-            self._apply_brand_icon(company)
-            return False
-        found = {}
-        for name, url in self._brand_urls().items():
-            try:
-                resp = requests.get(url, headers=BRAND_AGENT, timeout=12)
-                if resp.status_code != 200 or len(resp.content) > 4_000_000:
-                    raise ValueError(f"HTTP {resp.status_code}, {len(resp.content)} bytes")
-                info = _image_info(resp.content)
-            except Exception as exc:  # noqa: BLE001 - any failure means: keep what is there
-                _logger.warning("ITTIFY brand: could not read %s (%s)", url, str(exc)[:200])
+        if company.name in ("IT" + "TIFY", "My Company", "YourCompany"):
+            company.name = "Kolab"
+        # Emails were first loaded as "don't update"; reload them so they carry the current name and colours.
+        env["ir.model.data"].search([("module", "=", "ittify_kol"), ("model", "=", "mail.template")]).write(
+            {"noupdate": False})
+        convert_file(env, "ittify_kol", "data/mail_templates.xml", {}, mode="update", noupdate=False)
+        for field, filename in (("logo", "logo.png"), ("appbar_image", "logo.png"), ("favicon", "favicon.png")):
+            if field not in company._fields:
                 continue
-            found[name] = (resp.content, info)
-            _logger.info("ITTIFY brand: %s %s %sx%s transparent=%s luminance=%s colours=%s accent=%s",
-                         name, url, info["width"], info["height"], info["transparent"], info["luminance"],
-                         info["colours"], info["accent"])
-            thumb = base64.b64encode(_as_png(resp.content, max_width=220)).decode()
-            for i in range(0, len(thumb), 3000):
-                _logger.info("ITTIFY brand thumb %s %03d %s", name, i // 3000, thumb[i:i + 3000])
-        self._log_site_styles()
-        wordmarks = [item for name, item in found.items() if name != "icon"]
-        if not wordmarks:
-            _logger.warning("ITTIFY brand: no logo could be read from %s; keeping the current one.", BRAND_SITE)
-            return False
-
-        def pick(order):
-            for kind in order:
-                for data, info in wordmarks:
-                    # A mid-tone logo (like ITTIFY's teal-to-purple mark) reads on white and on navy alike.
-                    this = "boxed" if not info["transparent"] else (
-                        "dark" if info["luminance"] < 0.4 else ("light" if info["luminance"] > 0.85 else "any"))
-                    if this == kind:
-                        return data, kind
-            return wordmarks[0][0], "boxed"
-
-        # On white pages (login, client report, documents): a dark logo, or a light one on a navy plate.
-        wordmarks.sort(key=lambda item: -item[1]["width"])  # sharpest version first
-        data, kind = pick(("any", "dark", "boxed", "light"))
-        company.logo = base64.b64encode(_as_png(data) if kind != "light" else _on_plate(data, THEME_COLORS["color_brand"]))
-        # On the dark sidebar and the KOL portal's top bar: a light logo, or a dark one on a white plate.
-        data, kind = pick(("any", "light", "boxed", "dark"))
-        on_dark = _as_png(data, max_width=480) if kind in ("any", "light") else _on_plate(data, "#FFFFFF", max_width=480)
-        if "appbar_image" in company._fields:
-            company.appbar_image = base64.b64encode(on_dark)
-        icon = found.get("icon")
-        if icon and "favicon" in company._fields:
-            company.favicon = base64.b64encode(_as_png(icon[0], max_width=128))
-        accent = next((info["accent"] for _data, info in list(found.values()) if info["accent"]), None)
-        params.set_param("ittify_kol.brand_imported_v2", accent or "1")
-        self._apply_brand_icon(company)
-        _logger.info("ITTIFY brand: logo imported from %s (accent %s)", BRAND_SITE, accent)
+            path = file_path(f"ittify_kol/static/img/{filename}")
+            if path:
+                with open(path, "rb") as handle:
+                    company[field] = base64.b64encode(handle.read())
+        menu = env.ref("ittify_kol.menu_kol_root", raise_if_not_found=False)
+        icon = file_path("ittify_kol/static/description/icon.png")
+        if menu and icon:
+            with open(icon, "rb") as handle:
+                menu.web_icon_data = base64.b64encode(handle.read())
+        params.set_param("ittify_kol.theme_version", THEME_VERSION)
+        _logger.info("Kolab setup: theme colours and logo applied.")
         return True
-
-    @api.model
-    def _brand_urls(self):
-        return dict(BRAND_IMAGES)
-
-    @api.model
-    def _apply_brand_icon(self, company):
-        """The KOL app icon follows the imported brand icon. Re-applied on every start because updates reset it."""
-        menu = self.env.ref("ittify_kol.menu_kol_root", raise_if_not_found=False)
-        imported = self.env["ir.config_parameter"].sudo().get_param("ittify_kol.brand_imported_v2")
-        if menu and imported and "favicon" in company._fields and company.favicon:
-            menu.sudo().web_icon_data = company.favicon
-
-    @api.model
-    def _log_site_styles(self):
-        """Log the website's own colour and font settings, so the theme can be matched to them."""
-        try:
-            html = requests.get(BRAND_SITE, headers=BRAND_AGENT, timeout=10).text
-            sheets = [u for u in re.findall(r'href=["\']([^"\']+\.css[^"\']*)', html) if "elementor" in u][:6]
-            colours, fonts = {}, set()
-            for url in sheets:
-                css = requests.get(url, headers=BRAND_AGENT, timeout=10).text
-                colours.update(re.findall(r"--e-global-color-([a-z0-9]+):\s*(#[0-9A-Fa-f]{3,8})", css))
-                fonts.update(re.findall(r'font-family:\s*"([^"]+)"', css)[:12])
-            theme = re.search(r'name="theme-color" content="([^"]+)"', html)
-            _logger.info("ITTIFY brand: site colours=%s fonts=%s theme-color=%s",
-                         dict(list(colours.items())[:12]), sorted(fonts)[:8], theme.group(1) if theme else None)
-        except Exception as exc:  # noqa: BLE001 - diagnostics only
-            _logger.warning("ITTIFY brand: could not read site styles (%s)", str(exc)[:200])
 
     @api.model
     def _setup_languages(self):
@@ -232,7 +139,7 @@ class KolSetup(models.AbstractModel):
         if missing:
             modules = env["ir.module.module"].search([("state", "=", "installed")])
             modules._update_translations(missing)
-            _logger.info("ITTIFY setup: languages activated: %s", ", ".join(missing))
+            _logger.info("Kolab setup: languages activated: %s", ", ".join(missing))
         return bool(missing)
 
     # ------------------------------------------------------------ integration checks
@@ -307,7 +214,7 @@ class KolSetup(models.AbstractModel):
         run("TikHub (TikTok, XHS)", ["tikhub_api_key"], tikhub)
         run("WhatsApp Cloud API", ["whatsapp_token", "whatsapp_phone_number_id"], whatsapp)
         for name, state, detail in results:
-            _logger.info("ITTIFY check: %s: %s (%s)", name, state.upper(), detail)
+            _logger.info("Kolab check: %s: %s (%s)", name, state.upper(), detail)
         return results
 
     # ------------------------------------------------------------ backups
@@ -334,7 +241,7 @@ class KolSetup(models.AbstractModel):
             subprocess.run(command, env=exec_pg_environ(), check=True, capture_output=True, timeout=3600)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
             detail = getattr(exc, "stderr", b"") or str(exc).encode()
-            _logger.error("ITTIFY backup failed: %s", detail.decode(errors="replace")[:500])
+            _logger.error("Kolab backup failed: %s", detail.decode(errors="replace")[:500])
             if os.path.exists(path + ".part"):
                 os.remove(path + ".part")
             return False
@@ -344,7 +251,7 @@ class KolSetup(models.AbstractModel):
         size_mb = os.path.getsize(path) / 1048576.0
         self.env["ir.config_parameter"].sudo().set_param(
             "ittify_kol.last_backup", f"{fields.Datetime.now()} UTC, {size_mb:.1f} MB")
-        _logger.info("ITTIFY backup written: %s (%.1f MB)", os.path.basename(path), size_mb)
+        _logger.info("Kolab backup written: %s (%.1f MB)", os.path.basename(path), size_mb)
         return path
 
 
@@ -432,4 +339,4 @@ class ResConfigSettingsChecks(models.TransientModel):
                 "params": {"title": _("Database backup"), "message": message, "type": "success" if path else "danger"}}
 
     def action_kol_backup_download(self):
-        return {"type": "ir.actions.act_url", "url": "/ittify/backup/latest", "target": "self"}
+        return {"type": "ir.actions.act_url", "url": "/kolab/backup/latest", "target": "self"}

@@ -1,15 +1,15 @@
-# ITTIFY KOL system
+# Kolab
 
 A self-serve creator campaign channel: a brand signs up, describes its product, budget and dates, gets an AI-built plan of creators, pays online, and the campaign runs itself. Behind it: the KOL roster, AI-read insight screenshots, a separate KOL portal and the payment list for finance.
 
-It is built from open-source parts. One custom Odoo module (`addons/ittify_kol`) holds ITTIFY's own records, rules and screens.
+It is built from open-source parts. One custom Odoo module (`addons/ittify_kol`) holds Kolab's own records, rules and screens.
 
 ## What comes from where
 
 | Need | Open-source part used as-is | What the custom module adds |
 | --- | --- | --- |
 | Data, staff screens, search, Excel export | Odoo Community 18 (LGPL) | KOL, campaign, booking, post and submission records |
-| Modern back-office look, app sidebar, phone layout | MuK Backend Theme (LGPL), in `addons/muk_web_*` | ITTIFY colours and logo, applied on start |
+| Modern back-office look, app sidebar, phone layout | MuK Backend Theme (LGPL), in `addons/muk_web_*` | Kolab colours and logo, applied on start |
 | Background jobs with retries and a job list | OCA `queue_job` (LGPL), in `addons/queue_job` | One job per account, post and screenshot upload |
 | Front door, compression, security headers | Caddy (Apache-2.0), in the same container | `odoo/Caddyfile` |
 | Logins kept apart | Odoo user types: *portal* users (KOLs) can never open the back office | Two staff groups: Campaign staff and Campaign manager |
@@ -40,7 +40,7 @@ Metabase is no longer needed for the client report: the report is now a page in 
 | 1. Brief | **New campaign**: client, dates, budget, platforms, languages, niches, audience, competitor brands to avoid. |
 | Explore | **KOL > Explore**: the roster as cards with followers, median views, engagement, platforms, niches, languages and usual rate. Filter by platform, size, language, niche and track record; sort by followers, views, engagement, rate or views per ringgit. Click a card for the KOL in depth: every account, follower trend, recent posts, rates, past campaigns with us, notes. Pick several and add them to a campaign's shortlist. |
 | 2. Shortlist | **Find KOLs for this brief** scores each KOL who meets the brief (niche 30, audience 25, views for the price 25, track record 10, no competitor posts 10), Claude explains the top 50, and Explore opens ranked for that brief with the fit score and reason on each card. Staff pick who goes on the shortlist; nothing is added automatically. The campaign sheet then shows followers, median views, KOL fee, client price, margin and fit. Add a KOL by hand and the system fills in their account, usual rate and client price. |
-| New KOLs | **Roster > Add prospects from links**: paste profile links found anywhere (ZXKOL, a hashtag search, a client's wish list), one per line. Each becomes a prospect, tagged in Explore, and the system starts reading their numbers. ZXKOL has no connection of its own: its finds come in as links. **Move to roster** once they agree to work with ITTIFY. |
+| New KOLs | **Roster > Add prospects from links**: paste profile links found anywhere (ZXKOL, a hashtag search, a client's wish list), one per line. Each becomes a prospect, tagged in Explore, and the system starts reading their numbers. ZXKOL has no connection of its own: its finds come in as links. **Move to roster** once they agree to work with Kolab. |
 | Niche tags | The AI tags a KOL by itself only when it is sure. Otherwise its suggestion waits in **Niche tags to confirm** (on the Overview): accept or dismiss, one by one or in bulk. Accepted tags are locked so the AI won't change them. |
 | Outreach | On the KOL's profile, **Create portal invite link** makes their login and a personal link to send by WhatsApp; **Email the invite** sends Odoo's invitation instead. The profile shows whether they are not invited, invited or using the portal. |
 | 3. Propose | Client price starts at the KOL fee plus the default markup (30%, in Settings). **Client shortlist link** opens a view-only page for the client: each proposed KOL with accounts, numbers, deliverables and the client price, no login. **Proposal (Excel)** gives the same as a sheet. Neither ever shows fees or margins. **Send shortlist to client** moves the campaign on. |
@@ -90,7 +90,7 @@ KOL fees, margins and markups stay inside the back office.
    - Email: `BREVO_API_KEY` and `EMAIL_FROM` (a sender verified in Brevo). Emails then go through Brevo's web API, which works on Railway's Hobby plan (that plan blocks SMTP). Without the key, Odoo uses SMTP with `SMTP_USER` and `SMTP_PASSWORD`.
    - Optional: `ODOO_WORKERS` (default 2), `QUEUE_WORKERS` (default 2), `ODOO_PROXY=0` to run one Odoo process without Caddy.
 
-How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `ITTIFY check: ...`), then start Caddy on `$PORT` in front of Odoo's worker processes. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
+How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `Kolab check: ...`), then start Caddy on `$PORT` in front of Odoo's worker processes. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
 
 **Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. KOL > Configuration > Settings shows the last backup, with **Back up now** and **Download latest**. Download one now and then to keep a copy outside Railway.
 
@@ -99,15 +99,15 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 1. Sign in as `admin` with the `ODOO_ADMIN_PASSWORD` variable. Turn on two-step login under Settings > Users.
 2. Settings > Users: give campaign staff **Campaign staff**, and the people allowed to see IC and bank details **Campaign manager**. Finance needs no login.
 3. Add the API keys (as Railway variables or in KOL > Configuration > Settings), then press **Test connections**.
-4. Replace the starter niche list with ITTIFY's own.
-5. Import the roster: `python3 scripts/import_roster.py roster.csv --url https://<your domain> --user you@ittify.my --dry-run`, check, then run without `--dry-run`.
+4. Replace the starter niche list with Kolab's own.
+5. Import the roster: `python3 scripts/import_roster.py roster.csv --url https://<your domain> --user you@kolab.my --dry-run`, check, then run without `--dry-run`.
 
 ## Accounts you need
 
 | Service | Used for | Setup |
 | --- | --- | --- |
 | Anthropic Console | Claude API (`claude-haiku-5-5`): reads screenshots, tags niches, explains matches | API key |
-| Meta for Developers | Instagram Business Discovery | Business app, ITTIFY's own Instagram professional account, long-lived token. Advanced Access may need App Review. |
+| Meta for Developers | Instagram Business Discovery | Business app, Kolab's own Instagram professional account, long-lived token. Advanced Access may need App Review. |
 | Google Cloud | YouTube Data API v3 | API key |
 | TikHub | TikTok and XHS public numbers | API key. The endpoint paths in `services/config.py` are unverified; **Test connections** reports whether the response has the expected fields. |
 | Meta WhatsApp Cloud API | Reminders | Phone number ID, token, and an approved utility template `insights_reminder` with 3 variables: name, campaign, due date |
@@ -116,13 +116,13 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 
 ## Look and languages
 
-- **Logo:** imported once from ittify.com on the server (`kol.setup._setup_brand()`) and used in the sidebar, login page, client report, shortlist page, KOL portal, browser tab and app icon. To change it, upload a new one under Settings > Companies.
-- **Colours:** ITTIFY's purple top bar, a white sidebar carrying the logo, and the logo's teal-to-purple gradient as a thin line under page headings. Values are in `models/setup.py` (`THEME_COLORS`, `THEME_APPBAR`); bump `THEME_VERSION` to re-apply them.
-- **KOL portal** at `/my/kol`: phone-first, with the next thing to do, a campaign timeline, uploads with previews, money and profile. It runs in English, Malay and Chinese (`i18n/ms.po`, `i18n/zh_CN.po`); the KOL switches language at the top.
+- **Name and logo:** Kolab, a lowercase "kolab" wordmark with a yellow dot, and a "k." app icon (`static/img/`, `static/description/icon.png`). The module's technical name stays `ittify_kol` so existing data is untouched.
+- **Colours:** deep ink top bar, white sidebar with the logo, violet for buttons and links, warm yellow for "where you are" and the main call to action, and a thin yellow-to-violet line under page headings. Values are in `models/setup.py` (`THEME_COLORS`, `THEME_APPBAR`); bump `THEME_VERSION` to re-apply them and the logo.
+- **KOL portal** at `/my/kol`: phone-first, with the next thing to do, a campaign timeline, offers to accept, uploads with previews, money and profile, in English, Malay and Chinese (`i18n/ms.po`, `i18n/zh_CN.po`).
 
 ## Where it runs
 
-Railway project "ITTIFY KOL Platform", both services in the Singapore region (`asia-southeast1-eqsg3a`).
+Railway project "Kolab Platform", both services in the Singapore region (`asia-southeast1-eqsg3a`).
 
 ## What was tested
 

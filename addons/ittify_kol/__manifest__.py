@@ -1,5 +1,5 @@
 {
-    "name": "ITTIFY KOL Operations",
+    "name": "Kolab",
     "version": "18.0.2.0.0",
     "summary": "KOL roster, campaigns, KOL portal, insight screenshots read by AI, payment list",
     "category": "Marketing",

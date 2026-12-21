@@ -1,16 +1,16 @@
 // Client campaign report. Shares the portal's type and colours; laid out for a laptop and for print.
 
-$ink: #241B2F;
+$ink: #1D1B3A;
 $line: #E5E2EA;
 $muted: #645C70;
-$hot: #984E9E;
+$hot: #5B4BDB;
 $display: "Bricolage Grotesque", "Instrument Sans", system-ui, sans-serif;
 
 body.kr { background: #fff; padding-bottom: 0; }
 
 .kr-top {
     max-width: 980px; margin: 0 auto; padding: 22px 24px; display: flex; align-items: center; gap: 16px; color: $muted; font-weight: 600;
-    border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, #75CABD, $hot) 1;
+    border-bottom: 3px solid transparent; border-image: linear-gradient(90deg, #FFC53D, $hot) 1;
     span { margin-right: auto; }
 }
 .kr-logo { height: 64px; width: auto; }

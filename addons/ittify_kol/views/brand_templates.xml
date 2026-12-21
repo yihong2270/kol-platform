@@ -7,14 +7,14 @@
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta name="theme-color" content="#FFFFFF"/>
-        <title><t t-out="page_title"/> | ITTIFY for brands</title>
+        <title><t t-out="page_title"/> | Kolab for brands</title>
         <link rel="icon" type="image/png" href="/ittify_kol/static/img/favicon.png"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp kb">
         <header class="kp-top">
             <div class="kp-top-in kb-top-in">
-                <a class="kp-brand" href="/brand" aria-label="ITTIFY for brands"><img src="/ittify/logo/on-dark.png" alt="ITTIFY"/></a>
+                <a class="kp-brand" href="/brand" aria-label="Kolab for brands"><img src="/kolab/logo.png" alt="Kolab"/></a>
                 <nav class="kb-nav" aria-label="Main">
                     <t t-if="brand">
                         <a href="/brand" t-att-aria-current="'page' if tab == 'home' else None">Campaigns</a>
@@ -33,7 +33,7 @@
             <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
             <t t-out="0"/>
         </main>
-        <footer class="kb-foot">ITTIFY Sdn Bhd, Malaysia. Prices include ITTIFY's service. Creators are paid by ITTIFY after their insights are checked.</footer>
+        <footer class="kb-foot">Kolab, Malaysia. Prices include Kolab's service. Creators are paid by Kolab after their insights are checked.</footer>
     </body>
 </html>
     </template>
@@ -44,7 +44,7 @@
             <t t-set="page_title">Creator campaigns for your product</t>
             <section class="kb-hero">
                 <h1>Tell us your product and budget. Get creators booked.</h1>
-                <p class="kp-lede">ITTIFY's AI builds a plan from Malaysian creators who post on Instagram, TikTok, YouTube, Facebook and XiaoHongShu. You see their numbers and the price, pay online, and creators confirm within 48 hours.</p>
+                <p class="kp-lede">Kolab's AI builds a plan from Malaysian creators who post on Instagram, TikTok, YouTube, Facebook and XiaoHongShu. You see their numbers and the price, pay online, and creators confirm within 48 hours.</p>
                 <a class="kp-btn kp-btn-hot kb-hero-cta" href="/brand/signup">Start a campaign</a>
                 <p class="kp-hint">From <t t-out="money(min_budget)"/>. No calls, no retainer.</p>
             </section>
@@ -85,7 +85,7 @@
                 <div class="kp-field"><label for="b-web">Website or shop link (optional)</label>
                     <input id="b-web" name="website" type="url" t-att-value="form.get('website')"/></div>
                 <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required"/>
-                    <span>I agree to ITTIFY's campaign terms and privacy notice.</span></label>
+                    <span>I agree to Kolab's campaign terms and privacy notice.</span></label>
                 <button class="kp-btn kp-btn-hot" type="submit">Create account</button>
                 <p class="kp-hint">Already have one? <a href="/web/login?redirect=/brand">Sign in</a></p>
             </form>
@@ -257,9 +257,9 @@
                     <form method="post" t-attf-action="/brand/c/#{campaign.id}/pay" class="kp-form">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required"/>
-                            <span>I agree to the campaign terms: content follows the creator's own style, and ITTIFY pays creators after their results are checked.</span></label>
+                            <span>I agree to the campaign terms: content follows the creator's own style, and Kolab pays creators after their results are checked.</span></label>
                         <button class="kp-btn kp-btn-hot" type="submit" t-att-disabled="not stripe_on">Pay by card or FPX</button>
-                        <p t-if="not stripe_on" class="kp-hint">Online payment opens soon. Contact ITTIFY to book this plan.</p>
+                        <p t-if="not stripe_on" class="kp-hint">Online payment opens soon. Contact Kolab to book this plan.</p>
                     </form>
                 </section>
             </t>

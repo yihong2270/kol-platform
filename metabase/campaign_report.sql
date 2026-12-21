@@ -1,4 +1,4 @@
--- Metabase: New > SQL query, database "ITTIFY (reports)". Add a filter variable {{campaign}} of type Text.
+-- Metabase: New > SQL query, database "Kolab (reports)". Add a filter variable {{campaign}} of type Text.
 -- Save as "Campaign summary" and add to a dashboard together with the per-post query below.
 
 SELECT campaign_name                          AS "Campaign",
