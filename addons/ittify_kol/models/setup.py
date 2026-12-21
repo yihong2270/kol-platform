@@ -23,6 +23,8 @@ except ImportError:  # pragma: no cover - Pillow ships with Odoo
     Image = None
 
 TIMEZONE = "Asia/Kuala_Lumpur"
+PORTAL_LANGUAGES = ("ms_MY", "zh_CN")
+BACKUP_KEEP = 7
 
 # Kolab identity: deep ink, a violet for actions, a warm yellow that marks "where you are" and "now".
 # Bump THEME_VERSION to re-apply after changing these values or the logo files in static/img.
