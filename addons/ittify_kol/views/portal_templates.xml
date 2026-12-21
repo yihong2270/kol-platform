@@ -69,7 +69,8 @@
     </template>
 
     <template id="portal_stage_label" name="KOL portal: stage label">
-        <t t-if="booking.state == 'approved'">Waiting for your post</t>
+        <t t-if="booking.state == 'offered'">Offer: please answer</t>
+        <t t-elif="booking.state == 'approved'">Waiting for your post</t>
         <t t-elif="booking.state == 'posted'">Posted</t>
         <t t-elif="booking.state == 'insights_due'">Insights needed</t>
         <t t-elif="booking.state in ('insights_ok', 'billed')">Payment on the way</t>
@@ -188,12 +189,33 @@
             <p class="kp-sub">
                 <t t-out="campaign.client_id.name"/><t t-if="booking.account_id">, on <t t-out="platforms.get(booking.account_id.platform)"/> @<t t-out="booking.account_id.handle.lstrip('@')"/></t>
             </p>
-            <div class="kp-deal">
+            <div class="kp-deal" t-if="booking.state != 'offered'">
                 <span class="kp-deal-fee" t-out="money(booking.agreed_fee)"/>
                 <span class="kp-deal-for" t-if="booking.deliverables">for <t t-out="booking.deliverables"/></span>
             </div>
 
-            <ol class="kp-steps">
+            <section t-if="booking.state == 'offered'" id="offer" class="kp-next is-soon">
+                <p class="kp-next-where" t-out="campaign.client_id.commercial_partner_id.name"/>
+                <h2>Will you take this job?</h2>
+                <p class="kp-next-due">You'd be paid <b t-out="money(booking.proposed_rate)"/> for <t t-out="booking.deliverables or '1 post'"/>, posted between <t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/>.</p>
+                <p class="kp-next-note" t-if="campaign.product_name or campaign.brief">
+                    <b t-out="campaign.product_name"/><br t-if="campaign.product_name"/>
+                    <t t-out="(campaign.brief or '')[:400]"/>
+                    <t t-if="campaign.product_url"><br/><a t-att-href="campaign.product_url" target="_blank" rel="noopener">Product page</a></t>
+                </p>
+                <p class="kp-next-due" t-if="booking.offer_deadline">Please answer by <t t-out="day(booking.offer_deadline.date())"/>. After that the offer goes to another creator.</p>
+                <form method="post" t-attf-action="/my/kol/booking/#{booking.id}/answer" class="kp-form">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <button class="kp-btn kp-btn-hot" type="submit" name="answer" value="accept">Accept the job</button>
+                    <details class="kp-decline">
+                        <summary>Decline</summary>
+                        <input name="reason" placeholder="Optional: why not (dates, fit, fee)" maxlength="200"/>
+                        <button class="kp-btn kp-btn-quiet" type="submit" name="answer" value="decline">Decline this offer</button>
+                    </details>
+                </form>
+            </section>
+
+            <ol t-if="booking.state != 'offered'" class="kp-steps">
                 <!-- 1 booked -->
                 <li class="is-done">
                     <h2>Booked</h2>

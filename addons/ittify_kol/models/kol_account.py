@@ -55,7 +55,7 @@ class KolAccount(models.Model):
         Booking = self.env["kol.booking"]
         live_partners = Booking.search([
             ("campaign_id.state", "in", ("running", "insights")),
-            ("state", "not in", ("cancelled",)),
+            ("state", "not in", ("cancelled", "declined", "shortlisted")),
         ]).partner_id
         active_partners = Booking.search([
             ("create_date", ">=", fields.Datetime.to_string(today - timedelta(days=180))),

@@ -32,6 +32,8 @@ def main():
     ap.add_argument("--db", required=True)
     ap.add_argument("--user", required=True)
     ap.add_argument("--password", required=True)
+    ap.add_argument("--brand-user")
+    ap.add_argument("--brand-password")
     ap.add_argument("--kol-user")
     ap.add_argument("--kol-password")
     args = ap.parse_args()
@@ -114,6 +116,30 @@ def main():
             checked += 1
             if WORDS.search(text) or re.search(r"client price", text, re.IGNORECASE):
                 problems.append(f"KOL portal page {path} mentions margin or client price")
+
+    if args.brand_user:
+        brand = login(args.brand_user, args.brand_password)
+        home = brand.get(base + "/brand").text
+        for cid in sorted(set(int(x) for x in re.findall(r"/brand/c/(\d+)", home))):
+            mine = [c for c in campaigns or [] if c["id"] == cid]
+            bookings, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", cid]],
+                                  fields=["proposed_rate", "agreed_fee", "margin", "client_price", "state", "partner_id"])
+            text = re.sub(r"<[^>]+>", " ", brand.get(f"{base}/brand/c/{cid}").text)
+            checked += 1
+            prices = set().union(*(figures(b["client_price"]) for b in bookings)) if bookings else set()
+            for b in bookings or []:
+                for figure in (figures(b["proposed_rate"]) | figures(b["agreed_fee"]) | figures(b["margin"])) - prices:
+                    if len(figure) >= 4 and re.search(rf"(?<![\d,.]){re.escape(figure)}(?![\d,])", text):
+                        problems.append(f"Brand page for campaign {cid} shows the internal figure {figure}")
+                if b["state"] in ("shortlisted", "offered", "declined") and b["partner_id"][1] in text:
+                    problems.append(f"Brand page for campaign {cid} names {b['partner_id'][1]} before they accepted")
+            if WORDS.search(text):
+                problems.append(f"Brand page for campaign {cid} mentions '{WORDS.search(text).group(0)}'")
+        others = [c for c in campaigns or [] if str(c["id"]) not in re.findall(r"/brand/c/(\d+)", home)]
+        for c in others[:5]:
+            checked += 1
+            if brand.get(f"{base}/brand/c/{c['id']}", allow_redirects=False).status_code == 200:
+                problems.append(f"Brand login can open another campaign ({c['id']})")
 
     print(f"{checked} checks on {len(campaigns or [])} campaigns")
     for problem in problems:

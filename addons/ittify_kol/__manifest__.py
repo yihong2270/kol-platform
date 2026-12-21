@@ -34,12 +34,14 @@
         "views/menus.xml",
         "views/portal_templates.xml",
         "views/report_templates.xml",
+        "views/brand_templates.xml",
     ],
     "assets": {
         # The KOL portal and the client report: standalone, no Odoo web client.
         "ittify_kol.assets_portal": [
             "ittify_kol/static/src/portal/portal.scss",
             "ittify_kol/static/src/portal/report.scss",
+            "ittify_kol/static/src/portal/brand.scss",
         ],
         "web.assets_backend": [
             "ittify_kol/static/src/scss/backend.scss",

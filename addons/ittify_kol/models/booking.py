@@ -311,5 +311,5 @@ class KolBooking(models.Model):
                 booking.bill_id.sudo().action_post()
             booking.write({"state": "paid", "paid_on": fields.Date.context_today(booking)})
         for campaign in self.campaign_id:
-            if all(b.state in ("paid", "cancelled") for b in campaign.booking_ids):
+            if all(b.state in ("paid", "cancelled", "declined") for b in campaign.booking_ids):
                 campaign.state = "done"

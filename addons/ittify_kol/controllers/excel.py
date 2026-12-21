@@ -75,7 +75,7 @@ class KolExcel(http.Controller):
         if not campaign:
             raise request.not_found()
         campaign.check_access("read")
-        bookings = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").sorted(
+        bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined")).sorted(
             lambda b: (-b.match_score, b.partner_id.name or ""))
         currency = campaign.currency_id.name or "MYR"
         platforms = dict(request.env["kol.account"]._fields["platform"].selection)

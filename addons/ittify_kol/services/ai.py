@@ -133,3 +133,18 @@ def explain_matches(env, brief, candidates):
     result = _call(env, system, [{"type": "text", "text": text}], max_tokens=6000)
     rows = result.get("results", []) if isinstance(result, dict) else []
     return {int(r["id"]): r for r in rows if isinstance(r, dict) and "id" in r}
+
+
+def read_brief(env, product, description, objective, niche_names, language_names):
+    """Turn a brand's own words about its product into targeting: niches from our list, audience, a plan summary."""
+    system = (
+        "You plan influencer campaigns in Malaysia for a self-serve platform. "
+        "From the brand's product description, choose the creator niches (ONLY from the list given), "
+        "the content languages that fit the audience (ONLY from the list given), the audience location, "
+        "and write a two-sentence plan for the brand in plain words. Never mention prices. "
+        "Return ONLY JSON: {\"niches\": [str], \"languages\": [str], \"location\": str, \"summary\": str}"
+    )
+    text = json.dumps({"product": product, "description": description, "objective": objective,
+                       "niche_list": niche_names, "language_list": language_names}, ensure_ascii=False)
+    result = _call(env, system, [{"type": "text", "text": text}], max_tokens=800)
+    return result if isinstance(result, dict) else {}

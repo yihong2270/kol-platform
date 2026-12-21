@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ shell -->
+    <template id="brand_shell" name="Brand channel: shell">&lt;!DOCTYPE html&gt;
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <meta name="theme-color" content="#FFFFFF"/>
+        <title><t t-out="page_title"/> | ITTIFY for brands</title>
+        <link rel="icon" type="image/png" href="/ittify_kol/static/img/favicon.png"/>
+        <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+    </head>
+    <body class="kp kb">
+        <header class="kp-top">
+            <div class="kp-top-in kb-top-in">
+                <a class="kp-brand" href="/brand" aria-label="ITTIFY for brands"><img src="/ittify/logo/on-dark.png" alt="ITTIFY"/></a>
+                <nav class="kb-nav" aria-label="Main">
+                    <t t-if="brand">
+                        <a href="/brand" t-att-aria-current="'page' if tab == 'home' else None">Campaigns</a>
+                        <a href="/brand/new" class="kb-nav-cta" t-att-aria-current="'page' if tab == 'new' else None">New campaign</a>
+                        <a href="/web/session/logout?redirect=/brand" class="kb-nav-quiet">Sign out</a>
+                    </t>
+                    <t t-else="">
+                        <a href="/web/login?redirect=/brand" class="kb-nav-quiet">Sign in</a>
+                        <a href="/brand/signup" class="kb-nav-cta">Start a campaign</a>
+                    </t>
+                </nav>
+            </div>
+        </header>
+        <main id="main" class="kp-main kb-main">
+            <p t-if="flash" class="kp-flash" role="status" t-out="flash"/>
+            <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
+            <t t-out="0"/>
+        </main>
+        <footer class="kb-foot">ITTIFY Sdn Bhd, Malaysia. Prices include ITTIFY's service. Creators are paid by ITTIFY after their insights are checked.</footer>
+    </body>
+</html>
+    </template>
+
+    <!-- ============================================================ landing (signed out) -->
+    <template id="brand_landing" name="Brand channel: landing">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Creator campaigns for your product</t>
+            <section class="kb-hero">
+                <h1>Tell us your product and budget. Get creators booked.</h1>
+                <p class="kp-lede">ITTIFY's AI builds a plan from Malaysian creators who post on Instagram, TikTok, YouTube, Facebook and XiaoHongShu. You see their numbers and the price, pay online, and creators confirm within 48 hours.</p>
+                <a class="kp-btn kp-btn-hot kb-hero-cta" href="/brand/signup">Start a campaign</a>
+                <p class="kp-hint">From <t t-out="money(min_budget)"/>. No calls, no retainer.</p>
+            </section>
+            <section class="kb-block">
+                <h2 class="kp-h">How it works</h2>
+                <ol class="kb-how">
+                    <li><b>Describe your product</b><span>What it is, who it's for, your budget and dates.</span></li>
+                    <li><b>Review the AI plan</b><span>Creators that fit, with followers, typical views and price. Remove any you don't want.</span></li>
+                    <li><b>Pay online</b><span>Card or FPX. The money for any creator who declines is used for a replacement or refunded.</span></li>
+                    <li><b>Creators accept and post</b><span>You see who's booked and every post as it goes live.</span></li>
+                    <li><b>Get the report</b><span>Views, reach, engagement and cost per view, ready to share.</span></li>
+                </ol>
+            </section>
+        </t>
+    </template>
+
+    <!-- ============================================================ sign-up -->
+    <template id="brand_signup" name="Brand channel: sign-up">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Create your account</t>
+            <h1 class="kp-title">Create your brand account</h1>
+            <p class="kp-sub">Takes a minute. Then describe your product and see your plan straight away.</p>
+            <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
+            <form class="kp-form kb-narrow" method="post" action="/brand/signup">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <div class="kp-field"><label for="b-company">Company or brand</label>
+                    <input id="b-company" name="company" required="required" autocomplete="organization" t-att-value="form.get('company')"/></div>
+                <div class="kp-pair">
+                    <div class="kp-field"><label for="b-name">Your name</label>
+                        <input id="b-name" name="name" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
+                    <div class="kp-field"><label for="b-phone">Phone</label>
+                        <input id="b-phone" name="phone" type="tel" autocomplete="tel" t-att-value="form.get('phone')"/></div>
+                </div>
+                <div class="kp-field"><label for="b-email">Work email</label>
+                    <input id="b-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
+                <div class="kp-field"><label for="b-pass">Password</label>
+                    <input id="b-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
+                <div class="kp-field"><label for="b-web">Website or shop link (optional)</label>
+                    <input id="b-web" name="website" type="url" t-att-value="form.get('website')"/></div>
+                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required"/>
+                    <span>I agree to ITTIFY's campaign terms and privacy notice.</span></label>
+                <button class="kp-btn kp-btn-hot" type="submit">Create account</button>
+                <p class="kp-hint">Already have one? <a href="/web/login?redirect=/brand">Sign in</a></p>
+            </form>
+        </t>
+    </template>
+
+    <!-- ============================================================ campaigns list -->
+    <template id="brand_home" name="Brand channel: campaigns">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Campaigns</t>
+            <t t-set="tab">home</t>
+            <h1 class="kp-title"><t t-out="brand.name"/></h1>
+            <p t-if="not campaigns" class="kp-empty">No campaigns yet. <a href="/brand/new">Start your first one</a>: describe your product and budget, and the plan appears in seconds.</p>
+            <div t-if="campaigns" class="kp-rows kb-list">
+                <a t-foreach="campaigns" t-as="campaign" class="kp-row" t-attf-href="/brand/c/#{campaign.id}">
+                    <span class="kp-row-main">
+                        <strong t-out="campaign.name"/>
+                        <small><t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM y')"/>, <t t-out="campaign.code"/></small>
+                        <t t-set="at" t-value="stage(campaign)"/>
+                        <div class="kp-track"><i t-foreach="range(5)" t-as="i" t-att-class="'is-done' if i &lt; at else ('is-now' if i == at else '')"/></div>
+                        <small class="kp-row-stage">
+                            <t t-if="campaign.state == 'draft'">Plan ready to review</t>
+                            <t t-elif="campaign.state == 'approved'">Creators confirming</t>
+                            <t t-elif="campaign.state == 'running'">Live</t>
+                            <t t-elif="campaign.state in ('insights', 'reporting', 'done')">Results</t>
+                        </small>
+                    </span>
+                    <span class="kp-row-side"><span class="kp-amount" t-out="money(campaign.amount_paid or campaign.total_client)"/></span>
+                </a>
+            </div>
+        </t>
+    </template>
+
+    <!-- ============================================================ new campaign -->
+    <template id="brand_new" name="Brand channel: new campaign">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">New campaign</t>
+            <t t-set="tab">new</t>
+            <h1 class="kp-title">New campaign</h1>
+            <p class="kp-sub">Tell us about the product. The AI uses this to pick creators whose audience fits.</p>
+            <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
+            <form class="kp-form kb-narrow" method="post" action="/brand/new" data-kb-new="">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <div class="kp-field"><label for="n-product">Product</label>
+                    <input id="n-product" name="product" required="required" placeholder="Glow Serum 30ml" t-att-value="form.get('product')"/></div>
+                <div class="kp-field"><label for="n-desc">What it is and who it's for</label>
+                    <textarea id="n-desc" name="description" rows="5" required="required" minlength="30"
+                              placeholder="A vitamin C serum for women 20 to 35 with dull skin. Halal certified, sold on Shopee and in Watsons. We want people to try it before Raya."><t t-out="form.get('description') or ''"/></textarea></div>
+                <div class="kp-field"><label for="n-url">Product or shop link (optional)</label>
+                    <input id="n-url" name="product_url" type="url" t-att-value="form.get('product_url')"/></div>
+                <fieldset class="kp-field">
+                    <legend>What matters most</legend>
+                    <label t-foreach="objectives" t-as="o" class="kb-radio">
+                        <input type="radio" name="objective" t-att-value="o[0]" t-att-checked="(form.get('objective') or 'awareness') == o[0]"/>
+                        <span t-out="o[1]"/>
+                    </label>
+                </fieldset>
+                <fieldset class="kp-field">
+                    <legend>Platforms</legend>
+                    <div class="kb-chips">
+                        <label t-foreach="platforms" t-as="p" class="kb-chip"><input type="checkbox" name="platform" t-att-value="p.id" t-att-checked="p.id in picked_platforms"/><span t-out="p.name"/></label>
+                    </div>
+                </fieldset>
+                <fieldset class="kp-field">
+                    <legend>Content languages <small>(leave empty and the AI decides)</small></legend>
+                    <div class="kb-chips">
+                        <label t-foreach="languages" t-as="l" class="kb-chip"><input type="checkbox" name="language" t-att-value="l.id" t-att-checked="l.id in picked_languages"/><span t-out="l.name"/></label>
+                    </div>
+                </fieldset>
+                <div class="kp-pair">
+                    <div class="kp-field"><label for="n-budget">Budget (<t t-out="company.currency_id.name"/>)</label>
+                        <input id="n-budget" name="budget" inputmode="numeric" required="required" t-att-placeholder="'%d' % min_budget" t-att-value="form.get('budget')"/></div>
+                    <div class="kp-field"><label for="n-loc">Where your customers are (optional)</label>
+                        <input id="n-loc" name="location" placeholder="Klang Valley" t-att-value="form.get('location')"/></div>
+                </div>
+                <div class="kp-pair">
+                    <div class="kp-field"><label for="n-start">Posts go live from</label>
+                        <input id="n-start" name="start_date" type="date" required="required" t-att-min="earliest" t-att-value="form.get('start_date')"/></div>
+                    <div class="kp-field"><label for="n-end">Until</label>
+                        <input id="n-end" name="end_date" type="date" required="required" t-att-min="earliest" t-att-value="form.get('end_date')"/></div>
+                </div>
+                <div class="kp-field"><label for="n-avoid">Competitor brands creators shouldn't have promoted (optional)</label>
+                    <input id="n-avoid" name="avoid" placeholder="Brand A, Brand B" t-att-value="form.get('avoid')"/></div>
+                <button class="kp-btn kp-btn-hot" type="submit">Build my plan</button>
+                <p class="kp-hint">Nothing is charged yet. You'll see the creators and price first.</p>
+            </form>
+        </t>
+    </template>
+
+    <!-- ============================================================ one campaign -->
+    <template id="brand_creator" name="Brand channel: creator card">
+        <article t-attf-class="kb-creator is-#{c['state']}">
+            <header>
+                <div>
+                    <h3>
+                        <t t-if="c['revealed'] and c['url']"><a t-att-href="c['url']" target="_blank" rel="noopener" t-out="c['name']"/></t>
+                        <t t-else="" t-out="c['name']"/>
+                    </h3>
+                    <p class="kb-creator-meta">
+                        <span t-attf-class="kp-plat is-#{c['code']}" t-out="c['platform'] + (' @' + c['handle'] if c['handle'] else '') + (', ' + c['location'] if c['location'] else '')"/>
+                    </p>
+                </div>
+                <span class="kb-creator-price" t-out="money(c['price'])"/>
+            </header>
+            <dl class="kb-nums">
+                <div t-if="c['followers']"><dt>Followers</dt><dd t-out="c['followers']"/></div>
+                <div t-if="c['views']"><dt>Typical views</dt><dd t-out="c['views']"/></div>
+                <div t-if="c['er']"><dt>Engagement</dt><dd t-out="c['er']"/></div>
+            </dl>
+            <p class="kb-deliver" t-if="c['deliverables']">Delivers <b t-out="c['deliverables']"/></p>
+            <p class="kb-why" t-if="c['why']" t-out="c['why']"/>
+            <p class="kb-tags"><span t-foreach="c['niches'] + c['languages']" t-as="tag" t-out="tag"/></p>
+            <ul t-if="c['posts']" class="kb-posts">
+                <li t-foreach="c['posts']" t-as="p"><a t-att-href="p['url']" target="_blank" rel="noopener">See the post</a> <b t-out="p['views']"/> views, <b t-out="p['likes']"/> likes</li>
+            </ul>
+            <footer>
+                <t t-if="campaign.state == 'draft'">
+                    <form method="post" t-attf-action="/brand/c/#{campaign.id}/remove/#{c['id']}">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <button class="kb-link" type="submit">Remove from plan</button>
+                    </form>
+                </t>
+                <span t-elif="c['state'] == 'offered'" class="kp-chip is-soon">Waiting for answer</span>
+                <span t-elif="c['revealed']" class="kp-chip is-ok">Booked</span>
+            </footer>
+        </article>
+    </template>
+
+    <template id="brand_campaign" name="Brand channel: campaign">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title" t-value="campaign.name"/>
+            <a class="kp-back" href="/brand">Campaigns</a>
+            <h1 class="kp-title" t-out="campaign.name"/>
+            <p class="kp-sub"><t t-out="day(campaign.start_date)"/> to <t t-out="day(campaign.end_date)"/>. <t t-out="objective"/>. <t t-out="campaign.code"/></p>
+            <ol class="kb-stages">
+                <li t-foreach="stages" t-as="s" t-att-class="'is-done' if s_index &lt; stage else ('is-now' if s_index == stage else '')" t-out="s"/>
+            </ol>
+
+            <!-- Plan, before payment -->
+            <t t-if="campaign.state == 'draft'">
+                <section class="kb-summary">
+                    <p class="kb-summary-text" t-if="campaign.plan_summary" t-out="campaign.plan_summary"/>
+                    <dl class="kb-figures">
+                        <div><dt>Creators</dt><dd t-out="len(creators)"/></div>
+                        <div><dt>Expected views</dt><dd t-out="est_views"/></div>
+                        <div><dt>Total</dt><dd t-out="money(total)"/></div>
+                        <div t-if="cpv"><dt>Cost per view</dt><dd t-out="money(cpv, 3)"/></div>
+                    </dl>
+                    <p class="kp-hint">Your budget is <t t-out="money(campaign.budget)"/>. Expected views use each creator's typical (median) views; real results vary.</p>
+                </section>
+                <p t-if="not creators" class="kp-empty">No creator fits this budget and these platforms yet. Raise the budget or add a platform below.</p>
+                <div class="kb-grid"><t t-foreach="creators" t-as="c"><t t-call="ittify_kol.brand_creator"/></t></div>
+                <section class="kb-tools">
+                    <form method="post" t-attf-action="/brand/c/#{campaign.id}/refill" class="kb-inline">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <label for="r-budget">Budget</label>
+                        <input id="r-budget" name="budget" inputmode="numeric" t-att-value="'%d' % campaign.budget"/>
+                        <button class="kp-btn kp-btn-quiet" type="submit">Fill the budget</button>
+                        <button class="kp-btn kp-btn-quiet" type="submit" name="rebuild" value="1">Rebuild the plan</button>
+                    </form>
+                </section>
+                <section id="pay" class="kb-pay" t-if="creators">
+                    <h2>Pay <t t-out="money(total)"/> and send the offers</h2>
+                    <ul>
+                        <li>Each creator gets the offer and has 48 hours to accept.</li>
+                        <li>If one declines, the money goes to the next best creator who fits, or back to you.</li>
+                        <li>You see each creator's name once they accept.</li>
+                    </ul>
+                    <form method="post" t-attf-action="/brand/c/#{campaign.id}/pay" class="kp-form">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required"/>
+                            <span>I agree to the campaign terms: content follows the creator's own style, and ITTIFY pays creators after their results are checked.</span></label>
+                        <button class="kp-btn kp-btn-hot" type="submit" t-att-disabled="not stripe_on">Pay by card or FPX</button>
+                        <p t-if="not stripe_on" class="kp-hint">Online payment opens soon. Contact ITTIFY to book this plan.</p>
+                    </form>
+                </section>
+            </t>
+
+            <!-- After payment -->
+            <t t-else="">
+                <section class="kb-summary">
+                    <dl class="kb-figures">
+                        <div><dt>Paid</dt><dd t-out="money(campaign.amount_paid)"/></div>
+                        <div t-if="campaign.amount_refunded"><dt>Refunded</dt><dd t-out="money(campaign.amount_refunded)"/></div>
+                        <div><dt>Creators booked</dt><dd t-out="len([c for c in creators if c['revealed']])"/></div>
+                        <div t-if="campaign.total_views"><dt>Views so far</dt><dd t-out="compact(campaign.total_views)"/></div>
+                    </dl>
+                    <p t-if="campaign.state == 'approved'" class="kp-hint">Creators are answering their offers. Posts start <t t-out="day(campaign.start_date)"/>.</p>
+                    <p t-if="report"><a class="kp-btn" t-att-href="report" target="_blank">Open the live report</a></p>
+                </section>
+                <div class="kb-grid"><t t-foreach="creators" t-as="c"><t t-call="ittify_kol.brand_creator"/></t></div>
+                <p t-if="declined" class="kp-hint"><t t-out="len(declined)"/> creator(s) declined; their share went to a replacement or was refunded.</p>
+            </t>
+        </t>
+    </template>
+</odoo>

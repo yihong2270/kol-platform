@@ -41,6 +41,20 @@
                         <setting string="TikHub API key"><field name="kol_tikhub_api_key" password="True"/></setting>
                         <setting string="TikHub monthly request cap"><field name="kol_tikhub_cap"/></setting>
                     </block>
+                    <block title="Self-serve brand channel">
+                        <setting string="Stripe secret key" help="Brands pay campaigns online through Stripe (card and FPX). Or set STRIPE_SECRET_KEY on the hosting service.">
+                            <field name="kol_stripe_secret_key" password="True"/>
+                        </setting>
+                        <setting string="Stripe webhook signing secret" help="Point a Stripe webhook at /brand/stripe/webhook for checkout.session.completed and checkout.session.async_payment_succeeded. Or set STRIPE_WEBHOOK_SECRET.">
+                            <field name="kol_stripe_webhook_secret" password="True"/>
+                        </setting>
+                        <setting string="Minimum budget" help="The smallest campaign a brand can buy.">
+                            <field name="kol_min_budget"/>
+                        </setting>
+                        <setting string="Offer answer time" help="Hours a KOL has to accept an offer before it goes to the next creator.">
+                            <field name="kol_offer_hours"/> hours
+                        </setting>
+                    </block>
                     <block title="Email">
                         <setting string="Brevo API key" help="Emails go through Brevo's web API, which works on hosts that block SMTP. Or set BREVO_API_KEY on the hosting service.">
                             <field name="kol_brevo_api_key" password="True"/>

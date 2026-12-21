@@ -28,6 +28,11 @@ DEFAULTS = {
     "whatsapp_template_language": "en",
     "screenshot_match_tolerance": "0.10",
     "default_markup": "30",
+    # Self-serve brand channel
+    "stripe_api_base": "https://api.stripe.com",
+    "min_budget": "1000",
+    "offer_hours": "48",
+    "max_creators": "12",
 }
 
 
@@ -39,6 +44,8 @@ ENV_VARS = {
     "meta_ig_user_id": "META_IG_USER_ID",
     "whatsapp_token": "WHATSAPP_TOKEN",
     "whatsapp_phone_number_id": "WHATSAPP_PHONE_NUMBER_ID",
+    "stripe_secret_key": "STRIPE_SECRET_KEY",
+    "stripe_webhook_secret": "STRIPE_WEBHOOK_SECRET",
 }
 
 

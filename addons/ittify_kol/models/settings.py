@@ -27,3 +27,7 @@ class ResConfigSettings(models.TransientModel):
     kol_brevo_api_key = fields.Char("Brevo API key", config_parameter=P + "brevo_api_key")
     kol_email_from = fields.Char("Send email as", config_parameter=P + "email_from",
                                  help="A sender address verified in Brevo, for example kol@ittify.com.")
+    kol_stripe_secret_key = fields.Char("Stripe secret key", config_parameter=P + "stripe_secret_key")
+    kol_stripe_webhook_secret = fields.Char("Stripe webhook signing secret", config_parameter=P + "stripe_webhook_secret")
+    kol_min_budget = fields.Float("Minimum brand budget", config_parameter=P + "min_budget", default=1000.0)
+    kol_offer_hours = fields.Integer("Hours a KOL has to answer an offer", config_parameter=P + "offer_hours", default=48)

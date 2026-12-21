@@ -1,6 +1,6 @@
 # ITTIFY KOL system
 
-KOL roster, campaign sheets, client proposals and reports, AI-read insight screenshots, a separate KOL portal and the payment list for finance.
+A self-serve creator campaign channel: a brand signs up, describes its product, budget and dates, gets an AI-built plan of creators, pays online, and the campaign runs itself. Behind it: the KOL roster, AI-read insight screenshots, a separate KOL portal and the payment list for finance.
 
 It is built from open-source parts. One custom Odoo module (`addons/ittify_kol`) holds ITTIFY's own records, rules and screens.
 
@@ -20,7 +20,19 @@ It is built from open-source parts. One custom Odoo module (`addons/ittify_kol`)
 
 Metabase is no longer needed for the client report: the report is now a page in this system. The two SQL views in `metabase/` remain for anyone who wants ad-hoc analysis later.
 
-## The campaign manager's workflow
+## The self-serve brand channel
+
+| Step | Where it happens |
+| --- | --- |
+| Sign up | **/brand**: a landing page, then **Start a campaign**: company, name, work email, password. Brands are portal users: they never see the back office, other brands, creators' names before they accept, KOL fees or margins. |
+| Describe | **/brand/new**: product, what it is and who it's for, objective (be seen, get engagement, send traffic), platforms, languages (or let the AI decide), budget (minimum in Settings, default RM 1,000), dates (from 3 days ahead), competitors to avoid. |
+| AI plan | The AI reads the description and picks niches, languages and audience; the roster is scored for the brief; the budget is filled with the best value creators for the objective (fit x expected views, or engagement, per ringgit), up to 12. Only roster KOLs with an email and a usual rate are offered. The brand sees **Creator A, B, C**: platform, city, followers, typical views, engagement, deliverable, price and why they fit; expected views, total and cost per view. They can remove creators, change the budget, fill it or rebuild the plan. |
+| Pay | **Pay by card or FPX** opens Stripe Checkout for the plan total (MYR). Payment is confirmed on return and by Stripe's signed webhook (`/brand/stripe/webhook`). |
+| Creators confirm | Each KOL gets an email and a portal offer: brand, product, deliverable, dates and their own fee. They have 48 hours (Settings) to accept or decline. Accepting locks the fee. A decline or no answer offers that money to the next best creators who fit it; whatever can't be placed is refunded to the brand through Stripe straight away. The brand sees each creator's name and account once they accept, and gets an email when all offers are answered. |
+| Runs itself | Every hour: on the start date the campaign goes live (brand emailed); if nobody accepted, the brand is refunded in full. After the end date insights are requested; once all are in, or 3 days after the deadline, the report goes to the brand. The brand's campaign page shows each post and its numbers, then the live report. |
+| Staff | Self-serve campaigns carry a **Self-serve** ribbon and a **Brand and payment** tab (paid, refunded, committed, free money). Staff only review doubtful screenshots and pay KOLs from the payment list. Keep each roster KOL's email and usual rates up to date: that is what makes them bookable. |
+
+## Staff tools (also used for managed campaigns)
 
 | Step | Where it happens |
 | --- | --- |
@@ -74,6 +86,7 @@ KOL fees, margins and markups stay inside the back office.
    - `ODOO_ADMIN_PASSWORD`: the `admin` login's password, set on every start
    - `PORT`: `8069`
    - API keys, any of: `ANTHROPIC_API_KEY`, `YOUTUBE_API_KEY`, `TIKHUB_API_KEY`, `META_ACCESS_TOKEN`, `META_IG_USER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`. A key typed in KOL > Configuration > Settings wins over the variable.
+   - Payments: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. In Stripe, add a webhook to `https://<your domain>/brand/stripe/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and switch on FPX and cards. Without the key, brands can build plans but the pay button says online payment opens soon.
    - Email: `BREVO_API_KEY` and `EMAIL_FROM` (a sender verified in Brevo). Emails then go through Brevo's web API, which works on Railway's Hobby plan (that plan blocks SMTP). Without the key, Odoo uses SMTP with `SMTP_USER` and `SMTP_PASSWORD`.
    - Optional: `ODOO_WORKERS` (default 2), `QUEUE_WORKERS` (default 2), `ODOO_PROXY=0` to run one Odoo process without Caddy.
 
@@ -98,7 +111,8 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 | Google Cloud | YouTube Data API v3 | API key |
 | TikHub | TikTok and XHS public numbers | API key. The endpoint paths in `services/config.py` are unverified; **Test connections** reports whether the response has the expected fields. |
 | Meta WhatsApp Cloud API | Reminders | Phone number ID, token, and an approved utility template `insights_reminder` with 3 variables: name, campaign, due date |
-| Brevo | Email (portal invites, reminders) | API key and a verified sender address |
+| Brevo | Email (portal invites, reminders, offers, brand updates) | API key and a verified sender address |
+| Stripe | Brands pay campaigns (card, FPX), refunds | Secret key and webhook signing secret; Malaysian Stripe account |
 
 ## Look and languages
 
@@ -119,4 +133,6 @@ Railway project "ITTIFY KOL Platform", both services in the Singapore region (`a
 
 - Client privacy check: 40 checks across 17 test campaigns found no fee, margin or markup in any client report, proposal Excel or KOL portal page, including a proposal where a leaky AI sentence was planted.
 
-Not tested: live calls to Claude, Meta, YouTube, TikHub and WhatsApp (no keys yet), and email delivery.
+- Self-serve channel, against a stand-in Stripe server: sign-up, plan building, remove and refill, other brands and KOLs blocked from a brand's campaign, payment confirmed by return page and by signed webhook (bad and replayed signatures refused), KOL accept in the portal, decline and expiry with replacement and refunds, automatic start, end and report. The privacy check now also scans brand pages: 55 checks found no fee, margin or early creator name.
+
+Not tested: real Stripe payments, live calls to Claude, Meta, YouTube, TikHub and WhatsApp (no keys yet), and email delivery.

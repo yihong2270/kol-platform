@@ -74,11 +74,11 @@
                 <header>
                     <!-- One highlighted button per stage: the next step. -->
                     <button name="action_match_roster" type="object" string="Find KOLs for this brief" class="btn-primary"
-                            invisible="state != 'draft' or booking_count"/>
+                            invisible="is_self_serve or (state != 'draft' or booking_count)"/>
                     <button name="action_propose" type="object" string="Send shortlist to client" class="btn-primary"
-                            invisible="state != 'draft' or not booking_count"/>
+                            invisible="is_self_serve or (state != 'draft' or not booking_count)"/>
                     <button name="action_client_approved" type="object" string="Client approved" class="btn-primary"
-                            invisible="state != 'proposed'"/>
+                            invisible="is_self_serve or (state != 'proposed')"/>
                     <button name="action_start" type="object" string="Start campaign" class="btn-primary"
                             invisible="state != 'approved'"/>
                     <button name="action_end" type="object" string="End campaign and request insights" class="btn-primary"
@@ -89,9 +89,9 @@
                     <button name="action_explore" type="object" string="Find more KOLs"
                             invisible="state not in ('draft', 'proposed') or not booking_count"/>
                     <button name="action_open_shortlist" type="object" string="Client shortlist link"
-                            invisible="state not in ('draft', 'proposed', 'approved') or not booking_count"/>
+                            invisible="is_self_serve or (state not in ('draft', 'proposed', 'approved') or not booking_count)"/>
                     <button name="action_download_proposal" type="object" string="Proposal (Excel)"
-                            invisible="state not in ('draft', 'proposed', 'approved') or not booking_count"/>
+                            invisible="is_self_serve or (state not in ('draft', 'proposed', 'approved') or not booking_count)"/>
                     <button name="action_remind_all" type="object" string="Remind KOLs"
                             invisible="state not in ('running', 'insights') or (not posts_missing and state == 'running')"
                             confirm="Send a reminder now to every KOL who still owes a post link or insight screenshots?"/>
@@ -117,6 +117,8 @@
                             <div class="o_stat_info"><span class="o_stat_text">KOL bills</span></div>
                         </button>
                     </div>
+                    <widget name="web_ribbon" title="Self-serve" bg_color="text-bg-info" invisible="not is_self_serve"/>
+                    <field name="is_self_serve" invisible="1"/>
                     <div class="oe_title">
                         <field name="code" class="text-muted" invisible="code == 'New'"/>
                         <h1><field name="name" placeholder="Campaign name"/></h1>
@@ -211,6 +213,26 @@
                                     <field name="last_error" optional="show"/>
                                 </list>
                             </field>
+                        </page>
+                        <page string="Brand and payment" name="selfserve" invisible="not is_self_serve">
+                            <group>
+                                <group string="Product">
+                                    <field name="product_name"/>
+                                    <field name="product_url" widget="url"/>
+                                    <field name="objective"/>
+                                    <field name="plan_summary"/>
+                                </group>
+                                <group string="Payment">
+                                    <field name="payment_state"/>
+                                    <field name="amount_paid"/>
+                                    <field name="amount_refunded"/>
+                                    <field name="amount_committed"/>
+                                    <field name="amount_free"/>
+                                    <field name="paid_at"/>
+                                    <field name="stripe_payment_intent" groups="ittify_kol.group_kol_manager"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">This campaign runs itself: KOLs answer offers in their portal, declines are replaced or refunded, and it starts, ends and sends the report on its dates. Staff step in only to review screenshots and pay KOLs.</p>
                         </page>
                         <page string="Brief" name="brief">
                             <group invisible="state in ('draft', 'proposed')">

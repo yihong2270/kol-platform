@@ -33,7 +33,7 @@ class KolClientReport(http.Controller):
         env = request.env
         labels = dict(env["kol.account"]._fields["platform"].selection)
         currency = campaign.currency_id
-        bookings = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").sorted(
+        bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined")).sorted(
             lambda b: (-b.match_score, b.partner_id.name or ""))
         rows = []
         for booking in bookings:
@@ -66,7 +66,7 @@ class KolClientReport(http.Controller):
         if not campaign or campaign.state not in REPORT_STATES:
             raise request.not_found()
         env = request.env
-        bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "shortlisted", "proposed"))
+        bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined", "shortlisted", "proposed", "offered"))
         posts = bookings.post_ids.sorted("views", reverse=True)
         labels = dict(env["kol.post"]._fields["platform"].selection)
         formats = dict(env["kol.post"]._fields["content_format"].selection)

@@ -77,14 +77,14 @@ class KolCampaign(models.Model):
                  "booking_ids.fee_locked", "booking_ids.client_price", "post_ids.views", "post_ids.engagements")
     def _compute_totals(self):
         for campaign in self:
-            bookings = campaign.booking_ids.filtered(lambda b: b.state != "cancelled")
+            bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined"))
             campaign.booking_count = len(bookings)
             campaign.total_client = sum(bookings.mapped("client_price"))
             campaign.total_fees = sum(b.agreed_fee if b.fee_locked else b.proposed_rate for b in bookings)
             campaign.margin = campaign.total_client - campaign.total_fees
             campaign.margin_percent = 100.0 * campaign.margin / campaign.total_client if campaign.total_client else 0.0
             campaign.budget_left = (campaign.budget - campaign.total_client) if campaign.budget else 0.0
-            posts = campaign.post_ids.filtered(lambda p: p.booking_id.state != "cancelled")
+            posts = campaign.post_ids.filtered(lambda p: p.booking_id.state not in ("cancelled", "declined"))
             campaign.total_views = sum(posts.mapped("views"))
             campaign.total_engagements = sum(posts.mapped("engagements"))
             campaign.cost_per_view = campaign.total_client / campaign.total_views if campaign.total_views else 0.0
@@ -93,7 +93,7 @@ class KolCampaign(models.Model):
     def _compute_progress(self):
         done_states = ("insights_ok", "billed", "paid")
         for campaign in self:
-            bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "shortlisted", "proposed"))
+            bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined", "shortlisted", "proposed", "offered"))
             done = bookings.filtered(lambda b: b.state in done_states)
             campaign.insights_progress = 100.0 * len(done) / len(bookings) if bookings else 0.0
             campaign.review_count = self.env["kol.submission"].search_count(
@@ -181,8 +181,9 @@ class KolCampaign(models.Model):
             if not campaign.end_date:
                 campaign.end_date = fields.Date.today()
             campaign.state = "insights"
-            campaign.booking_ids.filtered(lambda b: b.state in ("approved", "posted")).write({"state": "insights_due"})
-            campaign.booking_ids._send_insight_request()
+            due = campaign.booking_ids.filtered(lambda b: b.state in ("approved", "posted"))
+            due.write({"state": "insights_due"})
+            due._send_insight_request()
 
     def action_mark_reported(self):
         self._require_state("insights")

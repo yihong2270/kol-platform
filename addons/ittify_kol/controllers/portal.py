@@ -20,8 +20,8 @@ MAX_FILES = 10
 MAX_BYTES = 15 * 1024 * 1024
 ALLOWED_TYPES = ("image/png", "image/jpeg", "image/webp", "image/heic", "video/mp4", "video/quicktime")
 IC_PATTERN = re.compile(r"^\d{6}-?\d{2}-?\d{4}$")
-VISIBLE_STATES = ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")
-OPEN_STATES = ("approved", "posted", "insights_due", "insights_ok", "billed")
+VISIBLE_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed", "paid")
+OPEN_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed")
 PLATFORM_HOSTS = {
     "instagram": ("instagram.com",), "tiktok": ("tiktok.com",), "youtube": ("youtube.com", "youtu.be"),
     "facebook": ("facebook.com", "fb.watch"), "xhs": ("xiaohongshu.com", "xhslink.com"),
@@ -115,6 +115,17 @@ class KolPortal(CustomerPortal):
         for booking in bookings:
             campaign = booking.campaign_id
             url = f"/my/kol/booking/{booking.id}"
+            if booking.state == "offered":
+                hours = max(0, int((booking.offer_deadline - fields.Datetime.now()).total_seconds() // 3600)) \
+                    if booking.offer_deadline else 48
+                todos.append({
+                    "kind": "offer", "booking": booking, "url": url + "#offer",
+                    "title": _("New offer: %s", campaign.name), "cta": _("See the offer"),
+                    "due": booking.offer_deadline.date() if booking.offer_deadline else False, "days": -1,
+                    "urgency": "soon",
+                    "note": _("Answer within %s hours, or it goes to another creator.", hours),
+                })
+                continue
             if booking.state == "insights_due":
                 rejected = booking.submission_ids.filtered(lambda s: s.state == "rejected")
                 waiting = booking.post_ids.filtered(
@@ -162,6 +173,8 @@ class KolPortal(CustomerPortal):
         """KOLs go straight to their own portal instead of Odoo's generic account page."""
         if self._kol_partner():
             return request.redirect("/my/kol")
+        if request.env.user.partner_id.commercial_partner_id.sudo().is_brand:
+            return request.redirect("/brand")
         return super().home(**kw)
 
     @http.route("/my/kol", type="http", auth="user")
@@ -311,6 +324,18 @@ class KolPortal(CustomerPortal):
         })
 
     # ------------------------------------------------------------ actions
+
+    @http.route("/my/kol/booking/<int:booking_id>/answer", type="http", auth="user", methods=["POST"])
+    def kol_answer(self, booking_id, answer=None, reason=None, **kw):
+        booking = self._kol_booking(booking_id)
+        if not booking or booking.state != "offered":
+            return request.redirect("/my/kol?error=" + quote(_("This offer is no longer open.")))
+        if answer == "accept":
+            booking.action_kol_accept()
+            return request.redirect(f"/my/kol/booking/{booking.id}?message=" + quote(
+                _("You're booked. Post between the campaign dates, then paste your link here.")))
+        booking.action_kol_decline((reason or "")[:200])
+        return request.redirect("/my/kol?message=" + quote(_("Offer declined. Thanks for letting us know.")))
 
     @http.route("/my/kol/booking/<int:booking_id>/post", type="http", auth="user", methods=["POST"])
     def kol_add_post(self, booking_id, url=None, content_format=None, **kw):
