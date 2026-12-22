@@ -2,38 +2,17 @@
 (function () {
     "use strict";
 
-    const HOSTS = {
-        instagram: ["instagram.com"], tiktok: ["tiktok.com"], youtube: ["youtube.com", "youtu.be"],
-        facebook: ["facebook.com", "fb.watch"], xhs: ["xiaohongshu.com", "xhslink.com"],
-    };
-    const NAMES = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", xhs: "XiaoHongShu" };
-    const DEFAULT_FORMAT = { instagram: "reel", tiktok: "reel", youtube: "video", facebook: "post", xhs: "note" };
-
-    function platformOf(value) {
-        let host;
-        try { host = new URL(value).hostname.toLowerCase(); } catch { return null; }
-        for (const [platform, hosts] of Object.entries(HOSTS)) {
-            if (hosts.some((h) => host === h || host.endsWith("." + h))) { return platform; }
-        }
-        return null;
-    }
-
-    // Post link: recognise the platform as soon as the link is pasted, and pick the usual post type.
+    // Post link: say which platform it is as soon as a link is pasted, even with the app's own words around it.
+    const SITES = [["Instagram", /instagram\.com|instagr\.am/i], ["TikTok", /tiktok\.com/i], ["YouTube", /youtube\.com|youtu\.be/i], ["Facebook", /facebook\.com|fb\.watch|fb\.com/i],
+        ["XiaoHongShu", /xiaohongshu\.com|xhslink\.com|rednote\.com/i]];
     document.querySelectorAll("[data-kp-link]").forEach((form) => {
-        const input = form.querySelector("input[name=url]");
-        const select = form.querySelector("select[name=content_format]");
-        const hint = form.querySelector("[data-kp-link-hint]");
-        const original = hint ? hint.textContent : "";
+        const input = form.querySelector("input[name=url]"), hint = form.querySelector("[data-kp-link-hint]");
+        if (!input || !hint) { return; }
+        const original = hint.textContent;
         input.addEventListener("input", () => {
-            const platform = platformOf(input.value.trim());
-            if (platform) {
-                if (hint) { hint.textContent = NAMES[platform] + " ✓"; }
-                if (select && !select.dataset.touched) { select.value = DEFAULT_FORMAT[platform]; }
-            } else if (hint) {
-                hint.textContent = original;
-            }
+            const site = SITES.find(([, test]) => test.test(input.value));
+            hint.textContent = site ? `${site[0]} ✓` : original;
         });
-        if (select) { select.addEventListener("change", () => { select.dataset.touched = "1"; }); }
     });
 
     // Screenshot upload: previews, limits checked before sending, drag and drop.

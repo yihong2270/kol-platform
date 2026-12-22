@@ -1,6 +1,6 @@
 {
     "name": "InstaKOL",
-    "version": "18.0.3.0.0",
+    "version": "18.0.4.0.0",
     "summary": "Brands buy creator campaigns online; creators and staff run them here",
     "category": "Marketing",
     "author": "iMedia Asia",
@@ -22,6 +22,8 @@
         "security/ir.model.access.csv",
         "security/rules.xml",
         "data/reference_data.xml",
+        "views/mail_views.xml",
+        "views/brands_templates.xml",
         "data/mail_templates.xml",
         "data/cron.xml",
         "data/queue_data.xml",

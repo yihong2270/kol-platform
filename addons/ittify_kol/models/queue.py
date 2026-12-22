@@ -43,6 +43,10 @@ QUEUES = {
     "to_report": ("kol.campaign", lambda env, today: [("state", "=", "insights")],
                   "Campaigns to report to client", "list,kanban,form", {}),
     "to_verify": ("kol.account", lambda env, today: [("verify_asked", "=", True)], "Accounts to verify by hand", "list,form", {}),
+    "new_brands": ("res.partner", lambda env, today: [("is_brand", "=", True), ("is_company", "=", True), ("kol_brand_seen", "=", False)], "New brands", "list,form", {}),
+    "refunds_failed": ("kol.campaign", lambda env, today: [("refund_ids.state", "=", "failed")], "Refunds Stripe turned down", "list,form", {}),
+    "odd_posts": ("kol.post", lambda env, today: [("odd", "!=", False), ("odd_ok", "=", False), ("booking_id.state", "in", ("posted", "insights_due", "insights_ok", "billed"))],
+                  "Posts to check", "list,form", {}),
     "on_hold": ("kol.campaign", lambda env, today: [("money_hold", "!=", False)], "Campaigns with payouts on hold", "list,form", {}),
     "pay_soon": ("kol.booking", lambda env, today: [
         ("state", "=", "billed"), ("payment_due_date", "<=", today + timedelta(days=7))],
@@ -72,7 +76,7 @@ class KolQueue(models.Model):
     def _domain(self):
         self.ensure_one()
         model, domain = QUEUES[self.key][:2]
-        own = {"kol.campaign": [("is_own", "=", False)], "kol.booking": [("campaign_id.is_own", "=", False)]}.get(model, [])  # companies run their own
+        own = {"kol.campaign": [("is_own", "=", False)], "kol.booking": [("campaign_id.is_own", "=", False)], "kol.post": [("booking_id.campaign_id.is_own", "=", False)]}.get(model, [])  # companies run their own
         return domain(self.env, fields.Date.context_today(self)) + own
 
     def _compute_count(self):

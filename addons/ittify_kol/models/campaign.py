@@ -4,7 +4,7 @@ import secrets
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import ai, notes
+from ..services import notes
 from .reference import PLATFORMS
 
 _logger = logging.getLogger(__name__)
@@ -241,31 +241,45 @@ class KolCampaign(models.Model):
 
     # ------------------------------------------------------------ matching
 
-    def _filter_candidates(self):
-        domain = [("is_kol", "=", True), ("active", "=", True)]
+    def _candidate_domain(self):
+        domain = [("is_kol", "=", True)]
         if self.platform_ids:
             domain.append(("kol_account_ids.platform", "in", self.platform_ids.mapped("code")))
         if self.language_ids:
             domain.append(("kol_language_ids", "in", self.language_ids.ids))
-        partners = self.env["res.partner"].search(domain)
+        return domain
+
+    def _filter_candidates(self):
+        partners = self.env["res.partner"].search(self._candidate_domain())
         if self.budget:
-            partners = partners.filtered(lambda p: not self._usual_rate(p) or self._usual_rate(p) <= self.budget)
+            partners = partners.filtered(lambda p: self._usual_rate(p) <= self.budget)
         return partners
 
+    @staticmethod
+    def _prices(partner):
+        """The lowest price on each platform. Read from the creator's list, so thousands load together."""
+        prices = {}
+        for rate in partner.kol_rate_ids:
+            if rate.price > 0:
+                prices[rate.platform] = min(rate.price, prices.get(rate.platform, rate.price))
+        return prices
+
     def _main_account(self, partner):
+        """The account this campaign would use: on the brief's platforms, the one whose price buys the most views, or else the biggest."""
         accounts = partner.kol_account_ids
         if self.platform_ids:
-            accounts = accounts.filtered(lambda a: a.platform in self.platform_ids.mapped("code")) or accounts
+            wanted = set(self.platform_ids.mapped("code"))
+            accounts = accounts.filtered(lambda a: a.platform in wanted) or accounts
+        prices = self._prices(partner)
+        priced = [a for a in accounts if a.platform in prices]
+        if priced:
+            return max(priced, key=lambda a: ((a.median_views or 0) / prices[a.platform], a.followers))
         return accounts.sorted("followers", reverse=True)[:1]
 
     def _usual_rate(self, partner):
-        """The KOL's usual rate on the platform we'd book; if none is recorded there, their lowest rate anywhere."""
-        account = self._main_account(partner)
-        Rate = self.env["kol.rate"]
-        rate = Rate.search([("partner_id", "=", partner.id), ("platform", "=", account.platform)],
-                           order="price asc", limit=1)
-        rate = rate or Rate.search([("partner_id", "=", partner.id)], order="price asc", limit=1)
-        return rate.price if rate else 0.0
+        """The creator's usual price on the account we'd book; if none is recorded there, their lowest price anywhere."""
+        prices = self._prices(partner)
+        return prices.get(self._main_account(partner).platform) or min(prices.values(), default=0.0)
 
     def _score(self, partner):
         score = 0.0
@@ -285,7 +299,7 @@ class KolCampaign(models.Model):
             score += WEIGHTS["value"] * min(1.0, views_per_ringgit / 50.0)
         elif account.median_views:
             score += WEIGHTS["value"] / 2
-        score += WEIGHTS["record"] * (int(partner.kol_reliability or 3) / 5.0)
+        score += WEIGHTS["record"] * max(0.0, int(partner.kol_reliability or 3) / 5.0 - 0.3 * partner.kol_missed)  # each no-show costs
         if self.avoid_brands:
             brands = [b.strip().lower() for b in self.avoid_brands.split(",") if b.strip()]
             captions = " ".join((a.recent_captions or "").lower() for a in partner.kol_account_ids)

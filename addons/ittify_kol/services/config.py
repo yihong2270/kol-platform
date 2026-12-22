@@ -11,6 +11,7 @@ DEFAULTS = {
     "meta_graph_version": "v25.0",
     "anthropic_model": "claude-haiku-5-5",
     "anthropic_version": "2023-06-01",
+    "anthropic_url": "https://api.anthropic.com/v1/messages",
     "tikhub_base_url": "https://api.tikhub.io",
     # TikHub paths, from its published API description (V5.3). It renames endpoints from time to time: each one can be
     # overridden with a system parameter. Responses are read by key name, not position.
@@ -43,8 +44,12 @@ DEFAULTS = {
     "stripe_api_base": "https://api.stripe.com",
     "min_budget": "1000",
     "offer_hours": "48",
+    "post_grace_days": "3",
     "max_creators": "12",
     "brand_track_limit": "300",
+    "contact_legal": "iMedia Asia",
+    "team_mail": "1",
+    "brevo_url": "https://api.brevo.com/v3/smtp/email",
 }
 
 
@@ -90,3 +95,10 @@ def get_float(env, key, default=0.0):
         return float(get(env, key, default))
     except (TypeError, ValueError):
         return default
+
+
+def contact(env):
+    """Who runs this and how to reach them, as typed on the settings page. Empty parts don't show anywhere."""
+    found = {key: (get(env, f"contact_{key}") or "").strip() for key in ("legal", "reg", "sst", "address", "email", "whatsapp")}
+    digits = "".join(c for c in found["whatsapp"] if c.isdigit())
+    return {**found, "whatsapp": "6" + digits if digits.startswith("0") else digits}

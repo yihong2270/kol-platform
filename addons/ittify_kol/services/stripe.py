@@ -13,7 +13,11 @@ from . import config
 
 
 class StripeError(Exception):
-    pass
+    """`answered` is True when Stripe itself said no, and False when we don't know what happened."""
+
+    def __init__(self, message, answered=False):
+        super().__init__(message)
+        self.answered = answered
 
 
 def _key(env):
@@ -23,15 +27,17 @@ def _key(env):
     return key
 
 
-def _request(env, method, path, data=None):
+def _request(env, method, path, data=None, key=""):
+    """One call. `key` marks a call that must not happen twice: Stripe answers a repeat with the first result."""
     url = config.get(env, "stripe_api_base").rstrip("/") + path
+    secret = _key(env)
     try:
-        resp = requests.request(method, url, data=data, auth=(_key(env), ""), timeout=30)
-    except requests.RequestException as exc:
-        raise StripeError(f"Stripe could not be reached: {exc}") from exc
-    body = resp.json() if resp.content else {}
+        resp = requests.request(method, url, data=data, auth=(secret, ""), timeout=30, headers={"Idempotency-Key": key} if key else None)
+        body = resp.json() if resp.content else {}
+    except (requests.RequestException, ValueError) as exc:
+        raise StripeError(f"Stripe could not be reached: {type(exc).__name__}") from exc
     if resp.status_code >= 300:
-        raise StripeError((body.get("error") or {}).get("message") or f"Stripe error {resp.status_code}")
+        raise StripeError((body.get("error") or {}).get("message") or f"Stripe error {resp.status_code}", answered=resp.status_code < 500 and resp.status_code != 429)
     return body
 
 
@@ -39,8 +45,9 @@ def enabled(env):
     return bool(config.get(env, "stripe_secret_key"))
 
 
-def create_checkout(env, *, amount, currency, name, description, email, success_url, cancel_url, metadata):
+def create_checkout(env, *, amount, currency, name, description, email, success_url, cancel_url, metadata, hours=3):
     data = {
+        "expires_at": int(time.time()) + hours * 3600,
         "mode": "payment",
         "success_url": success_url,
         "cancel_url": cancel_url,
@@ -62,11 +69,30 @@ def get_checkout(env, session_id):
     return _request(env, "GET", f"/v1/checkout/sessions/{session_id}")
 
 
-def refund(env, payment_intent, amount, reason_note):
+def expire_checkout(env, session_id):
+    """Close a payment page that is still open. Stripe refuses when it was paid or has run out."""
+    return _request(env, "POST", f"/v1/checkout/sessions/{session_id}/expire")
+
+
+def refund(env, payment_intent, amount, reason_note, key):
     return _request(env, "POST", "/v1/refunds", {
         "payment_intent": payment_intent, "amount": int(round(amount * 100)),
         "metadata[note]": reason_note[:450],
-    })
+    }, key=key)
+
+
+EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed",
+          "charge.dispute.created", "charge.dispute.closed", "charge.refunded", "refund.failed")
+
+
+def check(env, address):
+    """For the connection test: which account mode the key is for, and whether Stripe will tell us about payments."""
+    mode = "live" if _request(env, "GET", "/v1/balance").get("livemode") else "TEST MODE"
+    ours = [h for h in _request(env, "GET", "/v1/webhook_endpoints?limit=100").get("data") or [] if (h.get("url") or "").rstrip("/") == address]
+    if not ours:
+        return f"{mode}, but no webhook points to {address}"
+    missing = [e for e in EVENTS if not any("*" in h.get("enabled_events", []) or e in h.get("enabled_events", []) for h in ours if h.get("status") == "enabled")]
+    return f"{mode}, webhook " + (f"is missing {', '.join(missing)}" if missing else "hears everything it needs")
 
 
 def verify_webhook(env, payload, header, tolerance=300):

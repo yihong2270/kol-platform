@@ -199,8 +199,17 @@ body.is-land {
     p { font: 700 28px/1.2 $display; letter-spacing: -0.02em; } i { width: 260px; height: 4px; border-radius: 2px; background: linear-gradient($ink, $ink) 0 0 / 40% 100% no-repeat $line; animation: kb-wait 1.3s ease-in-out infinite alternate; }
 }
 .kb-wait[hidden] { display: none; }
+.kb .kb-planning { display: grid; justify-items: start; gap: 18px; margin-top: 54px; p { font: 700 34px/1.2 $display; letter-spacing: -0.024em; } i { width: MIN(320px, 100%); height: 4px; border-radius: 2px; background: linear-gradient($ink, $ink) 0 0 / 40% 100% no-repeat $line; animation: kb-wait 1.3s ease-in-out infinite alternate; } small { color: $muted; font-size: 15px; } }
 @keyframes kb-wait { to { background-position: 100% 0; } }
-@media (prefers-reduced-motion: reduce) { .kb-wait i { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .kb-wait i, .kb-planning i { animation: none !important; } }
+
+// The brief to read back, and sending the product.
+.kb .kb-mine { margin-top: 54px; padding-top: 6px; border-top: 1px solid $line; max-width: 760px; summary { cursor: pointer; .kb-h { display: inline-block; margin-top: 18px; } } > form { margin-top: 18px; } }
+.kb .kb-mine-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
+.kb .kb-briefing { margin-top: 14px; > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 20px; padding: 11px 0; border-bottom: 1px solid $line; } dt { color: $muted; font-size: 15px; } .is-lines { white-space: pre-line; } @media (max-width: 560px) { > div { grid-template-columns: 1fr; } } }
+.kb .kb-parcel { margin-top: 12px; padding: 14px 16px; background: $paper; border-radius: 10px; font-size: 15px; max-width: 560px; address { font-style: normal; white-space: pre-line; margin-top: 2px; } form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } input { flex: 1 1 130px; min-height: 42px; font-size: 15px; background: #fff; } }
+.kb .kb-send { margin-top: 26px; }
+.kb .kb-get { .kb-get-note { margin-top: 14px; } &:has(input[value="none"]:checked) .kb-get-note { display: none; } }
 
 // ------------------------------------------------------------ a company's own creators
 

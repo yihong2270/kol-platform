@@ -234,6 +234,11 @@ class Doors(InstaKolHome):
             request.env["kol.security.event"].sudo()._block("Opened the trap page")
         raise werkzeug.exceptions.Forbidden()
 
+    @http.route("/favicon.ico", type="http", auth="none", sitemap=False)
+    def favicon(self, **kw):
+        """Asked for by browsers and link previews that don't read the page first."""
+        return request.redirect("/ittify_kol/static/img/favicon.png", code=301)
+
     @http.route("/robots.txt", type="http", auth="none", sitemap=False)
     def robots(self, **kw):
         open_pages = "".join(f"Allow: {p}$\n" for p in ("/brand", "/join", "/brand/terms"))

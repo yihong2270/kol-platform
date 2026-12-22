@@ -12,8 +12,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
 from ..services import config
+from ..services import links as link_reader
 from ..services.roster_csv import as_date
-from .roster import profile_from_link
 
 PLATFORM_CODES = ["instagram", "tiktok", "youtube", "facebook", "xhs"]
 ACCESS_SECONDS, REFRESH_DAYS, TOKEN_DAYS = 3600, 60, 180
@@ -147,7 +147,9 @@ BRAND_TOOLS = [
      {"budget": amount("Budget in RM"), "platforms": several("Only these platforms", enum=PLATFORM_CODES)}, ["budget"], False),
     ("make_plan", "Make a campaign plan", "Builds a draft plan of creators for a product and a budget. Nothing is booked or charged: the person reviews and pays it on the page this returns.",
      {"product": text("Product name"), "description": text("What it is and who it's for, in a few sentences"), "budget": amount("Budget in RM"), "start_date": text(DATE + ". At least 3 days from today"),
-      "end_date": text(DATE), "platforms": several("Where to post", enum=PLATFORM_CODES), "objective": text("What matters most", enum=["awareness", "engagement", "traffic"]), "location": text("Where the customers are")},
+      "end_date": text(DATE), "platforms": several("Where to post", enum=PLATFORM_CODES), "objective": text("What matters most", enum=["awareness", "engagement", "traffic"]), "location": text("Where the customers are"),
+      "niches": several("Kinds of creators that fit, for example Beauty or Food"), "must_include": text("Tags, hashtags or words every post needs"), "must_avoid": text("What creators should not say or show"),
+      "delivery": text("How creators get the product", enum=["none", "ship", "visit"]), "delivery_note": text("Where to come and when, or what is in the parcel")},
      ["product", "description", "budget", "start_date", "end_date", "platforms"], True),
     ("list_creators", "List my creators", "The company's own creators with live numbers: followers, growth, usual views, likes, comments, shares and saves a post, engagement, fee and tags.",
      {"search": text("Name, handle or note"), "platform": PLATFORM, "tag": text("Only this tag"), "status": text("Only these", enum=["listed", "invited", "joined"]),
@@ -156,7 +158,8 @@ BRAND_TOOLS = [
     ("add_creators", "Add creators to my list", "Puts creators on the company's list from their profile links and starts tracking them.", {"links": several("Full links to profile pages, up to 50")}, ["links"], True),
     ("start_own_campaign", "Start a campaign with my creators", "Makes a campaign with creators from the company's own list. Creators who already joined are sent the offer straight away, so confirm with the person first.",
      {"name": text("Campaign or product name"), "brief": text("What creators should show and say"), "start_date": text(DATE), "end_date": text(DATE), "creator_ids": several("From list_creators", "integer"),
-      "deliverables": text("What each one makes, for example 1 TikTok video"), "posts_each": whole("Posts from each creator")}, ["name", "brief", "start_date", "end_date", "creator_ids"], True),
+      "deliverables": text("What each one makes, for example 1 TikTok video"), "posts_each": whole("Posts from each creator"), "must_include": text("Tags, hashtags or words every post needs"),
+      "must_avoid": text("What creators should not say or show"), "delivery": text("How creators get the product", enum=["none", "ship", "visit"]), "delivery_note": text("Where to come and when, or what is in the parcel")}, ["name", "brief", "start_date", "end_date", "creator_ids"], True),
     ("add_post", "Add a post link", "Adds a creator's post to one of the company's own campaigns so its numbers are tracked.",
      {"campaign_id": whole("From list_campaigns"), "creator_id": whole("From list_creators"), "url": text("Full link to the post")}, ["campaign_id", "creator_id", "url"], True),
 ]
@@ -269,7 +272,7 @@ class KolMcp(models.AbstractModel):
             people.append({"creator": (link.name if link else booking.partner_id.name) if shown else f"Creator {campaign._brand_letter(booking)}", **({"creator_id": link.id} if link else {}),
                            "platform": booking.account_id.platform or None, **({"handle": booking.account_id.handle} if shown and booking.account_id else {}),
                            "status": {"shortlisted": "in the plan", "proposed": "waiting to join", "offered": "waiting for an answer", "declined": "said no", "approved": "booked", "posted": "posted", "insights_due": "sending results"}.get(booking.state, "done"),
-                           "price_rm": booking.client_price, "deliverables": booking.deliverables, "posts": [self._post(p) for p in booking.post_ids]})
+                           **({"product": dict(booking._fields["ship_state"].selection).get(booking.ship_state)} if booking.ship_state and shown else {}), "price_rm": booking.client_price, "deliverables": booking.deliverables, "posts": [self._post(p) for p in booking.post_ids]})
         report = None
         if campaign.post_ids:
             campaign._ensure_report_token()
@@ -282,22 +285,30 @@ class KolMcp(models.AbstractModel):
         found = self.env["kol.campaign"].sudo()._brand_estimate(min(max(budget, 0), 1_000_000), platforms or [])
         return {"budget_rm": budget, "creators": found["creators"], "views": found["views"], "note": None if found["open"] else "Creators are still joining, so there is no estimate yet."}
 
-    def _brand_make_plan(self, product, description, budget, start_date, end_date, platforms, objective="awareness", location=""):
+    @staticmethod
+    def _extras(must_include, must_avoid, delivery, delivery_note):
+        return {"must_do": must_include.strip()[:1500] or False, "must_not": must_avoid.strip()[:1000] or False, "delivery": delivery, "delivery_note": delivery_note.strip()[:1000] or False}
+
+    def _brand_make_plan(self, product, description, budget, start_date, end_date, platforms, objective="awareness", location="", niches=None, must_include="", must_avoid="", delivery="none",
+                         delivery_note=""):
         brand = self._company()
         start, end = as_date(start_date), as_date(end_date)
         minimum = float(config.get(self.env, "min_budget") or 0)
         if budget < minimum:
             raise UserError(_("The smallest budget is RM %s.", f"{minimum:,.0f}"))
-        if not start or not end or end < start or start < fields.Date.add(fields.Date.context_today(self), days=3):
-            raise UserError(_("Start at least 3 days from today, and end after that."))
+        days = 7 if delivery == "ship" else 3
+        if not start or not end or end < start or start < fields.Date.add(fields.Date.context_today(self), days=days):
+            raise UserError(_("Start at least %s days from today, and end after that.", days))
         if len(description.strip()) < 30:
             raise UserError(_("Describe the product in a few sentences."))
         self.env["kol.security.event"].sudo()._limit("new plans", 15, 86400, f"brand{brand.id}")
         campaign = self.env["kol.campaign"].sudo().create({
             "name": product.strip()[:80], "product_name": product.strip()[:120], "brief": description.strip()[:4000], "objective": objective, "budget": min(budget, 1_000_000), "start_date": start, "end_date": end,
             "platform_ids": [(6, 0, self.env["kol.platform"].sudo().search([("code", "in", platforms)]).ids)], "target_location": location.strip()[:80] or False,
+            **self._extras(must_include, must_avoid, delivery, delivery_note), "niche_ids": [(6, 0, self.env["kol.niche"].sudo().search([("name", "in", niches or [])]).ids)],
             "client_id": self.env.user.partner_id.id, "is_self_serve": True, "open_deal": False, "user_id": self.env.ref("base.user_admin").id})
-        campaign.action_brand_plan()
+        campaign.with_context(kol_no_ai=True).action_brand_plan()  # the app that asks is an AI already, and it's waiting
+        campaign._reasons_soon()
         return {**self._brand_get_campaign(campaign.id), "expected_views": campaign.est_views, "total_rm": campaign.total_client,
                 "next": "Nothing is booked yet. The person reviews and pays the plan on this page: " + self._url(f"/brand/c/{campaign.id}")}
 
@@ -314,8 +325,7 @@ class KolMcp(models.AbstractModel):
     def _brand_add_creators(self, links):
         brand, Link, added, wrong = self._company(), self.env["kol.brand.creator"].sudo(), [], []
         self.env["kol.security.event"].sudo()._limit("adding creators", 60, 3600, f"brand{brand.id}")
-        for one in [str(x) for x in links][:50]:
-            found = profile_from_link(one)
+        for one, found in link_reader.profiles([str(x) for x in links][:50]):
             if not found:
                 wrong.append(one[:120])
             elif Link._room(brand):
@@ -323,7 +333,7 @@ class KolMcp(models.AbstractModel):
                 added.append({"creator_id": link.id, "name": link.name})
         return {"on_the_list": added, "not_a_profile_link": wrong, "note": "Their numbers are being read now and show up in a few minutes."}
 
-    def _brand_start_own_campaign(self, name, brief, start_date, end_date, creator_ids, deliverables="", posts_each=1):
+    def _brand_start_own_campaign(self, name, brief, start_date, end_date, creator_ids, deliverables="", posts_each=1, must_include="", must_avoid="", delivery="none", delivery_note=""):
         brand = self._company()
         start, end = as_date(start_date), as_date(end_date)
         if not start or not end or end < start or end < fields.Date.context_today(self):
@@ -334,7 +344,7 @@ class KolMcp(models.AbstractModel):
         self.env["kol.security.event"].sudo()._limit("new campaigns", 40, 86400, f"brand{brand.id}")
         campaign = self.env["kol.campaign"].sudo()._own_start(brand, self.env.user.partner_id.sudo(), {
             "name": name.strip()[:80], "product_name": name.strip()[:120], "brief": brief.strip()[:4000], "start_date": start, "end_date": end,
-            "own_deliverables": deliverables.strip()[:120] or _("1 post"), "own_posts": max(1, min(posts_each, 20))}, links, {})
+            **self._extras(must_include, must_avoid, delivery, delivery_note), "own_deliverables": deliverables.strip()[:120] or _("1 post"), "own_posts": max(1, min(posts_each, 20))}, links, {})
         return self._brand_get_campaign(campaign.id)
 
     def _brand_add_post(self, campaign_id, creator_id, url):
@@ -395,8 +405,7 @@ class KolMcp(models.AbstractModel):
 
     def _team_add_prospects(self, links, source=""):
         Search, added, skipped, wrong = self.env["kol.talent.search"], [], [], []
-        for one in [str(x) for x in links][:50]:
-            found = profile_from_link(one)
+        for one, found in link_reader.profiles([str(x) for x in links][:50]):
             if not found:
                 wrong.append(one[:120])
                 continue
@@ -434,18 +443,8 @@ class KolBookingPost(models.Model):
 
     def _brand_post(self, url):
         """The company adds a creator's post itself. Agreeing comes with it: the post is already up."""
-        from ..controllers.portal import DEFAULT_FORMAT, detect_platform
         self.ensure_one()
-        url = (url or "").strip()[:500]
-        platform = detect_platform(url) if url.startswith(("http://", "https://")) else None
-        if not platform:
-            raise UserError(_("Paste the full link to the post."))
         if self.campaign_id.state not in ("approved", "running", "insights"):
             raise UserError(_("This campaign is over."))
-        if self.campaign_id.post_ids.filtered(lambda p: p.url == url):
-            raise UserError(_("That link is already in."))
         self._brand_agree()
-        post = self.env["kol.post"].sudo().create({"booking_id": self.id, "url": url, "platform": platform, "content_format": DEFAULT_FORMAT[platform], "posted_on": fields.Date.context_today(self)})
-        if platform != "facebook":
-            post.with_delay(priority=10, description="First read of a post")._track()
-        return post
+        return self._add_post(url)

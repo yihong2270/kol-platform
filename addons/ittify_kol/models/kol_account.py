@@ -31,12 +31,13 @@ class KolAccount(models.Model):
     followers = fields.Integer("Follower count", tracking=True)
     median_views = fields.Integer("Median views (last 15 posts)")
     engagement_rate = fields.Float("Engagement rate (%)", digits=(6, 2))
-    recent_captions = fields.Text(help="Latest captions, used for AI niche tagging.")
+    recent_captions = fields.Text(prefetch=False, help="Latest captions, used for AI niche tagging.")  # long: only read when asked for
 
     tier = fields.Selection([("live", "In a live campaign"), ("active", "Active roster"), ("rest", "Everyone else")],
                             default="rest", index=True)
     last_tracked = fields.Datetime(readonly=True)
     last_error = fields.Char(readonly=True)
+    misses = fields.Integer("Failed reads in a row", readonly=True, copy=False)
 
     _sql_constraints = [
         ("handle_platform_unique", "unique(platform, handle)", "This account is already on the roster."),
@@ -51,34 +52,34 @@ class KolAccount(models.Model):
     # ------------------------------------------------------------ tracking
 
     def _update_tiers(self):
+        """live: on a running campaign, read daily. active: worked with us lately or on a company's list, weekly. rest: monthly."""
         today = fields.Date.today()
         Booking = self.env["kol.booking"]
-        live_partners = Booking.search([
+        live = set(Booking.search([
             ("campaign_id.state", "in", ("running", "insights")),
             ("state", "not in", ("cancelled", "declined", "shortlisted")),
-        ]).partner_id
-        active_partners = Booking.search([
+        ]).partner_id.ids)
+        active = set(Booking.search([
             ("create_date", ">=", fields.Datetime.to_string(today - timedelta(days=180))),
-        ]).partner_id | self.env["kol.brand.creator"].sudo().search([]).partner_id  # companies' own lists are kept fresh too
-        accounts = self.search([])
-        accounts.filtered(lambda a: a.partner_id in live_partners and a.tier != "live").write({"tier": "live"})
-        accounts.filtered(lambda a: a.partner_id not in live_partners and a.partner_id in active_partners
-                          and a.tier != "active").write({"tier": "active"})
-        accounts.filtered(lambda a: a.partner_id not in live_partners | active_partners
-                          and a.tier != "rest").write({"tier": "rest"})
+        ]).partner_id.ids) | set(self.env["kol.brand.creator"].sudo().search([]).partner_id.ids)  # companies' own lists are kept fresh too
+        active -= live
+        for tier, people in (("live", live), ("active", active)):
+            self.search([("partner_id", "in", list(people)), ("tier", "!=", tier)]).write({"tier": tier})
+        self.search([("partner_id", "not in", list(live | active)), ("tier", "!=", "rest")]).write({"tier": "rest"})
 
     def _due_for_tracking(self, limit):
         now = fields.Datetime.now()
-        due = self.browse()
+        due = self.search([  # the service was down or busy: tomorrow again, not next month
+            ("misses", ">", 0), ("misses", "<=", 4), ("platform", "!=", "facebook"), ("last_tracked", "<", now - timedelta(hours=20))], limit=limit)
         for tier, days in TIER_DAYS.items():
+            if len(due) >= limit:
+                break
             cutoff = now - timedelta(days=days) + timedelta(hours=1)
             due |= self.search([
                 ("tier", "=", tier),
                 ("platform", "!=", "facebook"),
                 "|", ("last_tracked", "=", False), ("last_tracked", "<", cutoff),
             ], order="last_tracked asc nulls first", limit=limit - len(due))
-            if len(due) >= limit:
-                break
         return due
 
     def action_track_now(self):
@@ -91,10 +92,10 @@ class KolAccount(models.Model):
         try:
             data = self._read_numbers()
         except platforms.PlatformError as exc:
-            self.write({"last_error": str(exc)[:250], "last_tracked": fields.Datetime.now()})
+            self.write({"last_error": str(exc)[:250], "last_tracked": fields.Datetime.now(), "misses": self.misses + 1 if exc.retry else 0})
             return False
         posts = data.get("posts") or []
-        values = {"last_error": False, "last_tracked": fields.Datetime.now()}
+        values = {"last_error": False, "last_tracked": fields.Datetime.now(), "misses": 0}
         if data.get("followers") is not None:
             values["followers"] = data["followers"]
         if data.get("external_id"):

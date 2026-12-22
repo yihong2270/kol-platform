@@ -44,6 +44,8 @@ class Company(BrandChannel):
             brand.write({"name": name, "phone": (post.get("phone") or "").strip()[:40], "website": website or False, "vat": (post.get("reg") or "").strip()[:30] or False,
                          "street": (post.get("address") or "").strip()[:200] or False})
             return back(_("Saved."))
+        if action == "invite" and request.env.user._kol_must_confirm():
+            return back(error=_("Confirm your own email first. We sent a link to %s.", request.env.user.login))
         if action == "invite":
             log._limit("colleague invitations", 20, 86400, f"brand{brand.id}")
             name, email = (post.get("name") or "").strip()[:80], (post.get("email") or "").strip().lower()[:120]
@@ -75,4 +77,4 @@ class Company(BrandChannel):
         campaign = self._campaign(campaign_id)
         if not campaign or not campaign.amount_paid or campaign.is_practice:
             return request.redirect("/brand/company")
-        return self._render("ittify_kol.brand_receipt", {"campaign": campaign, "seller": request.env.ref("base.main_company").sudo()})
+        return self._render("ittify_kol.brand_receipt", {"campaign": campaign})

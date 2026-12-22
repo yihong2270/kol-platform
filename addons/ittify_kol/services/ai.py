@@ -3,16 +3,18 @@
 Every call asks for JSON only and the code checks the shape before using it.
 The model must leave unreadable numbers as null: it never guesses.
 """
+import base64
+import io
 import json
 import logging
 import re
+import time
 
 import requests
 
-from . import config
+from . import config, usage
 
 _logger = logging.getLogger(__name__)
-API_URL = "https://api.anthropic.com/v1/messages"
 
 
 class AIError(Exception):
@@ -20,28 +22,31 @@ class AIError(Exception):
 
 
 def _call(env, system, content, max_tokens=1500):
+    """One question, one JSON answer. Anything that goes wrong is an AIError, so callers always have something to fall back on."""
     key = config.get(env, "anthropic_api_key")
     if not key:
         raise AIError("Claude is not connected yet (ANTHROPIC_API_KEY).")
-    resp = requests.post(
-        API_URL,
-        headers={
-            "x-api-key": key,
-            "anthropic-version": config.get(env, "anthropic_version"),
-            "content-type": "application/json",
-        },
-        json={
-            "model": config.get(env, "anthropic_model"),
-            "max_tokens": max_tokens,
-            "system": system,
-            "messages": [{"role": "user", "content": content}],
-        },
-        timeout=120,
-    )
+    for attempt in (1, 2):
+        try:
+            resp = requests.post(
+                config.get(env, "anthropic_url"), timeout=90,
+                headers={"x-api-key": key, "anthropic-version": config.get(env, "anthropic_version"), "content-type": "application/json"},
+                json={"model": config.get(env, "anthropic_model"), "max_tokens": max_tokens, "system": system,
+                      "messages": [{"role": "user", "content": content}]})
+            answer = resp.json()
+        except requests.RequestException as exc:
+            raise AIError(f"Claude could not be reached: {type(exc).__name__}.") from exc
+        except ValueError as exc:
+            raise AIError(f"Claude: unreadable answer ({resp.status_code}).") from exc
+        if resp.status_code in (429, 500, 529) and attempt == 1:  # busy: once more, a little later
+            time.sleep(4)
+            continue
+        break
     if resp.status_code != 200:
-        raise AIError(f"Claude API {resp.status_code}: {resp.text[:300]}")
-    text = "".join(block.get("text", "") for block in resp.json().get("content", []) if block.get("type") == "text")
-    return _parse_json(text)
+        raise AIError(f"Claude API {resp.status_code}: {str((answer.get('error') or {}).get('message') or answer)[:300]}")
+    used = answer.get("usage") or {}
+    usage.add(env, "claude", units=(used.get("input_tokens") or 0) + (used.get("output_tokens") or 0))
+    return _parse_json("".join(block.get("text", "") for block in answer.get("content", []) if block.get("type") == "text"))
 
 
 def _parse_json(text):
@@ -73,12 +78,29 @@ SCREENSHOT_SYSTEM = (
 )
 
 
+def _shrink(mime, data, longest=1568):
+    """Claude reads pictures up to this size. Sending bigger ones costs more, and over 5 MB they are refused."""
+    from PIL import Image
+    try:
+        with Image.open(io.BytesIO(base64.b64decode(data))) as picture:
+            if max(picture.size) <= longest and len(data) < 4_000_000 and mime in ("image/png", "image/jpeg", "image/webp"):
+                return mime, data
+            picture = picture.convert("RGB")
+            picture.thumbnail((longest, longest))
+            out = io.BytesIO()
+            picture.save(out, "JPEG", quality=88)
+            return "image/jpeg", base64.b64encode(out.getvalue()).decode()
+    except (OSError, ValueError):
+        return None, None  # a format we can't open, such as some HEIC photos
+
+
 def read_screenshots(env, images, platform=None, content_type=None):
     """images: list of (mime_type, base64_string)."""
+    images = [(m, d) for m, d in (_shrink(mime, data) for mime, data in images[:10]) if m]
     if not images:
         raise AIError("No images to read.")
     content = []
-    for mime, data in images[:10]:
+    for mime, data in images:
         content.append({"type": "image", "source": {"type": "base64", "media_type": mime, "data": data}})
     hint = f"Expected platform: {platform or 'unknown'}. Expected content: {content_type or 'unknown'}."
     content.append({"type": "text", "text": hint + " Read every insight number visible across these screenshots."})

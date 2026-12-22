@@ -27,7 +27,10 @@ body.ka { padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid
     .alert { padding: 13px 18px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; } .alert-danger { background: $bad-bg; color: $bad; } .alert-success { background: $ok-bg; color: $ok; }
     .field-login label, .field-name label { justify-content: flex-start; }
 }
-.ka .ka-hint { color: $muted; margin-bottom: 18px; }
+.ka .ka-hint { color: $muted; margin-bottom: 18px; b { color: $ink; overflow-wrap: anywhere; } }
+// Odoo asks for the name again when someone sets a password. It is read-only there, so it only gets in the way.
+.ka .oe_reset_password_form, .ka .oe_signup_form { .field-name { display: none; } }
+.ka .ka-reach { display: grid; gap: 10px; justify-items: start; font-weight: 600; a { color: $ink; } }
 @media (min-width: 900px) {
     body.ka { grid-template: 1fr / 1fr 1fr; }
     .ka-side { padding: 40px 48px 0; }

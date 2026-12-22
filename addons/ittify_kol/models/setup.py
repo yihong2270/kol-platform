@@ -2,7 +2,6 @@ import base64
 import io
 import logging
 import os
-import re
 import subprocess
 from collections import Counter
 from datetime import datetime
@@ -13,7 +12,7 @@ from odoo import _, api, fields, models, tools
 from odoo.tools.convert import convert_file
 from odoo.tools.misc import exec_pg_environ, file_path, find_pg_tool
 
-from ..services import config, platforms, vault
+from ..services import config, platforms, stripe, vault
 
 _logger = logging.getLogger(__name__)
 
@@ -28,7 +27,7 @@ BACKUP_KEEP = 7
 
 # InstaKOL identity: ink, lime, coral and paper. The staff app has its own styles; this is Odoo underneath.
 # Bump THEME_VERSION to re-apply after changing these values or the logo files in static/img.
-THEME_VERSION = "11"
+THEME_VERSION = "12"
 THEME_COLORS = {
     "color_brand": "#1A1918",      # ink: top bar
     "color_primary": "#1A1918",    # ink: buttons and links
@@ -255,6 +254,8 @@ class KolSetup(models.AbstractModel):
                 results.append(("Email (Brevo API)", "failed", str(exc)[:300]))
         else:
             results.append(("Email (Brevo API)", "missing", "no key set"))
+        address = (env["ir.config_parameter"].sudo().get_param("web.base.url") or "").rstrip("/") + "/brand/stripe/webhook"
+        run("Stripe", ["stripe_secret_key"], lambda: stripe.check(env, address))
         run("Claude API", ["anthropic_api_key"], claude)
         run("YouTube Data API", ["youtube_api_key"], youtube)
         run("Instagram (Meta)", ["meta_access_token", "meta_ig_user_id"], instagram)

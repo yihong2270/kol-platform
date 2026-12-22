@@ -1,10 +1,21 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 
-from ..services import ai, notes
+from ..services import ai, config, notes
 
 SIZES = {"nano": (0, 10_000), "micro": (10_000, 100_000), "mid": (100_000, 500_000), "macro": (500_000, 10 ** 12)}
 ACTIVE_BOOKING = ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")
+KEEP = 600  # creators remembered for a brief; the rest scored too low to be picked
+# What each sort goes by, worked out in the database for everyone and not just the page.
+ORDER = {
+    "followers": "SELECT id, kol_total_followers FROM res_partner WHERE id = ANY(%s)",
+    "views": "SELECT id, kol_best_median_views FROM res_partner WHERE id = ANY(%s)",
+    "engagement": "SELECT partner_id, MAX(engagement_rate) FROM kol_account WHERE active AND partner_id = ANY(%s) GROUP BY partner_id",
+    "rate": "SELECT partner_id, -MIN(price) FROM kol_rate WHERE price > 0 AND partner_id = ANY(%s) GROUP BY partner_id",
+    "value": "SELECT p.id, p.kol_best_median_views / MIN(r.price) FROM res_partner p JOIN kol_rate r ON r.partner_id = p.id AND r.price > 0 WHERE p.id = ANY(%s) GROUP BY p.id",
+}
+FLAGS = {"niches": [("kol_niche_pending", "=", True)], "details": [("kol_details_received", "=", False)], "errors": [("kol_account_ids.last_error", "!=", False)],
+         "applied": [("kol_application", "=", "new")]}
 
 
 def compact(number):
@@ -75,29 +86,30 @@ class KolExplore(models.AbstractModel):
             domain.append(("kol_stage", "=", filters["stage"]))
         if filters.get("reliable"):
             domain.append(("kol_reliability", "in", ("4", "5")))
-        partners = self.env["res.partner"].search(domain, limit=600)
-        campaign = self.env["kol.campaign"].browse(campaign_id).exists() if campaign_id else self.env["kol.campaign"]
-        rows = [self._card(partner, campaign) for partner in partners]
         if filters.get("min_er"):
-            rows = [r for r in rows if r["best_er"] >= float(filters["min_er"])]
+            domain.append(("kol_account_ids.engagement_rate", ">=", float(filters["min_er"])))
         if filters.get("max_rate"):
-            rows = [r for r in rows if not r["rate"] or r["rate"] <= float(filters["max_rate"])]
-        keys = {
-            "fit": lambda r: (-(r["fit"] or 0), -r["total_followers"]),
-            "followers": lambda r: -r["total_followers"],
-            "views": lambda r: -r["best_views"],
-            "engagement": lambda r: -r["best_er"],
-            "rate": lambda r: (r["rate"] or 10 ** 9),
-            "value": lambda r: -(r["best_views"] / r["rate"] if r["rate"] else 0),
-        }
-        rows.sort(key=keys.get(filters.get("sort") or ("fit" if campaign else "followers"), keys["followers"]))
-        return {"total": len(rows), "rows": rows[:limit]}
+            domain += ["|", ("kol_rate_ids", "=", False), ("kol_rate_ids.price", "<=", float(filters["max_rate"]))]
+        domain += FLAGS.get(filters.get("flag"), [])
+        campaign = self.env["kol.campaign"].browse(campaign_id).exists() if campaign_id else self.env["kol.campaign"]
+        cache = (campaign.match_cache or {}) if campaign else {}
+        ids = self.env["res.partner"].search(domain).ids
+        sort = filters.get("sort") or ("fit" if campaign else "followers")
+        self.env.flush_all()
+        self.env.cr.execute(ORDER.get(sort, ORDER["followers"]), (ids,))
+        weight = dict(self.env.cr.fetchall())
+        if sort == "fit":
+            ids.sort(key=lambda i: (-((cache.get(str(i)) or {}).get("score") or 0), -(weight.get(i) or 0)))
+        else:
+            ids.sort(key=lambda i: (weight.get(i) is None, -(weight.get(i) or 0)))
+        page = self.env["res.partner"].browse(ids[:limit])
+        return {"total": len(ids), "rows": [self._card(partner, campaign, cache) for partner in page]}
 
-    def _card(self, partner, campaign):
+    def _card(self, partner, campaign, cache=None):
         labels = dict(self.env["kol.account"]._fields["platform"]._description_selection(self.env))
         accounts = partner.kol_account_ids.sorted("followers", reverse=True)
         rates = partner.kol_rate_ids.sorted("price")
-        cache = (campaign.match_cache or {}).get(str(partner.id), {}) if campaign else {}
+        hit = ((cache if cache is not None else campaign.match_cache or {}) if campaign else {}).get(str(partner.id)) or {}
         booking = campaign.booking_ids.filtered(lambda b: b.partner_id == partner and b.state != "cancelled")[:1] \
             if campaign else self.env["kol.booking"]
         states = dict(self.env["kol.booking"]._fields["state"]._description_selection(self.env))
@@ -117,7 +129,7 @@ class KolExplore(models.AbstractModel):
             "rate": rates[:1].price or 0.0, "rate_text": self._money(rates[:1].price) if rates else "",
             "campaigns": len(partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)),
             "details": partner.kol_details_received, "prospect": partner.kol_stage == "prospect",
-            "fit": cache.get("score"), "reason": cache.get("reason") or "", "concerns": cache.get("concerns") or "",
+            "fit": hit.get("score"), "reason": hit.get("reason") or "", "concerns": hit.get("concerns") or "",
             "in_campaign": states.get(booking.state) if booking else False,
         }
 
@@ -188,29 +200,55 @@ class KolExplore(models.AbstractModel):
 class KolCampaignRanking(models.Model):
     _inherit = "kol.campaign"
 
-    match_cache = fields.Json("Ranking for this brief", copy=False,
+    match_cache = fields.Json("Ranking for this brief", copy=False, prefetch=False,
                               help="Fit score and AI reason per KOL, kept so the Explore panel opens instantly.")
+    explain_asked = fields.Datetime(copy=False, help="When Claude was last asked to read this brief in the background.")
 
-    def _rank_roster(self):
-        """Score every KOL who passes the brief's hard filters; AI explains the top 50. Nothing is added to the sheet."""
+    @staticmethod
+    def _blend(hit):
+        """The rule score, moved by Claude's opinion when there is one."""
+        return round(0.6 * hit["rule"] + 0.4 * hit["fit"], 1) if isinstance(hit.get("fit"), (int, float)) else hit["rule"]
+
+    def _rank_roster(self, explain=True):
+        """Score everyone who passes the brief's hard filters. What Claude already said about someone is kept, because the brief is the same."""
         self.ensure_one()
-        scored = sorted(((self._score(p), p) for p in self._filter_candidates()), key=lambda x: x[0], reverse=True)
-        cache = {str(p.id): {"score": score} for score, p in scored}
+        known, cache = self.match_cache or {}, {}
+        for partner in self._filter_candidates():
+            hit = {k: v for k, v in (known.get(str(partner.id)) or {}).items() if k in ("fit", "reason", "concerns")}
+            hit["rule"] = self._score(partner)
+            hit["score"] = self._blend(hit)
+            cache[str(partner.id)] = hit
+        best = sorted(cache.items(), key=lambda c: -c[1]["score"])[:KEEP]
+        self.match_cache = dict(best)
+        if explain:
+            self._explain([int(k) for k, _hit in best[:50]])
+        return len(cache)
+
+    def _explain(self, ids):
+        """Claude says how well each of these fits and why. Without a key, or when it fails, the rule scores stand."""
+        self.ensure_one()
+        cache = self.match_cache or {}
+        people = self.env["res.partner"].browse([i for i in ids if str(i) in cache and "fit" not in cache[str(i)]])
+        if not people or not config.get(self.env, "anthropic_api_key") or self.env.context.get("kol_no_ai"):
+            return False
         try:
-            explained = ai.explain_matches(self.env, self._brief_text(), [
-                self._candidate_profile(partner, score) for score, partner in scored[:50]]) if scored else {}
+            said = ai.explain_matches(self.env, self._brief_text(), [self._candidate_profile(p, cache[str(p.id)]["score"]) for p in people])
         except ai.AIError as exc:
-            explained = {}
             notes.post(self, _("AI explanations unavailable: %s. Rule-based scores were used.", exc))
-        for score, partner in scored[:50]:
-            note = explained.get(partner.id, {})
-            entry = cache[str(partner.id)]
-            if isinstance(note.get("fit"), (int, float)):
-                entry["score"] = round(0.6 * score + 0.4 * note["fit"], 1)
-            entry["reason"] = note.get("reason") or ""
-            entry["concerns"] = note.get("concerns") or ""
+            return False
+        for partner in people:
+            note, hit = said.get(partner.id) or {}, cache[str(partner.id)]
+            hit.update(fit=note["fit"] if isinstance(note.get("fit"), (int, float)) else None, reason=note.get("reason") or "", concerns=note.get("concerns") or "")
+            hit["score"] = self._blend(hit)
         self.match_cache = cache
-        return len(scored)
+        return True
+
+    def _explain_soon(self):
+        """Let Claude read the brief in the background, so nobody waits for the page."""
+        self.ensure_one()
+        if config.get(self.env, "anthropic_api_key") and not self.env.context.get("kol_no_ai"):
+            self.explain_asked = fields.Datetime.now()
+            self.sudo().with_delay(priority=4, description=f"Claude reads {self.display_name}")._rank_roster()
 
     def action_match_roster(self):
         """Rank the roster for this brief, then open Explore so staff pick the shortlist themselves."""

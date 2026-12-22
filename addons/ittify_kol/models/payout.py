@@ -131,6 +131,8 @@ class KolBookingPayout(models.Model):
             return _("the brand's payment isn't in.")
         if not partner.bank_ids or not partner.kol_ic_number:
             return _("their bank or IC details are missing.")
+        if self.post_ids.filtered(lambda p: p.odd and not p.odd_ok):
+            return _("one of their posts needs a look first.")
         if not self.agreed_fee:
             return _("there's no agreed fee.")
         return ""
@@ -185,6 +187,13 @@ class KolCampaignMoney(models.Model):
     @api.model
     def _stripe_event(self, kind, obj):
         """What Stripe tells us after a payment. Each one can arrive twice or late, so every step can be repeated."""
+        if kind == "refund.failed":  # the bank couldn't take it: the money is back at Stripe and a person has to pay it another way
+            refund = self.env["kol.refund"].sudo().search([("stripe_id", "=", obj.get("id") or "-"), ("state", "=", "sent")], limit=1)
+            if refund:
+                refund.write({"state": "failed", "tries": 99, "error": (obj.get("failure_reason") or "the bank turned it down").replace("_", " ")})
+                notes.post(refund.campaign_id, _("A refund of %s came back from the bank. Pay the brand another way, then tick it off.", f"{refund.amount:,.2f}"))
+                self.env["kol.security.event"].sudo()._note("payment", f"{refund.campaign_id.code}: refund of {refund.amount:,.2f} came back", alert=True)
+            return
         intent = obj.get("payment_intent") if isinstance(obj.get("payment_intent"), str) else (obj.get("payment_intent") or {}).get("id")
         campaign = self.sudo().search([("stripe_payment_intent", "=", intent)], limit=1) if intent else self.browse()
         if kind == "checkout.session.async_payment_failed":

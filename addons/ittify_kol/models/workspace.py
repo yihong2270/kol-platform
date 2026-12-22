@@ -11,7 +11,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import ai, config, notes, sheet_reader
+from ..services import ai, config, links, notes, sheet_reader
 from .tracking import line
 
 JOINED = ("joined",)
@@ -132,7 +132,7 @@ class KolBrandCreator(models.Model):
             if (platform, handle.lower()) in have:
                 continue
             account = Account.create({
-                "partner_id": partner.id, "platform": platform, "handle": handle, "external_id": external or False, "profile_url": link or profile_url(platform, handle),
+                "partner_id": partner.id, "platform": platform, "handle": handle, "external_id": external or False, "profile_url": link or links.page_of(platform, handle),
                 "followers": int(min(person["followers"].get(platform) or 0, 500_000_000)), "median_views": int(min(person["views"].get(platform) or 0, 500_000_000))})
             accounts |= account
             if platform != "facebook":
@@ -235,12 +235,6 @@ class KolBrandCreator(models.Model):
         waiting._send_offer()
         link.brand_id._brand_tell(_("%s joined", link.name), _("%s accepted your invitation. You can book them for your campaigns.", link.name), "/brand/creators")
         return link
-
-
-def profile_url(platform, handle):
-    base = {"instagram": "https://www.instagram.com/%s/", "tiktok": "https://www.tiktok.com/@%s", "youtube": "https://www.youtube.com/@%s",
-            "facebook": "https://www.facebook.com/%s", "xhs": "https://www.xiaohongshu.com/user/profile/%s"}
-    return base[platform] % handle
 
 
 class ResPartnerWorkspace(models.Model):

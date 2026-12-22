@@ -5,21 +5,36 @@ Facebook has no public-numbers source here: Facebook figures come from KOL scree
 """
 import logging
 import re
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 
 import requests
 
-from . import config
+from . import config, usage
 
 _logger = logging.getLogger(__name__)
 TIMEOUT = 30
 
 
 class PlatformError(Exception):
-    pass
+    """`retry` when it may well work tomorrow: the service was down or busy, and nothing is wrong with the account."""
+
+    def __init__(self, message, retry=False):
+        super().__init__(message)
+        self.retry = retry
 
 
 # ---------------------------------------------------------------- helpers
+
+def _get(who, url, **kw):
+    """(answer, its JSON). Whatever goes wrong on the way comes back as a PlatformError, never with the address: it holds the key."""
+    try:
+        resp = requests.get(url, timeout=TIMEOUT, **kw)
+        return resp, resp.json()
+    except requests.RequestException as exc:
+        raise PlatformError(f"{who} could not be reached: {type(exc).__name__}.", retry=True) from exc
+    except ValueError as exc:
+        raise PlatformError(f"{who}: unreadable response ({resp.status_code}).", retry=True) from exc
+
 
 def _find_number(data, keys):
     """Search a nested JSON response for the first numeric value under any of `keys`."""
@@ -123,14 +138,10 @@ def _instagram(env, username, limit=15):
         f"{{followers_count,media_count,media.limit({limit})"
         "{id,permalink,timestamp,media_type,caption,like_count,comments_count,view_count}}"
     )
-    resp = requests.get(
-        f"https://graph.facebook.com/{version}/{ig_user}",
-        params={"fields": fields, "access_token": token},
-        timeout=TIMEOUT,
-    )
-    payload = resp.json()
+    resp, payload = _get("Instagram", f"https://graph.facebook.com/{version}/{ig_user}", params={"fields": fields, "access_token": token})
     if resp.status_code != 200 or "error" in payload:
-        raise PlatformError(f"Instagram: {payload.get('error', {}).get('message', resp.text)[:300]}")
+        error = payload.get("error") or {}
+        raise PlatformError(f"Instagram: {error.get('message', resp.text)[:300]}", retry=error.get("code") in (1, 2, 4, 17, 32, 613) or resp.status_code >= 500)
     return payload.get("business_discovery", {})
 
 
@@ -154,13 +165,29 @@ def instagram_account(env, account):
 
 def instagram_post(env, post):
     if not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")) and config.get(env, "tikhub_api_key"):
-        return {"url": post.url, **_tikhub_post_metrics(_tikhub(env, "instagram_post", post.url))}
+        payload = _tikhub(env, "instagram_post", post.url)
+        return {"url": post.url, **_tikhub_post_metrics(payload), **_byline(payload)}
+    if not post.account_id:
+        raise PlatformError("Instagram: this creator has no Instagram account on file.")
     data = instagram_account(env, post.account_id)
     wanted = _instagram_shortcode(post.url)
     for item in data["posts"]:
         if wanted and wanted == _instagram_shortcode(item["url"] or ""):
             return item
     raise PlatformError("Instagram: post not among the account's latest 15 posts, or the account is not Business/Creator.")
+
+
+def _byline(payload):
+    """Who made a post and when, as TikHub gives it."""
+    when = _find_number(payload, ["createTime", "create_time", "taken_at", "time", "timestamp"])
+    if when and when > 10 ** 11:
+        when //= 1000
+    return {"who": _find(payload, ("uniqueId", "unique_id", "username")) or "", "who_id": _find(payload, ("user_id", "userid", "userId")) or "",
+            "posted_at": _stamp(when) if when and when > 10 ** 9 else None}
+
+
+def _stamp(seconds):
+    return datetime.fromtimestamp(seconds, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _instagram_shortcode(url):
@@ -174,10 +201,9 @@ def _youtube(env, path, params):
     key = config.get(env, "youtube_api_key")
     if not key:
         raise PlatformError("YouTube is not connected yet, so numbers don't update by themselves.")
-    resp = requests.get(f"{config.get(env, 'youtube_api_base')}/{path}", params={**params, "key": key}, timeout=TIMEOUT)
-    payload = resp.json()
+    resp, payload = _get("YouTube", f"{config.get(env, 'youtube_api_base')}/{path}", params={**params, "key": key})
     if resp.status_code != 200:
-        raise PlatformError(f"YouTube: {payload.get('error', {}).get('message', resp.text)[:300]}")
+        raise PlatformError(f"YouTube: {payload.get('error', {}).get('message', resp.text)[:300]}", retry=resp.status_code in (403, 429) or resp.status_code >= 500)
     return payload
 
 
@@ -192,7 +218,7 @@ def _youtube_video_stats(env, video_ids):
             "external_id": item["id"],
             "url": f"https://www.youtube.com/watch?v={item['id']}",
             "posted_at": item.get("snippet", {}).get("publishedAt"),
-            "caption": item.get("snippet", {}).get("title"),
+            "caption": item.get("snippet", {}).get("title"), "who_id": item.get("snippet", {}).get("channelId"),
             **_metrics(_to_int(stats.get("viewCount")), _to_int(stats.get("likeCount")), _to_int(stats.get("commentCount"))),
         })
     return posts
@@ -217,7 +243,7 @@ def youtube_account(env, account):
 
 
 def youtube_post(env, post):
-    match = re.search(r"(?:v=|youtu\.be/|shorts/)([A-Za-z0-9_-]{11})", post.url or "")
+    match = re.search(r"(?:v=|youtu\.be/|shorts/|live/)([A-Za-z0-9_-]{11})", post.url or "")
     if not match:
         raise PlatformError("YouTube: could not find a video ID in the link.")
     found = _youtube_video_stats(env, [match.group(1)])
@@ -233,30 +259,21 @@ def _tikhub(env, what, value, **extra):
     key = config.get(env, "tikhub_api_key")
     if not key:
         raise PlatformError("TikHub is not connected yet, so TikTok and XiaoHongShu numbers don't update by themselves.")
-    _count_tikhub_request(env)
+    cap = config.get_int(env, "tikhub_monthly_request_cap", 25000)
+    if usage.add(env, "tikhub") > cap:  # a hard stop, so spending can't pass the budget
+        raise PlatformError(f"TikHub monthly cap of {cap} requests reached.")
     base = config.get(env, "tikhub_base_url").rstrip("/")
     try:
         resp = requests.get(base + config.get(env, f"tikhub_{what}_path"), params={config.get(env, f"tikhub_{what}_param"): value, **extra},
                             headers={"Authorization": f"Bearer {key}"}, timeout=TIMEOUT)
         payload = resp.json()
     except requests.RequestException as exc:
-        raise PlatformError(f"TikHub could not be reached: {type(exc).__name__}.") from exc
+        raise PlatformError(f"TikHub could not be reached: {type(exc).__name__}.", retry=True) from exc
     except ValueError as exc:
-        raise PlatformError(f"TikHub: unreadable response ({resp.status_code}).") from exc
+        raise PlatformError(f"TikHub: unreadable response ({resp.status_code}).", retry=True) from exc
     if resp.status_code != 200:
-        raise PlatformError(f"TikHub {resp.status_code}: {str(payload)[:300]}")
+        raise PlatformError(f"TikHub {resp.status_code}: {str(payload)[:300]}", retry=resp.status_code in (402, 408, 429) or resp.status_code >= 500)
     return payload
-
-
-def _count_tikhub_request(env):
-    """Hard monthly cap so TikHub spending can't pass the budget."""
-    params = env["ir.config_parameter"].sudo()
-    month_key = f"{config.PREFIX}tikhub_used_{date.today():%Y%m}"
-    used = int(params.get_param(month_key, "0"))
-    cap = config.get_int(env, "tikhub_monthly_request_cap", 25000)
-    if used >= cap:
-        raise PlatformError(f"TikHub monthly cap of {cap} requests reached.")
-    params.set_param(month_key, str(used + 1))
 
 
 def _tikhub_post_metrics(payload):
@@ -292,7 +309,7 @@ def _tikhub_posts(payload, platform, who, limit=20):
             when //= 1000
         text = _find(row, ("desc", "text", "display_title", "title", "caption")) or ""
         posts.append({"external_id": str(ident), "url": POST_LINK[platform].format(who=who, id=ident), "caption": text,
-                      "posted_at": datetime.fromtimestamp(when, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if when else None, **_tikhub_post_metrics(row)})
+                      "posted_at": _stamp(when) if when else None, **_tikhub_post_metrics(row)})
     return posts
 
 
@@ -306,7 +323,8 @@ def tiktok_post(env, post):
     match = re.search(r"/(?:video|photo)/(\d+)", post.url or "")
     if not match:
         raise PlatformError("TikTok: could not find a video ID in the link. Use the full tiktok.com link.")
-    return {"external_id": match.group(1), "url": post.url, **_tikhub_post_metrics(_tikhub(env, "tiktok_post", match.group(1)))}
+    payload = _tikhub(env, "tiktok_post", match.group(1))
+    return {"external_id": match.group(1), "url": post.url, **_tikhub_post_metrics(payload), **_byline(payload), "who_id": ""}
 
 
 def xhs_account(env, account):
@@ -318,10 +336,10 @@ def xhs_post(env, post):
     match = re.search(r"(?:explore|discovery/item|item)/([0-9a-f]{24})", post.url or "")
     if not match:
         raise PlatformError("XHS: could not find a note ID. Use the full xiaohongshu.com link.")
-    numbers = _tikhub_post_metrics(_tikhub(env, "xhs_post", match.group(1)))
-    if numbers["likes"] is None:  # picture notes and video notes have separate addresses
-        numbers = _tikhub_post_metrics(_tikhub(env, "xhs_video", match.group(1)))
-    return {"external_id": match.group(1), "url": post.url, **numbers}
+    payload = _tikhub(env, "xhs_post", match.group(1))
+    if _tikhub_post_metrics(payload)["likes"] is None:  # picture notes and video notes have separate addresses
+        payload = _tikhub(env, "xhs_video", match.group(1))
+    return {"external_id": match.group(1), "url": post.url, **_tikhub_post_metrics(payload), **_byline(payload), "who": ""}
 
 
 # ---------------------------------------------------------------- finding new talent
@@ -419,8 +437,8 @@ def fetch_bio(env, account):
         token, ig_user = config.get(env, "meta_access_token"), config.get(env, "meta_ig_user_id")
         if not token or not ig_user:
             raise PlatformError("Instagram is not connected yet.")
-        payload = requests.get(f"https://graph.facebook.com/{config.get(env, 'meta_graph_version')}/{ig_user}", timeout=TIMEOUT,
-                               params={"fields": f"business_discovery.username({handle}){{biography}}", "access_token": token}).json()
+        _resp, payload = _get("Instagram", f"https://graph.facebook.com/{config.get(env, 'meta_graph_version')}/{ig_user}",
+                              params={"fields": f"business_discovery.username({handle}){{biography}}", "access_token": token})
         return (payload.get("business_discovery") or {}).get("biography") or ""
     if account.platform not in ("tiktok", "instagram", "xhs"):
         raise PlatformError("Facebook pages can't be read automatically.")

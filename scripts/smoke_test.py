@@ -252,6 +252,67 @@ def main():
     r = requests.post(base + "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_creators", "arguments": {}}}, headers={"Authorization": f"Bearer {key}"})
     check("a connected app sees the same list", r.json()["result"]["structuredContent"]["total"] == 2)
 
+    print("Sending the product, and changing your mind")
+    more = [("description", "Open the box on camera and say what you like about it."), ("start_date", today.isoformat()), ("end_date", (today + datetime.timedelta(days=9)).isoformat()),
+            ("deliverables", "1 TikTok video"), ("posts", "1"), ("pick", puteri), (f"fee_{puteri}", "500")]
+    r = boss.post("/brand/own/new", "/brand/own/new", [("product", f"Parcel {stamp}"), ("delivery", "ship"), ("delivery_note", "One gift box"), ("must_do", "Tag @own.my"), ("must_not", "Other brands")] + more)
+    parcel = r.url.split("?")[0].rsplit("/", 1)[-1]
+    job = max(re.findall(r"/my/kol/booking/(\d+)", girl.get("/my/kol").text), key=int)
+    page = girl.get(f"/my/kol/booking/{job}").text
+    check("the offer says what to do, what to avoid and that a parcel comes", all(w in page for w in ("Tag @own.my", "Other brands", "One gift box")))
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/answer", {"answer": "accept", "ship_to": "KL"})
+    check("no yes without an address", "Add the address" in flash(r), flash(r))
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/answer", {"answer": "accept", "ship_to": f"1 Jalan {stamp}, 50450 Kuala Lumpur"})
+    check("with one, she's booked", "You're booked" in flash(r), flash(r))
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/product", {"action": "address", "ship_to": f"12 Jalan {stamp}, 50450 Kuala Lumpur"})
+    page = boss.get(f"/brand/c/{parcel}").text
+    check("the company sees where to send it", f"12 Jalan {stamp}" in page, flash(r))
+    check("and gets the addresses as Excel", boss.get(f"/brand/c/{parcel}/addresses.xlsx").content[:2] == b"PK")
+    rival = Person(base, args.db)
+    rival.post("/brand/signup", "/brand/signup", {"company": f"Nosy {stamp}", "name": "N", "email": f"nosy{stamp}@example.com", "password": f"pass-{stamp}-n", "terms": "1"})
+    check("another company gets neither", stamp not in rival.get(f"/brand/c/{parcel}").text.replace(f"Nosy {stamp}", "").replace(f"nosy{stamp}", "") and rival.get(f"/brand/c/{parcel}/addresses.xlsx").content[:2] != b"PK")
+    r = boss.post(f"/brand/c/{parcel}", f"/brand/c/{parcel}/ship/{job}", {"courier": "J&T", "ref": f"JT{stamp}"})
+    check("the creator sees it coming", f"JT{stamp}" in girl.get(f"/my/kol/booking/{job}").text, flash(r))
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/product", {"action": "got"})
+    check("and says it arrived", "make your post" in flash(r), flash(r))
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/post", {"url": f"look https://www.tiktok.com/@puteri{stamp}/video/75{stamp}?is_from_webapp=1&sender_device=pc nice"})
+    check("a link shared with words around it works", "saved" in flash(r), flash(r))
+    wrong = re.search(r'name="take_off" value="(\d+)"', r.text).group(1)
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/post", {"take_off": wrong})
+    check("a wrong link can be taken off again", f"/video/75{stamp}" not in r.text, flash(r))
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/withdraw", {"reason": "Down with flu"})
+    check("she hands the job back", "handed back" in flash(r), flash(r))
+    check("and the company knows why", "Down with flu" in boss.get(f"/brand/c/{parcel}").text)
+
+    print("A brand's brief before it pays")
+    names = dict((n, i) for i, n in re.findall(r'<input type="checkbox" name="platform" value="(\d+)"[^>]*/><span>([^<]+)', boss.get("/brand/new").text))
+    soon = today + datetime.timedelta(days=8)
+    brief = [("product", f"Serum {stamp}"), ("description", "A vitamin C serum for women 20 to 35 with dull skin."), ("objective", "awareness"), ("start_date", soon.isoformat()), ("end_date", (soon + datetime.timedelta(days=9)).isoformat())]
+    brief += [("platform", i) for i in names.values()]
+    r = boss.post("/brand/new", "/brand/new", brief + [("budget", "9000")])
+    plan = r.url.split("?")[0].rsplit("/", 1)[-1]
+    check("plan made, no names in it", plan.isdigit() and "Creator A" in r.text, r.url)
+    r = boss.post(f"/brand/c/{plan}/edit", f"/brand/c/{plan}/edit", brief[1:] + [("product", f"Better serum {stamp}"), ("budget", "3000"), ("must_do", "Say SPF 30")])
+    check("the brief can be changed", f"Better serum {stamp}" in r.text and "Say SPF 30" in r.text, flash(r))
+    r = boss.post(f"/brand/c/{plan}", f"/brand/c/{plan}/delete")
+    check("and thrown away", f"/brand/c/{plan}" not in boss.get("/brand").text, flash(r))
+
+    print("Brands, for the team")
+    found = re.search(rf'/app/brands/(\d+)"><strong>Own Co {stamp}', staff.get(f"/app/brands?show=new&q=Own Co {stamp}").text)
+    check("a new company shows up", bool(found))
+    page = f"/app/brands/{found.group(1)}"
+    r = staff.post(page, page + "/do", {"action": "note", "note": f"Spoke to Boss {stamp}"})
+    check("a note is kept, and it counts as contacted", f"Spoke to Boss {stamp}" in r.text and "Contacted. Undo" in r.text and "Down with flu" not in r.text, flash(r))
+    check("the company never sees the note", f"Spoke to Boss {stamp}" not in boss.get("/brand/company").text + boss.get("/brand").text)
+    who = re.search(r'value="link:(\d+)"', r.text).group(1)
+    r = staff.post(page, page + "/do", {"action": f"link:{who}"})
+    link = html.unescape(re.search(r'id="b-link"[^>]*value="([^"]+)"', r.text).group(1))
+    lost = Person(base, args.db)
+    check("a password link for someone without email", "Choose a password" in lost.s.get(re.sub(r"^https?://[^/]+", base, link)).text)
+    r = manager.get(f"/app/payouts/sales.xlsx?month={today:%Y-%m}")
+    check("sales for the books", r.content[:2] == b"PK", r.headers.get("Content-Disposition", ""))
+    check("staff can't take it", staff.get(f"/app/payouts/sales.xlsx?month={today:%Y-%m}").content[:2] != b"PK")
+
     print("Creators sign themselves up")
     new = Person(base, args.db)
     form = {"name": f"Join {stamp}", "email": f"join{stamp}@example.com", "phone": "012-345 6789", "password": f"pass-{stamp}-x", "terms": "1",
@@ -289,6 +350,11 @@ def main():
     print("Settings")
     r = admin.post("/app/settings", "/app/settings/do", {"action": "team_add", "name": "Smoke Person", "email": f"smoke{stamp}@example.com", "role": "staff"})
     check("add a teammate with an invite link", "/web/signup" in r.text, flash(r))
+    kept = re.findall(r'name="(legal|reg|email|whatsapp|address|sst)"[^>]*?value="([^"]*)"', admin.get("/app/settings").text)
+    r = admin.post("/app/settings", "/app/settings/do", {"action": "company", "legal": f"Legal {stamp}", "email": f"help{stamp}@example.com", "whatsapp": "012-345 6789", "team_mail": "1"})
+    page = Person(base, args.db).get("/brand").text
+    check("ways to reach us show on every page", f"Legal {stamp}" in page and f"help{stamp}@example.com" in page and "wa.me/60123456789" in page, flash(r))
+    admin.post("/app/settings", "/app/settings/do", [("action", "company"), ("team_mail", "1")] + [(k, html.unescape(v)) for k, v in dict(kept).items()])
     r = admin.post("/app/settings", "/app/settings/do", {"action": "rules", "default_markup": "30", "min_budget": "1000", "offer_hours": "0", "max_creators": "12"})
     check("bad rules are refused", "must be between" in flash(r), flash(r))
     print("All good.")

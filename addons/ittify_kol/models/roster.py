@@ -1,46 +1,17 @@
 """Roster upkeep: prospects found outside the roster, posts seen while tracking, niche suggestions to confirm,
 and portal invite links that can be sent over WhatsApp."""
-import re
-from urllib.parse import urlparse
-
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import notes, platforms
+from ..services import links, notes, platforms
 
-PLATFORM_HOSTS = {
-    "instagram": ("instagram.com",), "tiktok": ("tiktok.com",), "youtube": ("youtube.com", "youtu.be"),
-    "facebook": ("facebook.com", "fb.com"), "xhs": ("xiaohongshu.com", "xhslink.com"),
-}
 KEEP_POSTS = 40
 
 
 def profile_from_link(link):
-    """(platform, handle, external id) from a profile link, or None if it isn't a profile on a platform we track."""
-    link = link.strip()
-    if not link:
-        return None
-    if not link.startswith(("http://", "https://")):
-        link = "https://" + link
-    parsed = urlparse(link)
-    host = (parsed.hostname or "").lower()
-    platform = next((p for p, hosts in PLATFORM_HOSTS.items() if any(host == h or host.endswith("." + h) for h in hosts)), None)
-    parts = [p for p in parsed.path.split("/") if p]
-    if not platform or not parts:
-        return None
-    external = False
-    if platform == "xhs":
-        # xiaohongshu.com/user/profile/<id>
-        external = parts[-1]
-        handle = external
-    elif platform == "youtube" and parts[0] == "channel" and len(parts) > 1:
-        external = parts[1]
-        handle = external
-    else:
-        handle = parts[0].lstrip("@")
-        if handle in ("p", "reel", "watch", "shorts", "video", "explore", "profile.php"):
-            return None
-    return platform, handle, external, link
+    """(platform, handle, external id, tidy link) from a profile link, or None if it isn't a profile on a platform we track.
+    Short links are read by links.profiles(), which opens them first."""
+    return links.profile(links.find(link) or link)
 
 
 class KolContent(models.Model):
@@ -171,10 +142,7 @@ class KolProspectWizard(models.TransientModel):
         self.ensure_one()
         Account = self.env["kol.account"]
         created, skipped, bad = self.env["res.partner"], [], []
-        for line in (self.links or "").splitlines():
-            if not line.strip():
-                continue
-            found = profile_from_link(line)
+        for line, found in links.profiles((self.links or "").splitlines()[:200]):
             if not found:
                 bad.append(line.strip())
                 continue

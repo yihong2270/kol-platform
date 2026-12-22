@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Every email InstaKOL sends. One layout; keep the wording short and say what to do. -->
+<!-- Who gets which email, and its subject. The words are in views/mail_views.xml. -->
 <odoo>
     <data noupdate="0">
         <record id="mail_template_kol_offer" model="mail.template">
@@ -7,240 +7,81 @@
             <field name="model_id" ref="model_kol_booking"/>
             <field name="subject">New job: {{ object.campaign_id.name }}</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">You have a job offer</h1>
-        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> would like you for <strong t-out="object.campaign_id.name"/>.</p><table role="presentation" cellpadding="0" cellspacing="0" style="margin: 6px 0 14px; font-size: 16px;"><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You make</td><td><strong t-out="object.deliverables or '1 post'"/></td></tr><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You post</td><td><t t-out="format_date(object.campaign_id.start_date, date_format='EEE d MMM')"/> to <t t-out="format_date(object.campaign_id.end_date, date_format='EEE d MMM')"/></td></tr><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(object.proposed_rate)"/></strong></td></tr></table><p style="margin: 0 0 12px;">Say yes or no by <strong t-out="format_datetime(object.offer_deadline, tz='Asia/Kuala_Lumpur', dt_format='EEE d MMM, h:mm a')"/>. <t t-if="object.campaign_id.is_own">They pay you directly.</t><t t-else="">After that it goes to another creator.</t></p><p t-if="object.partner_id.sudo().kol_invite_url and object.partner_id.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.partner_id.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/booking/{{ object.id }}#offer" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See the offer</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_offer"/></field>
         </record>
         <record id="mail_template_post_reminder" model="mail.template">
             <field name="name">KOL: post link reminder</field>
             <field name="model_id" ref="model_kol_booking"/>
             <field name="subject">Your post link for {{ object.campaign_id.name }}</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Is your post up?</h1>
-        <p style="margin: 0 0 12px;">We don't have your post link for <strong t-out="object.campaign_id.name"/> yet. Once it's live, add the link so we can start counting its views.</p><p t-if="object.partner_id.sudo().kol_invite_url and object.partner_id.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.partner_id.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/booking/{{ object.id }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Add my post link</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_post_reminder"/></field>
         </record>
         <record id="mail_template_insight_request" model="mail.template">
             <field name="name">KOL: insight screenshots due</field>
             <field name="model_id" ref="model_kol_booking"/>
             <field name="subject">Insight screenshots for {{ object.campaign_id.name }}</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Send your insights</h1>
-        <p style="margin: 0 0 12px;">Thank you for <strong t-out="object.campaign_id.name"/>. Please send a screenshot of each post's insights page by <strong><t t-out="format_date(object.insights_due_date, date_format='EEE d MMM')"/></strong>.</p><p style="margin: 0 0 12px;">Your fee is released once they are checked.</p><p t-if="object.partner_id.sudo().kol_invite_url and object.partner_id.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.partner_id.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/booking/{{ object.id }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Upload screenshots</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_insight_request"/></field>
         </record>
         <record id="mail_template_kol_paid" model="mail.template">
             <field name="name">KOL: payment sent</field>
             <field name="model_id" ref="model_kol_booking"/>
             <field name="subject">We've paid you for {{ object.campaign_id.name }}</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">You've been paid</h1>
-        <p style="margin: 0 0 12px;">We've sent <strong>RM <t t-out="'{:,.2f}'.format(object.agreed_fee)"/></strong> for <strong t-out="object.campaign_id.name"/> to your bank account. It can take a working day to show.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/money" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See my payments</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_paid"/></field>
         </record>
-        <record id="mail_template_brand_paid" model="mail.template">
-            <field name="name">Brand: payment received</field>
-            <field name="model_id" ref="model_kol_campaign"/>
-            <field name="subject">Payment received: {{ object.name }}</field>
-            <field name="partner_to">{{ object.client_id.id }}</field>
+        <record id="mail_template_kol_cancelled" model="mail.template">
+            <field name="name">KOL: a job was called off</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">{{ object.campaign_id.name }} is called off</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Your offers are out</h1>
-        <p style="margin: 0 0 12px;">We received <strong>RM <t t-out="'{:,.2f}'.format(object.amount_paid)"/></strong> for <strong t-out="object.name"/>. Each creator in your plan has the offer now. We'll email you when everyone has answered.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Watch the answers</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you bought a campaign on InstaKOL. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_cancelled"/></field>
         </record>
-        <record id="mail_template_brand_confirmed" model="mail.template">
-            <field name="name">Brand: creators confirmed</field>
-            <field name="model_id" ref="model_kol_campaign"/>
-            <field name="subject">Your creators are confirmed: {{ object.name }}</field>
-            <field name="partner_to">{{ object.client_id.id }}</field>
+        <record id="mail_template_kol_missed" model="mail.template">
+            <field name="name">KOL: a job closed without a post</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">{{ object.campaign_id.name }} is closed</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Your creators are confirmed</h1>
-        <p style="margin: 0 0 12px;">Every offer for <strong t-out="object.name"/> has been answered. You can now see who is booked. Posts start <t t-out="format_date(object.start_date, date_format='EEE d MMM')"/>.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See my creators</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you bought a campaign on InstaKOL. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_missed"/></field>
         </record>
-        <record id="mail_template_brand_refund" model="mail.template">
-            <field name="name">Brand: refund sent</field>
-            <field name="model_id" ref="model_kol_campaign"/>
-            <field name="subject">Refund for {{ object.name }}</field>
-            <field name="partner_to">{{ object.client_id.id }}</field>
+        <record id="mail_template_kol_parcel" model="mail.template">
+            <field name="name">KOL: the product is on its way</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">Your parcel for {{ object.campaign_id.name }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">We've sent a refund</h1>
-        <p style="margin: 0 0 12px;">Some creators couldn't take <strong t-out="object.name"/> and nobody else fitted the money left. In total <strong>RM <t t-out="'{:,.2f}'.format(object.amount_refunded)"/></strong> of this campaign has gone back to the way you paid. Banks take 5 to 10 working days to show it.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See the campaign</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you bought a campaign on InstaKOL. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
-        </record>
-        <record id="mail_template_brand_live" model="mail.template">
-            <field name="name">Brand: campaign live</field>
-            <field name="model_id" ref="model_kol_campaign"/>
-            <field name="subject">{{ object.name }} is live</field>
-            <field name="partner_to">{{ object.client_id.id }}</field>
-            <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Your campaign is live</h1>
-        <p style="margin: 0 0 12px;"><strong t-out="object.name"/> starts today. Each post shows up on your campaign page as it goes live, with its views.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Follow the campaign</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you bought a campaign on InstaKOL. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
-        </record>
-        <record id="mail_template_brand_report" model="mail.template">
-            <field name="name">Brand: results ready</field>
-            <field name="model_id" ref="model_kol_campaign"/>
-            <field name="subject">Results for {{ object.name }}</field>
-            <field name="partner_to">{{ object.client_id.id }}</field>
-            <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Your results are in</h1>
-        <p style="margin: 0 0 12px;">Views, reach, engagement and cost per view for <strong t-out="object.name"/> are ready, checked against each creator's own insights.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See the results</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you bought a campaign on InstaKOL. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
-        </record>
-        <record id="mail_template_brand_plan" model="mail.template">
-            <field name="name">Brand: plan ready</field>
-            <field name="model_id" ref="model_kol_campaign"/>
-            <field name="subject">Your plan for {{ object.name }} is ready</field>
-            <field name="partner_to">{{ object.client_id.id }}</field>
-            <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">We found your creators</h1>
-        <p style="margin: 0 0 12px;">Your plan for <strong t-out="object.name"/> is ready, with creators, expected views and the price. Nothing is charged until you pay.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See the plan</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
-        </record>
-        <record id="mail_template_brand_pitches" model="mail.template">
-            <field name="name">Brand: creators asked</field>
-            <field name="model_id" ref="model_kol_campaign"/>
-            <field name="subject">Creators want to post about {{ object.name }}</field>
-            <field name="partner_to">{{ object.client_id.id }}</field>
-            <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Creators are asking for this</h1>
-        <p style="margin: 0 0 12px;"><strong t-out="ctx.get('asked') or 1"/> more <t t-if="(ctx.get('asked') or 1) == 1">creator has</t><t t-else="">creators have</t> read your brief for <strong t-out="object.name"/> and asked to do it. See their numbers and price, and add the ones you like to your plan.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/brand/c/{{ object.id }}#asked" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See who asked</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_parcel"/></field>
         </record>
         <record id="mail_template_kol_deals" model="mail.template">
             <field name="name">KOL: new deals</field>
             <field name="model_id" ref="base.model_res_partner"/>
             <field name="subject">New deals for you</field>
             <field name="partner_to">{{ object.id }}</field>
+            <field name="lang">{{ object.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">New deals for you</h1>
-        <p style="margin: 0 0 12px;">These brands are looking for creators like you. Ask for the ones you want, at your own price.</p><p t-foreach="ctx.get('deals') or []" t-as="d" style="margin: 0; padding: 12px 0; border-top: 1px solid #DFDCD5;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/deals/{{ d['id'] }}" style="color: #1A1918; font-weight: bold;" t-out="d['name']"/><br/><span style="color: #67625B;" t-out="d['brand']"/></p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/deals" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See all deals</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because deal emails are on. Turn them off on the Deals page. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_deals"/></field>
+        </record>
+        <record id="mail_template_kol_accepted" model="mail.template">
+            <field name="name">KOL: application accepted</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">You're in</field>
+            <field name="partner_to">{{ object.id }}</field>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_accepted"/></field>
         </record>
         <record id="mail_template_kol_brand_invite" model="mail.template">
             <field name="name">KOL: a company invites them</field>
@@ -249,79 +90,117 @@
             <field name="email_to">{{ object.email }}</field>
             <field name="use_default_to" eval="False"/>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;"><t t-out="object.brand_id.name"/> wants to work with you</h1>
-        <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split(' ')[0]"/>, <strong t-out="object.brand_id.name"/> runs its creator campaigns on InstaKOL and would like you on them.</p><p style="margin: 0 0 12px;">Join from this link and you're connected: their briefs, dates and fees, your posts and your results are all in one place. It's free.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object._invite_url() }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See the invitation</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because <t t-out="object.brand_id.name"/> gave us your email. Not you, or not interested? Ignore it and nothing happens.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_brand_invite"/></field>
+        </record>
+        <record id="mail_template_brand_paid" model="mail.template">
+            <field name="name">Brand: payment received</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="subject">Payment received: {{ object.name }}</field>
+            <field name="partner_to">{{ object.client_id.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_paid"/></field>
+        </record>
+        <record id="mail_template_brand_confirmed" model="mail.template">
+            <field name="name">Brand: creators confirmed</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="subject">Your creators are confirmed: {{ object.name }}</field>
+            <field name="partner_to">{{ object.client_id.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_confirmed"/></field>
+        </record>
+        <record id="mail_template_brand_refund" model="mail.template">
+            <field name="name">Brand: refund sent</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="subject">Refund for {{ object.name }}</field>
+            <field name="partner_to">{{ object.client_id.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_refund"/></field>
+        </record>
+        <record id="mail_template_brand_live" model="mail.template">
+            <field name="name">Brand: campaign live</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="subject">{{ object.name }} is live</field>
+            <field name="partner_to">{{ object.client_id.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_live"/></field>
+        </record>
+        <record id="mail_template_brand_report" model="mail.template">
+            <field name="name">Brand: results ready</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="subject">Results for {{ object.name }}</field>
+            <field name="partner_to">{{ object.client_id.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_report"/></field>
+        </record>
+        <record id="mail_template_brand_plan" model="mail.template">
+            <field name="name">Brand: plan ready</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="subject">Your plan for {{ object.name }} is ready</field>
+            <field name="partner_to">{{ object.client_id.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_plan"/></field>
+        </record>
+        <record id="mail_template_brand_pitches" model="mail.template">
+            <field name="name">Brand: creators asked</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="subject">Creators want to post about {{ object.name }}</field>
+            <field name="partner_to">{{ object.client_id.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_pitches"/></field>
         </record>
         <record id="mail_template_brand_note" model="mail.template">
             <field name="name">Brand: a short note</field>
             <field name="model_id" ref="base.model_res_partner"/>
             <field name="subject">{{ ctx.get('note_title') or 'News from InstaKOL' }}</field>
             <field name="partner_to">{{ object.id }}</field>
+            <field name="lang">{{ object.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;"><t t-out="ctx.get('note_title') or ''"/></h1>
-        <p style="margin: 0 0 12px;"><t t-out="ctx.get('note_text') or ''"/></p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}{{ ctx.get('note_url') or '/brand' }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Open InstaKOL</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because your company uses InstaKOL. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_note"/></field>
         </record>
         <record id="mail_template_brand_colleague" model="mail.template">
             <field name="name">Brand: colleague invited</field>
             <field name="model_id" ref="base.model_res_partner"/>
             <field name="subject">Join {{ object.commercial_partner_id.name }} on InstaKOL</field>
             <field name="partner_to">{{ object.id }}</field>
+            <field name="lang">{{ object.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Join <t t-out="object.commercial_partner_id.name"/> on InstaKOL</h1>
-        <p style="margin: 0 0 12px;"><strong t-out="ctx.get('from_name') or 'A colleague'"/> added you, so you can see your company's campaigns, creators and results. Set a password to start.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ ctx.get('link') or object.get_base_url() }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Set my password</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">Didn't expect this? Ignore it and nothing happens.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_colleague"/></field>
         </record>
-        <record id="mail_template_kol_accepted" model="mail.template">
-            <field name="name">KOL: accepted</field>
+        <record id="mail_template_confirm_email" model="mail.template">
+            <field name="name">Confirm an email address</field>
             <field name="model_id" ref="base.model_res_partner"/>
-            <field name="subject">You're in</field>
+            <field name="subject">Confirm your email for InstaKOL</field>
             <field name="partner_to">{{ object.id }}</field>
+            <field name="lang">{{ object.lang }}</field>
             <field name="auto_delete" eval="True"/>
-            <field name="body_html" type="html">
-<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
-    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
-    <tr><td style="padding: 30px 28px 34px;">
-        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">You're in</h1>
-        <p style="margin: 0 0 12px;">Brands can now book you on InstaKOL. When one does, you get an email with the brief, the dates and your fee. Add your bank details now so your first payment isn't held up.</p>
-        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/me" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Check my profile</a></p>
-    </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you joined InstaKOL as a creator. Questions? Reply to this email.</td></tr>
-</table>
-</div>
-            </field>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_confirm_email"/></field>
+        </record>
+        <record id="mail_template_new_password" model="mail.template">
+            <field name="name">Password link</field>
+            <field name="model_id" ref="base.model_res_users"/>
+            <field name="subject">Choose a new password for InstaKOL</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_new_password"/></field>
+        </record>
+        <record id="mail_template_security" model="mail.template">
+            <field name="name">Login warning</field>
+            <field name="model_id" ref="base.model_res_users"/>
+            <field name="subject">Something changed on your InstaKOL login</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_security"/></field>
+        </record>
+        <record id="mail_template_team_day" model="mail.template">
+            <field name="name">Team: what needs you today</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">InstaKOL today: {{ ctx.get('headline') or 'what needs you' }}</field>
+            <field name="partner_to">{{ object.id }}</field>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_team_day"/></field>
         </record>
     </data>
 </odoo>

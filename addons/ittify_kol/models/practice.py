@@ -127,13 +127,14 @@ class KolCampaignPractice(models.Model):
             "start_date": today + timedelta(days=5), "end_date": today + timedelta(days=18),
             "platform_ids": [(6, 0, Campaign.env["kol.platform"].search([]).ids)],
         })
-        campaign.action_brand_plan()
+        campaign._plan_now()
         return campaign
 
+    def _candidate_domain(self):
+        return super()._candidate_domain() + ([] if self.is_practice else [("kol_sample", "=", False)])
+
     def _filter_candidates(self):
-        if not self.is_practice:
-            return super()._filter_candidates().filtered(lambda p: not p.kol_sample)
-        return self._practice_creators()
+        return self._practice_creators() if self.is_practice else super()._filter_candidates()
 
     # ------------------------------------------------------------ one step at a time
 

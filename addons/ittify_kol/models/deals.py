@@ -54,23 +54,33 @@ class KolCampaignDeals(models.Model):
                 ("create_date", ">", fields.Datetime.now() - timedelta(days=45))]
 
     @api.model
+    def _spoken_for(self, partners):
+        """{creator id: campaigns they are on or already asked for}"""
+        found = {}
+        for model in ("kol.booking", "kol.pitch"):
+            for partner, campaigns in self.env[model].sudo()._read_group([("partner_id", "in", partners.ids)], ["partner_id"], ["campaign_id:array_agg"]):
+                found.setdefault(partner.id, set()).update(campaigns)
+        return found
+
+    def _suits(self, partner):
+        """None when this creator can't do it, else whether it's their kind of thing."""
+        wanted, mine = set(self.platform_ids.mapped("code")), {a.platform for a in partner.kol_account_ids}
+        if not mine or (wanted and not wanted & mine):
+            return None
+        if self.language_ids and partner.kol_language_ids and not self.language_ids & partner.kol_language_ids:
+            return None
+        return bool(self.niche_ids & partner.kol_niche_ids)
+
+    @api.model
     def _deals_for(self, partner):
         """[(campaign, fits well)] for one creator: only platforms they post on, best fit first."""
-        mine = set(partner.kol_account_ids.mapped("platform"))
-        if partner.kol_stage == "prospect" or not mine:
+        if partner.kol_stage == "prospect" or not partner.kol_account_ids:
             return []
-        busy = self.env["kol.booking"].sudo().search([("partner_id", "=", partner.id)]).campaign_id
-        asked = self.env["kol.pitch"].sudo().search([("partner_id", "=", partner.id)]).campaign_id
-        found = []
-        for campaign in self.sudo().search(self._deals_domain(), limit=300) - busy - asked:
-            wanted = set(campaign.platform_ids.mapped("code"))
-            if wanted and not wanted & mine:
-                continue
-            speaks = not campaign.language_ids or campaign.language_ids & partner.kol_language_ids or not partner.kol_language_ids
-            if not speaks:
-                continue
-            shared = campaign.niche_ids & partner.kol_niche_ids
-            found.append((bool(shared), campaign._score(partner), campaign))
+        gone, found = self._spoken_for(partner).get(partner.id, set()), []
+        for campaign in self.sudo().search(self._deals_domain(), limit=300):
+            good = campaign._suits(partner) if campaign.id not in gone else None
+            if good is not None:
+                found.append((good, campaign._score(partner), campaign))
         found.sort(key=lambda f: (-f[0], -f[1], -f[2].id))
         return [(campaign, good) for good, _score, campaign in found]
 
@@ -87,7 +97,8 @@ class KolCampaignDeals(models.Model):
         cache = dict(campaign.match_cache or {})
         cache.setdefault(str(partner.id), {"score": campaign._score(partner)})
         campaign.match_cache = cache
-        if campaign.plan_waiting and campaign.is_self_serve and campaign._build_plan():
+        if campaign.plan_waiting and campaign.is_self_serve and campaign.with_context(kol_no_ai=True)._build_plan():
+            campaign._reasons_soon()
             campaign._notify_brand("mail_template_brand_plan")
         return pitch
 
@@ -103,15 +114,14 @@ class KolCampaignDeals(models.Model):
     # ------------------------------------------------------------ an ask counts in the plan
 
     def _asked(self, partner):
-        return self.env["kol.pitch"].sudo().search([("campaign_id", "=", self.id), ("partner_id", "=", partner.id), ("state", "in", ("new", "picked"))], limit=1)
+        pitches = self.sudo().pitch_ids
+        return pitches.filtered(lambda p: p.partner_id == partner and p.state in ("new", "picked"))[:1] if pitches else pitches
 
-    def _rate_for(self, partner):
-        rate = super()._rate_for(partner)
+    def _terms(self, partner):
+        """Someone who asked is booked on the account and at the price they asked for."""
+        account, price, kind = super()._terms(partner)
         pitch = self._asked(partner) if self.open_deal else None
-        if not pitch:
-            return rate
-        return self.env["kol.rate"].sudo().new({
-            "partner_id": partner.id, "platform": pitch.account_id.platform or rate.platform, "content_format": rate.content_format or "Post", "price": pitch.price})
+        return (pitch.account_id or account, pitch.price, kind or "Post") if pitch else (account, price, kind)
 
     def _plan_value(self, partner, score):
         """Someone who wants the job is more likely to say yes, so they count for a bit more."""
@@ -127,10 +137,10 @@ class KolCampaignDeals(models.Model):
         if self.booking_ids.filtered(lambda b: b.partner_id == pitch.partner_id and b.state not in ("cancelled", "declined")):
             raise UserError(_("They're already on this campaign."))
         Booking = self.env["kol.booking"].sudo()
-        rate = self._rate_for(pitch.partner_id)
+        kind = self._terms(pitch.partner_id)[2]
         booking = Booking.create({
             "campaign_id": self.id, "partner_id": pitch.partner_id.id, "account_id": pitch.account_id.id or self._main_account(pitch.partner_id).id,
-            "proposed_rate": pitch.price, "client_price": Booking._with_markup(pitch.price), "deliverables": f"1 {rate.content_format}" if rate.content_format else "1 post",
+            "proposed_rate": pitch.price, "client_price": Booking._with_markup(pitch.price), "deliverables": f"1 {kind}" if kind else "1 post",
             "match_score": self._score(pitch.partner_id), "state": "shortlisted" if self.state == "draft" else "proposed"})
         pitch.state = "picked"
         self.sudo().plan_waiting = False
@@ -157,7 +167,7 @@ class KolCampaignDeals(models.Model):
     def _cron_deals(self):
         """Hourly: settle asks, tell brands who asked, and tell creators about new deals."""
         Pitch = self.env["kol.pitch"].sudo()
-        Pitch.search([("state", "in", ("new", "picked"))]).campaign_id._settle_pitches()
+        self._each(Pitch.search([("state", "in", ("new", "picked"))]).campaign_id, lambda c: c._settle_pitches())
         now = fields.Datetime.now()
         for campaign in Pitch.search([("state", "=", "new")]).campaign_id.filtered(lambda c: c.is_self_serve and c.state == "draft"):
             fresh = campaign.pitch_ids.filtered(lambda p: p.state == "new" and (not campaign.pitch_mail_at or p.create_date > campaign.pitch_mail_at))
@@ -176,11 +186,13 @@ class KolCampaignDeals(models.Model):
         cap, now = config.get_int(self.env, "deal_mail_cap", 200), fields.Datetime.now()
         creators = self.env["res.partner"].sudo().search([
             ("is_kol", "=", True), ("kol_stage", "=", "roster"), ("kol_deal_mail", "=", True), ("email", "!=", False),
-            "|", ("kol_deal_mail_at", "=", False), ("kol_deal_mail_at", "<", now - timedelta(hours=20))], limit=2000)
-        for partner in creators:
+            "|", ("kol_deal_mail_at", "=", False), ("kol_deal_mail_at", "<", now - timedelta(hours=20))], order="kol_deal_mail_at asc nulls first, id", limit=5000)
+        gone = self._spoken_for(creators)
+        for partner in creators:  # whoever heard from us longest ago comes first
             if cap <= 0:
                 break
-            deals = [c for c, good in self._deals_for(partner) if c in new and (good or not c.niche_ids)][:4]
+            taken = gone.get(partner.id, set())
+            deals = [c for c in new if c.id not in taken and (good := c._suits(partner)) is not None and (good or not c.niche_ids)][:4]
             if deals:
                 template.sudo().with_context(deals=[{"id": d.id, "name": d.product_name or d.name, "brand": d.client_id.commercial_partner_id.name} for d in deals]
                                              ).send_mail(partner.id, force_send=False)

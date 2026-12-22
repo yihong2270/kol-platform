@@ -61,7 +61,14 @@ body.ia { padding-bottom: calc(#{$nav-h} + env(safe-area-inset-bottom, 0px)); fo
     }
     .ia-main { padding: 34px 44px 64px; }
 }
-@media (max-width: 899px) { .ia-me { position: absolute; right: 18px; top: 20px; display: flex; gap: 16px; font-size: 13.5px; span, a[href="/my/security"] { display: none; } a { color: $quiet-dark; text-decoration: none; font-weight: 600; } } }
+@media (min-width: 900px) { .ia-more { display: none; } }
+.ia-more {  // phones: everything that isn't in the bar at the bottom
+    position: absolute; right: 12px; top: 6px; z-index: 30; color: #fff;
+    summary { list-style: none; cursor: pointer; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 15px; &::-webkit-details-marker { display: none; } }
+    &[open] summary { background: $ink-soft; }
+    > div { position: absolute; right: 0; top: 44px; min-width: 230px; padding: 8px; display: grid; background: $ink; border: 1px solid $ink-soft; border-radius: 12px; }
+    span { padding: 10px 12px 6px; font-size: 13.5px; color: $quiet-dark; } a { padding: 12px; border-radius: 8px; color: #fff; text-decoration: none; font-weight: 600; font-size: 16px; &:hover, &[aria-current] { background: $ink-soft; } }
+}
 
 // ------------------------------------------------------------ headings
 
@@ -199,7 +206,7 @@ input.ia-num { width: 130px !important; }
         &, tbody, tr, td, tbody th { display: block; } thead { display: none; }
         tr { padding: 12px 0; border-bottom: 1px solid $line; position: relative; }
         td, tbody th { border: 0; padding: 3px 0; } td.n { text-align: left; }
-        td[data-label] { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; align-items: center; &::before { content: attr(data-label); color: $muted; font-size: 13px; } }
+        td[data-label] { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 8px; align-items: center; &::before { content: attr(data-label); color: $muted; font-size: 13px; } > small { grid-column: 2; margin-top: -6px; } }
         .n + :not(.n) { padding-left: 0; }
         .ia-tick { position: absolute; right: 0; top: 14px; width: auto; } .ia-acts { text-align: left !important; button:first-child { margin-left: 0; } }
     }
@@ -263,7 +270,7 @@ input.ia-num { width: 130px !important; }
 .ia .ia-totals { display: flex; flex-wrap: wrap; gap: 6px 26px; dt { font-size: 13px; color: $muted; } dd { font: 600 17px/1.2 $display; font-variant-numeric: tabular-nums; } .is-key dd { background: $lime; padding: 0 7px; margin: 0 -7px; border-radius: 6px; small { color: $ink; } } }
 .ia-fold > summary { cursor: pointer; display: flex; align-items: center; gap: 10px; border-bottom: 1.5px solid $ink; padding-bottom: 8px; list-style: none; &::-webkit-details-marker { display: none; } &::after { content: ""; width: 8px; height: 8px; border-right: 2px solid $ink; border-bottom: 2px solid $ink; transform: rotate(45deg); margin-left: auto; margin-right: 6px; } }
 .ia-fold[open] > summary::after { transform: rotate(-135deg); }
-.ia .ia-facts, .ia .ia-shares { margin-top: 12px; > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 6px 14px; padding: 9px 0; border-bottom: 1px solid $line; } dt { color: $muted; } }
+.ia .ia-facts, .ia .ia-shares { margin-top: 12px; > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 6px 14px; padding: 9px 0; border-bottom: 1px solid $line; } dt { color: $muted; } dd { min-width: 0; overflow-wrap: anywhere; } }
 .ia .ia-shares { > div { display: flex; flex-wrap: wrap; align-items: center; } label { flex: 0 0 120px; font-weight: 600; } input { flex: 1 1 260px; min-width: 0; max-width: 520px; color: $muted; } span { flex: 1; color: $muted; } }
 .ia-history li { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 14px; padding: 9px 0; border-bottom: 1px solid $line; font-size: 14px; time { color: $muted; } p { margin: 0; } }
 
@@ -290,7 +297,7 @@ input.ia-num { width: 130px !important; }
 
 // ------------------------------------------------------------ settings
 
-.ia-services { margin-top: 14px !important; border-top: 1.5px solid $ink; li { display: grid; grid-template-columns: 120px minmax(0, 1fr) auto; gap: 6px 18px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid $line; } span { color: $muted; } b { color: $ok; font-weight: 600; } code { font: 500 13px/1.4 ui-monospace, monospace; color: $muted; } }
+.ia-services { margin-top: 14px !important; border-top: 1.5px solid $ink; li { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 6px 18px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid $line; } span { color: $muted; } b { color: $ok; font-weight: 600; } code { font: 500 13px/1.4 ui-monospace, monospace; color: $muted; } }
 .ia-results { margin-top: 14px !important; padding: 14px 18px !important; background: $paper; border-radius: 12px; font-size: 14px; li { padding: 3px 0; } .is-ok { color: $ok; } .is-failed { color: $bad; } .is-missing { color: $muted; } }
 @media (max-width: 760px) { .ia-services li { grid-template-columns: 1fr; } .ia .ia-facts > div { grid-template-columns: 130px minmax(0, 1fr); } .ia-rates li { grid-template-columns: 110px 1fr auto; } .ia-next { padding: 18px; margin: 0 -8px; } }
 
@@ -332,6 +339,10 @@ input.ia-num { width: 130px !important; }
 // ------------------------------------------------------------ security
 
 .ia-checks { border-top: 1px solid $line; li { display: grid; grid-template-columns: 22px minmax(0, 300px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid $line; &::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: $bar-booked; } &.is-on::before { background: $leaf; } strong { font-weight: 600; } span { color: $muted; overflow-wrap: anywhere; } } @media (max-width: 760px) { li { grid-template-columns: 22px 1fr; span { grid-column: 2; } } } }
+
+.ia .ia-find { margin: 16px 0 8px; }
+@media (max-width: 760px) { .ia-table td.is-nil { display: none; } }  // on a phone each cell is a line of its own, so empty ones go
+.ia .ia-opening { margin-bottom: 30px; summary { cursor: pointer; } .ia-checks { margin-top: 14px; a { color: $ink; font-weight: 600; } } }
 
 // ------------------------------------------------------------ tracking and talent
 

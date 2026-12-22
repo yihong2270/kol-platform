@@ -14,6 +14,7 @@
     <body class="kp">
         <t t-call="ittify_kol.portal_chrome"/>
         <t t-call="ittify_kol.practice_bar"/>
+        <t t-call="ittify_kol.confirm_bar"/>
         <main id="main" class="kp-main">
             <p t-if="flash" class="kp-flash" role="status" t-out="flash"/>
             <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
@@ -78,6 +79,7 @@
         <t t-if="booking.state == 'offered'">Offer: please answer</t>
         <t t-elif="booking.state == 'approved'">Waiting for your post</t>
         <t t-elif="booking.state == 'posted'">Posted</t>
+        <t t-elif="booking.state == 'insights_due' and not booking.post_ids">Post link needed</t>
         <t t-elif="booking.state == 'insights_due'">Insights needed</t>
         <t t-elif="booking.state in ('insights_ok', 'billed')">Payment on the way</t>
         <t t-elif="booking.state == 'paid'">Paid</t>
@@ -92,7 +94,7 @@
                 <small class="kp-row-stage"><t t-call="ittify_kol.portal_stage_label"/></small>
             </span>
             <span class="kp-row-side">
-                <span class="kp-amount" t-out="money(booking.agreed_fee)"/>
+                <span class="kp-amount" t-out="money(booking.proposed_rate if booking.state == 'offered' else booking.agreed_fee)"/>
             </span>
         </a>
     </template>
@@ -191,6 +193,15 @@
     </template>
 
     <!-- ============================================================ one campaign -->
+    <template id="portal_brief" name="KOL portal: the brief">
+        <p><b t-out="campaign.product_name or campaign.name"/><t t-if="(campaign.product_url or '').startswith(('http://', 'https://'))"> <a t-att-href="campaign.product_url" target="_blank" rel="noopener noreferrer">Product page</a></t></p>
+        <p class="kp-lines" t-if="campaign.brief" t-out="campaign.brief"/>
+        <t t-if="campaign.must_do"><p><b>In every post</b></p><p class="kp-lines" t-out="campaign.must_do"/></t>
+        <t t-if="campaign.must_not"><p><b>Please avoid</b></p><p class="kp-lines" t-out="campaign.must_not"/></t>
+        <p t-if="campaign.delivery == 'ship'"><b>They send you the product.</b> <span class="kp-lines" t-out="campaign.delivery_note or ''"/></p>
+        <p t-if="campaign.delivery == 'visit'"><b>You go to them.</b> <span class="kp-lines" t-out="campaign.delivery_note or ''"/></p>
+    </template>
+
     <template id="portal_booking" name="KOL portal: campaign">
         <t t-call="ittify_kol.portal_shell">
             <t t-set="page_title" t-value="campaign.name"/>
@@ -209,15 +220,14 @@
                 <p class="kp-next-where" t-out="campaign.client_id.commercial_partner_id.name"/>
                 <h2>Will you take this job?</h2>
                 <p class="kp-next-due">You'd be paid <b t-out="money(booking.proposed_rate)"/> for <t t-out="booking.deliverables or '1 post'"/>, posted between <t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/>.</p>
-                <p class="kp-next-note" t-if="campaign.product_name or campaign.brief">
-                    <b t-out="campaign.product_name"/><br t-if="campaign.product_name"/>
-                    <t t-out="(campaign.brief or '')[:400]"/>
-                    <t t-if="campaign.product_url"><br/><a t-att-href="campaign.product_url" target="_blank" rel="noopener">Product page</a></t>
-                </p>
+                <div class="kp-next-note"><t t-call="ittify_kol.portal_brief"/></div>
                 <p class="kp-next-due" t-if="campaign.is_own"><t t-out="campaign.client_id.commercial_partner_id.name"/> pays you directly, not through InstaKOL.</p>
                 <p class="kp-next-due" t-elif="booking.offer_deadline">Please answer by <t t-out="day(booking.offer_deadline.date())"/>. After that the offer goes to another creator.</p>
                 <form method="post" t-attf-action="/my/kol/booking/#{booking.id}/answer" class="kp-form">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div t-if="campaign.delivery == 'ship'" class="kp-field"><label for="kp-ship">Where should they send the product?</label>
+                        <textarea id="kp-ship" name="ship_to" rows="3" maxlength="600" autocomplete="street-address" placeholder="Name, street, postcode, city, state"><t t-out="partner.kol_ship_to or ''"/></textarea>
+                        <small>Only <t t-out="campaign.client_id.commercial_partner_id.name"/> sees this, and only if you accept.</small></div>
                     <button class="kp-btn kp-btn-hot" type="submit" name="answer" value="accept">Accept the job</button>
                     <details class="kp-decline">
                         <summary>Decline</summary>
@@ -227,11 +237,33 @@
                 </form>
             </section>
 
+            <details t-if="booking.state in ('approved', 'posted', 'insights_due')" class="kp-help kp-read" t-att-open="'open' if booking.state == 'approved' else None">
+                <summary>The brief</summary>
+                <t t-call="ittify_kol.portal_brief"/>
+                <p class="kp-hint">Mark the post as a paid partnership in the app. It has to be clear that it's sponsored.</p>
+            </details>
+
             <ol t-if="booking.state != 'offered'" class="kp-steps">
                 <!-- 1 booked -->
                 <li class="is-done">
                     <h2>Booked</h2>
                     <p>The brand confirmed you<t t-if="campaign.start_date">. The campaign starts <t t-out="day(campaign.start_date)"/></t><t t-if="campaign.end_date"> and ends <t t-out="day(campaign.end_date)"/></t>.</p>
+                    <div t-if="booking.ship_state" id="product" class="kp-insight">
+                        <h3>The product</h3>
+                        <t t-if="booking.ship_state in ('ask', 'to_send')">
+                            <p t-if="booking.ship_state == 'to_send'"><t t-out="campaign.client_id.commercial_partner_id.name"/> will send it to:</p>
+                            <p t-if="booking.ship_state == 'to_send'" class="kp-lines" t-out="booking.ship_to"/>
+                            <details class="kp-decline" t-att-open="'open' if booking.ship_state == 'ask' else None"><summary><t t-if="booking.ship_state == 'ask'">Add your address</t><t t-else="">Change the address</t></summary>
+                                <form class="kp-form" method="post" t-attf-action="/my/kol/booking/#{booking.id}/product"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                    <textarea name="ship_to" rows="3" maxlength="600" required="required" autocomplete="street-address" aria-label="Delivery address" placeholder="Name, street, postcode, city, state"><t t-out="booking.ship_to or partner.kol_ship_to or ''"/></textarea>
+                                    <button class="kp-btn" name="action" value="address">Save address</button></form></details>
+                        </t>
+                        <t t-elif="booking.ship_state == 'sent'">
+                            <p>On its way since <t t-out="day(booking.sent_on, 'd MMM')"/><t t-if="booking.ship_with or booking.ship_ref">: <t t-out="booking.ship_with or ''"/> <b t-out="booking.ship_ref or ''"/></t>.</p>
+                            <form method="post" t-attf-action="/my/kol/booking/#{booking.id}/product"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn kp-btn-quiet" name="action" value="got">I've got it</button></form>
+                        </t>
+                        <p t-else="">You got it on <t t-out="day(booking.got_on, 'd MMM')"/>.</p>
+                    </div>
                 </li>
 
                 <!-- 2 post -->
@@ -250,6 +282,8 @@
                                 <t t-if="post.views"><b t-out="compact(post.views)"/> views</t>
                                 <t t-if="post.likes"><b t-out="compact(post.likes)"/> likes</t>
                             </span>
+                            <p t-if="post.odd and not post.odd_ok" class="kp-late">Our team is checking this one: it doesn't look like your own post for this campaign. Wrong link? Remove it and add yours.</p>
+                            <form t-if="booking.state in ('approved', 'posted', 'insights_due') and not booking.submission_ids.filtered_domain([('post_id', '=', post.id), ('state', '=', 'approved')])" method="post" t-attf-action="/my/kol/booking/#{booking.id}/post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn" name="take_off" t-att-value="post.id">Remove this link</button></form>
                         </li>
                     </ul>
                     <form t-if="booking.state in ('approved', 'posted', 'insights_due')" class="kp-form kp-linkform" method="post"
@@ -259,22 +293,24 @@
                             <t t-if="booking.post_ids">Posted something else for this campaign? Paste its link</t>
                             <t t-else="">Paste the link to your post</t>
                         </label>
-                        <div class="kp-linkform-row">
-                            <input id="kp-url" name="url" type="url" inputmode="url" required="required" autocomplete="off"
-                                   placeholder="https://www.instagram.com/reel/…"/>
-                            <select name="content_format" aria-label="Type of post">
-                                <option t-foreach="formats.items()" t-as="item" t-att-value="item[0]" t-out="item[1]"/>
-                            </select>
-                        </div>
+                        <input id="kp-url" name="url" type="text" inputmode="url" required="required" autocomplete="off" autocapitalize="none" placeholder="https://"/>
                         <p class="kp-hint" data-kp-link-hint="">Use the Share button on the post, then Copy link.</p>
                         <button class="kp-btn" type="submit">Save link</button>
                     </form>
+                    <p t-if="last_day" class="kp-late">The campaign is over. Add your link by <t t-out="day(last_day)"/>, or the job closes without payment.</p>
+                    <details t-if="booking.state == 'approved' and not booking.post_ids and not practice" class="kp-decline">
+                        <summary>I can't do this job any more</summary>
+                        <form class="kp-form" method="post" t-attf-action="/my/kol/booking/#{booking.id}/withdraw"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <input name="reason" type="text" required="required" maxlength="200" placeholder="What happened?" aria-label="What happened?"/>
+                            <button class="kp-btn kp-btn-quiet" type="submit">Hand the job back</button></form>
+                        <p class="kp-hint">Someone else gets the job. Doing this often means fewer offers.</p>
+                    </details>
                 </li>
 
                 <!-- 3 insights -->
                 <li id="insights" t-att-class="'is-done' if step &gt; 2 else ('is-now' if step == 2 and booking.state == 'insights_due' else '')">
                     <h2>Insights</h2>
-                    <p t-if="booking.state in ('approved', 'posted')">
+                    <p t-if="booking.state in ('approved', 'posted') or not booking.post_ids and booking.state == 'insights_due'">
                         When the campaign ends<t t-if="campaign.end_date"> on <t t-out="day(campaign.end_date)"/></t>, we'll ask for screenshots of your post insights. You'll have 7 days.
                     </p>
                     <p t-elif="booking.state == 'insights_due'">
@@ -286,8 +322,7 @@
                     <p t-else="">All insights received and checked.</p>
 
                     <t t-if="booking.state == 'insights_due'">
-                        <p t-if="not booking.post_ids" class="kp-hint">Add your post link above first, then upload its insights here.</p>
-                        <details class="kp-help">
+                        <details class="kp-help" t-if="booking.post_ids">
                             <summary>Where to find your insights</summary>
                             <dl>
                                 <dt>Instagram</dt><dd>Open the post, tap View insights, and screenshot the whole page. For Stories, swipe up on the Story.</dd>
@@ -460,6 +495,21 @@
             </section>
 
             <t t-call="ittify_kol.portal_numbers"/>
+
+            <section id="about" class="kp-block">
+                <h2 class="kp-h">About you</h2>
+                <details class="kp-help"><summary>What brands go by when they look for you</summary>
+                    <form class="kp-form" method="post" action="/my/kol/about">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="kp-field"><label for="a-name">Name brands will see</label><input id="a-name" name="name" type="text" required="required" maxlength="80" t-att-value="partner.name"/></div>
+                        <div class="kp-field"><label for="a-city">City</label><input id="a-city" name="location" type="text" maxlength="80" t-att-value="partner.kol_location or ''"/></div>
+                        <fieldset><legend>What do you post about?</legend><div class="ia-chips"><label t-foreach="niches" t-as="n"><input type="checkbox" name="niche" t-att-value="n.id" t-att-checked="n in partner.kol_niche_ids or None"/><span t-out="n.name"/></label></div></fieldset>
+                        <fieldset><legend>Which languages do you post in?</legend><div class="ia-chips"><label t-foreach="talk" t-as="l"><input type="checkbox" name="language" t-att-value="l.id" t-att-checked="l in partner.kol_language_ids or None"/><span t-out="l.name"/></label></div></fieldset>
+                        <div class="kp-field"><label for="a-ship">Delivery address</label><textarea id="a-ship" name="ship_to" rows="3" maxlength="600" autocomplete="street-address" placeholder="Name, street, postcode, city, state"><t t-out="partner.kol_ship_to or ''"/></textarea>
+                            <small>For products brands send you. A brand sees it only after you accept its job.</small></div>
+                        <button class="kp-btn" type="submit">Save</button>
+                    </form></details>
+            </section>
 
             <section id="payment" class="kp-block">
                 <h2 class="kp-h">Payment details</h2>

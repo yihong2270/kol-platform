@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Staff app: the companies that signed up. Written by controllers/brands.py. -->
+<odoo>
+    <template id="app_brands" name="Staff app: brands">
+        <t t-call="ittify_kol.app_shell">
+            <h1 class="ia-title">Brands</h1>
+            <nav class="ia-tabs" aria-label="Brands"><a href="/app/brands" t-att-aria-current="None if show else 'page'">All</a><a href="/app/brands?show=new" t-att-aria-current="'page' if show == 'new' else None">Not contacted yet <b t-out="fresh"/></a></nav>
+            <form method="get" class="ia-inline ia-find"><input type="hidden" name="show" t-att-value="show"/><input type="text" name="q" t-att-value="q" placeholder="Company, email or phone" aria-label="Company, email or phone"/><button class="kp-btn kp-btn-quiet">Search</button></form>
+            <div class="ia-scroll" t-if="rows"><table class="ia-table">
+                <thead><tr><th>Company</th><th>Signed up by</th><th>Signed up</th><th class="n">Plans</th><th class="n">Bought</th><th class="n">Spent</th><th class="n">Own creators</th><th>Last here</th></tr></thead>
+                <tbody><tr t-foreach="rows" t-as="r">
+                    <td><a t-attf-href="/app/brands/#{r['brand'].id}"><strong t-out="r['brand'].name"/></a><small t-if="not r['brand'].kol_brand_seen" class="ia-soon">Not contacted yet</small></td>
+                    <td data-label="Signed up by"><t t-out="r['person'] or '-'"/><small t-if="r['brand'].email" t-out="r['brand'].email"/></td>
+                    <td data-label="Signed up" t-out="day(r['brand'].create_date)"/>
+                    <td t-attf-class="n#{'' if r['plans'] else ' is-nil'}" data-label="Plans" t-out="r['plans'] or '-'"/><td t-attf-class="n#{'' if r['paid'] else ' is-nil'}" data-label="Bought" t-out="r['paid'] or '-'"/><td t-attf-class="n#{'' if r['spent'] else ' is-nil'}" data-label="Spent"><b t-if="r['spent']" t-out="money(r['spent'])"/><t t-else="">-</t></td>
+                    <td t-attf-class="n#{'' if r['creators'] else ' is-nil'}" data-label="Own creators" t-out="r['creators'] or '-'"/><td data-label="Last here" t-out="day(r['seen']) or 'Never signed in'"/></tr></tbody></table></div>
+            <p class="ia-quiet" t-if="total &gt; len(rows)">Showing the newest <t t-out="len(rows)"/> of <t t-out="total"/>. Search to find the others.</p>
+            <div t-if="not rows" class="ia-empty"><h3><t t-if="q">No company matches</t><t t-elif="show == 'new'">Everyone has been contacted</t><t t-else="">No brands yet</t></h3><p><t t-if="q">Try part of the name, or the email they signed up with.</t><t t-elif="show == 'new'">New sign-ups show up here.</t><t t-else="">Companies show up here the moment they sign up at /brand.</t></p></div>
+        </t>
+    </template>
+
+    <template id="app_brand" name="Staff app: one brand">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" href="/app/brands">Brands</a>
+            <div class="ia-head"><div><h1 class="ia-title" t-out="b.name"/><p class="ia-sub">Signed up <t t-out="day(b.create_date)"/><t t-if="row['spent']">, spent <t t-out="money(row['spent'])"/> so far</t></p></div>
+                <form method="post" t-attf-action="/app/brands/#{b.id}/do" class="ia-head-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <a t-if="whatsapp" class="kp-btn kp-btn-quiet" t-att-href="whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+                    <a t-if="b.email or people[:1].login" class="kp-btn kp-btn-quiet" t-attf-href="mailto:#{b.email or people[:1].login}">Email</a>
+                    <button t-attf-class="kp-btn#{' kp-btn-quiet' if b.kol_brand_seen else ''}" name="action" value="seen"><t t-if="b.kol_brand_seen">Contacted. Undo</t><t t-else="">Mark as contacted</t></button></form></div>
+
+            <section class="ia-block"><h2 class="ia-h2">Campaigns</h2>
+                <div class="ia-scroll" t-if="campaigns"><table class="ia-table"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th class="n">Budget</th><th class="n">Paid</th></tr></thead><tbody>
+                    <tr t-foreach="campaigns" t-as="c"><td><a t-attf-href="/app/c/#{c.id}"><strong t-out="c.name"/></a><small><t t-out="c.code"/><t t-if="c.is_own">, their own creators</t></small></td>
+                        <td data-label="Status"><span t-attf-class="ia-status is-#{c.state}" t-out="'Cancelled' if c.cancelled_on else 'Plan, not paid' if c.state == 'draft' and c.is_self_serve and not c.is_own else stage_labels.get(c.state)"/></td>
+                        <td data-label="Dates"><t t-out="day(c.start_date)"/> to <t t-out="day(c.end_date)"/></td><td class="n" data-label="Budget" t-out="money(c.budget) if c.budget and not c.is_own else '-'"/><td class="n" data-label="Paid" t-out="money(c.amount_paid - c.amount_refunded) if c.amount_paid else '-'"/></tr></tbody></table></div>
+                <p t-else="" class="ia-quiet">No plan yet. A call can help them start one.</p>
+                <p t-if="row['creators']" class="ia-quiet">They also keep <t t-out="row['creators']"/> of their own creators here. That list is private to them.</p></section>
+
+            <section class="ia-block"><h2 class="ia-h2">Notes</h2>
+                <form method="post" t-attf-action="/app/brands/#{b.id}/do" class="ia-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <div class="kp-field"><label for="b-note">Only your team sees this</label><textarea id="b-note" name="note" rows="4" maxlength="4000" placeholder="Who you spoke to, what they want, when to call again"><t t-out="b.kol_brand_note or ''"/></textarea></div>
+                    <div class="ia-do"><button class="kp-btn" name="action" value="note">Save note</button></div></form></section>
+
+            <section class="ia-block"><h2 class="ia-h2">People</h2>
+                <div t-if="link" class="ia-shares"><div><label for="b-link">New password link</label><input id="b-link" type="text" readonly="readonly" t-att-value="link"/><button type="button" data-ia-copy="b-link">Copy</button></div></div>
+                <p t-if="not people" class="ia-quiet">Nobody has a login yet.</p>
+                <form t-else="" method="post" t-attf-action="/app/brands/#{b.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <table class="ia-table"><tbody><tr t-foreach="people" t-as="u" t-attf-class="#{'' if u.active else 'is-out'}"><td><strong t-out="u.name"/><small><t t-out="u.login"/><t t-if="u.kol_email_unsure">, not confirmed</t></small></td>
+                        <td data-label="Phone" t-out="u.partner_id.phone or b.phone or '-'"/><td data-label="Last signed in" t-out="day(u.login_date) or 'Never'"/>
+                        <td class="ia-acts"><button t-if="u.active" name="action" t-attf-value="link:#{u.id}" t-attf-data-ia-confirm="Make a link that sets a new password for #{u.name}? Send it only to them.">New password link</button></td></tr></tbody></table></form></section>
+
+            <section class="ia-block"><h2 class="ia-h2">Details</h2>
+                <dl class="ia-facts"><div><dt>Registration number</dt><dd t-out="b.vat or '-'"/></div><div><dt>Address</dt><dd t-out="b.street or '-'"/></div><div><dt>Phone</dt><dd t-out="b.phone or '-'"/></div><div><dt>Website</dt><dd><a t-if="(b.website or '').startswith('http')" t-att-href="b.website" target="_blank" rel="noopener noreferrer nofollow" t-out="b.website"/><t t-else="" t-out="b.website or '-'"/></dd></div></dl></section>
+        </t>
+    </template>
+</odoo>

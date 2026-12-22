@@ -3,9 +3,10 @@ from datetime import timedelta
 
 from odoo.addons.queue_job.job import identity_exact
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import UserError
 
-from ..services import platforms
+from ..services import links, notes, platforms
 from .reference import PLATFORMS
 
 _logger = logging.getLogger(__name__)
@@ -44,6 +45,8 @@ class KolPost(models.Model):
     engagements = fields.Integer(compute="_compute_engagements", store=True)
     last_tracked = fields.Datetime(readonly=True)
     last_error = fields.Char(readonly=True)
+    odd = fields.Char("Worth checking", readonly=True, index=True, help="Why this may not be the creator's own post for this campaign. Payment waits until someone has looked.")
+    odd_ok = fields.Boolean("Looked at, it's fine", copy=False)
 
     @api.depends("platform", "content_format", "posted_on", "partner_id")
     def _compute_display_name(self):
@@ -71,9 +74,58 @@ class KolPost(models.Model):
         posts.booking_id.filtered(lambda b: b.state == "approved").write({"state": "posted"})
         return posts
 
+    # ------------------------------------------------------------ is it really theirs?
+
+    def _look(self, who="", who_id="", when=None):
+        """Compare what the link or the platform says with the creator and the dates. Anything odd waits for a person."""
+        self.ensure_one()
+        post = self.sudo()
+        if post.odd_ok:
+            return
+        accounts = post.partner_id.with_context(active_test=False).kol_account_ids.filtered(lambda a: a.platform == post.platform)
+        names = {(a.handle or "").lstrip("@").lower() for a in accounts}
+        ids = {str(a.external_id).lower() for a in accounts if a.external_id} | (names if post.platform == "xhs" else set())
+        who, who_id = str(who or "").lstrip("@").lower(), str(who_id or "").lower()
+        start, odd = post.campaign_id.start_date, False
+        if ((who and names) or (who_id and ids)) and who not in names and who_id not in ids:
+            odd = _("It's by @%(who)s, not by %(name)s.", who=who or who_id, name=post.partner_id.name)
+        elif when and start and when.date() < start - timedelta(days=2):
+            odd = _("It was posted on %s, before the campaign began.", fields.Date.to_string(when.date()))
+        elif not who and not who_id and not when:
+            return  # nothing new to go by
+        if post.odd != odd:
+            post.odd = odd
+
+    def _fine(self):
+        for post in self.sudo().filtered("odd"):
+            notes.post(post.booking_id, _("%(who)s checked the post and it's fine. (%(why)s)", who=self.env.user.name, why=post.odd))
+            post.odd_ok = True
+
+    def _take_off(self):
+        """A wrong link: remove it, unless its results were already accepted."""
+        for post in self.sudo():
+            booking = post.booking_id
+            if booking.state not in ("approved", "posted", "insights_due") or booking.submission_ids.filtered(lambda s, p=post: s.post_id == p and s.state == "approved"):
+                raise UserError(_("The results of this post are already in, so it stays."))
+            notes.post(booking, _("Post link removed by %(who)s: %(url)s", who=self.env.user.name, url=post.url))
+            post.unlink()
+            if booking.state == "posted" and not booking.post_ids:
+                booking.state = "approved"
+
+    # ------------------------------------------------------------ reading its numbers
+
     def action_track_now(self):
         for post in self:
             post._track()
+
+    def _open_link(self):
+        """A short link from a phone, read again until it opens: the platforms need the full one."""
+        if links.is_short(self.url):
+            found = links.post(links.expand(self.url))
+            if not found or found.get("short"):
+                raise platforms.PlatformError(_("The short link doesn't open. Paste the full link from a browser."))
+            self.write({"url": found["url"], "platform": found["platform"], "content_format": found["kind"], "external_id": found["id"] or False})
+            self._look(found["who"] if found["platform"] != "xhs" else "", found["who"] if found["platform"] == "xhs" else "")
 
     def _track(self):
         self.ensure_one()
@@ -81,6 +133,7 @@ class KolPost(models.Model):
         if self.content_format == "story" or self.platform == "facebook":
             return False  # Stories and Facebook come from KOL screenshots only
         try:
+            self._open_link()
             data = platforms.fetch_post(self.env, self)
         except platforms.PlatformError as exc:
             self.write({"last_error": str(exc)[:250], "last_tracked": fields.Datetime.now()})
@@ -89,7 +142,11 @@ class KolPost(models.Model):
         values.update(last_error=False, last_tracked=fields.Datetime.now())
         if data.get("external_id"):
             values["external_id"] = data["external_id"]
+        when = platforms.parse_time(data.get("posted_at"))
+        if when:
+            values["posted_on"] = fields.Datetime.context_timestamp(self.with_context(tz="Asia/Kuala_Lumpur"), when).date()
         self.write(values)
+        self._look(data.get("who"), data.get("who_id"), when)
         self.env["kol.metric.snapshot"].create({"post_id": self.id, "source": "public", **{
             k: data.get(k) for k in ("views", "likes", "comments", "shares", "saves")}})
         return True
@@ -101,11 +158,37 @@ class KolPost(models.Model):
         posts = self.search([("posted_on", ">=", today - timedelta(days=31))])
         for post in posts:
             age = (today - post.posted_on).days if post.posted_on else None
-            running = post.campaign_id.state == "running"
+            running = post.campaign_id.state in ("running", "insights")  # until the report is out
             tracked_today = post.last_tracked and post.last_tracked.date() == today
             if not tracked_today and (running or age in SNAPSHOT_DAYS):
                 post.with_delay(priority=20, identity_key=identity_exact,
                                 description=f"Track post {post.url}")._track()
+
+
+class KolBookingPosts(models.Model):
+    _inherit = "kol.booking"
+
+    def _add_post(self, text, kind=""):
+        """Put a post on this job from whatever was pasted. UserError says what to do instead."""
+        self.ensure_one()
+        booking, link = self.sudo(), links.find(text)
+        if not link:
+            raise UserError(_("That isn't a link from Instagram, TikTok, YouTube, Facebook or XiaoHongShu. On the post, tap Share, then Copy link."))
+        found = links.post(links.expand(link))
+        if not found:
+            raise UserError(_("That link doesn't open a post. Open the post itself, tap Share, then Copy link."))
+        same = [("url", "=", found["url"])] if not found["id"] else ["|", ("url", "=", found["url"]), "&", ("platform", "=", found["platform"]), ("external_id", "=", found["id"])]
+        twin = self.env["kol.post"].sudo().search(same + [("booking_id.state", "not in", ("cancelled", "declined"))], limit=1)
+        if twin:
+            raise UserError(_("This link is already on the campaign.") if twin.campaign_id == booking.campaign_id else _("This post is already used for another campaign. Each campaign needs its own post."))
+        post = booking.env["kol.post"].create({
+            "booking_id": booking.id, "platform": found["platform"], "url": found["url"], "external_id": found["id"] or False,
+            "content_format": kind if kind == "story" else found["kind"], "posted_on": fields.Date.context_today(booking)})
+        if found["who"]:
+            post._look(*(("", found["who"]) if found["platform"] == "xhs" else (found["who"], "")))
+        if not booking.campaign_id.is_practice and found["platform"] != "facebook":
+            post.with_delay(priority=10, description=f"First read of {found['url']}")._track()
+        return post
 
 
 class KolMetricSnapshot(models.Model):

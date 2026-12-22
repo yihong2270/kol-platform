@@ -15,9 +15,13 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/app.py` | `/app`: staff app (home, campaigns, creators, review, payouts, settings, search) |
 | `controllers/workspace.py`, `models/workspace.py`, `services/sheet_reader.py` | `/brand/creators`: a company uploads its own creator list, tracks it, invites people, and runs campaigns with them (`/brand/own/new`, `kol.campaign.is_own`) |
 | `controllers/company.py` | `/brand/company`: people, receipts, details |
+| `controllers/brands.py` | `/app/brands`: the team's view of companies that signed up. Sales file for the books |
+| `controllers/reset.py`, `models/account.py` | Lost passwords, confirming an email address, login warnings, the team's morning email |
 | `controllers/connect.py`, `models/verify.py`, `services/connect.py` | `/join/<token>` invitations. Creators prove an account: sign in with TikTok, Instagram or YouTube, or a code in their bio |
 | `controllers/deals.py`, `models/deals.py` | `/my/kol/deals`: creators ask for open campaigns at their own price |
 | `controllers/tracking.py`, `models/tracking.py`, `models/talent.py` | `/app/tracking` and `/app/find`: numbers per post on every platform, and finding new creators |
+| `models/money.py` | The payment page, refunds (`kol.refund`), the hourly look for money left behind |
+| `models/life.py` | Product delivery, handing a job back, no-shows, cancelling |
 | `models/payout.py` | Payment runs with a second approver; Stripe disputes and refunds that hold payouts |
 | `controllers/mcp.py`, `models/mcp.py` | `/mcp` for Claude and other apps, with OAuth sign-in. Tools are listed per kind of login |
 | `controllers/doors.py`, `controllers/security.py`, `models/guard.py` | Three separate sign-in pages, two-step sign-in, limits, bot traps, the security log. Every request passes `_kol_guard` first |
@@ -25,11 +29,12 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/home.py` | Where each login lands. `/odoo` is for administrators only |
 | `models/selfserve.py` | Planning, budget estimate, payment, offers, refunds, the hourly job that runs campaigns |
 | `models/campaign.py`, `booking.py`, `submission.py` | The campaign, one creator on it, one insight upload |
-| `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys |
+| `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys. `links.py` reads any link a phone shares. `usage.py` counts paid calls |
+| `views/mail_views.xml`, `data/mail_templates.xml` | Every email: one look, then the words; and who gets which |
 | `static/src/portal/*.scss` | All styling. `portal.scss` holds the design tokens and rules. Read its header first |
 | `static/src/portal/{app,brand,portal}.js` | Small helpers for each part. The landing page redraws its plan card here |
 | `design/nine/` | Source of the wordmark, the app icon and Nine's portrait. Run `logo.py`, then `export.py` |
-| `odoo/` | Dockerfile, start script, Caddy front door |
+| `odoo/` | Dockerfile, start script, Caddy front door. Pages and background work run in two separate Odoo processes |
 
 Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_kol.assets_portal`). There is no front-end framework and no build step. Pages must work without JavaScript.
 
@@ -48,7 +53,10 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 11. A connected app never gets more than the page would show. No tool pays, refunds, approves, or returns IC or bank details.
 12. Payments leave only in an approved run. The person who prepares a run doesn't approve it.
 13. New public, brand or creator addresses must be added to `OPEN` or `ALSO` in `models/guard.py`, or they answer 404.
-14. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
+14. Refunds only go out through `kol.refund`. Never call Stripe for one directly, and never change `amount_refunded` without one.
+15. A plan that changes closes its open payment page first (the hooks on `kol.booking` in `models/money.py`). Offers only go to what was paid for.
+16. Slow work (Claude, TikHub, Stripe refunds, email) runs in a job, never while a page waits.
+17. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
 
 ## Look and voice
 
@@ -67,7 +75,9 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 - Text inside a shell template that starts with DOCTYPE isn't picked up for translation. Put it in a separate template.
 - `followers` clashes with Odoo's mail followers: use another label.
 - Browsers keep `/static` files for a week. In a template always add `?v=#{static_v}` to a logo, picture or script address (see `models/static_version.py`), or people keep seeing the old one.
-- Bump `THEME_VERSION` in `models/setup.py` after changing the logo or the emails, so the live site reloads them.
+- Bump `THEME_VERSION` in `models/setup.py` after changing the logo or `data/mail_templates.xml`, so the live site reloads them.
+- Records found by a public page keep the visitor's language and rights: `with_user` or `sudo()` before sending email or writing notes.
+- `.kp-next` is dark, everything else in the creator portal is light. White text belongs only inside it.
 - After changing words in the creator portal, update `i18n/ms.po` and `i18n/zh_CN.po`.
 
 ## Test before pushing
@@ -76,11 +86,12 @@ Pushing to `main` deploys to Railway. On a local database (never the live one):
 
 ```bash
 odoo -d test -u ittify_kol --stop-after-init
+odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ...
 python3 scripts/security_test.py --url http://localhost:8069 --db test --staff ... --admin ... --kol ... --brand ...
 ```
 
-The first two need `TEAM_TWO_STEP=0` on the server. The security test needs it on (the default). Set `DATA_KEY` to anything locally.
+The smoke and privacy tests need `TEAM_TWO_STEP=0` on the server. The security test needs it on (the default). Set `DATA_KEY` to anything locally.
 
 Also run `env['kol.setup']._setup_all()` in an Odoo shell: that is what the live site runs on every start, and an error there only shows up in the deploy log.

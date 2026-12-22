@@ -8,9 +8,8 @@ from urllib.parse import quote
 from odoo import _, http
 from odoo.http import request
 
-from ..models.roster import profile_from_link
 from ..models.guard import address
-from ..services import notes, turnstile
+from ..services import links, notes, turnstile
 from ..services.roster_csv import number
 from .brand import EMAIL, ints
 from .portal import LANGUAGES
@@ -22,13 +21,14 @@ def read_accounts(post):
     """The account rows of a form: ([(found, followers, views, price)], [what is wrong])."""
     accounts, errors, seen = [], [], set()
     Account = request.env["kol.account"].sudo().with_context(active_test=False)
-    for i in range(1, ROWS + 1):
-        link = (post.get(f"link_{i}") or "").strip()
+    typed = [(i, (post.get(f"link_{i}") or "").strip()) for i in range(1, ROWS + 1)]
+    read = dict(links.profiles([link for _i, link in typed]))
+    for i, link in typed:
         if not link:
             continue
-        found = profile_from_link(link)
+        found = read.get(link)
         if not found:
-            errors.append(_("We can't read %s. Paste the full link to your profile page.", link[:60]))
+            errors.append(_("%s isn't a link to a profile. Open your profile in the app, tap Share profile, then Copy link.", link[:60]))
             continue
         key = (found[0], found[1].lower())
         if key in seen:
@@ -96,9 +96,9 @@ class CreatorJoin(http.Controller):
                 for found, followers, views, price in accounts:
                     partner._kol_add_account(found, followers, views, price)
                 Users.with_context(no_reset_password=True).create({
-                    "name": name, "login": email, "password": post["password"], "partner_id": partner.id, "lang": lang,
+                    "name": name, "login": email, "password": post["password"], "partner_id": partner.id, "lang": lang, "kol_email_unsure": True,
                     "groups_id": [(6, 0, [env.ref("base.group_portal").id])],
-                })
+                })._kol_ask_email()
                 notes.post(partner, "Signed up at /join. The numbers and prices are the creator's own: check them before saying yes.")
                 env.cr.commit()
                 request.session.authenticate(request.db, {"login": email, "password": post["password"], "type": "password"})

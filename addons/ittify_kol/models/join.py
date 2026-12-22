@@ -73,9 +73,9 @@ class KolCampaignWaiting(models.Model):
     def _retry_waiting(self):
         """Briefs that found nobody: look again as creators join, and tell the brand once there is a plan."""
         soonest = fields.Date.add(fields.Date.context_today(self), days=3)
-        for campaign in self.sudo().search([("plan_waiting", "=", True), ("state", "=", "draft"), ("start_date", ">=", soonest)]):
-            ready = campaign._filter_candidates().filtered(
-                lambda p: p.email and p.kol_stage != "prospect" and campaign._plan_value(p, 50)[0] > 0
-                and campaign._plan_value(p, 50)[1] <= campaign.budget)
-            if ready and campaign._build_plan():
+
+        def look(campaign):
+            # The quick estimate first: most hours nobody new has joined.
+            if self._brand_estimate(campaign.budget, campaign.platform_ids.mapped("code"))["creators"] and campaign._build_plan():
                 campaign._notify_brand("mail_template_brand_plan")
+        self._each(self.sudo().search([("plan_waiting", "=", True), ("state", "=", "draft"), ("start_date", ">=", soonest)]), look)

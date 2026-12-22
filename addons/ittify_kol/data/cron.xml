@@ -122,6 +122,15 @@
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
         </record>
+        <record id="cron_team_day" model="ir.cron">
+            <field name="name">InstaKOL: morning email to the team</field>
+            <field name="model_id" ref="base.model_res_users"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_team_day()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now().replace(hour=0, minute=40, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
         <record id="cron_apps" model="ir.cron">
             <field name="name">InstaKOL: tidy connected apps</field>
             <field name="model_id" ref="model_kol_mcp_client"/>

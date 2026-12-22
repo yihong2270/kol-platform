@@ -6,9 +6,10 @@ The pages use their own light layout (no Odoo web client), so they load fast on 
 """
 import base64
 import re
-from urllib.parse import quote, urlparse
+from urllib.parse import quote
 
 from odoo import _, fields, http
+from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..services import connect, notes
@@ -22,26 +23,12 @@ ALLOWED_TYPES = ("image/png", "image/jpeg", "image/webp", "image/heic", "video/m
 IC_PATTERN = re.compile(r"^\d{6}-?\d{2}-?\d{4}$")
 VISIBLE_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed", "paid")
 OPEN_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed")
-PLATFORM_HOSTS = {
-    "instagram": ("instagram.com",), "tiktok": ("tiktok.com",), "youtube": ("youtube.com", "youtu.be"),
-    "facebook": ("facebook.com", "fb.watch"), "xhs": ("xiaohongshu.com", "xhslink.com"),
-}
-DEFAULT_FORMAT = {"instagram": "reel", "tiktok": "reel", "youtube": "video", "facebook": "post", "xhs": "note"}
 LANGUAGES = (("en_US", "EN"), ("ms_MY", "BM"), ("zh_CN", "中文"))
 MALAYSIAN_BANKS = (
     "Maybank", "CIMB Bank", "Public Bank", "RHB Bank", "Hong Leong Bank", "AmBank", "Bank Islam", "Bank Rakyat",
     "Bank Simpanan Nasional (BSN)", "Bank Muamalat", "Affin Bank", "Alliance Bank", "OCBC Bank", "UOB Bank",
     "HSBC Bank", "Standard Chartered", "Agrobank", "MBSB Bank", "GXBank", "Touch 'n Go eWallet (GO+)",
 )
-
-
-def detect_platform(url):
-    """Which platform a post link belongs to, from its host name. None if it isn't one we track."""
-    host = (urlparse(url).hostname or "").lower()
-    for platform, hosts in PLATFORM_HOSTS.items():
-        if any(host == h or host.endswith("." + h) for h in hosts):
-            return platform
-    return None
 
 
 def looks_like(data, mimetype):
@@ -118,7 +105,7 @@ class KolPortal(CustomerPortal):
             current_lang=env.lang or "en_US",
             flash=request.params.get("message"),
             flash_error=request.params.get("error"),
-            company=env.company.sudo(),
+            company=env.company.sudo(), confirm_email=env.user.login if env.user._kol_must_confirm() else "",
             todo_count=len(values.get("todos") or self._todos(partner, self._kol_bookings(partner, OPEN_STATES))),
         )
         return request.render(template, values)
@@ -141,6 +128,16 @@ class KolPortal(CustomerPortal):
                     "note": _("Answer within %s hours, or it goes to another creator.", hours),
                 })
                 continue
+            if booking.state == "insights_due" and not booking.post_ids:
+                last = booking._last_day()
+                todos.append({
+                    "kind": "post", "booking": booking, "url": url + "#post", "title": _("Add your post link"), "cta": _("Add post link"), "due": last, "days": (last - today).days,
+                    "urgency": "late" if last < today else "soon", "note": _("The campaign is over. Without a link by then, the job closes without payment.")})
+                continue
+            if booking.ship_state == "ask" and booking.state == "approved":
+                todos.append({
+                    "kind": "address", "booking": booking, "url": url + "#product", "title": _("Say where to send the product"), "cta": _("Add your address"), "due": False, "days": 0,
+                    "urgency": "soon", "note": _("%s needs an address before it can send anything.", campaign.client_id.commercial_partner_id.name)})
             if booking.state == "insights_due":
                 rejected = booking.submission_ids.filtered(lambda s: s.state == "rejected")
                 waiting = booking.post_ids.filtered(
@@ -235,7 +232,7 @@ class KolPortal(CustomerPortal):
         partner = partner.sudo()
         bookings = self._kol_bookings(partner)
         direct = bookings.filtered(lambda b: b.campaign_id.is_own and b.state != "offered")
-        bookings = bookings.filtered(lambda b: not b.campaign_id.is_own)
+        bookings = bookings.filtered(lambda b: not b.campaign_id.is_own and b.state != "offered")
         paid = bookings.filtered(lambda b: b.state == "paid")
         year = fields.Date.context_today(partner).year
         return self._kol_render("ittify_kol.portal_money", "money", {
@@ -272,6 +269,7 @@ class KolPortal(CustomerPortal):
             "banks": MALAYSIAN_BANKS,
             "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env)),
             "symbol": request.env.company.currency_id.symbol, "can_connect": connect.ready(request.env),
+            "niches": request.env["kol.niche"].sudo().search([]), "talk": request.env["kol.language"].sudo().search([]),
             "codes": {a.id: a._code() for a in partner.with_context(active_test=False).kol_account_ids if not a.verified_by},
         })
 
@@ -347,6 +345,7 @@ class KolPortal(CustomerPortal):
             "bank_tail": (partner.bank_ids[:1].acc_number or "")[-4:],
             "platforms": dict(env["kol.post"]._fields["platform"]._description_selection(env)),
             "formats": dict(env["kol.post"]._fields["content_format"]._description_selection(env)),
+            "last_day": booking._last_day() if booking.state == "insights_due" and not booking.post_ids and not booking.campaign_id.is_own else False,
             "max_files": MAX_FILES,
             "max_mb": MAX_BYTES // (1024 * 1024),
         })
@@ -359,6 +358,10 @@ class KolPortal(CustomerPortal):
         if not booking or booking.state != "offered":
             return request.redirect("/my/kol?error=" + quote(_("This offer is no longer open.")))
         if answer == "accept":
+            if booking.campaign_id.delivery == "ship":
+                if len((kw.get("ship_to") or "").strip()) < 12:
+                    return request.redirect(f"/my/kol/booking/{booking.id}?error=" + quote(_("Add the address the product should go to, then accept.")) + "#offer")
+                booking.ship_to = kw["ship_to"].strip()[:600]
             booking.action_kol_accept()
             return request.redirect(f"/my/kol/booking/{booking.id}?message=" + quote(
                 _("You're booked. Post between the campaign dates, then paste your link here.")))
@@ -368,26 +371,65 @@ class KolPortal(CustomerPortal):
         return request.redirect("/my/kol?message=" + quote(_("Offer declined. Thanks for letting us know.")))
 
     @http.route("/my/kol/booking/<int:booking_id>/post", type="http", auth="user", methods=["POST"])
-    def kol_add_post(self, booking_id, url=None, content_format=None, **kw):
+    def kol_add_post(self, booking_id, url=None, content_format=None, take_off=None, **kw):
         booking = self._kol_booking(booking_id)
         if not booking:
             return request.redirect("/my/kol")
         back = f"/my/kol/booking/{booking.id}"
-        url = (url or "").strip()
-        platform = detect_platform(url) if url.startswith(("http://", "https://")) else None
-        if not platform:
-            return request.redirect(back + "?error=" + quote(
-                _("That link isn't from Instagram, TikTok, YouTube, Facebook or XiaoHongShu. "
-                  "Paste the full link from the Share button.")) + "#post")
-        if booking.post_ids.filtered(lambda p: p.url == url):
-            return request.redirect(back + "?error=" + quote(_("You already added this link.")) + "#post")
-        formats = dict(request.env["kol.post"]._fields["content_format"].selection)
-        booking.env["kol.post"].create({
-            "booking_id": booking.id, "url": url, "platform": platform,
-            "content_format": content_format if content_format in formats else DEFAULT_FORMAT[platform],
-            "posted_on": fields.Date.context_today(booking.partner_id),
-        })
+        try:
+            if take_off:
+                booking.post_ids.filtered(lambda p: str(p.id) == take_off)._take_off()
+                return request.redirect(back + "?message=" + quote(_("Link removed.")) + "#post")
+            if booking.state not in ("approved", "posted", "insights_due"):
+                raise UserError(_("This job isn't waiting for a post."))
+            request.env["kol.security.event"].sudo()._limit("post links", 60, 3600, f"user{request.env.uid}")
+            post = booking._add_post(url, "story" if content_format == "story" else "")
+        except UserError as exc:
+            return request.redirect(back + "?error=" + quote(exc.args[0]) + "#post")
+        if post.odd:
+            return request.redirect(back + "?error=" + quote(_("Saved, but it looks like someone else's post. If you pasted the wrong link, remove it and add yours.")) + "#post")
         return request.redirect(back + "?message=" + quote(_("Post link saved.")) + "#post")
+
+    @http.route("/my/kol/booking/<int:booking_id>/product", type="http", auth="user", methods=["POST"])
+    def kol_product(self, booking_id, action="", ship_to="", **kw):
+        """Where the parcel goes, and that it arrived."""
+        booking = self._kol_booking(booking_id)
+        if not booking or booking.state not in ("approved", "posted"):
+            return request.redirect("/my/kol")
+        back = f"/my/kol/booking/{booking.id}?"
+        if action == "got":
+            booking._got()
+            return request.redirect(back + "message=" + quote(_("Good. Now make your post.")) + "#post")
+        if len(ship_to.strip()) < 12:
+            return request.redirect(back + "error=" + quote(_("Type the full address, with the postcode.")) + "#product")
+        booking._send_to(ship_to)
+        return request.redirect(back + "message=" + quote(_("Address saved.")) + "#product")
+
+    @http.route("/my/kol/booking/<int:booking_id>/withdraw", type="http", auth="user", methods=["POST"])
+    def kol_withdraw(self, booking_id, reason="", **kw):
+        booking = self._kol_booking(booking_id)
+        if not booking or booking.campaign_id.is_practice:
+            return request.redirect("/my/kol")
+        try:
+            booking._withdraw(reason.strip()[:200])
+        except UserError as exc:
+            return request.redirect(f"/my/kol/booking/{booking.id}?error=" + quote(exc.args[0]))
+        return request.redirect("/my/kol?message=" + quote(_("The job is handed back. Thanks for telling us early.")))
+
+    @http.route("/my/kol/about", type="http", auth="user", methods=["POST"])
+    def kol_about(self, name="", location="", ship_to="", **kw):
+        """What the matching goes by. Creators know this best themselves."""
+        partner = self._kol_partner()
+        if not partner:
+            return request.redirect("/my")
+        form, env = request.httprequest.form, request.env
+
+        def picked(model, field):
+            return env[model].sudo().browse([int(v) for v in form.getlist(field) if v.isdigit()][:8]).exists().ids
+        partner.sudo().write({
+            "name": name.strip()[:80] or partner.sudo().name, "kol_location": location.strip()[:80] or False, "kol_ship_to": ship_to.strip()[:600] or False,
+            "kol_niche_ids": [(6, 0, picked("kol.niche", "niche"))], "kol_language_ids": [(6, 0, picked("kol.language", "language"))], "kol_niche_locked": True})
+        return request.redirect("/my/kol/me?message=" + quote(_("Saved.")) + "#about")
 
     @http.route("/my/kol/booking/<int:booking_id>/upload", type="http", auth="user", methods=["POST"])
     def kol_upload(self, booking_id, post_id=None, consent=None, **kw):

@@ -10,12 +10,12 @@ from odoo import _, fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
-from ..models.roster import profile_from_link
+from ..models.life import DELIVERY
 from ..services import config, sheet_reader
+from ..services import links as link_reader
 from ..services.roster_csv import as_date, number
 from .brand import EMAIL, PLATFORM_NAMES, BrandChannel, _brand, ints
 from .excel import _Book, _filename
-from .portal import compact
 
 MAX_SHEET = 8 * 1024 * 1024
 SORTS = [("followers", "Followers"), ("growth", "30 days"), ("views", "Views"), ("likes", "Likes"), ("comments", "Comments"), ("shares", "Shares"),
@@ -150,8 +150,7 @@ class Workspace(BrandChannel):
             return request.redirect("/brand")
         request.env["kol.security.event"].sudo()._limit("adding creators", 60, 3600, f"brand{brand.id}")
         Link, added, bad = self._links(), 0, 0
-        for text in [t for t in (links or "").splitlines() if t.strip()][:50]:
-            found = profile_from_link(text)
+        for _text, found in link_reader.profiles((links or "").splitlines()[:50]):
             if not found:
                 bad += 1
             elif Link._room(brand):
@@ -169,6 +168,8 @@ class Workspace(BrandChannel):
             return self._back("/brand/creators", error=_("Tick at least one creator."))
         if action == "campaign":
             return request.redirect("/brand/own/new?k=" + ",".join(map(str, links.ids[:200])))
+        if action == "invite" and request.env.user._kol_must_confirm():
+            return self._back("/brand/creators", error=_("Confirm your own email first. We sent a link to %s.", request.env.user.login))
         if action == "invite":
             request.env["kol.security.event"].sudo()._limit("invitations", 10, 3600, f"brand{_brand().id}")
             ready = links.filtered(lambda l: l.email and l.state != "joined" and (not l.mailed_at or l.mailed_at < fields.Datetime.now() - timedelta(days=2)))[:100]
@@ -205,6 +206,8 @@ class Workspace(BrandChannel):
             if action == "invited":
                 link._invited()
                 return self._back(here, message=_("Marked as invited."))
+            if action == "mail" and request.env.user._kol_must_confirm():
+                return self._back(here, error=_("Confirm your own email first. We sent a link to %s.", request.env.user.login))
             if action == "mail":
                 request.env["kol.security.event"].sudo()._limit("invitations", 30, 3600, f"brand{_brand().id}")
                 if link.mailed_at and link.mailed_at > fields.Datetime.now() - timedelta(hours=20):
@@ -213,7 +216,7 @@ class Workspace(BrandChannel):
                     return self._back(here, error=_("Add their email first."))
                 return self._back(here, message=_("Invitation sent to %s.", link.email)) if link._mail_invite() else self._back(here, error=_("That's all the invitations for today. Copy their link and send it yourself."))
             if action == "account":
-                found = profile_from_link(post.get("link") or "")
+                found = next((page for _text, page in link_reader.profiles([post.get("link") or ""])), None)
                 if not found:
                     return self._back(here, error=_("Paste a full link to a profile page."))
                 hit = request.env["kol.account"].sudo().with_context(active_test=False).search([("platform", "=", found[0]), ("handle", "=ilike", found[1])], limit=1)
@@ -261,14 +264,15 @@ class Workspace(BrandChannel):
             if not errors:
                 request.env["kol.security.event"].sudo()._limit("new campaigns", 40, 86400, f"brand{brand.id}")
                 campaign = request.env["kol.campaign"].sudo()._own_start(brand, request.env.user.partner_id.sudo(), {
-                    "name": product[:80], "product_name": product[:120], "product_url": (post.get("product_url") or "").strip()[:300] or False,
+                    "name": product[:80], "product_name": product[:120], "product_url": link_reader.web(post.get("product_url")) or False,
+                    **self._brief_extra(post, post.get("delivery") if post.get("delivery") in dict(DELIVERY) else "none"),
                     "brief": post["description"].strip()[:4000], "start_date": start, "end_date": end,
                     "own_deliverables": (post.get("deliverables") or "").strip()[:120] or _("1 post"), "own_posts": int(min(max(number(post.get("posts")), 1), 20)),
                 }, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links})
                 waiting = len(links.filtered(lambda l: l.state != "joined"))
                 return self._back(f"/brand/c/{campaign.id}", message=_("Campaign made. %s of them still need an invitation.", waiting) if waiting else _("Campaign made. Your creators have the offer now."))
         return self._render("ittify_kol.brand_own_new", {
-            "errors": errors, "form": post, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today)})
+            "errors": errors, "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today)})
 
     @staticmethod
     def _own_label(booking, link=None):
@@ -289,7 +293,7 @@ class Workspace(BrandChannel):
             rows.append({"b": booking, "link": link, "name": link.name if link else booking.partner_id.name, "label": self._own_label(booking, link),
                          "joined": bool(link and link.state == "joined"), "fee": booking.agreed_fee if booking.fee_locked else booking.proposed_rate,
                          "views": sum(booking.post_ids.mapped("views")), "likes": sum(booking.post_ids.mapped("likes")), "comments": sum(booking.post_ids.mapped("comments")),
-                         "open": campaign.state in ("approved", "running", "insights") and booking.state not in ("declined", "paid")})
+                         "ship": self._parcel(booking), "open": campaign.state in ("approved", "running", "insights") and booking.state not in ("declined", "paid")})
         live = [r for r in rows if r["b"].state != "declined"]
         report = False
         if campaign.post_ids:
@@ -297,7 +301,7 @@ class Workspace(BrandChannel):
             report = f"/report/{campaign.report_token}"
         on = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").partner_id
         return self._render("ittify_kol.brand_own", {
-            "campaign": campaign, "rows": rows, "stage": 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3, "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")),
+            "campaign": campaign, "delivery": dict(DELIVERY).get(campaign.delivery), "rows": rows, "stage": 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3, "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")),
             "report": report, "fees": sum(r["fee"] for r in live), "paid": sum(r["fee"] for r in live if r["b"].own_paid_on), "posted": len([r for r in live if r["b"].post_ids]), "live": live,
             "views": sum(r["views"] for r in live), "uninvited": [r for r in live if r["b"].state == "proposed"],
             "more": self._links().search([("brand_id", "=", brand.id), ("partner_id", "not in", on.ids)], order="name", limit=300), "editable": campaign.state in ("approved", "running")})
@@ -322,8 +326,14 @@ class Workspace(BrandChannel):
                 campaign.end_date = fields.Date.context_today(campaign)
                 campaign.action_end()
                 return self._back(here, message=_("Campaign ended. Results are coming in."))
+            if verb == "unpost":
+                campaign.post_ids.filtered(lambda p: str(p.id) == target)._take_off()
+                return self._back(here, message=_("Link removed."))
             if not booking:
                 return request.redirect(here)
+            if verb == "ship":
+                booking._ship(post.get(f"courier_{target}"), post.get(f"ref_{target}"))
+                return self._back(here, message=_("Marked as sent. %s has been told.", booking.partner_id.name))
             if verb == "agree":
                 booking._brand_agree()
                 return self._back(here, message=_("Marked as agreed."))

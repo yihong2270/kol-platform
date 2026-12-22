@@ -54,6 +54,7 @@
         <t t-call="ittify_kol.brand_shell">
             <t t-set="page_title">For creators</t>
             <t t-set="page_about">Join InstaKOL as a creator in Malaysia. Set your price, get offers from brands and get paid.</t>
+            <t t-set="card_title">Get paid to post</t><t t-set="card_text">Set your price once. Brands book you, and offers come to your phone.</t><t t-set="card_img" t-value="'share_join.png'"/>
             <t t-call="ittify_kol.join_body"/>
         </t>
     </template>
@@ -95,6 +96,6 @@
         </div>
     </template>
     <template id="invited" name="Invitation: page">
-        <t t-call="ittify_kol.brand_shell"><t t-set="page_title">Invitation</t><t t-call="ittify_kol.invited_body"/></t>
+        <t t-call="ittify_kol.brand_shell"><t t-set="page_title">Invitation</t><t t-set="card_title"><t t-if="company_name"><t t-out="company_name"/> wants to work with you</t><t t-else="">Get paid to post</t></t><t t-set="card_text">See the invitation and join InstaKOL. It's free for creators.</t><t t-set="card_img" t-value="'share_join.png'"/><t t-call="ittify_kol.invited_body"/></t>
     </template>
 </odoo>

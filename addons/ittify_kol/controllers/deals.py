@@ -23,8 +23,7 @@ class KolDeals(KolPortal):
 
     def _my_price(self, partner, campaign):
         """What this creator would get at their usual price, on the platform the campaign would use."""
-        rate = campaign._rate_for(partner)
-        return rate.price if rate else 0.0
+        return campaign._terms(partner)[1]
 
     @http.route("/my/kol/deals", type="http", auth="user")
     def deals(self, **kw):

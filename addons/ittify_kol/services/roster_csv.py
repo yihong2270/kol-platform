@@ -4,6 +4,8 @@ import io
 import math
 from datetime import date
 
+from . import links
+
 PLATFORMS = ("instagram", "tiktok", "youtube", "facebook", "xhs")
 ALIASES = {
     "kol": "name", "creator": "name", "full name": "name", "nama": "name", "e-mail": "email", "mail": "email",
@@ -57,8 +59,6 @@ def _split(value):
 
 def load(env, data):
     """Create or update KOLs from CSV bytes. A row matches an existing KOL by email, then by any handle."""
-    from ..models.roster import profile_from_link
-
     for encoding in ("utf-8-sig", "cp1252"):
         try:
             text = data.decode(encoding)
@@ -75,7 +75,9 @@ def load(env, data):
     headers = [ALIASES.get((h or "").strip().lower(), (h or "").strip().lower()) for h in reader.fieldnames or []]
     if "name" not in headers:
         raise ValueError("The first row must hold the column names, including one called name.")
-    for line, raw in enumerate(reader, 2):
+    lines = list(reader)
+    opened = links.expand_all(m.group(0) for raw in lines for v in raw.values() if isinstance(v, str) for m in links.LINK.finditer(v))
+    for line, raw in enumerate(lines, 2):
         row = {}
         for key, value in raw.items():
             key = (key or "").strip().lower()
@@ -91,9 +93,12 @@ def load(env, data):
             value = row.get(platform)
             if not value:
                 continue
-            found = profile_from_link(value) if "/" in value else None
-            if found and found[0] == platform:
-                handles[platform] = {"handle": found[1], "external_id": found[2], "profile_url": found[3]}
+            link = links.find(value)
+            found = links.profile(opened.get(link, link)) if link else None
+            if found:
+                handles[found[0]] = {"handle": found[1], "external_id": found[2], "profile_url": found[3]}
+            elif "/" in value:
+                result["skipped"].append(f"row {line}: {value[:40]} isn't a profile page")
             else:
                 handles[platform] = {"handle": value.lstrip("@").strip("/ ")}
         partner = Partner

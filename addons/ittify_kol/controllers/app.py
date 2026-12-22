@@ -9,16 +9,19 @@ import logging
 from datetime import timedelta
 from urllib.parse import quote, urlencode
 
+from dateutil.relativedelta import relativedelta
+
 from odoo import _, fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.tools import format_date
 
+from ..models.life import DELIVERY, SHIP
 from ..models.queue import QUEUES
-from ..services import config, notes, roster_csv
+from ..services import config, links, notes, roster_csv, usage
 from ..services.messaging import normalise_phone
-from .brand import ints
-from .portal import DEFAULT_FORMAT, compact, detect_platform
+from .brand import EMAIL, ints
+from .portal import compact
 
 _logger = logging.getLogger(__name__)
 STAFF, MANAGER, ADMIN = "ittify_kol.group_kol_staff", "ittify_kol.group_kol_manager", "base.group_system"
@@ -30,7 +33,8 @@ QUEUE_LINKS = {
     "running": "/app/campaigns?stage=running", "to_report": "/app/campaigns?stage=insights", "review": "/app/review",
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
     "applications": "/app/creators?flag=applied", "no_creators": "/app/campaigns?stage=draft&kind=self",
-    "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
+    "new_brands": "/app/brands?show=new", "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
+    "refunds_failed": "/app/campaigns?stage=all&kind=refund",
 }
 BOOKING_LABELS = {
     "shortlisted": "Shortlisted", "proposed": "With client", "offered": "Offer sent", "declined": "Declined",
@@ -101,6 +105,16 @@ class StaffApp(http.Controller):
             return self._go(url, error=str(exc.args[0] if exc.args else exc))
         return self._go(url, message=message if isinstance(message, str) else _("Saved."))
 
+    def _new_password_link(self, user):
+        """A link that sets a new password, for someone who can't get our email. Shown once, and written in the security log."""
+        if not user or not user.share:
+            raise UserError(_("They have no login yet."))
+        partner = user.partner_id.sudo()
+        partner.signup_prepare(signup_type="reset")
+        request.session["kol_new_link"] = partner._get_signup_url_for_action(url="/login")[partner.id]
+        request.env["kol.security.event"].sudo()._note("password", f"New password link made by {request.env.user.login}", user.login, alert=True)
+        return _("Link made for %s. It works for four hours.", user.name)
+
     def _campaign(self, campaign_id):
         campaign = request.env["kol.campaign"].browse(campaign_id).exists()
         return campaign._practice() if campaign.is_practice else campaign
@@ -109,6 +123,11 @@ class StaffApp(http.Controller):
         # With accounts the creator added themselves, which stay archived until someone has checked them.
         partner = request.env["res.partner"].browse(partner_id).exists().with_context(active_test=False)
         return partner if partner.is_kol else partner.browse()
+
+    def _more(self, count):
+        """This page's own address, asking for more rows."""
+        pairs = [(k, v) for k, v in request.httprequest.args.items(multi=True) if k not in ("show", "message", "error")]
+        return request.httprequest.path + "?" + urlencode(pairs + [("show", count)])
 
     def _choices(self):
         env = request.env
@@ -135,7 +154,27 @@ class StaffApp(http.Controller):
             else:
                 row["url"] = f"/app/c/{request.env['kol.booking'].browse(row['id']).campaign_id.id}#sheet"
         data["peak"] = max([m["fees"] + m["margin"] for m in data["months"]] + [1])
-        return self._render("ittify_kol.app_home", "home", _("Home"), {"d": data})
+        opening = self._opening() if request.env.user.has_group(ADMIN) else []
+        return self._render("ittify_kol.app_home", "home", _("Home"), {"d": data, "opening": opening if any(not o["done"] for o in opening) else []})
+
+    def _opening(self):
+        """What has to be in place before brands and creators can really use this. The list goes away once it's all done."""
+        env, who = request.env, config.contact(request.env)
+
+        def on(*keys):
+            return all(config.get(env, k) for k in keys)
+        base = env["ir.config_parameter"].sudo().get_param("web.base.url") or ""
+        ready = len(env["kol.campaign"].sudo()._bookable())
+        connect = {"url": "/app/settings", "go": _("How to connect it")}
+        return [
+            {"name": _("Email"), "why": _("Offers, reminders and receipts go out through Brevo."), "done": env["res.users"]._kol_mail_on(), **connect},
+            {"name": _("Payments"), "why": _("Brands pay through Stripe."), "done": on("stripe_secret_key", "stripe_webhook_secret"), **connect},
+            {"name": _("Claude"), "why": _("Reads briefs and screenshots and explains each match."), "done": on("anthropic_api_key"), **connect},
+            {"name": _("Creator numbers"), "why": _("Followers, views and likes come in through TikHub."), "done": on("tikhub_api_key"), **connect},
+            {"name": _("Ways to reach you"), "why": _("An email or WhatsApp number that brands and creators can write to."), "done": bool(who["email"] or who["whatsapp"]), "url": "/app/settings#company", "go": _("Fill it in")},
+            {"name": _("Creators to sell"), "why": _("%s can be booked now. Aim for 30, so most briefs find a match.", ready), "done": ready >= 30, "url": "/app/creators/add", "go": _("Add creators")},
+            {"name": _("Your own web address"), "why": _("The site still runs on a Railway address."), "done": bool(base) and "railway.app" not in base and "localhost" not in base, "url": "", "go": ""},
+        ]
 
     @http.route("/app/queue/<string:key>", type="http", auth="user")
     @guard()
@@ -147,7 +186,7 @@ class StaffApp(http.Controller):
         model, domain, title, _views, _context = QUEUES[key]
         records = request.env[model].search(domain(request.env, fields.Date.context_today(request.env.user)), limit=200)
         bookings = records if model == "kol.booking" else records.booking_id
-        errors = {post.booking_id.id: post.last_error for post in records} if model == "kol.post" else {}
+        errors = {post.booking_id.id: post.odd if key == "odd_posts" else post.last_error for post in records} if model == "kol.post" else {}
         return self._render("ittify_kol.app_queue", "home", _(title), {
             "title": _(title), "key": key, "bookings": bookings, "errors": errors,
             "can_remind": key in ("not_posted", "insights_due", "insights_overdue")})
@@ -172,6 +211,8 @@ class StaffApp(http.Controller):
                     ["|", "|", ("name", "ilike", q), ("code", "ilike", q), ("client_id", "ilike", q)], limit=8, order="id desc"):
                 rows.append({"title": campaign.name, "url": f"/app/c/{campaign.id}",
                              "note": f"{campaign.client_id.commercial_partner_id.name}, {STAGE_LABELS.get(campaign.state)}"})
+            for brand in env["res.partner"].search([("is_brand", "=", True), ("is_company", "=", True), "|", ("name", "ilike", q), ("email", "ilike", q)], limit=5):
+                rows.append({"title": brand.name, "url": f"/app/brands/{brand.id}", "note": _("Brand")})
             for partner in env["res.partner"].search(
                     [("is_kol", "=", True), "|", ("name", "ilike", q), ("kol_account_ids.handle", "ilike", q)], limit=8):
                 rows.append({"title": partner.name, "url": f"/app/k/{partner.id}", "note": partner.kol_platforms or _("Creator")})
@@ -190,6 +231,8 @@ class StaffApp(http.Controller):
             base += [("is_own", "=", True)] if kind == "own" else [("is_self_serve", "=", kind == "self"), ("is_own", "=", False)]
         if kind == "held":
             base.append(("money_hold", "!=", False))
+        if kind == "refund":
+            base.append(("refund_ids.state", "=", "failed"))
         counts = {state: count for state, count in Campaign._read_group(base, ["state"], ["__count"])}
         domain = list(base)
         if stage in STAGE_LABELS:
@@ -230,7 +273,8 @@ class StaffApp(http.Controller):
                     "language_ids": [(6, 0, ints(form.getlist("language")))],
                     "niche_ids": [(6, 0, ints(form.getlist("niche")))],
                 })
-                campaign._rank_roster()
+                campaign._rank_roster(explain=False)
+                campaign._explain_soon()
                 return self._go(f"/app/creators?campaign={campaign.id}", message=_("Campaign created. Now pick creators for it."))
         clients = request.env["res.partner"].search([("is_company", "=", True), ("is_kol", "=", False)], limit=300)
         return self._render("ittify_kol.app_campaign_new", "campaigns", _("New campaign"), {
@@ -264,7 +308,8 @@ class StaffApp(http.Controller):
         return self._render("ittify_kol.app_campaign", "campaigns", campaign.name, {
             "c": campaign, "bookings": bookings, "live": live, "steps": steps,
             "pitches": campaign.pitch_ids.filtered(lambda p: p.state != "withdrawn"), "b_markup": request.env["kol.booking"]._with_markup,
-            "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection),
+            "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection), "ship_names": dict(SHIP), "deliveries": DELIVERY,
+            "ended_names": dict(request.env["kol.booking"]._fields["ended_how"].selection),
             "editable": campaign.state in ("draft", "proposed") and not campaign.is_self_serve,
             "history": [{"when": m.date, "who": names.get(m.res_id, "") if m.model == "kol.booking" else "", "body": m.body}
                         for m in messages],
@@ -279,7 +324,8 @@ class StaffApp(http.Controller):
         back = f"/app/c/{campaign.id}"
         if action == "rank":
             campaign._require_state("draft", "proposed")
-            campaign._rank_roster()
+            campaign._rank_roster(explain=False)
+            campaign._explain_soon()
             return request.redirect(f"/app/creators?campaign={campaign.id}")
         if action in ("shortlist", "report"):
             url = (campaign.action_open_shortlist if action == "shortlist" else campaign.action_open_report)()["url"]
@@ -299,6 +345,23 @@ class StaffApp(http.Controller):
             return self._run(back + "#sheet", lambda: _("%s added to the sheet.", campaign._pick(request.env["kol.pitch"].browse(int(action[5:])).exists()).partner_id.name))
         if action == "remind":
             return self._run(back + "#sheet", lambda: campaign.action_remind_all()["params"]["message"])
+        verb, _sep, target = action.partition(":")
+        if verb in ("cancel", "refund_again", "refund_done"):
+            if not request.env.user.has_group(MANAGER):
+                return self._go(back, error=_("Only a campaign manager can do this."))
+            refund = campaign.refund_ids.filtered(lambda r: str(r.id) == target)
+
+            def money():
+                if verb == "cancel":
+                    campaign._cancel((post.get("why") or "").strip()[:200])
+                    return _("Cancelled. Creators have been told.")
+                if verb == "refund_again":
+                    refund.action_again()
+                    return _("Asked Stripe again. Refresh in a minute.")
+                refund.sudo().write({"state": "sent", "sent_at": fields.Datetime.now(), "error": False})
+                notes.post(campaign, _("%(who)s paid back %(amount)s another way.", who=request.env.user.name, amount=f"{refund.amount:,.2f}"))
+                return _("Marked as paid back.")
+            return self._run(back, money)
         if action not in steps:
             return request.redirect(back)
         method, message = steps[action]
@@ -355,6 +418,15 @@ class StaffApp(http.Controller):
             if action == "unlock":
                 booking.action_unlock_fee()
                 return _("%s unlocked. Change the fee, then approve again.", name)
+            if action == "off":
+                booking._take_off(_("Taken off by our team"))
+                return _("%s is off the campaign. Their share goes to a replacement or back to the brand.", name)
+            if action == "missed":
+                booking._missed()
+                return _("%s's job is closed without payment.", name)
+            if action == "time":
+                booking.more_time = max(booking._last_day(), fields.Date.context_today(booking)) + timedelta(days=7)
+                return _("%(name)s can post until %(day)s.", name=name, day=format_date(request.env, booking.more_time, date_format="d MMM"))
             if action == "remind":
                 return booking.action_remind()["params"]["message"]
             return _("Sheet saved.")
@@ -362,22 +434,21 @@ class StaffApp(http.Controller):
 
     @http.route("/app/c/<int:campaign_id>/post", type="http", auth="user", methods=["POST"])
     @guard()
-    def campaign_post(self, campaign_id, booking_id="", url="", **post):
+    def campaign_post(self, campaign_id, booking_id="", url="", do="", **post):
         campaign = self._campaign(campaign_id)
         if not campaign:
             return request.redirect("/app/campaigns")
 
         def add():
+            verb, _sep, target = do.partition(":")
+            if verb in ("fine", "off"):
+                mine = campaign.post_ids.filtered(lambda p: str(p.id) == target)
+                (mine._fine if verb == "fine" else mine._take_off)()
+                return _("Marked as fine.") if verb == "fine" else _("Post removed.")
             booking = campaign.booking_ids.filtered(lambda b: str(b.id) == booking_id and b.state in LIVE)
-            platform = detect_platform(url.strip())
             if not booking:
                 raise UserError(_("Choose the creator this post belongs to."))
-            if not platform:
-                raise UserError(_("That isn't a post link from Instagram, TikTok, YouTube, Facebook or XiaoHongShu."))
-            if booking.post_ids.filtered(lambda p: p.url == url.strip()):
-                raise UserError(_("This link is already on the campaign."))
-            booking.env["kol.post"].create({"booking_id": booking.id, "platform": platform, "url": url.strip(),
-                                            "content_format": DEFAULT_FORMAT[platform]})
+            booking._add_post(url)
             return _("Post added for %s.", booking.partner_id.name)
         return self._run(f"/app/c/{campaign.id}#posts", add)
 
@@ -396,7 +467,8 @@ class StaffApp(http.Controller):
             values = {
                 "name": (post.get("name") or campaign.name).strip(), "brief": post.get("brief"),
                 "target_location": (post.get("target_location") or "").strip(),
-                "avoid_brands": (post.get("avoid_brands") or "").strip(),
+                "avoid_brands": (post.get("avoid_brands") or "").strip(), "must_do": (post.get("must_do") or "").strip() or False, "must_not": (post.get("must_not") or "").strip() or False,
+                "delivery": post.get("delivery") if post.get("delivery") in dict(DELIVERY) else campaign.delivery, "delivery_note": (post.get("delivery_note") or "").strip() or False,
                 "target_views": int(roster_csv.number(post.get("target_views"))),
                 "platform_ids": [(6, 0, ints(form.getlist("platform")))],
                 "language_ids": [(6, 0, ints(form.getlist("language")))],
@@ -417,7 +489,7 @@ class StaffApp(http.Controller):
 
     @http.route("/app/creators", type="http", auth="user")
     @guard()
-    def creators(self, campaign=None, q="", size="", stage="", sort="", flag="", max_rate="", **kw):
+    def creators(self, campaign=None, q="", size="", stage="", sort="", flag="", max_rate="", show="", **kw):
         args = request.httprequest.args
         filters = {"q": q.strip(), "size": size, "stage": stage, "sort": sort, "max_rate": roster_csv.number(max_rate),
                    "platforms": [p for p in args.getlist("platform") if p], "niches": ints(args.getlist("niche")),
@@ -427,20 +499,16 @@ class StaffApp(http.Controller):
             # First look at a brief: its platforms and languages are firm requirements.
             filters["platforms"], filters["languages"] = chosen.platform_ids.mapped("code"), chosen.language_ids.ids
         if chosen and not chosen.match_cache and chosen.state in ("draft", "proposed"):
-            chosen._rank_roster()
-        Explore = request.env["kol.explore"]
-        result = Explore.search_kols(filters, chosen.id if chosen else None, limit=200 if not flag else 600)
-        rows = result["rows"]
-        if flag:
-            Partner = request.env["res.partner"]
-            domains = {"niches": [("kol_niche_pending", "=", True)], "details": [("kol_details_received", "=", False)],
-                       "errors": [("kol_account_ids.last_error", "!=", False)], "applied": [("kol_application", "=", "new")]}
-            keep = set(Partner.search([("is_kol", "=", True)] + domains.get(flag, [])).ids)
-            rows = [r for r in rows if r["id"] in keep]
+            chosen._rank_roster(explain=False)
+            chosen._explain_soon()
+        shown = min(max(int(roster_csv.number(show)) or 120, 120), 2000)
+        result = request.env["kol.explore"].search_kols({**filters, "flag": flag}, chosen.id if chosen else None, limit=shown)
         open_campaigns = request.env["kol.campaign"].search(
             [("state", "in", ("draft", "proposed")), ("is_self_serve", "=", False)], limit=50)
         return self._render("ittify_kol.app_creators", "creators", _("Creators"), {
-            "rows": rows, "total": len(rows) if flag else result["total"], "f": filters, "flag": flag, "campaign": chosen,
+            "rows": result["rows"], "total": result["total"], "more": self._more(shown + 200) if result["total"] > shown else "",
+            "reading": bool(chosen and chosen.explain_asked and chosen.explain_asked > fields.Datetime.now() - timedelta(minutes=3)
+                            and not any(r["reason"] for r in result["rows"])), "f": filters, "flag": flag, "campaign": chosen,
             "open_campaigns": open_campaigns, "roster_total": request.env["res.partner"].search_count([("is_kol", "=", True)]),
             **self._choices()})
 
@@ -533,6 +601,7 @@ class StaffApp(http.Controller):
         ]
         proved = partner._kol_verified()
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
+            "record": partner._kol_record(), "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
             "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
@@ -571,9 +640,10 @@ class StaffApp(http.Controller):
 
         def act():
             if action == "account_add":
-                from ..models.roster import profile_from_link
                 typed = (post.get("handle") or "").strip()
-                found = profile_from_link(typed) if "/" in typed else None
+                found = links.profiles([typed])[0][1] if "/" in typed else None
+                if "/" in typed and not found:
+                    raise UserError(_("That link isn't a profile page. Open the profile, tap Share, then Copy link."))
                 platform = found[0] if found else post.get("platform")
                 if platform not in names or not typed:
                     raise UserError(_("Paste a profile link, or choose the platform and type the handle."))
@@ -613,6 +683,8 @@ class StaffApp(http.Controller):
             if action == "invite":
                 partner.action_kol_invite_link()
                 return _("Invite link ready. Send it by WhatsApp or copy it.")
+            if action == "password":
+                return self._new_password_link(partner.sudo().user_ids[:1])
             if action == "accept_niches":
                 partner.action_kol_accept_niches()
                 return _("Niches accepted.")
@@ -682,6 +754,7 @@ class StaffApp(http.Controller):
         runs = Run.search([("state", "!=", "cancelled")], limit=60)
         return self._render("ittify_kol.app_payouts", "payouts", _("Payouts"), {
             "due": due, "paid": paid, "runs": runs, "open_runs": len(runs.filtered(lambda r: r.state in ("ready", "approved"))), "show": show if show in ("paid", "runs") else "due",
+            "months": [(f"{m:%Y-%m}", format_date(request.env, m, date_format="MMMM y")) for m in (fields.Date.context_today(Booking).replace(day=1) - relativedelta(months=i) for i in range(12))],
             "due_total": sum(due.mapped("agreed_fee")), "soon": fields.Date.context_today(Booking) + timedelta(days=7), "run_states": dict(Run._fields["state"].selection)})
 
     @http.route("/app/payouts/do", type="http", auth="user", methods=["POST"])
@@ -756,7 +829,8 @@ class StaffApp(http.Controller):
             "invites": {u.id: u.partner_id._get_signup_url_for_action(url="/app")[u.partner_id.id]
                         for u in team if not u.login_date and u.partner_id.signup_type},
             "manager_group": MANAGER, "admin_group": ADMIN,
-            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "max_creators", "brand_track_limit")},
+            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "max_creators", "brand_track_limit", "post_grace_days")},
+            "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup")})
 
     @http.route("/app/settings/do", type="http", auth="user", methods=["POST"])
@@ -766,12 +840,21 @@ class StaffApp(http.Controller):
 
         def act():
             if action == "rules":
-                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000)):
+                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30)):
                     value = roster_csv.number(post.get(key))
                     if not low <= value <= high:
                         raise UserError(_("%(key)s must be between %(low)s and %(high)s.", key=key.replace("_", " "), low=low, high=high))
                     env["ir.config_parameter"].sudo().set_param(f"ittify_kol.{key}", f"{value:g}" if value < 1e6 else str(int(value)))
                 return _("Rules saved.")
+            if action == "company":
+                email, params = (post.get("email") or "").strip().lower()[:120], env["ir.config_parameter"].sudo()
+                if email and not EMAIL.match(email):
+                    raise UserError(_("That email doesn't look right."))
+                for key, value in {"legal": (post.get("legal") or "").strip()[:120], "reg": (post.get("reg") or "").strip()[:60], "sst": (post.get("sst") or "").strip()[:40],
+                                   "address": " ".join((post.get("address") or "").split())[:300], "email": email, "whatsapp": (post.get("whatsapp") or "").strip()[:30]}.items():
+                    params.set_param(f"ittify_kol.contact_{key}", value or False)
+                params.set_param("ittify_kol.team_mail", "1" if post.get("team_mail") else "0")
+                return _("Saved. It shows at the bottom of every page, in the terms and on receipts.")
             if action == "backup":
                 if not env["kol.setup"].sudo()._cron_backup():
                     raise UserError(_("The backup failed. The server log has the reason."))

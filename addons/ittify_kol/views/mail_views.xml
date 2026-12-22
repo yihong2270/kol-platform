@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Every email InstaKOL sends: the look once, then the words. Keep them short and say what to do. Creators get theirs in the language
+     they chose in the portal (i18n/ms.po, i18n/zh_CN.po). Who gets which one is in data/mail_templates.xml. -->
+<odoo>
+    <template id="mail_frame" name="Email: the look">
+        <t t-set="base" t-value="object.get_base_url()"/>
+<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
+    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ base }}/ittify_kol/static/img/logo_light.png?v={{ static_v }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
+    <tr><td style="padding: 30px 28px 34px;">
+        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;" t-out="title"/>
+        <t t-out="0"/>
+        <p style="margin: 24px 0 0;"><a t-att-href="link if link.startswith('http') else base + link" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;" t-out="label"/></p>
+    </td></tr>
+    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;" t-out="why"/></tr>
+</table>
+</div>
+    </template>
+    <template id="mail_first_time" name="Email: set a password first">
+        <p t-if="object.partner_id.sudo().kol_invite_url and object.partner_id.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.partner_id.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p>
+    </template>
+
+    <template id="mail_kol_offer" name="Email: KOL: new campaign offer">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">You have a job offer</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#offer'"/><t t-set="label">See the offer</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> would like you for <strong t-out="object.campaign_id.name"/>.</p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 6px 0 14px; font-size: 16px;">
+            <tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You make</td><td><strong t-out="object.deliverables or '1 post'"/></td></tr>
+            <tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You post</td><td><t t-out="format_date(object.campaign_id.start_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/> to <t t-out="format_date(object.campaign_id.end_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/></td></tr>
+            <tr t-if="object.campaign_id.delivery != 'none'"><td style="padding: 4px 22px 4px 0; color: #67625B;">The product</td><td><t t-if="object.campaign_id.delivery == 'ship'">They send it to you</t><t t-else="">You go to them</t></td></tr>
+            <tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(object.proposed_rate)"/></strong></td></tr></table>
+        <p style="margin: 0 0 12px;">Say yes or no by <strong t-out="format_datetime(object.offer_deadline, tz='Asia/Kuala_Lumpur', dt_format='M月d日 EEE HH:mm' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM, h:mm a')"/>. <t t-if="object.campaign_id.is_own">They pay you directly.</t><t t-else="">After that it goes to another creator.</t></p><t t-call="ittify_kol.mail_first_time"/></t>
+    </template>
+
+    <template id="mail_post_reminder" name="Email: KOL: post link reminder">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Is your post up?</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id"/><t t-set="label">Add my post link</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">We don't have your post link for <strong t-out="object.campaign_id.name"/> yet. Once it's live, add the link so we can start counting its views.</p>
+        <p style="margin: 0 0 12px;" t-if="ctx.get('last_day')">The campaign is over, so <t t-out="format_date(ctx['last_day'], date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/> is the last day. Without a link by then, the job closes without payment.</p><t t-call="ittify_kol.mail_first_time"/></t>
+    </template>
+
+    <template id="mail_insight_request" name="Email: KOL: insight screenshots due">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Send your insights</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id"/><t t-set="label">Upload screenshots</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">Thank you for <strong t-out="object.campaign_id.name"/>. Please send a screenshot of each post's insights page by <strong><t t-out="format_date(object.insights_due_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/></strong>.</p>
+        <p style="margin: 0 0 12px;">Your fee is released once they are checked.</p><t t-call="ittify_kol.mail_first_time"/></t>
+    </template>
+
+    <template id="mail_kol_paid" name="Email: KOL: payment sent">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">You've been paid</t><t t-set="link" t-value="'/my/kol/money'"/><t t-set="label">See my payments</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">We've sent <strong>RM <t t-out="'{:,.2f}'.format(object.agreed_fee)"/></strong> for <strong t-out="object.campaign_id.name"/> to your bank account. It can take a working day to show.</p></t>
+    </template>
+
+    <template id="mail_kol_cancelled" name="Email: KOL: a job was called off">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">This job is called off</t><t t-set="link" t-value="'/my/kol/deals'"/><t t-set="label">See other deals</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> has stopped <strong t-out="object.campaign_id.name"/>, so there's nothing left for you to do. Please don't post for it any more.</p>
+        <p style="margin: 0 0 12px;">Sorry about that. It doesn't count against you.</p></t>
+    </template>
+
+    <template id="mail_kol_missed" name="Email: KOL: a job closed without a post">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">We didn't get your post</t><t t-set="link" t-value="'/my/kol'"/><t t-set="label">Open InstaKOL</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">The campaign <strong t-out="object.campaign_id.name"/> is over and there was no post link from you, so the job is closed and won't be paid.</p>
+        <p style="margin: 0 0 12px;">Did you post after all? Reply to this email with the link.</p></t>
+    </template>
+
+    <template id="mail_kol_parcel" name="Email: KOL: the product is on its way">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">The product is on its way</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#product'"/><t t-set="label">I've got it</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> has sent you the product for <strong t-out="object.campaign_id.name"/><t t-if="object.ship_with or object.ship_ref">, with <t t-out="object.ship_with or 'a courier'"/> <strong t-out="object.ship_ref or ''"/></t>.</p>
+        <p style="margin: 0 0 12px;">Tell us when it arrives, then post by <t t-out="format_date(object.campaign_id.end_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/>.</p></t>
+    </template>
+
+    <template id="mail_kol_deals" name="Email: KOL: new deals">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">New deals for you</t><t t-set="link" t-value="'/my/kol/deals'"/><t t-set="label">See all deals</t><t t-set="why">You get this because deal emails are on. Turn them off on the Deals page. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">These brands are looking for creators like you. Ask for the ones you want, at your own price.</p>
+        <p t-foreach="ctx.get('deals') or []" t-as="d" style="margin: 0; padding: 12px 0; border-top: 1px solid #DFDCD5;"><a t-attf-href="{{ base }}/my/kol/deals/{{ d['id'] }}" style="color: #1A1918; font-weight: bold;" t-out="d['name']"/><br/><span style="color: #67625B;" t-out="d['brand']"/></p></t>
+    </template>
+
+    <template id="mail_kol_accepted" name="Email: KOL: application accepted">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">You're in</t><t t-set="link" t-value="'/my/kol/me'"/><t t-set="label">Check my profile</t><t t-set="why">You get this because you joined InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">Brands can now book you on InstaKOL. When one does, you get an email with the brief, the dates and your fee. Add your bank details now so your first payment isn't held up.</p></t>
+    </template>
+
+    <template id="mail_kol_brand_invite" name="Email: KOL: a company invites them">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-out="object.brand_id.name"/> wants to work with you</t><t t-set="link" t-value="object._invite_url()"/><t t-set="label">See the invitation</t><t t-set="why">You get this because <t t-out="object.brand_id.name"/> gave us your email. Not you, or not interested? Ignore it and nothing happens.</t>
+        <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split(' ')[0]"/>, <strong t-out="object.brand_id.name"/> runs its creator campaigns on InstaKOL and would like you on them.</p>
+        <p style="margin: 0 0 12px;">Join from this link and you're connected: their briefs, dates and fees, your posts and your results are all in one place. It's free.</p></t>
+    </template>
+
+    <template id="mail_brand_paid" name="Email: Brand: payment received">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your offers are out</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">Watch the answers</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">We received <strong>RM <t t-out="'{:,.2f}'.format(object.amount_paid)"/></strong> for <strong t-out="object.name"/>. Each creator in your plan has the offer now. We'll email you when everyone has answered.</p></t>
+    </template>
+
+    <template id="mail_brand_confirmed" name="Email: Brand: creators confirmed">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your creators are confirmed</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">See my creators</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">Every offer for <strong t-out="object.name"/> has been answered. You can now see who is booked. Posts start <t t-out="format_date(object.start_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/>.</p>
+        <p style="margin: 0 0 12px;" t-if="object.delivery == 'ship'">They need the product before they can post. Their addresses are on your campaign page.</p></t>
+    </template>
+
+    <template id="mail_brand_refund" name="Email: Brand: refund sent">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">We've sent a refund</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">See the campaign</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">Part of what you paid for <strong t-out="object.name"/> wasn't used, so it goes back to the card or bank you paid with. In total that is <strong>RM <t t-out="'{:,.2f}'.format(object.amount_refunded)"/></strong> for this campaign. Banks can take 5 to 10 working days to show it.</p></t>
+    </template>
+
+    <template id="mail_brand_live" name="Email: Brand: campaign live">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your campaign is live</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">Follow the campaign</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object.name"/> starts today. Each post shows up on your campaign page as it goes live, with its views.</p></t>
+    </template>
+
+    <template id="mail_brand_report" name="Email: Brand: results ready">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your results are in</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">See the results</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">Views, reach, engagement and cost per view for <strong t-out="object.name"/> are ready, checked against each creator's own insights.</p></t>
+    </template>
+
+    <template id="mail_brand_plan" name="Email: Brand: plan ready">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">We found your creators</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">See the plan</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">Your plan for <strong t-out="object.name"/> is ready, with creators, expected views and the price. Nothing is charged until you pay.</p></t>
+    </template>
+
+    <template id="mail_brand_pitches" name="Email: Brand: creators asked">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Creators are asking for this</t><t t-set="link" t-value="'/brand/c/%s' % object.id + '#asked'"/><t t-set="label">See who asked</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="ctx.get('asked') or 1"/> more <t t-if="(ctx.get('asked') or 1) == 1">creator has</t><t t-else="">creators have</t> read your brief for <strong t-out="object.name"/> and asked to do it. See their numbers and price, and add the ones you like to your plan.</p></t>
+    </template>
+
+    <template id="mail_brand_note" name="Email: Brand: a short note">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-out="ctx.get('note_title') or ''"/></t><t t-set="link" t-value="ctx.get('note_url') or '/brand'"/><t t-set="label">Open InstaKOL</t><t t-set="why">You get this because your company uses InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;" t-out="ctx.get('note_text') or ''"/></t>
+    </template>
+
+    <template id="mail_brand_colleague" name="Email: Brand: colleague invited">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Join <t t-out="object.commercial_partner_id.name"/> on InstaKOL</t><t t-set="link" t-value="ctx.get('link') or '/login'"/><t t-set="label">Set my password</t><t t-set="why">Didn't expect this? Ignore it and nothing happens.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="ctx.get('from_name') or 'A colleague'"/> added you, so you can see your company's campaigns, creators and results. Set a password to start.</p></t>
+    </template>
+
+    <template id="mail_confirm_email" name="Email: Confirm an email address">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Is this your email?</t><t t-set="link" t-value="ctx.get('link') or '/login'"/><t t-set="label">Yes, it's mine</t><t t-set="why">Wasn't you? Ignore this email and nothing happens.</t>
+        <p style="margin: 0 0 12px;">Someone signed up to InstaKOL with this address. If that was you, confirm it and you're done.</p></t>
+    </template>
+
+    <template id="mail_new_password" name="Email: Password link">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Choose a new password</t><t t-set="link" t-value="ctx.get('link') or '/login'"/><t t-set="label">Choose a password</t><t t-set="why">Didn't ask for this? Ignore this email and your password stays the same.</t>
+        <p style="margin: 0 0 12px;">Someone asked for a new password for <strong t-out="object.login"/>. The link works for four hours.</p></t>
+    </template>
+
+    <template id="mail_security" name="Email: Login warning">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Was this you?</t><t t-set="link" t-value="'/web/reset_password'"/><t t-set="label">It wasn't me</t><t t-set="why">You get this whenever something changes on your login. It can't be switched off.</t>
+        <p style="margin: 0 0 12px;" t-out="ctx.get('said') or ''"/>
+        <p style="margin: 0 0 12px;">If it was you, there's nothing to do. If not, choose a new password now. That also signs out every other device.</p></t>
+    </template>
+
+    <template id="mail_team_day" name="Email: Team: what needs you today">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">What needs you today</t><t t-set="link" t-value="'/app'"/><t t-set="label">Open the staff app</t><t t-set="why">You get this on working days when something is waiting. An administrator can switch it off in Settings.</t>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size: 16px;"><tr t-foreach="ctx.get('needs') or []" t-as="row"><td style="padding: 9px 14px 9px 0; border-top: 1px solid #DFDCD5; width: 44px; font-weight: bold;" t-out="row['count']"/><td style="padding: 9px 0; border-top: 1px solid #DFDCD5;" t-out="row['name']"/></tr></table></t>
+    </template>
+</odoo>

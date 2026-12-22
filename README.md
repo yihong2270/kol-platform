@@ -40,14 +40,17 @@ Nothing can be paid, refunded or approved through it, and IC and bank details ar
 
 ## How a campaign bought online runs
 
-1. **Brief.** Product, who it's for, goal, platforms, dates, budget (from RM 1,000, set in Settings).
+1. **Brief.** Product, who it's for, goal, platforms, dates, budget (from RM 1,000, set in Settings), what must be in every post and what to avoid, and how creators get the product: nothing needed, sent to them, or they visit. The brand can change or delete it until it pays.
 2. **Plan.** Claude reads the brief and picks niches and languages. The roster is scored against it, and the budget is filled with the best value creators, up to 12. Only roster creators with an email, an account with views and a usual rate can be picked. The brand can remove people, change the budget or dates, or start over. If nobody fits, the brief waits: it is tried again every hour, and the brand gets an email when its plan is ready.
-3. **Pay.** Stripe Checkout, card or FPX. Confirmed on return and by Stripe's signed webhook.
-4. **Offers.** Each creator has 48 hours to answer in their portal. A no goes to the next best fit, or back to the brand as a refund.
-5. **Posts.** The campaign starts on its date even if someone hasn't answered: open offers are closed and refunded.
-6. **Results.** Creators are asked for insight screenshots within 7 days. Claude reads them, checks them against the public numbers, and sends only the doubtful ones to staff.
-7. **Report.** A live page for the brand, by secret link.
-8. **Payouts.** A Campaign manager ticks who to pay and makes a payment run. A second manager approves it (with only one manager, they can approve their own, and it is logged). The Excel for finance opens only for an approved run, with a reference for every transfer. Then the run is marked as paid and creators get an email. A disputed or hand-refunded payment in Stripe holds that campaign's payouts until a manager releases them.
+3. **Pay.** Stripe Checkout, card or FPX. Confirmed on return, by Stripe's signed webhook, and by an hourly look for payments we weren't told about. A payment page always matches the plan: changing the plan closes the page, and only what was paid for gets an offer.
+4. **Offers.** Each creator has 48 hours to answer in their portal. A no goes to the next best fit, or back to the brand as a refund. The brand can cancel by itself until the first yes; after that a campaign manager can.
+5. **The product.** When it has to be sent, creators give an address with their yes, the brand sees it on the campaign page (or as Excel for a courier), adds a tracking number, and the creator says when it arrives. Addresses are forgotten six weeks after the campaign.
+6. **Posts.** The campaign starts on its date even if someone hasn't answered: open offers are closed and refunded. Any way a phone shares a link works. A post from someone else's account, or from before the campaign, is flagged and holds that payout until staff say it's fine. A creator who can't do it hands the job back.
+7. **Results.** The day the campaign ends, creators are asked for insight screenshots within 7 days. Someone who hasn't posted 3 days after the end (Settings) is closed without payment, and their share goes back to the brand. Claude reads them, checks them against the public numbers, and sends only the doubtful ones to staff.
+8. **Report.** A live page for the brand, by secret link.
+9. **Payouts.** A Campaign manager ticks who to pay and makes a payment run. A second manager approves it (with only one manager, they can approve their own, and it is logged). The Excel for finance opens only for an approved run, with a reference for every transfer. Then the run is marked as paid and creators get an email. A disputed or hand-refunded payment in Stripe holds that campaign's payouts until a manager releases them.
+
+Refunds are written down first and sent by a job with a fixed key, so a retry can't send one twice. One that Stripe turns down is tried again every hour and shows up under **Refunds turned down**.
 
 Clients who brief the team directly go through the same system from **New campaign** in the staff app. There, staff rank the roster, set fees and send a shortlist link, and the client approves.
 
@@ -65,12 +68,13 @@ They sign up at `/join`, or through a company's invitation, with their profile l
 | --- | --- |
 | Home | An eight-week board of every campaign, what needs someone today, dates ahead, money this quarter |
 | Campaigns | Each one shows its run, the one next step, the creators' sheet, posts, brief, client links and history |
+| Brands | Every company that signed up: what they planned and paid, who still needs a hello, notes, and a new password link for someone who can't get email |
 | Creators | Search and filter the roster, rank it for a brief, add people one by one, by profile link, or by loading a CSV |
 | Review | Screenshots beside the public numbers. Correct and approve, or send back with a reason |
 | Tracking, Find new creators | Under Creators: every account's numbers side by side, odd ones flagged, and a search of TikTok, Instagram, YouTube and XiaoHongShu for people not on file |
-| Payouts | Campaign managers only: payment runs, approval, Excel for finance, mark as paid |
+| Payouts | Campaign managers only: payment runs, approval, Excel for finance, mark as paid, and a sales file per month for the books |
 | Security | Administrators only: what is protected, the log, blocked visitors, reset someone's two-step sign-in |
-| Settings | Administrators only: which keys are set and whether they work, selling rules, team, backups |
+| Settings | Administrators only: which keys are set and whether they work, your company's name and how to reach you, what TikHub and Claude were used for this month, selling rules, team, backups |
 
 | | Campaign staff | Campaign manager | Administrator |
 | --- | --- | --- | --- |
@@ -98,6 +102,8 @@ Creator fees, margins and markups stay inside the staff app.
 - **IC numbers and creators' platform keys** are encrypted with `DATA_KEY` before they reach the database. **Never lose or change `DATA_KEY`**: without it they can't be read again.
 - **Payments** need two people and are confirmed only by Stripe's signature.
 - **Log:** sign-ins, blocks, exports, opened bank details, payment runs and connected apps, under Security in the staff app.
+- **Email addresses** are confirmed with a link once Brevo is connected. Until then nobody can pay or invite people in that name. A lost password gets the same answer whether or not the account exists, and every change to a login sends its owner an email.
+- **Every email comes from InstaKOL**, whoever's click caused it, so a creator's "no" never reaches a brand with that creator's name on it.
 - **Lost phone:** an administrator resets it under Security. For the administrator's own, set `ADMIN_RESET_TWO_STEP=1` in Railway, redeploy, sign in, then remove it.
 
 ### When the domain is ready (Cloudflare)
@@ -124,20 +130,23 @@ Creator fees, margins and markups stay inside the staff app.
    - `PUBLIC_URL`: the address people use, for links in emails and sign-ins
    - `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`: Cloudflare's person check on the forms
    - API keys, any of: `ANTHROPIC_API_KEY`, `YOUTUBE_API_KEY`, `TIKHUB_API_KEY`, `META_ACCESS_TOKEN`, `META_IG_USER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`. 
-   - Payments: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. In Stripe, add a webhook to `https://<your domain>/brand/stripe/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`, and switch on FPX and cards. Without the key, brands can build plans but the pay button says online payment opens soon.
+   - Payments: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. In Stripe, add a webhook to `https://<your domain>/brand/stripe/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `refund.failed`, `charge.dispute.created` and `charge.dispute.closed`, and switch on FPX and cards. Without the key, brands can build plans but the pay button says online payment opens soon.
    - Email: `BREVO_API_KEY` and `EMAIL_FROM` (a sender verified in Brevo). Emails then go through Brevo's web API, which works on Railway's Hobby plan (that plan blocks SMTP). Without the key, Odoo uses SMTP with `SMTP_USER` and `SMTP_PASSWORD`.
-   - Optional: `ODOO_WORKERS` (default 2), `QUEUE_WORKERS` (default 2), `ODOO_PROXY=0` to run one Odoo process without Caddy.
+   - Optional: `ODOO_WORKERS` (pages, default 3), `QUEUE_WORKERS` (jobs at once, default 3), `ODOO_PROXY=0` to run one Odoo process without Caddy.
+   - The volume belongs to root, so Railway needs `RAILWAY_RUN_UID=0`. The start script hands it to the `odoo` user and stops being root before anything else runs.
 
-How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `InstaKOL check: ...`), then start Caddy on `$PORT` in front of Odoo's worker processes. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
+How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `InstaKOL check: ...`), then start three programs: Caddy on `$PORT`, Odoo's worker processes that only answer people, and a second Odoo that does everything in the background (jobs, timed work, email). A slow answer from Claude or TikHub holds up a thread there, never somebody's page. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
 
-**Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. **Settings** in the staff app shows the last one, with **Back up now** and **Download the latest**. Download one now and then to keep a copy outside Railway.
+**Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. **Settings** in the staff app shows the last one, with **Back up now** and **Download the latest**. A second copy is made just before every update (the newest 3, in `/var/lib/odoo/before-update`). All of these sit on Railway, so download one now and then, or move the Railway workspace to the Pro plan and switch on its own volume backups.
 
 ## First day
+
+The staff home page shows an administrator what is still missing before you open, and the list goes away when it's done.
 
 1. Sign in as `admin` with the `ODOO_ADMIN_PASSWORD` variable. It asks you to set up two-step sign-in with an authenticator app: do that, and save the backup codes.
 2. **Creators > Add creators**: download the template, fill it from your sheet, load it. Loading the same people twice updates them. Until there are creators with accounts, views and rates, brands get no plan.
 3. **Settings > Team**: add people and send each their invite link.
-4. Add the API keys as Railway variables, then **Settings > Test connections**.
+4. Add the API keys as Railway variables, then **Settings > Test connections**. In **Settings > Your company**, fill in the name, registration number and how to reach you: it goes on every page, the terms and receipts.
 5. Read `/brand/terms` with a lawyer before taking the first payment. It describes what the system does, in plain words. It is a draft, not legal advice.
 
 ## Accounts you need
@@ -165,6 +174,8 @@ On Odoo 18 Community, on a local copy, before each push:
 
 - Clean install and upgrade, with an empty roster and with test data.
 - `scripts/smoke_test.py`: a managed campaign from brief to payout as staff, manager, administrator and creator, including roster loading, permissions and steps out of order.
+- `scripts/money_test.py`: 27 checks of every way money moves, against a stand-in for Stripe: plans changed behind an open payment page, paying twice, lost answers, four creators saying no at once, refunds turned down, no-shows and cancelling.
+- 5,000 creators: a plan in under 2 seconds, every staff page in under a second.
 - The whole online purchase against a stand-in for Stripe: sign-up, plan, payment, signed webhook (bad and repeated signatures refused), accept, decline, expiry, replacement, refunds, start and end by date, report.
 - A company's own list, invitation, campaign, posts and app connection, in the same smoke test. Account proof and official numbers against stand-ins for TikTok, Instagram and Google.
 - `scripts/security_test.py`: the three doors, two-step sign-in, closed addresses, app sign-in, stolen codes, scrapers, guessing and lockout.

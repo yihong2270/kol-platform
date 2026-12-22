@@ -22,6 +22,8 @@ from odoo import SUPERUSER_ID, _, api, fields, models
 from odoo.exceptions import AccessDenied, UserError
 from odoo.http import request
 
+from ..services import usage
+
 _logger = logging.getLogger(__name__)
 
 TEAM_MAX, TEAM_IDLE = 12 * 3600, 2 * 3600
@@ -82,6 +84,7 @@ class KolSecurityEvent(models.Model):
         self.env.cr.execute("""
             CREATE UNLOGGED TABLE IF NOT EXISTS kol_guard_hit (bucket text, slot bigint, hits int NOT NULL, ends double precision, PRIMARY KEY (bucket, slot));
             CREATE UNLOGGED TABLE IF NOT EXISTS kol_guard_block (visitor text PRIMARY KEY, ip text, reason text, ends double precision)""")
+        self.env.cr.execute(usage.TABLE)
 
     # ------------------------------------------------------------ counters, in their own transaction
 
@@ -173,6 +176,7 @@ class KolSecurityEvent(models.Model):
         with self._apart() as cr:
             cr.execute("DELETE FROM kol_guard_hit WHERE ends < %s; DELETE FROM kol_guard_block WHERE ends < %s", (time.time(), time.time()))
         self.sudo().search([("at", "<", fields.Datetime.subtract(fields.Datetime.now(), days=180))]).unlink()
+        self.env["mail.mail"].sudo().search([("state", "in", ("cancel", "exception")), ("create_date", "<", fields.Datetime.subtract(fields.Datetime.now(), days=14))], limit=2000).unlink()
 
 
 class ResUsers(models.Model):

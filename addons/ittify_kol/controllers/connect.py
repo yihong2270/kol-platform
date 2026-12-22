@@ -154,7 +154,7 @@ class Invitation(http.Controller):
             return errors
         partner.write({"name": name, "email": email, "phone": post["phone"].strip()[:40], "lang": lang, "kol_application": "new", "kol_deal_mail": True})
         Users.with_context(no_reset_password=True).create({
-            "name": name, "login": email, "password": post["password"], "partner_id": partner.id, "lang": lang, "groups_id": [(6, 0, [env.ref("base.group_portal").id])]})
+            "name": name, "login": email, "password": post["password"], "partner_id": partner.id, "lang": lang, "kol_email_unsure": True, "groups_id": [(6, 0, [env.ref("base.group_portal").id])]})._kol_ask_email()
         notes.post(partner, _("Joined through %s's invitation.", link.brand_id.name))
         link._accept(partner)
         env.cr.commit()

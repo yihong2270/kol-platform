@@ -6,13 +6,14 @@ import io
 import re
 import zipfile
 
+from . import links
+
 MAX_ROWS, MAX_COLS, MAX_SHEETS, MAX_UNPACKED = 3000, 60, 20, 80 * 1024 * 1024
 PLATFORM_WORDS = {
     "instagram": ("instagram", "insta", "ig"), "tiktok": ("tiktok", "tik tok", "tt", "douyin"), "youtube": ("youtube", "yt", "youtuber"),
     "facebook": ("facebook", "fb"), "xhs": ("xhs", "xiaohongshu", "xiao hong shu", "red", "rednote", "little red book", "小红书", "小红书号"),
 }
-HOSTS = {"instagram": "instagram.com", "tiktok": "tiktok.com", "youtube": ("youtube.com", "youtu.be"), "facebook": ("facebook.com", "fb.com"),
-         "xhs": ("xiaohongshu.com", "xhslink.com")}
+HOSTS = links.HOSTS
 FIELD_WORDS = [  # first match wins, so the more specific ones come first
     ("email", ("email", "e-mail", "emel", "邮箱", "电邮")), ("phone", ("phone", "mobile", "whatsapp", "contact no", "contact number", "no tel", "tel", "hp", "wechat", "电话", "联系")),
     ("followers", ("follower", "followers", "subs", "subscriber", "pengikut", "粉丝", "fans", "following size", "reach size")),
@@ -27,7 +28,7 @@ FIELD_WORDS = [  # first match wins, so the more specific ones come first
 FIELDS = ("name", "handle", "instagram", "tiktok", "youtube", "facebook", "xhs", "followers", "views", "er", "fee", "email", "phone", "niche", "location",
           "language", "tags", "note", "skip")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
-LINK = re.compile(r"(?:https?://)?(?:[\w-]+\.)*(?:instagram\.com|tiktok\.com|youtube\.com|youtu\.be|facebook\.com|fb\.com|xiaohongshu\.com|xhslink\.com)/[^\s,;|<>\"']+", re.I)
+LINK = links.LINK
 
 
 class SheetError(Exception):
@@ -119,6 +120,10 @@ def read(data, filename=""):
             tables.append(table)
     if not tables:
         raise SheetError("No list was found in that file. It needs a row of headings with people under it.")
+    opened = links.expand_all(m.group(0) for t in tables for r in t["rows"] for c in r for m in LINK.finditer(c))
+    if opened:
+        for table in tables:
+            table["rows"] = [[LINK.sub(lambda m: opened.get(m.group(0), m.group(0)), c) for c in r] for r in table["rows"]]
     return tables
 
 
@@ -174,9 +179,9 @@ def guess(table):
         cells = [r[n] for r in table["rows"][:60] if r[n]]
         field = guess_heading(head)
         if cells:
-            links = [LINK.search(c) for c in cells]
-            if sum(bool(m) for m in links) > len(cells) * 0.5:
-                hosts = {p for p in HOSTS for m in links if m and any(h in m.group(0).lower() for h in ([HOSTS[p]] if isinstance(HOSTS[p], str) else HOSTS[p]))}
+            hits = [LINK.search(c) for c in cells]
+            if sum(bool(m) for m in hits) > len(cells) * 0.5:
+                hosts = {p for p in HOSTS for m in hits if m and any(h in m.group(0).lower() for h in HOSTS[p])}
                 field = hosts.pop() if len(hosts) == 1 else "handle"
             elif sum(bool(EMAIL.fullmatch(c)) for c in cells) > len(cells) * 0.5:
                 field = "email"
@@ -205,7 +210,6 @@ def guess(table):
 
 def people(tables, mapping):
     """[{name, accounts: [(platform, handle, external, link)], followers: {platform: n}, views, fee, email ...}] and [why a row was left out]."""
-    from ..models.roster import profile_from_link
     found, order, skipped = {}, [], []
     for t, table in enumerate(tables):
         fields = mapping[t]
@@ -221,12 +225,11 @@ def people(tables, mapping):
                 if not cell or field == "skip" or cell.lower() in ("-", "n/a", "na", "nil", "tbc", "none"):
                     continue
                 if field in PLATFORM_WORDS or field == "handle":
-                    links = [profile_from_link(m.group(0)) for m in LINK.finditer(cell)]
-                    links = [x for x in links if x]
-                    if links:
-                        person["accounts"] += links
-                        current = links[-1][0]
-                    else:
+                    pages = [x for x in (links.profile(m.group(0)) for m in LINK.finditer(cell)) if x]
+                    if pages:
+                        person["accounts"] += pages
+                        current = pages[-1][0]
+                    elif not LINK.search(cell):
                         platform = field if field != "handle" else heads[n] or sheet_platform or platform_of(cell)
                         for word in re.split(r"[\s,;/|]+", cell):
                             handle = word.strip("@()").strip()

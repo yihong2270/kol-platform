@@ -7,6 +7,8 @@ from pathlib import Path
 
 from odoo import models
 
+from ..services import config
+
 _STATIC = Path(__file__).resolve().parents[1] / "static"
 
 
@@ -25,4 +27,5 @@ class IrQweb(models.AbstractModel):
 
     def _prepare_environment(self, values):
         values.setdefault("static_v", STATIC_VERSION)
+        values.setdefault("contact", config.contact(self.env))
         return super()._prepare_environment(values)
