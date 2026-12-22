@@ -97,7 +97,7 @@ $who: 220px; $state: 104px; $gap: 18px;
 .ia-lane { position: relative; align-self: stretch; overflow: hidden; background: repeating-linear-gradient(90deg, #ECE9E3 0 1px, transparent 1px 12.5%); &::after { content: ""; position: absolute; top: 0; bottom: 0; left: calc(var(--now) * 1%); border-left: 1.5px solid $ink; } }
 // Each bar says what it is, so the board needs no legend.
 .ia-bar {
-    position: absolute; top: 50%; height: 30px; margin-top: -15px; border-right: 2px solid #fff; border-radius: 6px; background: $ink; color: #fff; overflow: hidden; container-type: inline-size; font: 600 13px/30px $text; font-variant-numeric: tabular-nums;
+    position: absolute; z-index: 1; top: 50%; height: 30px; margin-top: -15px; border-right: 2px solid #fff; border-radius: 6px; background: $ink; color: #fff; overflow: hidden; container-type: inline-size; font: 600 13px/30px $text; font-variant-numeric: tabular-nums;
     span { display: block; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &.is-draft, &.is-proposed { background: $bar-open; color: $muted; font-weight: 500; }
     &.is-approved { background: $bar-booked; color: $ink; }

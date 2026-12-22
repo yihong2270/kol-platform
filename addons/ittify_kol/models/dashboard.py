@@ -101,7 +101,7 @@ class KolDashboard(models.AbstractModel):
             live = _("%(yes)s booked, %(ask)s to answer", yes=total, ask=asked) if asked else _("%s booked", total)
         else:
             live = _("%(done)s of %(all)s posted", done=posted, all=total)
-        tail = _("Results %(done)s of %(all)s", done=results, all=total) if campaign.state in ("insights", "reporting") else _("Results")
+        tail = _("%(done)s of %(all)s in", done=results, all=total) if campaign.state in ("insights", "reporting") else _("Results")
         return {"live_text": live, "tail_text": tail, "creators": total or len(bookings.filtered(lambda b: b.state in ("shortlisted", "proposed", "offered"))),
                 "done": round(100.0 * posted / total) if total and campaign.state == "running" else 0}
 
