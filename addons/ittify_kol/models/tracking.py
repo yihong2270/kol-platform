@@ -80,7 +80,7 @@ class KolAccountTracking(models.Model):
         }
 
     @api.model
-    def _board(self, platform="", sort="followers", flagged=False, q="", limit=200):
+    def _board(self, platform="", sort="followers", flagged=False, q="", limit=200, verify=False):
         """The tracking table: one row per account."""
         order = {"followers": "followers desc", "growth": "growth_30d desc", "views": "median_views desc", "likes": "avg_likes desc",
                  "comments": "avg_comments desc", "shares": "avg_shares desc", "saves": "avg_saves desc", "engagement": "engagement_rate desc",
@@ -90,6 +90,8 @@ class KolAccountTracking(models.Model):
             domain.append(("platform", "=", platform))
         if flagged:
             domain.append(("flag", "!=", False))
+        if verify:
+            domain.append(("verify_asked", "=", True))
         if q:
             domain += ["|", ("handle", "ilike", q), ("partner_id.name", "ilike", q)]
         accounts = self.search(domain, order=order + ", id", limit=limit)

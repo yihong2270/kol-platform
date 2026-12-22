@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
+    <record id="seq_kol_payout" model="ir.sequence">
+        <field name="name">InstaKOL payment run</field>
+        <field name="code">kol.payout</field>
+        <field name="prefix">PAY%(year)s-</field>
+        <field name="padding">3</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
     <record id="seq_kol_campaign" model="ir.sequence">
         <field name="name">KOL campaign</field>
         <field name="code">kol.campaign</field>
@@ -30,6 +38,16 @@
         <field name="name">New creators to check</field>
         <field name="description">They signed up themselves. Say yes and brands can book them</field>
         <field name="key">applications</field><field name="section">1_sell</field><field name="sequence">0</field>
+    </record>
+    <record id="queue_to_verify" model="kol.queue">
+        <field name="name">Accounts to verify by hand</field>
+        <field name="description">We couldn't read the bio by machine. Open the profile, find the code, then mark it verified</field>
+        <field name="key">to_verify</field><field name="section">1_sell</field><field name="sequence">1</field>
+    </record>
+    <record id="queue_on_hold" model="kol.queue">
+        <field name="name">Payouts on hold</field>
+        <field name="description">A payment is disputed or was refunded in Stripe. Look before anyone is paid</field>
+        <field name="key">on_hold</field><field name="section">3_close</field><field name="sequence">0</field><field name="is_alert" eval="True"/>
     </record>
     <record id="queue_no_creators" model="kol.queue">
         <field name="name">Brands waiting for creators</field>

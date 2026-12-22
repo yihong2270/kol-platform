@@ -87,6 +87,7 @@ class KolAccount(models.Model):
 
     def _track(self):
         self.ensure_one()
+        self = self.sudo()  # whoever asked for it, reading numbers writes history that only the system keeps
         try:
             data = self._read_numbers()
         except platforms.PlatformError as exc:

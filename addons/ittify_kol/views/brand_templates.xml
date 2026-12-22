@@ -32,6 +32,7 @@
                 <t t-else="">
                     <a t-if="page_class == 'is-join'" href="/brand" class="is-wide">For brands</a>
                     <a t-if="page_class == 'is-land'" href="#run" class="is-wide">How it runs</a>
+                    <a t-if="page_class == 'is-land'" href="#own" class="is-wide">Your own creators</a>
                     <a t-if="page_class == 'is-land'" href="#questions" class="is-wide">Questions</a>
                     <a t-if="page_class != 'is-join'" href="/join" class="is-wide">For creators</a>
                     <a href="/brand/login">Sign in</a>
@@ -129,6 +130,15 @@
                 </div>
             </section>
 
+            <section class="lp-sec lp-own" id="own">
+                <div><h2 class="lp-h">Already work with creators?</h2><p class="lp-under">Upload the Excel you track them in, however messy. We keep everyone's numbers fresh, you invite them by link, and run your campaigns together here.</p>
+                    <p class="lp-own-go"><a class="kp-btn" href="/brand/signup?then=creators">Upload my list</a></p></div>
+                <div class="lp-own-board" role="img" aria-label="Example: your creators with followers, likes and comments a post, kept up to date">
+                    <header><strong>Your creators</strong><span>Example list</span></header>
+                    <table><thead><tr><th>Creator</th><th>Followers</th><th>Likes</th><th>Comments</th><th>30 days</th></tr></thead>
+                        <tbody><tr><td>Mira<small>TikTok</small></td><td>120K</td><td>5.1K</td><td>289</td><td>+8.8%</td></tr><tr><td>Jason<small>Instagram</small></td><td>88K</td><td>2.4K</td><td>61</td><td>+1.2%</td></tr><tr><td>Siti<small>XiaoHongShu</small></td><td>12K</td><td>304</td><td>12</td><td>+4.0%</td></tr></tbody></table></div>
+            </section>
+
             <section class="lp-sec lp-ask-us" id="questions">
                 <h2 class="lp-h">Questions</h2>
                 <div class="lp-faq">
@@ -137,6 +147,7 @@
                     <details name="faq"><summary>What does the price cover?</summary><p>The creator, the offer, the checks and the report. One price per creator, no subscription.</p></details>
                     <details name="faq"><summary>Are the numbers real?</summary><p>Views, likes and comments are read from the platforms. Reach comes from the creator's own insights page and is checked against them.</p></details>
                     <details name="faq"><summary>Can I tell creators what to say?</summary><p>Your brief goes to every creator. They say it in their own way, because that's what their audience follows.</p></details>
+                    <details name="faq"><summary>Can I run campaigns with my own creators?</summary><p>Yes. Upload your list and invite them. You agree the fee and pay them yourself; we send the brief, collect and track the posts, and write the report.</p></details>
                     <details name="faq"><summary>How do I pay?</summary><p>Online, by card or FPX, through Stripe.</p></details>
                 </div>
             </section>
@@ -171,12 +182,22 @@
                     <li>We read public numbers from the platforms and ask creators for the private ones within 7 days of the last posting day.</li>
                     <li>Creators are paid by InstaKOL after their results are checked.</li>
                 </ul>
+                <h2>Your own creators</h2>
+                <ul>
+                    <li>When you upload a list, we keep the public profile links and follow their public numbers. The file itself is deleted once you've checked it.</li>
+                    <li>Names, fees, contacts, tags and notes you give us stay with your company. We don't show them to other companies or use them to price anything.</li>
+                    <li>We write to someone on your list only when you press invite. Upload people you have a real working reason to keep.</li>
+                    <li>In campaigns with your own creators you agree the fee and pay them yourself. InstaKOL isn't part of that payment.</li>
+                    <li>Creators: if a company listed you and you don't want us to follow your public profile, write to us and we stop.</li>
+                </ul>
                 <h2>Your information</h2>
                 <ul>
                     <li>We keep your name, company, email, phone, briefs and campaign history to run your campaigns and send you updates about them.</li>
                     <li>Stripe handles your payment. We never see or store your card number.</li>
                     <li>Creators see your product, brief and brand name. They don't see your contact details.</li>
-                    <li>We use Anthropic's Claude to read briefs and match creators, and Brevo to send email.</li>
+                    <li>We use Anthropic's Claude to read briefs, uploaded lists and screenshots and to match creators, and Brevo to send email.</li>
+                    <li>If a creator signs in with TikTok, Instagram or YouTube, we read their profile and post numbers and nothing else. We never post. They can disconnect at any time, and we delete the key.</li>
+                    <li>If you connect an app such as Claude, it sees what your login sees. Disconnect it under Password and security.</li>
                     <li>You can ask to see, correct or delete your information at any time by replying to any email from us.</li>
                 </ul>
             </article>
@@ -193,7 +214,7 @@
                     <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
                     <form class="kp-form" method="post" action="/brand/signup">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                        <input type="hidden" name="product" t-att-value="form.get('product') or ''"/><input type="hidden" name="budget" t-att-value="form.get('budget') or ''"/>
+                        <input type="hidden" name="product" t-att-value="form.get('product') or ''"/><input type="hidden" name="budget" t-att-value="form.get('budget') or ''"/><input type="hidden" name="then" t-att-value="form.get('then') or ''"/>
                         <div class="kp-field"><label for="b-company">Company or brand</label><input id="b-company" name="company" type="text" required="required" autocomplete="organization" t-att-value="form.get('company')"/></div>
                         <div class="kp-pair">
                             <div class="kp-field"><label for="b-name">Your name</label><input id="b-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
@@ -210,7 +231,8 @@
                 <aside class="kb-carry">
                     <h2>What happens next</h2>
                     <dl t-if="form.get('product')"><div><dt>Product</dt><dd t-out="form['product'][:120]"/></div><div t-if="budget"><dt>Budget</dt><dd t-out="money(budget)"/></div></dl>
-                    <ol><li>Tell us who the product is for and when posts should go up.</li><li>See your creators, with followers, typical views and price.</li><li>Pay if you like it. Nothing is charged before that.</li></ol>
+                    <ol t-if="form.get('then') == 'creators'"><li>Upload the list you keep, in any layout.</li><li>Check what we read, then we start tracking everyone on it.</li><li>Invite the ones you want and run campaigns together.</li></ol>
+                    <ol t-else=""><li>Tell us who the product is for and when posts should go up.</li><li>See your creators, with followers, typical views and price.</li><li>Pay if you like it. Nothing is charged before that.</li></ol>
                 </aside>
             </div>
         </t>

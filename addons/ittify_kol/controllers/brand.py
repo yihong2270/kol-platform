@@ -253,6 +253,8 @@ class BrandChannel(http.Controller):
                 request.session.authenticate(request.db, {"login": email, "password": password, "type": "password"})
                 request.env["kol.security.event"].sudo()._note("sign_up", "brand", email)
                 carry = {k: post[k][:120] for k in ("product", "budget") if post.get(k)}
+                if post.get("then") == "creators":
+                    return request.redirect("/brand/creators")
                 return request.redirect("/brand/new" + ("?" + urlencode(carry) if carry else ""))
         return self._render("ittify_kol.brand_signup", {
             "errors": errors, "form": post, "budget": self._budget(post["budget"]) if post.get("budget") else 0,
@@ -433,8 +435,10 @@ class BrandChannel(http.Controller):
         event = json.loads(payload or b"{}")
         obj = (event.get("data") or {}).get("object") or {}
         if event.get("type") in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
-            campaign_id = int((obj.get("metadata") or {}).get("campaign_id") or 0)
+            campaign_id = int(number((obj.get("metadata") or {}).get("campaign_id")))
             campaign = request.env["kol.campaign"].sudo().browse(campaign_id).exists()
             if campaign:
                 campaign._brand_confirm_payment(obj.get("id"))
+        elif event.get("type") in ("charge.dispute.created", "charge.dispute.closed", "charge.refunded", "checkout.session.async_payment_failed"):
+            request.env["kol.campaign"].sudo()._stripe_event(event["type"], obj)
         return request.make_response("ok")

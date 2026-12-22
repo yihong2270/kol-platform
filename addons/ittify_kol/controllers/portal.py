@@ -328,6 +328,7 @@ class KolPortal(CustomerPortal):
             })
         if old:
             old.write({"active": False})
+            partner.kol_bank_changed_at = now
             notes.post(partner, _("Bank details changed through the KOL portal. "
                                         "Confirm by phone on the number already on file before the next payment."))
 

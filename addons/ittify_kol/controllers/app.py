@@ -30,7 +30,7 @@ QUEUE_LINKS = {
     "running": "/app/campaigns?stage=running", "to_report": "/app/campaigns?stage=insights", "review": "/app/review",
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
     "applications": "/app/creators?flag=applied", "no_creators": "/app/campaigns?stage=draft&kind=self",
-    "pay_soon": "/app/payouts", "to_pay": "/app/payouts",
+    "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
 }
 BOOKING_LABELS = {
     "shortlisted": "Shortlisted", "proposed": "With client", "offered": "Offer sent", "declined": "Declined",
@@ -186,8 +186,10 @@ class StaffApp(http.Controller):
         base = []
         if q:
             base += ["|", "|", ("name", "ilike", q), ("code", "ilike", q), ("client_id", "ilike", q)]
-        if kind in ("self", "managed"):
-            base.append(("is_self_serve", "=", kind == "self"))
+        if kind in ("self", "managed", "own"):
+            base += [("is_own", "=", True)] if kind == "own" else [("is_self_serve", "=", kind == "self"), ("is_own", "=", False)]
+        if kind == "held":
+            base.append(("money_hold", "!=", False))
         counts = {state: count for state, count in Campaign._read_group(base, ["state"], ["__count"])}
         domain = list(base)
         if stage in STAGE_LABELS:
@@ -529,8 +531,9 @@ class StaffApp(http.Controller):
             (_("Median views"), bool(partner.kol_best_median_views)),
             (_("A usual rate"), any(r.price for r in partner.kol_rate_ids)),
         ]
+        proved = partner._kol_verified()
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
-            "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready,
+            "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
     @http.route("/app/k/<int:partner_id>/save", type="http", auth="user", methods=["POST"])
@@ -588,6 +591,9 @@ class StaffApp(http.Controller):
                                "median_views": int(roster_csv.number(post.get(f"median_views_{record}"))),
                                "engagement_rate": roster_csv.number(post.get(f"engagement_rate_{record}"))})
                 return _("Numbers saved.")
+            if action == "account_verify":
+                partner.kol_account_ids.filtered(lambda a: a.id == record).sudo()._verified("staff")
+                return _("Marked as verified.")
             if action == "account_del":
                 account = partner.kol_account_ids.filtered(lambda a: a.id == record)
                 if env["kol.booking"].search_count([("account_id", "=", account.id)]):
@@ -670,27 +676,56 @@ class StaffApp(http.Controller):
     @http.route("/app/payouts", type="http", auth="user")
     @guard(MANAGER)
     def payouts(self, show="due", **kw):
-        Booking = request.env["kol.booking"]
-        due = Booking.search([("state", "=", "billed")]).sorted(lambda b: (b.payment_due_date or fields.Date.today(), b.id))
-        paid = Booking.search([("state", "=", "paid")], order="paid_on desc, id desc", limit=100)
+        Booking, Run = request.env["kol.booking"], request.env["kol.payout"]
+        due = Booking.search([("state", "=", "billed"), ("payout_id", "=", False)]).sorted(lambda b: (b.payment_due_date or fields.Date.today(), b.id))
+        paid = Booking.search([("state", "=", "paid"), ("campaign_id.is_own", "=", False)], order="paid_on desc, id desc", limit=100)
+        runs = Run.search([("state", "!=", "cancelled")], limit=60)
         return self._render("ittify_kol.app_payouts", "payouts", _("Payouts"), {
-            "due": due, "paid": paid, "show": "paid" if show == "paid" else "due",
-            "due_total": sum(due.mapped("agreed_fee")), "soon": fields.Date.context_today(Booking) + timedelta(days=7)})
+            "due": due, "paid": paid, "runs": runs, "open_runs": len(runs.filtered(lambda r: r.state in ("ready", "approved"))), "show": show if show in ("paid", "runs") else "due",
+            "due_total": sum(due.mapped("agreed_fee")), "soon": fields.Date.context_today(Booking) + timedelta(days=7), "run_states": dict(Run._fields["state"].selection)})
 
     @http.route("/app/payouts/do", type="http", auth="user", methods=["POST"])
     @guard(MANAGER)
     def payouts_do(self, action="", **post):
+        verb, _sep, target = action.partition(":")
+        if verb == "release":
+            def release():
+                request.env["kol.campaign"].browse(ints([target])).exists()._release_money()
+                return _("Payouts released.")
+            return self._run("/app/payouts", release)
         ids = ints(request.httprequest.form.getlist("ids"))
         if not ids:
             return self._go("/app/payouts", error=_("Tick at least one payment."))
-        if action == "download":
-            return request.redirect("/instakol/payments.xlsx?ids=" + ",".join(map(str, ids)))
-        bookings = request.env["kol.booking"].browse(ids).exists()
+        try:
+            with request.env.cr.savepoint():
+                run = request.env["kol.payout"]._prepare(request.env["kol.booking"].browse(ids).exists())
+        except UserError as exc:
+            return self._go("/app/payouts", error=exc.args[0])
+        return self._go(f"/app/payouts/{run.id}", message=_("%s is ready to approve.", run.name))
 
-        def pay():
-            bookings.action_mark_paid()
-            return _("Marked as paid: %s. Creators get an email and see it in their portal.", len(bookings))
-        return self._run("/app/payouts", pay)
+    @http.route("/app/payouts/<int:run_id>", type="http", auth="user", methods=["GET", "POST"])
+    @guard(MANAGER)
+    def payout_run(self, run_id, action="", bank_ref="", **post):
+        run = request.env["kol.payout"].browse(run_id).exists()
+        if not run:
+            return request.redirect("/app/payouts?show=runs")
+        if request.httprequest.method == "POST":
+            def act():
+                if action == "approve":
+                    run.action_approve()
+                    return _("Approved. Send the Excel to finance.")
+                if action == "cancel":
+                    run.action_cancel()
+                    return _("Run cancelled. The payments are back in the list.")
+                if action == "paid":
+                    run.action_paid(bank_ref)
+                    return _("Marked as paid: %s. Creators get an email and see it in their portal.", run.count)
+                raise UserError(_("Unknown action."))
+            return self._run(f"/app/payouts/{run.id}", act)
+        allowed, why = run._may_approve()
+        return self._render("ittify_kol.app_payout_run", "payouts", run.name, {
+            "run": run, "rows": [{"b": b, "stop": b._payout_block() if run.state in ("ready", "approved") else "", "look": b._payout_look() if run.state in ("ready", "approved") else []} for b in run.booking_ids],
+            "allowed": allowed, "why": why, "run_states": dict(run._fields["state"].selection), "others": [u.name for u in run._managers() if u != run.made_by]})
 
     # ------------------------------------------------------------ settings (administrators)
 
@@ -703,7 +738,11 @@ class StaffApp(http.Controller):
             ("Claude", _("Reads briefs and screenshots, tags niches, explains matches"), ("anthropic_api_key",), "ANTHROPIC_API_KEY"),
             ("Instagram", _("Public Instagram numbers"), ("meta_access_token", "meta_ig_user_id"), "META_ACCESS_TOKEN, META_IG_USER_ID"),
             ("YouTube", _("Public YouTube numbers"), ("youtube_api_key",), "YOUTUBE_API_KEY"),
-            ("TikHub", _("TikTok and XiaoHongShu numbers"), ("tikhub_api_key",), "TIKHUB_API_KEY"),
+            ("TikHub", _("TikTok, XiaoHongShu and Instagram numbers, and finding new creators"), ("tikhub_api_key",), "TIKHUB_API_KEY"),
+            ("TikTok sign-in", _("Creators prove their TikTok is theirs"), ("tiktok_client_key", "tiktok_client_secret"), "TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET"),
+            ("Instagram sign-in", _("Creators prove their Instagram is theirs, and their reach comes in by itself"), ("instagram_app_id", "instagram_app_secret"), "INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET"),
+            ("YouTube sign-in", _("Creators prove their channel is theirs"), ("google_client_id", "google_client_secret"), "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET"),
+            ("Turnstile", _("Keeps bots off the sign-in and sign-up forms"), ("turnstile_site_key", "turnstile_secret_key"), "TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY"),
             ("WhatsApp", _("Reminders to creators"), ("whatsapp_token", "whatsapp_phone_number_id"), "WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID"),
         ]
         services = [{"name": n, "use": use, "on": all(config.get(env, k) for k in needed), "env": names}
@@ -717,7 +756,7 @@ class StaffApp(http.Controller):
             "invites": {u.id: u.partner_id._get_signup_url_for_action(url="/app")[u.partner_id.id]
                         for u in team if not u.login_date and u.partner_id.signup_type},
             "manager_group": MANAGER, "admin_group": ADMIN,
-            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "max_creators")},
+            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "max_creators", "brand_track_limit")},
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup")})
 
     @http.route("/app/settings/do", type="http", auth="user", methods=["POST"])
@@ -727,7 +766,7 @@ class StaffApp(http.Controller):
 
         def act():
             if action == "rules":
-                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("max_creators", 1, 100)):
+                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000)):
                     value = roster_csv.number(post.get(key))
                     if not low <= value <= high:
                         raise UserError(_("%(key)s must be between %(low)s and %(high)s.", key=key.replace("_", " "), low=low, high=high))

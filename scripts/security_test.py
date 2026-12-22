@@ -12,10 +12,12 @@ import hashlib
 import hmac
 import html
 import re
+import secrets
 import struct
 import sys
 import time
 import uuid
+from urllib.parse import parse_qs, urlparse
 
 import requests
 
@@ -116,6 +118,50 @@ def main():
     r = kol.s.post(base + "/web/dataset/call_kw/res.partner/search_read", json={"jsonrpc": "2.0", "method": "call", "params": {
         "model": "res.partner", "method": "search_read", "args": [[]], "kwargs": {"fields": ["name", "email"]}}})
     check("a creator can't read the database through the back door", '"result": [' not in r.text and "email" not in r.text.lower().replace("searchemail", ""), r.status_code)
+
+    print("Connected apps")
+    app, home = requests.Session(), "https://app.example/cb"
+    app.headers["User-Agent"] = "python-httpx/0.27"
+    r = app.post(base + "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
+    check("no key, no answer, and it says where to sign in", r.status_code == 401 and "resource_metadata=" in r.headers.get("WWW-Authenticate", ""), r.status_code)
+    check("a made-up key is refused", app.post(base + "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, headers={"Authorization": "Bearer ik_at_guess"}).status_code == 401)
+    check("an app can't register an unsafe address", app.post(base + "/oauth/register", json={"redirect_uris": ["http://evil.example/cb"]}).status_code == 400)
+    client = app.post(base + "/oauth/register", json={"client_name": "Test app", "redirect_uris": [home]}).json()["client_id"]
+    proof = secrets.token_urlsafe(48)
+    want = {"response_type": "code", "client_id": client, "redirect_uri": home, "state": "s1", "code_challenge_method": "S256",
+            "code_challenge": base64.urlsafe_b64encode(hashlib.sha256(proof.encode()).digest()).rstrip(b"=").decode()}
+    check("an address that wasn't registered goes nowhere", brand.s.get(base + "/oauth/authorize", params={**want, "redirect_uri": "https://evil.example/cb"}, allow_redirects=False).status_code == 400)
+    check("without PKCE it stops", "error=invalid_request" in brand.s.get(base + "/oauth/authorize", params={**want, "code_challenge": ""}, allow_redirects=False).headers.get("Location", ""))
+    page = brand.s.get(base + "/oauth/authorize", params=want).text
+    check("the person is asked first, and told where it goes", "app.example" in page and "into your InstaKOL" in page)
+    fields = {k: html.unescape(v) for k, v in re.findall(r'type="hidden" name="(\w+)" value="([^"]*)"', page)}
+    check("saying yes needs the form's own token", brand.s.post(base + "/oauth/authorize", data={**{k: v for k, v in fields.items() if k != "csrf_token"}, "say": "yes"}, allow_redirects=False).status_code == 400)
+    code = parse_qs(urlparse(brand.s.post(base + "/oauth/authorize", data={**fields, "say": "yes"}, allow_redirects=False).headers["Location"]).query)["code"][0]
+    trade = {"grant_type": "authorization_code", "client_id": client, "redirect_uri": home, "code": code}
+    check("a stolen code is useless without the proof", app.post(base + "/oauth/token", data={**trade, "code_verifier": "x" * 60}).status_code == 400)
+    check("and is burnt after one try", app.post(base + "/oauth/token", data={**trade, "code_verifier": proof}).status_code == 400)
+    code = parse_qs(urlparse(brand.s.post(base + "/oauth/authorize", data={**fields, "say": "yes"}, allow_redirects=False).headers["Location"]).query)["code"][0]
+    keys = app.post(base + "/oauth/token", data={**trade, "code": code, "code_verifier": proof}).json()
+
+    def ask(key, tool=None, **args):
+        body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": tool, "arguments": args}} if tool else {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+        return app.post(base + "/mcp", json=body, headers={"Authorization": f"Bearer {key}"})
+    names = [t["name"] for t in ask(keys["access_token"]).json()["result"]["tools"]]
+    check("a brand's app gets a brand's tools, look only", "list_creators" in names and "add_creators" not in names and "search_creators" not in names, names)
+    check("staff tools stay closed", "error" in ask(keys["access_token"], "search_creators").json())
+    check("someone else's campaign stays closed", ask(keys["access_token"], "get_campaign", campaign_id=1).json()["result"]["isError"])
+    more = app.post(base + "/oauth/token", data={"grant_type": "refresh_token", "client_id": client, "refresh_token": keys["refresh_token"]}).json()
+    check("new keys end the old ones", ask(keys["access_token"]).status_code == 401 and ask(more["access_token"]).status_code == 200)
+    page = brand.get("/account").text
+    for number in re.findall(r'value="off:(\d+)"', page):
+        brand.post("/account", "/account/apps", {"action": f"off:{number}"})
+    check("disconnecting works at once", ask(more["access_token"]).status_code == 401)
+
+    print("Invitations and account proof")
+    seen = [new().get(f"/join/{uuid.uuid4().hex}").status_code for _i in range(3)]
+    check("a made-up invitation shows nothing", set(seen) == {404}, seen)
+    r = kol.get("/my/kol/connect/tiktok/back?code=stolen&state=made-up")
+    check("a sign-in we didn't start is refused", "/my/kol" in r.url and "connected and verified" not in r.text)
 
     print("Forms")
     check("a form without its token is refused", anyone.s.post(base + "/brand/login", data={"login": "x", "password": "y"}).status_code == 400)

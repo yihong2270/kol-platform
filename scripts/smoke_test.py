@@ -59,6 +59,13 @@ def check(name, ok, detail=""):
         sys.exit(1)
 
 
+def other_brand_blocked(base, db, stamp, link):
+    rival = Person(base, db)
+    rival.post("/brand/signup", "/brand/signup", {"company": f"Rival {stamp}", "name": "R", "email": f"rival{stamp}@example.com", "password": f"pass-{stamp}-z", "terms": "1"})
+    r = rival.get(f"/brand/creators/{link}")
+    return r.url.endswith("/brand/creators") and "0777" not in r.text
+
+
 def main():
     ap = argparse.ArgumentParser()
     for name in ("url", "db", "staff", "manager", "admin", "kol"):
@@ -181,13 +188,69 @@ def main():
 
     print("Pay")
     page = manager.get("/app/payouts").text
-    check("payout is waiting with bank details", f'value="{booking}"' in page and "IC number" in page)
-    r = manager.post("/app/payouts", "/app/payouts/do", {"action": "download", "ids": booking})
+    check("payout is waiting, with the account number cut short", f'value="{booking}"' in page and "ends " in page)
+    r = staff.post("/app", "/app/payouts/do", {"action": "run", "ids": booking})
+    check("staff can't make a payment run", f'value="{booking}"' in manager.get("/app/payouts").text)
+    r = manager.post("/app/payouts", "/app/payouts/do", {"action": "run", "ids": booking})
+    run = r.url.split("?")[0].rsplit("/", 1)[-1]
+    check("payment run made", run.isdigit() and "is ready to approve" in flash(r), flash(r))
+    r = manager.get(f"/instakol/payments.xlsx?run={run}")
+    check("finance gets nothing before it's approved", r.content[:2] != b"PK", r.url)
+    r = manager.post(f"/app/payouts/{run}", f"/app/payouts/{run}", {"action": "approve"})
+    check("the person who made it can't approve it", "Someone else" in flash(r), flash(r))
+    r = manager.post(f"/app/payouts/{run}", f"/app/payouts/{run}", {"action": "paid"})
+    check("and it can't be marked paid yet", "Approve the run first" in flash(r), flash(r))
+    r = admin.post(f"/app/payouts/{run}", f"/app/payouts/{run}", {"action": "approve"})
+    check("a second manager approves", "Approved" in flash(r), flash(r))
+    r = manager.get(f"/instakol/payments.xlsx?run={run}")
     check("Excel for finance", r.content[:2] == b"PK", r.headers.get("Content-Disposition", ""))
-    r = staff.post("/app", "/app/payouts/do", {"action": "paid", "ids": booking})
-    check("staff can't mark paid", f'value="{booking}"' in manager.get("/app/payouts").text)
-    r = manager.post("/app/payouts", "/app/payouts/do", {"action": "paid", "ids": booking})
+    r = manager.post(f"/app/payouts/{run}", f"/app/payouts/{run}", {"action": "paid", "bank_ref": f"BANK{stamp}"})
     check("marked as paid", "Marked as paid: 1" in flash(r), flash(r))
+
+    print("A company with its own creators")
+    boss = Person(base, args.db)
+    email = f"boss{stamp}@example.com"
+    r = boss.post("/brand/signup?then=creators", "/brand/signup", {"company": f"Own Co {stamp}", "name": "Boss", "email": email, "password": f"pass-{stamp}-x", "terms": "1", "then": "creators"})
+    check("signed up", r.url.endswith("/brand/creators"), r.url)
+    sheet = (f"Our KOL list\n\nNama KOL,Akaun TikTok,IG,Pengikut,Harga,Emel,Catatan\nPuteri {stamp},@puteri{stamp},https://www.instagram.com/puteri{stamp}/,\"45,000\",RM 777,puteri{stamp}@example.com,Cepat balas\n"
+             f"Kumar {stamp},https://www.tiktok.com/@kumar{stamp},,12k,350,,\nNo Link,,,,100,,\n")
+    r = boss.post("/brand/creators", "/brand/creators/upload", files={"sheet": ("kol.csv", sheet.encode(), "text/csv")})
+    check("list read, nothing saved yet", "Did we read it right" in r.text and "2 creators" in re.sub(r"<[^>]+>", "", r.text), flash(r) or r.url)
+    picks = [(name, (re.search(r'value="(\w+)" selected', body) or [0, "skip"])[1]) for name, body in re.findall(r'<select name="(c_\d+_\d+)"(.*?)</select>', r.text, re.S)]
+    page = r.url.replace(base, "")
+    r = boss.post(page, page, picks + [("action", "add")])
+    check("creators added", "2 creators added" in flash(r), flash(r))
+    links = dict((n, i) for i, n in re.findall(r'/brand/creators/(\d+)"><strong>([^<]+)', r.text))
+    puteri, kumar = links[f"Puteri {stamp}"], links[f"Kumar {stamp}"]
+    page = boss.get(f"/brand/creators/{puteri}").text
+    check("fee, email and note kept", "777" in page and f"puteri{stamp}@example.com" in page and "Cepat balas" in page)
+    check("another company can't open them", other_brand_blocked(base, args.db, stamp, puteri))
+    invite = re.search(r'id="w-invite"[^>]*value="[^"]*(/join/[^"]+)"', page).group(1)
+    today = datetime.date.today()
+    r = boss.post("/brand/own/new", "/brand/own/new", [("product", f"Own {stamp}"), ("description", "Open the box on camera and say what you like about it."), ("start_date", today.isoformat()),
+                  ("end_date", (today + datetime.timedelta(days=9)).isoformat()), ("deliverables", "1 TikTok video"), ("posts", "1"), ("pick", puteri), ("pick", kumar), (f"fee_{puteri}", "777")])
+    own = r.url.split("?")[0].rsplit("/", 1)[-1]
+    check("campaign made", "Campaign made" in flash(r), flash(r))
+    girl = Person(base, args.db)
+    check("invitation opens without a login", f"Own Co {stamp}" in girl.get(invite).text)
+    r = girl.post(invite, invite, {"name": f"Puteri {stamp}", "email": f"puteri{stamp}@example.com", "phone": "012-345 6789", "password": f"pass-{stamp}-y", "terms": "1"})
+    check("joined, and the offer is there", r.url.split("?")[0].endswith("/my/kol") and f"Own {stamp}" in r.text, flash(r))
+    job = re.search(r"/my/kol/booking/(\d+)", r.text).group(1)
+    check("it says who pays", "pays you directly" in girl.get(f"/my/kol/booking/{job}").text)
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/answer", {"answer": "accept"})
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/post", {"url": f"https://www.tiktok.com/@puteri{stamp}/video/73{stamp}", "content_format": "reel"})
+    check("she adds her post", "saved" in flash(r), flash(r))
+    page = boss.get(f"/brand/c/{own}").text
+    check("the company sees it", f"/video/73{stamp}" in page and "Posted" in page)
+    kid = re.search(rf'name="action" value="agree:(\d+)"', page).group(1)
+    r = boss.post(f"/brand/c/{own}", f"/brand/c/{own}/own", {"action": f"post:{kid}", f"url_{kid}": f"https://www.tiktok.com/@kumar{stamp}/video/74{stamp}"})
+    check("and adds one for a creator who hasn't joined", "Post added" in flash(r), flash(r))
+    check("staff totals and payouts leave it out", f"Own {stamp}" not in manager.get("/app/payouts").text and f"Own {stamp}" in staff.get("/app/campaigns?kind=own").text)
+    token = Person.token(boss.get("/account").text)
+    page = boss.s.post(base + "/account/apps", data={"csrf_token": token, "action": "key", "name": "Smoke", "password": f"pass-{stamp}-x"}).text
+    key = re.search(r"ik_pat_[\w-]+", page).group(0)
+    r = requests.post(base + "/mcp", json={"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_creators", "arguments": {}}}, headers={"Authorization": f"Bearer {key}"})
+    check("a connected app sees the same list", r.json()["result"]["structuredContent"]["total"] == 2)
 
     print("Creators sign themselves up")
     new = Person(base, args.db)

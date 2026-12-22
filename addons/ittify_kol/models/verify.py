@@ -135,6 +135,7 @@ class KolPostOfficial(models.Model):
     def _track(self):
         """Creators who signed in with Instagram don't need to send screenshots: their reach comes from Instagram itself."""
         self.ensure_one()
+        self = self.sudo()
         done = super()._track()
         account = self.account_id
         if self.platform != "instagram" or not account:

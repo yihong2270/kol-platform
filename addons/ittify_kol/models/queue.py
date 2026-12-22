@@ -42,6 +42,8 @@ QUEUES = {
                                                              "form_view": "ittify_kol.view_partner_kol_form"}),
     "to_report": ("kol.campaign", lambda env, today: [("state", "=", "insights")],
                   "Campaigns to report to client", "list,kanban,form", {}),
+    "to_verify": ("kol.account", lambda env, today: [("verify_asked", "=", True)], "Accounts to verify by hand", "list,form", {}),
+    "on_hold": ("kol.campaign", lambda env, today: [("money_hold", "!=", False)], "Campaigns with payouts on hold", "list,form", {}),
     "pay_soon": ("kol.booking", lambda env, today: [
         ("state", "=", "billed"), ("payment_due_date", "<=", today + timedelta(days=7))],
         "KOL payments due within 7 days", "list", {"payment_list": True}),

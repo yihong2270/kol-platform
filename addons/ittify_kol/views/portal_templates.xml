@@ -344,7 +344,7 @@
                     <h2>Payment</h2>
                     <p t-if="campaign.is_own"><t t-out="campaign.client_id.commercial_partner_id.name"/> pays you <b t-out="money(booking.agreed_fee)"/> directly.<t t-if="booking.own_paid_on"> They marked it as paid on <t t-out="day(booking.own_paid_on)"/>.</t></p>
                     <p t-elif="booking.state == 'paid'">
-                        <b t-out="money(booking.agreed_fee)"/> paid<t t-if="booking.paid_on"> on <t t-out="day(booking.paid_on)"/></t>.
+                        <b t-out="money(booking.agreed_fee)"/> paid<t t-if="booking.paid_on"> on <t t-out="day(booking.paid_on)"/></t>.<t t-if="booking.payout_id"> Reference <t t-out="booking.sudo()._payout_ref()"/>.</t>
                     </p>
                     <p t-elif="booking.state in ('insights_ok', 'billed')">
                         <b t-out="money(booking.agreed_fee)"/> will reach your account by <b t-out="day(booking.payment_due_date)"/>.
@@ -402,7 +402,7 @@
                     <a t-foreach="paid" t-as="booking" class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}">
                         <span class="kp-row-main">
                             <strong t-out="booking.campaign_id.name"/>
-                            <small t-if="booking.paid_on" t-out="day(booking.paid_on)"/>
+                            <small t-if="booking.paid_on"><t t-out="day(booking.paid_on)"/><t t-if="booking.payout_id">, <t t-out="booking.sudo()._payout_ref()"/></t></small>
                         </span>
                         <span class="kp-row-side"><span class="kp-amount" t-out="money(booking.agreed_fee)"/></span>
                     </a>

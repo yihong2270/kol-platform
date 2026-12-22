@@ -345,14 +345,14 @@ class IrHttp(models.AbstractModel):
 
     @classmethod
     def _kol_speed(cls, log):
-        """More than 300 pages a minute through one worker is not a person."""
+        """More than 600 pages a minute through one worker is not a person."""
         slot = (address(), int(time.time() // 60))
         _speed[slot] = _speed.get(slot, 0) + 1
         while len(_speed) > 5000:
             _speed.popitem(last=False)
-        if _speed[slot] > 300:
-            if _speed[slot] == 301:
-                log._note("too_fast", "Over 300 pages a minute", alert=True)
+        if _speed[slot] > 600:
+            if _speed[slot] == 601:
+                log._note("too_fast", "Over 600 pages a minute", alert=True)
             raise werkzeug.exceptions.TooManyRequests()
 
     @classmethod

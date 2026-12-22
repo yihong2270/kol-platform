@@ -36,3 +36,5 @@ access_kol_brand_creator_admin,kol.brand.creator admin,model_kol_brand_creator,b
 access_kol_mcp_client_admin,kol.mcp.client admin,model_kol_mcp_client,base.group_system,1,0,0,1
 access_kol_mcp_code_admin,kol.mcp.code admin,model_kol_mcp_code,base.group_system,0,0,0,1
 access_kol_mcp_grant_admin,kol.mcp.grant admin,model_kol_mcp_grant,base.group_system,1,0,0,1
+access_kol_payout_manager,kol.payout manager,model_kol_payout,group_kol_manager,1,1,1,0
+access_kol_payout_staff,kol.payout staff,model_kol_payout,group_kol_staff,1,0,0,0

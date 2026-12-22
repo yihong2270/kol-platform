@@ -3,13 +3,13 @@
 import io
 import os
 import re
+from urllib.parse import quote
 
 import xlsxwriter
 from werkzeug.utils import send_file
 
-from odoo import fields, http
+from odoo import _, fields, http
 from odoo.http import content_disposition, request
-
 
 
 # The proposal goes to the client. Anything about our costs must never be in it.
@@ -120,15 +120,21 @@ class KolExcel(http.Controller):
         return x.response(f"{_filename(campaign.code + ' ' + campaign.name)} proposal.xlsx")
 
     @http.route(["/instakol/payments.xlsx", "/kolab/payments.xlsx", "/ittify/payments.xlsx"], type="http", auth="user")
-    def payments(self, ids="", **kw):
+    def payments(self, ids="", run="", **kw):
         """Finance: who to pay, how much and where. Campaign managers only."""
         if not request.env.user.has_group("ittify_kol.group_kol_manager"):
             raise request.not_found()
-        booking_ids = [int(i) for i in ids.split(",") if i.strip().isdigit()]
         Booking = request.env["kol.booking"]
-        bookings = Booking.browse(booking_ids).exists() if booking_ids else Booking.search([("state", "=", "billed")])
+        payout = request.env["kol.payout"].browse(int(run) if str(run).isdigit() else 0).exists()
+        if payout and payout.state in ("approved", "paid"):
+            bookings = payout.booking_ids
+        elif not payout and request.env.user.has_group("base.group_system"):  # the back office can still list any payments
+            booking_ids = [int(i) for i in ids.split(",") if i.strip().isdigit()]
+            bookings = Booking.browse(booking_ids).exists() if booking_ids else Booking.search([("state", "=", "billed")])
+        else:
+            return request.redirect("/app/payouts?error=" + quote(_("Finance only gets runs that were approved.")))
         bookings.check_access("read")
-        request.env["kol.security.event"].sudo()._note("export", f"{len(bookings)} payments", request.env.user.login, alert=True)
+        request.env["kol.security.event"].sudo()._note("export", f"{payout.name or 'No run'}: {len(bookings)} payments", request.env.user.login, alert=True)
         bookings = bookings.sorted(lambda b: (b.payment_due_date or fields.Date.today(), b.partner_id.name or ""))
         currency = (bookings[:1].currency_id or request.env.company.currency_id).name
 
@@ -139,10 +145,13 @@ class KolExcel(http.Controller):
         sheet.write(1, 1, f"{fields.Date.to_string(fields.Date.context_today(Booking))} by {request.env.user.name}")
         sheet.write(2, 0, "Payments", x.label)
         sheet.write(2, 1, len(bookings))
+        if payout:
+            sheet.write(0, 4, payout.name, x.title)
+            sheet.write(1, 4, f"Approved by {payout.approved_by.name}, {fields.Date.to_string(payout.approved_at)}")
 
         headers = [("No.", 5), ("Pay by", 13), ("Campaign", 28), ("KOL", 22), ("Legal name (as in IC)", 26),
                    ("IC number", 16), ("Bank", 20), ("Account number", 20), ("Account holder", 24),
-                   (f"Amount ({currency})", 14), ("Bill", 16), ("Status", 12)]
+                   (f"Amount ({currency})", 14), ("Payment reference", 24), ("Bill", 16), ("Status", 12)]
         row = 4
         x.table(sheet, row, headers)
         states = dict(Booking._fields["state"].selection)
@@ -153,7 +162,7 @@ class KolExcel(http.Controller):
                 (booking.campaign_id.display_name, x.cell), (booking.partner_id.name, x.cell),
                 (booking.payout_legal_name or "MISSING", x.cell), (booking.payout_ic_number or "MISSING", x.text),
                 (booking.payout_bank_name or "MISSING", x.cell), (booking.payout_account_number or "MISSING", x.text),
-                (booking.payout_account_holder or "", x.cell), (booking.agreed_fee or 0.0, x.money),
+                (booking.payout_account_holder or "", x.cell), (booking.agreed_fee or 0.0, x.money), (booking._payout_ref(), x.text),
                 (booking.bill_id.name or "", x.cell), (states.get(booking.state, booking.state), x.cell),
             ]
             for col, (value, fmt) in enumerate(values):
@@ -162,7 +171,7 @@ class KolExcel(http.Controller):
             sheet.write(row + 1, 8, "Total", x.total_label)
             sheet.write_formula(row + 1, 9, f"=SUM(J6:J{row + 1})", x.total, sum(bookings.mapped("agreed_fee")))
         request.env["kol.booking"].browse(bookings.ids)._log_payment_export()
-        return x.response(f"KOL payments {fields.Date.to_string(fields.Date.context_today(Booking))}.xlsx")
+        return x.response(f"{payout.name or 'KOL payments ' + fields.Date.to_string(fields.Date.context_today(Booking))}.xlsx")
 
 
 class KolBackup(http.Controller):

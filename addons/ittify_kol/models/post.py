@@ -77,6 +77,7 @@ class KolPost(models.Model):
 
     def _track(self):
         self.ensure_one()
+        self = self.sudo()
         if self.content_format == "story" or self.platform == "facebook":
             return False  # Stories and Facebook come from KOL screenshots only
         try:
