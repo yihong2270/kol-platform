@@ -37,6 +37,10 @@
                         <span>Home</span>
                         <b t-if="todo_count" class="kp-nav-count" t-out="todo_count"/>
                     </a>
+                    <a href="/my/kol/deals" t-att-aria-current="'page' if tab == 'deals' else None">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4h7a2 2 0 0 1 2 2v7l-8 8-9-9zM15.5 8.500h.01"/></svg>
+                        <span>Deals</span>
+                    </a>
                     <a href="/my/kol/campaigns" t-att-aria-current="'page' if tab == 'campaigns' else None">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l7 4V6l-7 4zM17.5 9.5a4 4 0 0 1 0 5"/></svg>
                         <span>Campaigns</span>
@@ -141,6 +145,8 @@
                     </a>
                 </div>
             </section>
+
+            <a t-if="deal_count" class="kp-money kp-block" href="/my/kol/deals"><span><b t-out="deal_count"/> <t t-if="deal_count == 1">open deal for you</t><t t-else="">open deals for you</t></span></a>
 
             <section t-if="open_bookings" class="kp-block">
                 <h2 class="kp-h">Your campaigns</h2>
@@ -439,6 +445,8 @@
                 </details>
             </section>
 
+            <t t-call="ittify_kol.portal_numbers"/>
+
             <section id="payment" class="kp-block">
                 <h2 class="kp-h">Payment details</h2>
                 <p t-if="partner.kol_details_received and bank" class="kp-saved">
@@ -497,5 +505,68 @@
 
             <p class="kp-out"><a href="/account">Password and security</a> <a href="/web/session/logout?redirect=/creator/login">Sign out</a></p>
         </t>
+    </template>
+
+    <!-- ============================================================ deals -->
+    <template id="portal_deals" name="KOL portal: deals">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Deals</t>
+            <h1 class="kp-title">Deals</h1>
+            <t t-if="partner.kol_stage == 'prospect'">
+                <p class="kp-lede">Deals open once we've checked your accounts. We'll email you.</p>
+            </t>
+            <t t-else="">
+                <p class="kp-lede" t-if="deals">Brands looking for creators like you. Ask for the ones you want.</p>
+                <p class="kp-empty" t-else="">No open deals for your platforms right now. New ones come in through the week.</p>
+                <div t-if="deals" class="kp-rows kp-block">
+                    <a t-foreach="deals" t-as="d" class="kp-row" t-attf-href="/my/kol/deals/#{d['c'].id}">
+                        <span class="kp-row-main"><strong t-out="d['c'].product_name or d['c'].name"/>
+                            <small><t t-out="d['c'].client_id.commercial_partner_id.name"/>, <t t-out="day(d['c'].start_date, 'd MMM')"/> to <t t-out="day(d['c'].end_date, 'd MMM')"/></small>
+                            <small class="kp-row-stage"><t t-out="', '.join(d['c'].platform_ids.mapped('name'))"/><t t-if="d['good']"> <span class="kp-chip is-ok">Fits you</span></t></small></span>
+                        <span class="kp-row-side" t-if="d['price']"><span class="kp-amount" t-out="money(d['price'])"/><small>your price</small></span>
+                    </a>
+                </div>
+            </t>
+            <section t-if="asked" class="kp-block"><h2 class="kp-h">You asked for</h2>
+                <div class="kp-rows"><div t-foreach="asked" t-as="p" class="kp-row">
+                    <span class="kp-row-main"><strong t-out="p.campaign_id.product_name or p.campaign_id.name"/><small><t t-out="p.campaign_id.client_id.commercial_partner_id.name"/>, <t t-out="money(p.price)"/></small></span>
+                    <span class="kp-row-side"><span t-attf-class="kp-chip #{'is-ok' if p.state == 'picked' else ''}" t-out="pitch_states.get(p.state)"/>
+                        <form t-if="p.state == 'new'" method="post" action="/my/kol/deals/do"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn" name="action" t-attf-value="withdraw:#{p.id}">Withdraw</button></form></span>
+                </div></div></section>
+            <form t-if="partner.kol_stage != 'prospect'" method="post" action="/my/kol/deals/do" class="kp-block"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <p class="kp-hint"><t t-if="partner.kol_deal_mail">We email you when a deal fits, at most once a day.</t><t t-else="">Deal emails are off.</t> <button class="kp-textbtn" name="action" value="mail"><t t-if="partner.kol_deal_mail">Stop these emails</t><t t-else="">Turn them on</t></button></p></form>
+        </t>
+    </template>
+
+    <template id="portal_deal" name="KOL portal: one deal">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title" t-value="campaign.product_name or campaign.name"/>
+            <a class="kp-back" href="/my/kol/deals">Deals</a>
+            <h1 class="kp-title" t-out="campaign.product_name or campaign.name"/>
+            <p class="kp-sub" t-out="campaign.client_id.commercial_partner_id.name"/>
+            <dl class="kp-facts">
+                <div><dt>Post between</dt><dd><t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/></dd></div>
+                <div><dt>Platforms</dt><dd t-out="', '.join(campaign.platform_ids.mapped('name')) or '-'"/></div>
+                <div t-if="account"><dt>Your account</dt><dd><t t-out="platforms.get(account.platform)"/> @<t t-out="account.handle.lstrip('@')"/></dd></div>
+                <div t-if="campaign.product_url"><dt>Product page</dt><dd><a t-att-href="campaign.product_url if (campaign.product_url or '').startswith('http') else None" target="_blank" rel="noopener noreferrer nofollow">Open it</a></dd></div>
+            </dl>
+            <p class="kp-brief" t-out="campaign.brief or ''"/>
+            <section class="kp-next"><h2>Want this one?</h2>
+                <form method="post" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="kp-field"><label for="d-price">Your price for the post (<t t-out="symbol"/>)</label><input id="d-price" name="price" type="text" inputmode="numeric" required="required" t-att-value="'{:,.0f}'.format(price) if price else ''"/></div>
+                    <div class="kp-field"><label for="d-note">Why you're a good fit (optional)</label><input id="d-note" name="note" type="text" maxlength="300"/></div>
+                    <button class="kp-btn kp-btn-hot" type="submit">Ask for this deal</button></form>
+                <p class="kp-next-due">Asking isn't a promise. If they pick you, you still get to say yes or no.</p></section>
+        </t>
+    </template>
+
+    <template id="portal_numbers" name="KOL portal: my numbers">
+        <section t-if="stories" class="kp-block" id="numbers"><h2 class="kp-h">Your numbers</h2>
+            <article t-foreach="stories" t-as="story" class="kp-story"><t t-set="a" t-value="story['account']"/>
+                <h3><span t-attf-class="kp-plat is-#{a.platform}" t-out="platforms.get(a.platform)"/> @<t t-out="a.handle.lstrip('@')"/></h3>
+                <dl><div><dt>Followers</dt><dd t-out="compact(a.followers)"/></div><div t-if="a.growth_30d"><dt>30 days</dt><dd><t t-out="'%+.1f' % a.growth_30d"/>%</dd></div><div t-if="a.median_views"><dt>Views a post</dt><dd t-out="compact(a.median_views)"/></div>
+                    <div t-if="a.avg_likes"><dt>Likes</dt><dd t-out="compact(a.avg_likes)"/></div><div t-if="a.avg_comments"><dt>Comments</dt><dd t-out="compact(a.avg_comments)"/></div><div t-if="a.avg_shares"><dt>Shares</dt><dd t-out="compact(a.avg_shares)"/></div><div t-if="a.avg_saves"><dt>Saves</dt><dd t-out="compact(a.avg_saves)"/></div></dl>
+                <svg t-if="story['trend']" viewBox="0 0 640 96" preserveAspectRatio="none" aria-hidden="true"><path t-att-d="story['trend']"/></svg>
+            </article></section>
     </template>
 </odoo>

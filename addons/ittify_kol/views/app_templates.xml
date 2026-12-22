@@ -292,6 +292,13 @@
                 </form>
             </div>
 
+            <section id="asked" class="ia-block" t-if="c.state in ('draft', 'proposed') and not c.is_practice"><div class="ia-block-head"><h2 class="ia-h2">Creators who asked</h2>
+                    <form t-if="not c.is_self_serve" method="post" t-attf-action="/app/c/#{c.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button t-attf-class="kp-btn#{' kp-btn-quiet' if c.open_deal else ''}" name="action" value="deal"><t t-if="c.open_deal">Take off the deals board</t><t t-else="">Put on the deals board</t></button></form></div>
+                <table class="ia-table" t-if="pitches"><thead><tr><th>Creator</th><th>Note</th><th class="n">Their price</th><th class="n">Client price</th><th>Status</th><th/></tr></thead><tbody>
+                    <tr t-foreach="pitches" t-as="p"><td><a t-attf-href="/app/k/#{p.partner_id.id}"><strong t-out="p.partner_id.name"/></a><small><t t-out="platform_names.get(p.account_id.platform, '')"/><t t-if="p.account_id.median_views"> <t t-out="compact(p.account_id.median_views)"/> views a post</t></small></td><td data-label="Note" class="tk-bio" t-out="p.note or ''"/><td class="n" data-label="Their price" t-out="money(p.price)"/><td class="n" data-label="Client price" t-out="money(b_markup(p.price))"/><td data-label="Status" t-out="pitch_names.get(p.state)"/>
+                        <td class="ia-acts"><form t-if="p.state == 'new' and not c.is_self_serve" method="post" t-attf-action="/app/c/#{c.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button name="action" t-attf-value="pick:#{p.id}">Add to sheet</button></form></td></tr></tbody></table>
+                <p t-else="" class="ia-quiet"><t t-if="c.open_deal">On the deals board. Nobody has asked yet.</t><t t-else="">Not on the deals board. Put it there and creators on the roster can ask for it at their own price. They never see the budget.</t></p></section>
+
             <!-- the sheet -->
             <section id="sheet" class="ia-block">
                 <div class="ia-block-head"><h2 class="ia-h2">Creators</h2>
@@ -418,6 +425,7 @@
                     <p class="ia-sub" t-if="campaign">Ranked by reach, engagement, niche, language, reliability and price. Budget left: <t t-out="money(campaign.budget_left if campaign.total_client else campaign.budget)"/>.</p></div>
                 <form t-if="campaign" method="post" t-attf-action="/app/c/#{campaign.id}/do" class="ia-head-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button name="action" value="rank" class="kp-btn kp-btn-quiet">Rank again</button></form>
                 <div class="ia-head-do" t-if="not campaign"><a class="kp-btn" href="/app/creators/add">Add creators</a></div></div>
+            <t t-if="not campaign and not flag" t-call="ittify_kol.app_creator_tabs"><t t-set="sub">roster</t></t>
             <form t-if="roster_total" method="get" class="ia-filters" data-ia-auto="1">
                 <input type="hidden" name="filtered" value="1"/>
                 <input t-if="campaign" type="hidden" name="campaign" t-att-value="campaign.id"/>
@@ -509,6 +517,9 @@
             <div t-if="k.kol_niche_pending" class="ia-suggest"><p><b>AI suggests: <t t-out="', '.join(k.kol_niche_suggested_ids.mapped('name'))"/>.</b> <t t-out="k.kol_niche_evidence"/></p>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn" name="action" value="accept_niches">Accept</button><button class="kp-btn kp-btn-quiet" name="action" value="dismiss_niches">Dismiss</button></form></div>
 
+            <section class="ia-block" t-if="stories"><h2 class="ia-h2">Numbers</h2>
+                <t t-foreach="stories" t-as="story"><t t-call="ittify_kol.account_story"/></t></section>
+
             <section class="ia-block"><h2 class="ia-h2">Accounts</h2>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <div class="ia-scroll" t-if="k.kol_account_ids"><table class="ia-table ia-sheet"><thead><tr><th>Account</th><th class="n">Followers</th><th class="n">Median views</th><th class="n">Engagement %</th><th>Updated</th><th/></tr></thead>
@@ -554,8 +565,7 @@
                 <div class="ia-scroll"><table class="ia-table"><thead><tr><th>Campaign</th><th>Client</th><th>Status</th><th class="n">Fee</th><th class="n">Views</th></tr></thead>
                     <tbody><tr t-foreach="d['history']" t-as="h"><td><strong t-out="h['campaign']"/></td><td data-label="Client" t-out="h['client']"/><td data-label="Status" t-out="h['state']"/><td data-label="Fee" class="n" t-out="h['fee']"/><td data-label="Views" class="n" t-out="h['views']"/></tr></tbody></table></div></section>
 
-            <section class="ia-block" t-if="d['posts']"><h2 class="ia-h2">Latest posts</h2>
-                <ul class="ia-latest"><li t-foreach="d['posts']" t-as="p"><a t-att-href="p['url'] if p['url'].startswith('http') else None" target="_blank" rel="noopener noreferrer"><p t-out="p['caption'] or 'No caption'"/><small><t t-out="p['platform']"/> <t t-out="p['views']"/> views, <t t-out="p['likes']"/> likes</small></a></li></ul></section>
+
 
             <section class="ia-block"><h2 class="ia-h2">Profile</h2>
                 <form method="post" t-attf-action="/app/k/#{k.id}/save" class="ia-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
@@ -666,6 +676,79 @@
                 <div class="ia-scroll" t-if="events"><table class="ia-table"><thead><tr><th>When</th><th>What</th><th>Who</th><th>From</th><th>Detail</th></tr></thead><tbody>
                     <tr t-foreach="events" t-as="e"><td class="ia-mono" t-out="e.at" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Kuala_Lumpur', 'format': 'd MMM, HH:mm'}"/><td data-label="What"><t t-if="e.alert"><b t-out="kinds.get(e.kind)"/></t><t t-else="" t-out="kinds.get(e.kind)"/></td><td data-label="Who" t-out="e.who or ''"/><td data-label="From" class="ia-mono" t-out="e.ip or ''"/><td data-label="Detail" t-out="e.detail or ''"/></tr></tbody></table></div>
                 <p t-else="" class="ia-quiet">Nothing yet.</p></section>
+        </t>
+    </template>
+
+    <!-- ============================================================ tracking and talent -->
+    <template id="app_creator_tabs" name="Staff app: creators tabs"><nav class="ia-tabs" aria-label="Creators"><a href="/app/creators" t-att-aria-current="'page' if sub == 'roster' else None">Roster</a><a href="/app/tracking" t-att-aria-current="'page' if sub == 'tracking' else None">Tracking</a><a href="/app/find" t-att-aria-current="'page' if sub == 'find' else None">Find new</a></nav></template>
+
+    <template id="account_story" name="One account's numbers">
+        <t t-set="a" t-value="story['account']"/>
+        <article class="tk-account">
+            <header><h3><a t-if="(a.profile_url or '').startswith('http')" t-att-href="a.profile_url" target="_blank" rel="noopener noreferrer"><span t-attf-class="kp-plat is-#{a.platform}" t-out="platform_names.get(a.platform)"/> @<t t-out="a.handle.lstrip('@')"/></a><t t-else=""><span t-attf-class="kp-plat is-#{a.platform}" t-out="platform_names.get(a.platform)"/> @<t t-out="a.handle.lstrip('@')"/></t></h3>
+                <small><t t-if="a.last_tracked">Read <t t-out="day(a.last_tracked)"/></t><t t-else="">Typed by hand</t></small></header>
+            <p t-if="a.flag" class="tk-flag" t-out="a.flag"/>
+            <dl>
+                <div><dt>Followers</dt><dd t-out="compact(a.followers)"/><small t-if="a.growth_30d" t-attf-class="#{'is-up' if a.growth_30d &gt; 0 else 'is-down'}"><t t-out="'%+.1f' % a.growth_30d"/>% in 30 days</small></div>
+                <div><dt>Views a post</dt><dd t-out="compact(a.median_views) if a.median_views else '-'"/></div>
+                <div><dt>Likes</dt><dd t-out="compact(a.avg_likes) if a.avg_likes else '-'"/></div>
+                <div><dt>Comments</dt><dd t-out="compact(a.avg_comments) if a.avg_comments else '-'"/></div>
+                <div><dt>Shares</dt><dd t-out="compact(a.avg_shares) if a.avg_shares else '-'"/></div>
+                <div><dt>Saves</dt><dd t-out="compact(a.avg_saves) if a.avg_saves else '-'"/></div>
+                <div><dt>Engagement</dt><dd><t t-if="a.engagement_rate"><t t-out="'%.1f' % a.engagement_rate"/>%</t><t t-else="">-</t></dd></div>
+                <div t-if="a.posts_30d"><dt>Posts in 30 days</dt><dd t-out="a.posts_30d"/></div>
+            </dl>
+            <figure t-if="story['trend']" class="tk-trend"><svg viewBox="0 0 640 96" preserveAspectRatio="none" role="img" t-attf-aria-label="Followers from #{compact(story['low'])} to #{compact(story['high'])}"><path t-att-d="story['trend']"/></svg><figcaption>Followers since <t t-out="day(story['from'])"/>, from <t t-out="compact(story['low'])"/> to <t t-out="compact(story['high'])"/></figcaption></figure>
+            <div class="ia-scroll" t-if="story['posts']"><table class="ia-table tk-posts"><thead><tr><th>Post</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th><th class="n">Saves</th></tr></thead><tbody>
+                <tr t-foreach="story['posts']" t-as="p"><td><a t-att-href="p.url if (p.url or '').startswith('http') else None" target="_blank" rel="noopener noreferrer"><t t-out="(p.caption or 'No caption')[:90]"/></a><small t-if="p.posted_at" t-out="day(p.posted_at)"/></td>
+                    <td class="n tk-views" data-label="Views"><i t-attf-style="width:#{round(100.0 * (p.views or p.likes) / story['top'])}%"/><t t-out="compact(p.views) if p.views else '-'"/></td><td class="n" data-label="Likes" t-out="compact(p.likes)"/><td class="n" data-label="Comments" t-out="compact(p.comments)"/><td class="n" data-label="Shares" t-out="compact(p.shares)"/><td class="n" data-label="Saves" t-out="compact(p.saves)"/></tr></tbody></table></div>
+        </article>
+    </template>
+
+    <template id="app_tracking" name="Staff app: tracking">
+        <t t-call="ittify_kol.app_shell">
+            <div class="ia-head"><h1 class="ia-title">Creators</h1><div class="ia-head-do"><a class="kp-btn kp-btn-quiet" t-attf-href="/app/tracking.xlsx?platform=#{platform}">Excel</a></div></div>
+            <t t-call="ittify_kol.app_creator_tabs"><t t-set="sub">tracking</t></t>
+            <div class="tk-bar">
+                <nav class="tk-pick" aria-label="Platform"><a t-attf-href="/app/tracking?sort=#{sort}" t-att-aria-current="None if platform or flagged else 'page'">All</a><a t-foreach="platform_names.items()" t-as="p" t-attf-href="/app/tracking?platform=#{p[0]}&amp;sort=#{sort}" t-att-aria-current="'page' if platform == p[0] else None"><t t-out="p[1]"/> <b t-out="count.get(p[0], 0)"/></a><a href="/app/tracking?flagged=1" t-att-aria-current="'page' if flagged else None">Worth a look <b t-out="flags"/></a></nav>
+                <form method="get" class="tk-q"><input type="hidden" name="platform" t-att-value="platform"/><input type="hidden" name="sort" t-att-value="sort"/><input type="text" name="q" t-att-value="q" placeholder="Name or handle" aria-label="Name or handle"/></form>
+            </div>
+            <div class="ia-scroll" t-if="accounts"><table class="ia-table tk-table">
+                <thead><tr><th>Creator</th><th/><th t-foreach="sorts" t-as="s" class="n"><a t-attf-href="/app/tracking?platform=#{platform}&amp;sort=#{s[0]}&amp;q=#{q}&amp;flagged=#{flagged}" t-att-aria-current="'true' if sort == s[0] else None" t-out="s[1]"/></th></tr></thead>
+                <tbody><tr t-foreach="accounts" t-as="a">
+                    <td><a t-attf-href="/app/k/#{a.partner_id.id}"><strong t-out="a.partner_id.name"/></a><small><span t-attf-class="kp-plat is-#{a.platform}" t-att-title="platform_names.get(a.platform)" t-out="a.handle.lstrip('@')"/></small><small t-if="a.flag" class="ia-soon" t-out="a.flag"/><small t-elif="a.last_error" t-out="'Not updating'"/></td>
+                    <td class="tk-spark"><svg t-if="trends.get(a.id)" viewBox="0 0 84 24" width="84" height="24" aria-hidden="true"><path t-att-d="trends[a.id]"/></svg></td>
+                    <td class="n" data-label="Followers"><b t-out="compact(a.followers)"/></td><td class="n" data-label="30 days"><t t-if="a.growth_30d"><t t-out="'%+.1f' % a.growth_30d"/>%</t><t t-else="">-</t></td>
+                    <td class="n" data-label="Views" t-out="compact(a.median_views) if a.median_views else '-'"/><td class="n" data-label="Likes" t-out="compact(a.avg_likes) if a.avg_likes else '-'"/><td class="n" data-label="Comments" t-out="compact(a.avg_comments) if a.avg_comments else '-'"/><td class="n" data-label="Shares" t-out="compact(a.avg_shares) if a.avg_shares else '-'"/><td class="n" data-label="Saves" t-out="compact(a.avg_saves) if a.avg_saves else '-'"/>
+                    <td class="n" data-label="Engagement"><t t-if="a.engagement_rate"><t t-out="'%.1f' % a.engagement_rate"/>%</t><t t-else="">-</t></td><td class="n" data-label="Last post" t-out="day(a.last_post_at) or '-'"/></tr></tbody></table></div>
+            <p class="ia-quiet" t-if="accounts">Likes, comments, shares, saves and views are the middle value of the last 20 posts. Accounts in a live campaign are read daily, active creators weekly, the rest monthly.</p>
+            <div t-else="" class="ia-empty"><h3>Nothing here</h3><p>Accounts show up once creators have a profile link.</p></div>
+        </t>
+    </template>
+
+    <template id="app_find" name="Staff app: find new creators">
+        <t t-call="ittify_kol.app_shell">
+            <h1 class="ia-title">Creators</h1>
+            <t t-call="ittify_kol.app_creator_tabs"><t t-set="sub">find</t></t>
+            <p class="ia-lede"><t t-if="campaign">For <b t-out="campaign.name"/>. </t>Search public profiles on each platform and keep the ones worth talking to.</p>
+            <form method="get" class="ia-filters tk-find">
+                <input t-if="campaign" type="hidden" name="campaign" t-att-value="campaign.id"/>
+                <div class="ia-chips"><label t-foreach="names.items()" t-as="p"><input type="radio" name="platform" t-att-value="p[0]" t-att-checked="p[0] == platform or None"/><span><t t-out="p[1]"/><t t-if="not ready[p[0]]">, not connected</t></span></label></div>
+                <div class="tk-find-row"><input type="text" name="words" t-att-value="words" placeholder="What they post about, like makan johor" aria-label="What they post about" required="required" maxlength="80"/><input type="text" inputmode="text" name="minimum" t-att-value="minimum" placeholder="At least 5k followers" aria-label="Smallest following"/><button class="kp-btn">Search</button></div>
+                <p class="tk-ideas">Try <a t-foreach="ideas" t-as="w" t-attf-href="/app/find?platform=#{platform}&amp;campaign=#{campaign.id if campaign else ''}&amp;minimum=#{minimum}&amp;words=#{w}" t-out="w"/></p>
+            </form>
+            <p t-if="error" class="kp-flash kp-flash-bad" role="alert"><t t-out="error"/><t t-if="is_admin and 'connected' in error"> Add the key in Railway, then check it under <a href="/app/settings">Settings</a>.</t></p>
+            <form t-if="rows" method="post" action="/app/find/add">
+                <input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="hidden" name="platform" t-att-value="platform"/><input type="hidden" name="words" t-att-value="words"/><input type="hidden" name="minimum" t-att-value="minimum"/><input type="hidden" name="campaign" t-att-value="campaign.id if campaign else ''"/>
+                <p class="ia-found"><t t-out="len(rows)"/> people</p>
+                <table class="ia-table"><tbody><tr t-foreach="rows" t-as="r">
+                    <td class="ia-tick"><input type="checkbox" name="pick" t-att-value="r_index" t-att-disabled="'disabled' if r[1] else None" t-attf-aria-label="Tick #{r[0]['name']}"/></td>
+                    <td><a t-att-href="r[0]['url']" target="_blank" rel="noopener noreferrer"><strong t-out="r[0]['name']"/></a><small>@<t t-out="r[0]['handle']"/><t t-if="r[0]['verified']">, verified</t></small></td>
+                    <td class="n" data-label="Followers"><b t-out="compact(r[0]['followers']) if r[0]['followers'] else '-'"/></td><td class="tk-bio"><t t-out="r[0]['bio']"/></td>
+                    <td class="ia-acts"><a t-if="r[1]" t-attf-href="/app/k/#{r[1][:1].id}">On file</a></td></tr></tbody></table>
+                <div class="ia-stickybar"><button class="kp-btn kp-btn-hot">Keep as prospects</button><span>Then message them and send this link to join: <b t-out="join_url"/></span></div>
+            </form>
+            <div t-elif="words and not error" class="ia-empty"><h3>Nobody found</h3><p>Try fewer or simpler words, or another platform.</p></div>
         </t>
     </template>
 </odoo>

@@ -222,9 +222,12 @@ class KolSetup(models.AbstractModel):
 
         def tikhub():
             notes = []
-            payload = platforms._tikhub(env, "tikhub_tiktok_profile_path", "tikhub_tiktok_profile_param", "tiktok")
-            followers = platforms._find_number(payload, ["followerCount", "follower_count"])
+            payload = platforms._tikhub(env, "tiktok_profile", "tiktok")
+            followers = platforms._profile(payload)["followers"]
             notes.append(f"TikTok profile: followers {'found' if followers else 'NOT found, keys ' + _keys(payload)}")
+            for platform in ("tiktok", "instagram", "xhs"):
+                found = platforms.search_talent(env, platform, "beauty malaysia")
+                notes.append(f"{platform} search: {len(found)} people")
             return "; ".join(notes)
 
         def whatsapp():

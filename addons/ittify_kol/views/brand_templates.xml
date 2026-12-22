@@ -261,6 +261,7 @@
                         <div class="kp-field"><label for="n-loc">Where are your customers? (optional)</label><input id="n-loc" name="location" type="text" placeholder="Klang Valley" t-att-value="form.get('location')"/></div>
                         <div class="kp-field"><label for="n-avoid">Competitors to avoid (optional)</label><input id="n-avoid" name="avoid" type="text" placeholder="Brand A, Brand B" t-att-value="form.get('avoid')"/></div>
                     </div>
+                    <label class="kp-check"><input type="checkbox" name="open_deal" value="1" t-att-checked="None if errors and not form.get('open_deal') else 'checked'"/><span>Let creators ask for this too. They see the product, the brief and your brand name, never the budget.</span></label>
                 </div>
                 <aside class="kb-buy">
                     <label for="n-budget">Your budget</label>
@@ -322,6 +323,11 @@
                         <label for="r-start">Post from</label><input id="r-start" name="start_date" type="date" t-att-min="earliest" t-att-value="campaign.start_date"/><label for="r-end">to</label><input id="r-end" name="end_date" type="date" t-att-min="earliest" t-att-value="campaign.end_date"/>
                         <button class="kp-btn kp-btn-quiet" type="submit">Update the plan</button><button class="ia-text" type="submit" name="rebuild" value="1">Start the plan over</button>
                     </form>
+                    <section t-if="asked" id="asked" class="kb-asked"><h2 class="kb-h"><t t-out="len(asked)"/> <t t-out="'creator' if len(asked) == 1 else 'creators'"/> asked for this</h2>
+                        <p class="kb-sub">They read your brief and want to do it. You get their name once they're booked.</p>
+                        <ul class="kb-people"><li t-foreach="asked" t-as="p"><span class="kb-letter" t-out="p_index + 1"/><div class="kb-person"><h3>Creator who asked</h3><p class="kb-person-what"><span t-attf-class="kp-plat is-#{p['code']}" t-out="p['platform']"/><t t-if="p['location']">, <t t-out="p['location']"/></t></p><p class="kb-person-tags" t-if="p['tags']" t-out="p['tags']"/></div>
+                            <dl><div t-if="p['followers']"><dt>Followers</dt><dd t-out="p['followers']"/></div><div t-if="p['views']"><dt>Typical views</dt><dd t-out="p['views']"/></div><div t-if="p['er']"><dt>Engagement</dt><dd t-out="p['er']"/></div></dl>
+                            <div class="kb-person-price"><b t-out="money(p['price'])"/><form method="post" t-attf-action="/brand/c/#{campaign.id}/pick/#{p['id']}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text">Add to plan</button></form></div></li></ul></section>
                 </div>
                 <aside id="pay" class="kb-buy" t-if="creators">
                     <h2 t-out="money(total)"/>

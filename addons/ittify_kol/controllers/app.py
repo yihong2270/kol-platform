@@ -261,6 +261,8 @@ class StaffApp(http.Controller):
         names = {b.id: b.partner_id.name for b in campaign.booking_ids}
         return self._render("ittify_kol.app_campaign", "campaigns", campaign.name, {
             "c": campaign, "bookings": bookings, "live": live, "steps": steps,
+            "pitches": campaign.pitch_ids.filtered(lambda p: p.state != "withdrawn"), "b_markup": request.env["kol.booking"]._with_markup,
+            "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection),
             "editable": campaign.state in ("draft", "proposed") and not campaign.is_self_serve,
             "history": [{"when": m.date, "who": names.get(m.res_id, "") if m.model == "kol.booking" else "", "body": m.body}
                         for m in messages],
@@ -289,6 +291,10 @@ class StaffApp(http.Controller):
             "reset_shortlist": (campaign.action_reset_shortlist_link, _("New shortlist link made. The old one no longer works.")),
             "reset_report": (campaign.action_reset_report_link, _("New report link made. The old one no longer works.")),
         }
+        if action == "deal":
+            return self._run(back + "#asked", lambda: _("On the deals board. Creators can ask for it now.") if campaign._toggle_deal() else _("Taken off the deals board."))
+        if action.startswith("pick:") and action[5:].isdigit():
+            return self._run(back + "#sheet", lambda: _("%s added to the sheet.", campaign._pick(request.env["kol.pitch"].browse(int(action[5:])).exists()).partner_id.name))
         if action == "remind":
             return self._run(back + "#sheet", lambda: campaign.action_remind_all()["params"]["message"])
         if action not in steps:
@@ -524,7 +530,7 @@ class StaffApp(http.Controller):
             (_("A usual rate"), any(r.price for r in partner.kol_rate_ids)),
         ]
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
-            "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready,
+            "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready,
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
     @http.route("/app/k/<int:partner_id>/save", type="http", auth="user", methods=["POST"])

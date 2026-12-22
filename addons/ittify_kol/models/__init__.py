@@ -18,3 +18,6 @@ from . import mail_brevo
 from . import selfserve
 from . import practice
 from . import join
+from . import tracking
+from . import talent
+from . import deals

@@ -110,7 +110,11 @@ class KolAccount(models.Model):
             "source": "public",
             "followers": data.get("followers"),
         })
+        self._learn(data)
         return True
+
+    def _learn(self, data):
+        """Filled in by models/tracking.py."""
 
     @api.model
     def _cron_track_accounts(self, limit=400):

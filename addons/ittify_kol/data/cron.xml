@@ -66,6 +66,22 @@
             <field name="interval_number">1</field>
             <field name="interval_type">hours</field>
         </record>
+        <record id="cron_scout" model="ir.cron">
+            <field name="name">InstaKOL: look for creators for waiting briefs</field>
+            <field name="model_id" ref="model_kol_talent_search"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_scout()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
+        <record id="cron_deals" model="ir.cron">
+            <field name="name">InstaKOL: deals board</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_deals()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+        </record>
         <record id="cron_guard" model="ir.cron">
             <field name="name">InstaKOL: tidy the security log</field>
             <field name="model_id" ref="model_kol_security_event"/>

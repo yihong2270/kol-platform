@@ -332,3 +332,20 @@ input.ia-num { width: 130px !important; }
 // ------------------------------------------------------------ security
 
 .ia-checks { border-top: 1px solid $line; li { display: grid; grid-template-columns: 22px minmax(0, 300px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid $line; &::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: $bar-booked; } &.is-on::before { background: $leaf; } strong { font-weight: 600; } span { color: $muted; overflow-wrap: anywhere; } } @media (max-width: 760px) { li { grid-template-columns: 22px 1fr; span { grid-column: 2; } } } }
+
+// ------------------------------------------------------------ tracking and talent
+
+.tk-account { padding: 22px 0 28px; border-bottom: 1px solid $line; &:last-child { border: 0; }
+    header { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; h3 { font: 600 17px/1.3 $text; } a { text-decoration: none; &:hover { text-decoration: underline; } } small { color: $muted; } }
+    dl { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 14px; dt { font-size: 13.5px; color: $muted; } dd { font: 700 25px/1.15 $display; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } small { font-size: 13.5px; } .is-up { color: $ok; } .is-down { color: $bad; } }
+}
+.ia .tk-flag { margin-top: 8px; color: $warn; font-weight: 600; font-size: 15px; }
+.tk-trend { margin: 18px 0 6px; svg { display: block; width: 100%; height: 84px; overflow: visible; } path { fill: none; stroke: $ink; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; } figcaption { font-size: 13.5px; color: $muted; margin-top: 6px; } }
+.tk-posts { margin-top: 12px; td:first-child { max-width: 420px; } .tk-views { position: relative; min-width: 110px; i { position: absolute; right: 0; bottom: 6px; height: 3px; border-radius: 2px; background: $lime; max-width: calc(100% - 12px); } } }
+.tk-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; margin-bottom: 10px; } .tk-q input { min-height: 40px !important; width: 200px !important; }
+.tk-pick { display: flex; flex-wrap: wrap; gap: 6px; a { padding: 7px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px $line; text-decoration: none; font-weight: 500; font-size: 14.5px; b { font-weight: 500; color: $muted; } &:hover { box-shadow: inset 0 0 0 1.5px $ink; } } a[aria-current] { background: $ink; color: #fff; box-shadow: none; b { color: $quiet-dark; } } }
+.tk-table { thead a { text-decoration: none; color: inherit; &:hover { color: $ink; } } thead a[aria-current] { color: $ink; box-shadow: inset 0 -3px 0 $lime; } .tk-spark { width: 96px; svg { display: block; overflow: visible; } path { fill: none; stroke: $ink; stroke-width: 1.6; } } }
+.ia .tk-find { margin-top: 16px; }
+.tk-find-row { display: flex; flex-wrap: wrap; gap: 8px; input:first-child { flex: 1 1 280px; } input[name="minimum"] { flex: 0 1 210px; } }
+.ia .tk-ideas { font-size: 14px; color: $muted; a { margin-left: 12px; color: $ink; font-weight: 500; text-underline-offset: 3px; } } .tk-bio { color: $muted; font-size: 14px; max-width: 46ch; }
+@media (max-width: 760px) { .tk-table .tk-spark { display: none; } .tk-table tr { display: grid; grid-template-columns: repeat(3, 1fr); td:first-child { grid-column: 1 / -1; } td[data-label] { grid-template-columns: 1fr; gap: 0; } } }

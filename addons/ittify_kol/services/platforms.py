@@ -1,11 +1,11 @@
-"""Public numbers from Instagram (Meta Business Discovery), YouTube Data API and TikHub (TikTok, XHS).
+"""Public numbers and talent search: Instagram (Meta Business Discovery, or TikHub), YouTube Data API, TikHub (TikTok, XHS).
 
 Each fetcher returns plain dicts so the models stay independent of any one provider.
 Facebook has no public-numbers source here: Facebook figures come from KOL screenshots.
 """
 import logging
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 import requests
 
@@ -36,6 +36,37 @@ def _find_number(data, keys):
         elif isinstance(item, list):
             stack.extend(item)
     return None
+
+
+def _find(data, keys, kind=str):
+    """The first value of the wanted kind under any of `keys`, nearest to the top."""
+    stack = [data]
+    while stack:
+        item = stack.pop(0)
+        if isinstance(item, dict):
+            for key in keys:
+                if isinstance(item.get(key), kind) and item[key] != "":
+                    return item[key]
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            stack.extend(item)
+    return None
+
+
+def _rows(data, id_keys):
+    """The first list of records that carry one of `id_keys`, directly or one level down (user, node, media ...)."""
+    stack = [data]
+    while stack:
+        item = stack.pop(0)
+        if isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, list):
+            hits = [row for row in item if isinstance(row, dict) and (
+                any(row.get(k) for k in id_keys) or any(isinstance(v, dict) and any(v.get(k) for k in id_keys) for v in row.values()))]
+            if hits:
+                return hits
+            stack.extend(item)
+    return []
 
 
 def _to_int(value):
@@ -104,6 +135,10 @@ def _instagram(env, username, limit=15):
 
 
 def instagram_account(env, account):
+    if not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")) and config.get(env, "tikhub_api_key"):
+        handle = account.handle.lstrip("@")
+        profile = _tikhub(env, "instagram_profile", handle)
+        return {**_profile(profile), "posts": _tikhub_posts(_tikhub(env, "instagram_posts", handle), "instagram", handle)}
     data = _instagram(env, account.handle.lstrip("@"))
     posts = []
     for media in (data.get("media") or {}).get("data", []):
@@ -114,10 +149,12 @@ def instagram_account(env, account):
             "caption": media.get("caption"),
             **_metrics(media.get("view_count"), media.get("like_count"), media.get("comments_count")),
         })
-    return {"followers": data.get("followers_count"), "posts": posts}
+    return {"followers": data.get("followers_count"), "posts_count": data.get("media_count"), "posts": posts}
 
 
 def instagram_post(env, post):
+    if not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")) and config.get(env, "tikhub_api_key"):
+        return {"url": post.url, **_tikhub_post_metrics(_tikhub(env, "instagram_post", post.url))}
     data = instagram_account(env, post.account_id)
     wanted = _instagram_shortcode(post.url)
     for item in data["posts"]:
@@ -137,7 +174,7 @@ def _youtube(env, path, params):
     key = config.get(env, "youtube_api_key")
     if not key:
         raise PlatformError("YouTube is not connected yet, so numbers don't update by themselves.")
-    resp = requests.get(f"https://www.googleapis.com/youtube/v3/{path}", params={**params, "key": key}, timeout=TIMEOUT)
+    resp = requests.get(f"{config.get(env, 'youtube_api_base')}/{path}", params={**params, "key": key}, timeout=TIMEOUT)
     payload = resp.json()
     if resp.status_code != 200:
         raise PlatformError(f"YouTube: {payload.get('error', {}).get('message', resp.text)[:300]}")
@@ -172,6 +209,8 @@ def youtube_account(env, account):
     ids = [i["contentDetails"]["videoId"] for i in items.get("items", [])]
     return {
         "followers": _to_int(channel["statistics"].get("subscriberCount")),
+        "posts_count": _to_int(channel["statistics"].get("videoCount")),
+        "total_views": _to_int(channel["statistics"].get("viewCount")),
         "external_id": channel["id"],
         "posts": _youtube_video_stats(env, ids),
     }
@@ -189,20 +228,19 @@ def youtube_post(env, post):
 
 # ---------------------------------------------------------------- TikHub (TikTok, XHS)
 
-def _tikhub(env, path_key, param_key, value):
+def _tikhub(env, what, value, **extra):
+    """Call one TikHub endpoint. `what` names it in services/config.py, for example tiktok_profile."""
     key = config.get(env, "tikhub_api_key")
     if not key:
         raise PlatformError("TikHub is not connected yet, so TikTok and XiaoHongShu numbers don't update by themselves.")
     _count_tikhub_request(env)
     base = config.get(env, "tikhub_base_url").rstrip("/")
-    resp = requests.get(
-        base + config.get(env, path_key),
-        params={config.get(env, param_key): value},
-        headers={"Authorization": f"Bearer {key}"},
-        timeout=TIMEOUT,
-    )
     try:
+        resp = requests.get(base + config.get(env, f"tikhub_{what}_path"), params={config.get(env, f"tikhub_{what}_param"): value, **extra},
+                            headers={"Authorization": f"Bearer {key}"}, timeout=TIMEOUT)
         payload = resp.json()
+    except requests.RequestException as exc:
+        raise PlatformError(f"TikHub could not be reached: {type(exc).__name__}.") from exc
     except ValueError as exc:
         raise PlatformError(f"TikHub: unreadable response ({resp.status_code}).") from exc
     if resp.status_code != 200:
@@ -223,39 +261,122 @@ def _count_tikhub_request(env):
 
 def _tikhub_post_metrics(payload):
     return _metrics(
-        views=_find_number(payload, ["playCount", "play_count", "view_count", "viewCount"]),
-        likes=_find_number(payload, ["diggCount", "digg_count", "liked_count", "likedCount", "like_count"]),
+        views=_find_number(payload, ["playCount", "play_count", "ig_play_count", "view_count", "viewCount", "views_count", "video_view_count"]),
+        likes=_find_number(payload, ["diggCount", "digg_count", "liked_count", "likedCount", "like_count", "likes"]),
         comments=_find_number(payload, ["commentCount", "comment_count", "comments_count"]),
-        shares=_find_number(payload, ["shareCount", "share_count", "shared_count", "sharedCount"]),
-        saves=_find_number(payload, ["collectCount", "collect_count", "collected_count", "collectedCount"]),
+        shares=_find_number(payload, ["shareCount", "share_count", "shared_count", "sharedCount", "reshare_count"]),
+        saves=_find_number(payload, ["collectCount", "collect_count", "collected_count", "collectedCount", "save_count"]),
     )
 
 
+def _profile(payload):
+    return {
+        "followers": _find_number(payload, ["followerCount", "follower_count", "fans", "fansCount", "followers_count", "followers"]),
+        "posts_count": _find_number(payload, ["videoCount", "video_count", "aweme_count", "media_count", "note_count", "ndiscovery", "notes"]),
+        "total_likes": _find_number(payload, ["heartCount", "heart_count", "total_favorited", "liked_and_collected", "liked"]),
+    }
+
+
+POST_LINK = {"tiktok": "https://www.tiktok.com/@{who}/video/{id}", "instagram": "https://www.instagram.com/p/{id}/",
+             "xhs": "https://www.xiaohongshu.com/explore/{id}"}
+POST_ID = {"tiktok": ("aweme_id", "id"), "instagram": ("code", "shortcode"), "xhs": ("note_id", "id")}
+
+
+def _tikhub_posts(payload, platform, who, limit=20):
+    """The latest posts with their likes, comments, shares, saves and views, whatever shape the answer has."""
+    posts = []
+    for row in _rows(payload, POST_ID[platform])[:limit]:
+        ident = _find(row, POST_ID[platform], (str, int))
+        when = _find_number(row, ["create_time", "createTime", "taken_at", "time", "timestamp"])
+        if when and when > 10 ** 11:
+            when //= 1000
+        text = _find(row, ("desc", "text", "display_title", "title", "caption")) or ""
+        posts.append({"external_id": str(ident), "url": POST_LINK[platform].format(who=who, id=ident), "caption": text,
+                      "posted_at": datetime.fromtimestamp(when, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if when else None, **_tikhub_post_metrics(row)})
+    return posts
+
+
 def tiktok_account(env, account):
-    payload = _tikhub(env, "tikhub_tiktok_profile_path", "tikhub_tiktok_profile_param", account.handle.lstrip("@"))
-    return {"followers": _find_number(payload, ["followerCount", "follower_count"]), "posts": []}
+    handle = account.handle.lstrip("@")
+    profile = _tikhub(env, "tiktok_profile", handle)
+    return {**_profile(profile), "posts": _tikhub_posts(_tikhub(env, "tiktok_posts", handle, count=20, sort_type=0), "tiktok", handle)}
 
 
 def tiktok_post(env, post):
-    match = re.search(r"/video/(\d+)", post.url or "")
+    match = re.search(r"/(?:video|photo)/(\d+)", post.url or "")
     if not match:
         raise PlatformError("TikTok: could not find a video ID in the link. Use the full tiktok.com link.")
-    payload = _tikhub(env, "tikhub_tiktok_post_path", "tikhub_tiktok_post_param", match.group(1))
-    return {"external_id": match.group(1), "url": post.url, **_tikhub_post_metrics(payload)}
+    return {"external_id": match.group(1), "url": post.url, **_tikhub_post_metrics(_tikhub(env, "tiktok_post", match.group(1)))}
 
 
 def xhs_account(env, account):
-    payload = _tikhub(env, "tikhub_xhs_profile_path", "tikhub_xhs_profile_param", account.external_id or account.handle)
-    return {"followers": _find_number(payload, ["fans", "fansCount", "follower_count", "followers"]), "posts": []}
+    who = account.external_id or account.handle
+    return {**_profile(_tikhub(env, "xhs_profile", who)), "posts": _tikhub_posts(_tikhub(env, "xhs_posts", who), "xhs", who)}
 
 
 def xhs_post(env, post):
     match = re.search(r"(?:explore|discovery/item|item)/([0-9a-f]{24})", post.url or "")
-    note_id = match.group(1) if match else None
-    if not note_id:
+    if not match:
         raise PlatformError("XHS: could not find a note ID. Use the full xiaohongshu.com link.")
-    payload = _tikhub(env, "tikhub_xhs_post_path", "tikhub_xhs_post_param", note_id)
-    return {"external_id": note_id, "url": post.url, **_tikhub_post_metrics(payload)}
+    numbers = _tikhub_post_metrics(_tikhub(env, "xhs_post", match.group(1)))
+    if numbers["likes"] is None:  # picture notes and video notes have separate addresses
+        numbers = _tikhub_post_metrics(_tikhub(env, "xhs_video", match.group(1)))
+    return {"external_id": match.group(1), "url": post.url, **numbers}
+
+
+# ---------------------------------------------------------------- finding new talent
+
+def _found(platform, handle, external, name, followers, bio, verified=False, url=""):
+    links = {"tiktok": f"https://www.tiktok.com/@{handle}", "instagram": f"https://www.instagram.com/{handle}/",
+             "youtube": f"https://www.youtube.com/@{handle}", "xhs": f"https://www.xiaohongshu.com/user/profile/{external}"}
+    return {"platform": platform, "handle": str(handle), "external_id": str(external or ""), "name": (name or handle)[:80], "followers": followers or 0,
+            "bio": (bio or "")[:240], "verified": bool(verified), "url": url or links[platform]}
+
+
+def _search_tikhub(env, platform, words):
+    extra = {"tiktok": {"offset": 0, "count": 30}, "xhs": {"page": 1}, "instagram": {}}[platform]
+    names = {"tiktok": ("unique_id", "uniqueId"), "instagram": ("username",), "xhs": ("user_id", "userid", "id")}[platform]
+    found = []
+    for row in _rows(_tikhub(env, f"{platform}_search", words, **extra), names):
+        handle = _find(row, names)
+        if not handle:
+            continue
+        external = handle if platform == "xhs" else _find(row, ("sec_uid", "secUid", "pk", "id"), (str, int))
+        found.append(_found(platform, handle, external, _find(row, ("nickname", "full_name", "name")),
+                            _find_number(row, ["follower_count", "followerCount", "fans", "followers"]),
+                            _find(row, ("signature", "biography", "desc", "bio")), _find(row, ("is_verified", "verified"), bool)))
+    return found
+
+
+def _search_youtube(env, words):
+    hits = _youtube(env, "search", {"part": "snippet", "type": "channel", "q": words, "regionCode": "MY", "maxResults": 25})
+    ids = [i["id"]["channelId"] for i in hits.get("items", []) if i.get("id", {}).get("channelId")]
+    if not ids:
+        return []
+    found = []
+    for item in _youtube(env, "channels", {"part": "snippet,statistics", "id": ",".join(ids)}).get("items", []):
+        snippet, stats = item.get("snippet", {}), item.get("statistics", {})
+        handle = (snippet.get("customUrl") or item["id"]).lstrip("@")
+        found.append(_found("youtube", handle, item["id"], snippet.get("title"), _to_int(stats.get("subscriberCount")), snippet.get("description"),
+                            url=f"https://www.youtube.com/channel/{item['id']}"))
+    return found
+
+
+def can_search(env, platform):
+    if platform == "youtube":
+        return bool(config.get(env, "youtube_api_key"))
+    return platform in ("tiktok", "instagram", "xhs") and bool(config.get(env, "tikhub_api_key"))
+
+
+def search_talent(env, platform, words):
+    """Public profiles that match the words, biggest first."""
+    rows = _search_youtube(env, words) if platform == "youtube" else _search_tikhub(env, platform, words)
+    seen, out = set(), []
+    for row in sorted(rows, key=lambda r: -r["followers"]):
+        if row["handle"].lower() not in seen:
+            seen.add(row["handle"].lower())
+            out.append(row)
+    return out
 
 
 # ---------------------------------------------------------------- dispatch

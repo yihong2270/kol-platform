@@ -203,6 +203,7 @@ class KolPortal(CustomerPortal):
         return self._kol_render("ittify_kol.portal_home", "home", {
             "partner": partner,
             "todos": self._todos(partner, open_bookings),
+            "deal_count": len(request.env["kol.campaign"].sudo()._deals_for(partner)),
             "open_bookings": open_bookings,
             "on_the_way": sum(open_bookings.mapped("agreed_fee")),
             "paid_total": sum(bookings.filtered(lambda b: b.state == "paid").mapped("agreed_fee")),
@@ -255,6 +256,7 @@ class KolPortal(CustomerPortal):
         bank = partner.bank_ids[:1]
         return self._kol_render("ittify_kol.portal_me", "me", {
             "partner": partner, "accounts": partner.with_context(active_test=False).kol_account_ids,
+            "stories": [a._story() for a in partner.kol_account_ids if a.last_tracked or a.followers],
             "errors": errors,
             "form": {k: v for k, v in post.items() if k in ("email", "phone", "bank_name", "acc_holder")} if errors else {},
             "bank": bank,

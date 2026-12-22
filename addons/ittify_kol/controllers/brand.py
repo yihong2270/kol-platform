@@ -297,7 +297,7 @@ class BrandChannel(http.Controller):
                     "platform_ids": [(6, 0, platforms.ids)], "language_ids": [(6, 0, languages.ids)],
                     "target_location": (post.get("location") or "").strip()[:80] or False,
                     "avoid_brands": (post.get("avoid") or "").strip()[:200] or False,
-                    "client_id": env.user.partner_id.id, "is_self_serve": True,
+                    "client_id": env.user.partner_id.id, "is_self_serve": True, "open_deal": bool(post.get("open_deal")),
                     "user_id": env.ref("base.user_admin").id,
                 })
                 campaign.action_brand_plan()
@@ -332,6 +332,7 @@ class BrandChannel(http.Controller):
             "campaign": campaign, "creators": plan, "declined": [c for c in creators if c["state"] == "declined"],
             "total": total, "est_views": compact(views) if views else "0",
             "cpv": (total / views) if views else 0, "budget_left": (campaign.budget or 0) - total,
+            "asked": self._asked(campaign) if campaign.state == "draft" else [],
             "too_soon": campaign.state == "draft" and campaign.start_date < fields.Date.context_today(request.env.user) + timedelta(days=3),
             "earliest": fields.Date.to_string(fields.Date.context_today(request.env.user) + timedelta(days=3)),
             "stage": self._stage(campaign), "stages": BRAND_STAGES, "report": report,
@@ -343,7 +344,31 @@ class BrandChannel(http.Controller):
         campaign = self._campaign(campaign_id)
         if campaign and campaign.state == "draft":
             campaign.booking_ids.filtered(lambda b: b.id == booking_id and b.state == "shortlisted").unlink()
+            campaign._settle_pitches()
         return request.redirect(f"/brand/c/{campaign_id}")
+
+    def _asked(self, campaign):
+        """Creators who asked to be on this, with no name: brands learn who it is once they're booked."""
+        labels = dict(request.env["kol.account"]._fields["platform"].selection)
+        rows = []
+        for pitch in campaign.pitch_ids.filtered(lambda p: p.state == "new" and p.partner_id.kol_stage != "prospect").sorted("id")[:30]:
+            account, partner = pitch.account_id, pitch.partner_id
+            rows.append({"id": pitch.id, "code": account.platform, "platform": labels.get(account.platform, ""), "location": partner.kol_location or "",
+                         "tags": ", ".join(partner.kol_niche_ids.mapped("name")[:3] + partner.kol_language_ids.mapped("name")),
+                         "followers": compact(account.followers) if account.followers else "", "views": compact(account.median_views) if account.median_views else "",
+                         "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "", "price": request.env["kol.booking"].sudo()._with_markup(pitch.price)})
+        return rows
+
+    @http.route("/brand/c/<int:campaign_id>/pick/<int:pitch_id>", type="http", auth="user", methods=["POST"])
+    def brand_pick(self, campaign_id, pitch_id, **kw):
+        campaign = self._campaign(campaign_id)
+        if not campaign or campaign.state != "draft":
+            return request.redirect("/brand")
+        try:
+            campaign._pick(request.env["kol.pitch"].sudo().browse(pitch_id).exists())
+        except UserError as exc:
+            return request.redirect(f"/brand/c/{campaign_id}?error={quote(exc.args[0])}#asked")
+        return request.redirect(f"/brand/c/{campaign_id}?message={quote(_('Added to your plan.'))}")
 
     @http.route("/brand/c/<int:campaign_id>/refill", type="http", auth="user", methods=["POST"])
     def brand_refill(self, campaign_id, budget=None, **kw):
