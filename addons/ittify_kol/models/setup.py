@@ -28,7 +28,7 @@ BACKUP_KEEP = 7
 
 # InstaKOL identity: ink, lime, coral and paper. The staff app has its own styles; this is Odoo underneath.
 # Bump THEME_VERSION to re-apply after changing these values or the logo files in static/img.
-THEME_VERSION = "10"
+THEME_VERSION = "11"
 THEME_COLORS = {
     "color_brand": "#1A1918",      # ink: top bar
     "color_primary": "#1A1918",    # ink: buttons and links
