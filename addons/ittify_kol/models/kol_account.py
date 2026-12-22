@@ -59,7 +59,7 @@ class KolAccount(models.Model):
         ]).partner_id
         active_partners = Booking.search([
             ("create_date", ">=", fields.Datetime.to_string(today - timedelta(days=180))),
-        ]).partner_id
+        ]).partner_id | self.env["kol.brand.creator"].sudo().search([]).partner_id  # companies' own lists are kept fresh too
         accounts = self.search([])
         accounts.filtered(lambda a: a.partner_id in live_partners and a.tier != "live").write({"tier": "live"})
         accounts.filtered(lambda a: a.partner_id not in live_partners and a.partner_id in active_partners
@@ -88,7 +88,7 @@ class KolAccount(models.Model):
     def _track(self):
         self.ensure_one()
         try:
-            data = platforms.fetch_account(self.env, self)
+            data = self._read_numbers()
         except platforms.PlatformError as exc:
             self.write({"last_error": str(exc)[:250], "last_tracked": fields.Datetime.now()})
             return False
@@ -112,6 +112,10 @@ class KolAccount(models.Model):
         })
         self._learn(data)
         return True
+
+    def _read_numbers(self):
+        """models/verify.py asks the creator's own sign-in first."""
+        return platforms.fetch_account(self.env, self)
 
     def _learn(self, data):
         """Filled in by models/tracking.py."""

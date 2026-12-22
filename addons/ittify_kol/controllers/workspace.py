@@ -1,0 +1,347 @@
+"""A company's own creators, at /brand/creators: upload the list they keep, track it, invite people, run campaigns with them.
+
+Every route takes the company from the signed-in user (_brand) and only opens records that belong to it.
+"""
+import json
+from datetime import timedelta
+from urllib.parse import quote, urlencode
+
+from odoo import _, fields, http
+from odoo.exceptions import UserError
+from odoo.http import request
+
+from ..models.roster import profile_from_link
+from ..services import config, sheet_reader
+from ..services.roster_csv import as_date, number
+from .brand import EMAIL, PLATFORM_NAMES, BrandChannel, _brand, ints
+from .excel import _Book, _filename
+from .portal import compact
+
+MAX_SHEET = 8 * 1024 * 1024
+SORTS = [("followers", "Followers"), ("growth", "30 days"), ("views", "Views"), ("likes", "Likes"), ("comments", "Comments"), ("shares", "Shares"),
+         ("saves", "Saves"), ("engagement", "Engagement")]
+FIELD_LABELS = [("name", "Name"), ("handle", "Profile link or handle"), ("instagram", "Instagram"), ("tiktok", "TikTok"), ("youtube", "YouTube"), ("facebook", "Facebook"),
+                ("xhs", "XiaoHongShu"), ("followers", "Followers"), ("views", "Usual views"), ("er", "Engagement"), ("fee", "Fee"), ("email", "Email"), ("phone", "Phone"),
+                ("niche", "Niche"), ("location", "City"), ("language", "Language"), ("tags", "Tag"), ("note", "Note"), ("skip", "Leave out")]
+LINK_STATES = {"listed": "Not invited", "invited": "Invited", "joined": "Joined"}
+
+
+def whatsapp(phone, text):
+    digits = "".join(c for c in (phone or "") if c.isdigit())
+    if digits.startswith("0"):
+        digits = "6" + digits
+    return f"https://wa.me/{digits if len(digits) > 8 else ''}?text={quote(text)}"
+
+
+class Workspace(BrandChannel):
+
+    def _links(self):
+        return request.env["kol.brand.creator"].sudo()
+
+    def _mine(self, ids):
+        """Only this company's own entries, whatever ids were sent."""
+        brand = _brand()
+        return self._links().search([("id", "in", ids), ("brand_id", "=", brand.id)]) if brand and ids else self._links()
+
+    def _back(self, url, message="", error=""):
+        extra = {k: v for k, v in (("message", message), ("error", error)) if v}
+        path, _h, anchor = url.partition("#")
+        return request.redirect(path + (("&" if "?" in path else "?") + urlencode(extra) if extra else "") + (f"#{anchor}" if anchor else ""))
+
+    # ------------------------------------------------------------ the list
+
+    @http.route("/brand/creators", type="http", auth="user")
+    def creators(self, q="", platform="", tag="", state="", sort="followers", **kw):
+        brand = _brand()
+        if not brand:
+            return request.redirect("/brand")
+        Link = self._links()
+        platform = platform if platform in PLATFORM_NAMES else ""
+        rows = Link._board(brand, q[:60], platform, tag[:40], state, sort)
+        everyone = Link.search([("brand_id", "=", brand.id)])
+        accounts = request.env["kol.account"].sudo().with_context(active_test=False).browse([a.id for r in rows for a in r["accounts"]])
+        tags = sorted({t for link in everyone for t in link._tag_list()}, key=str.lower)[:20]
+        keep = {"q": q, "platform": platform, "tag": tag, "state": state}
+        return self._render("ittify_kol.brand_creators", {
+            "rows": rows, "total": len(everyone), "trends": Link._trends(accounts), "sorts": SORTS, "sort": sort, "q": q, "platform": platform, "tag": tag, "state": state,
+            "tags": tags, "link_states": LINK_STATES, "room": Link._room(brand), "limit": config.get_int(request.env, "brand_track_limit", 300),
+            "sheets": request.env["kol.brand.sheet"].sudo().search([("brand_id", "=", brand.id), ("state", "=", "check")], limit=3),
+            "url": lambda **change: "/brand/creators?" + urlencode({k: v for k, v in {**keep, "sort": sort, **change}.items() if v}),
+            "count": {s: len(everyone.filtered(lambda l: l.state == s)) for s in LINK_STATES}, "reading": len(accounts.filtered(lambda a: not a.last_tracked and a.platform != "facebook")),
+            "used": {p: len([1 for link in everyone if p in link.with_context(active_test=False).account_ids.mapped("platform")]) for p in PLATFORM_NAMES}})
+
+    @http.route("/brand/creators.xlsx", type="http", auth="user")
+    def creators_excel(self, **kw):
+        brand = _brand()
+        if not brand:
+            return request.redirect("/brand")
+        request.env["kol.security.event"].sudo()._limit("downloads", 30, 3600, f"user{request.env.uid}")
+        x = _Book()
+        sheet = x.book.add_worksheet("Creators")
+        heads = [("Creator", 26), ("Platform", 13), ("Handle", 24), ("Followers", 12), ("30 days %", 10), ("Views a post", 12), ("Likes", 10), ("Comments", 11), ("Shares", 10),
+                 ("Saves", 10), ("Engagement %", 12), ("Last post", 13), ("Your fee", 12), ("Email", 26), ("Phone", 16), ("Tags", 20), ("Note", 40), ("Status", 13)]
+        x.table(sheet, 0, heads)
+        line = 1
+        for row in self._links()._board(brand):
+            link = row["link"]
+            for a in row["accounts"] or [None]:
+                values = [(link.name, x.cell)] + ([
+                    (PLATFORM_NAMES.get(a.platform), x.cell), (a.handle.lstrip("@"), x.text), (a.followers, x.int), (a.growth_30d, x.money), (a.median_views, x.int), (a.avg_likes, x.int),
+                    (a.avg_comments, x.int), (a.avg_shares, x.int), (a.avg_saves, x.int), (a.engagement_rate, x.money), (a.last_post_at.date() if a.last_post_at else "", x.date)]
+                    if a else [("", x.cell)] * 11) + [
+                    (link.fee or "", x.money), (link.email or "", x.cell), (link.phone or "", x.text), (link.tags or "", x.cell), (link.note or "", x.cell), (LINK_STATES[link.state], x.cell)]
+                for col, (value, look) in enumerate(values):
+                    sheet.write(line, col, value, look)
+                line += 1
+        return x.response(_filename(f"{brand.name} creators") + ".xlsx")
+
+    # ------------------------------------------------------------ uploading a list
+
+    @http.route("/brand/creators/upload", type="http", auth="user", methods=["POST"])
+    def upload(self, sheet=None, **kw):
+        brand = _brand()
+        if not brand:
+            return request.redirect("/brand")
+        request.env["kol.security.event"].sudo()._limit("list uploads", 20, 3600, f"brand{brand.id}")
+        if not sheet or not getattr(sheet, "filename", ""):
+            return self._back("/brand/creators", error=_("Choose an Excel or CSV file first."))
+        data = sheet.read(MAX_SHEET + 1)
+        if len(data) > MAX_SHEET:
+            return self._back("/brand/creators", error=_("That file is over 8 MB. Remove pictures from it, or save it as CSV."))
+        try:
+            opened = request.env["kol.brand.sheet"].sudo()._open(brand, sheet.filename, data)
+        except sheet_reader.SheetError as exc:
+            return self._back("/brand/creators", error=str(exc))
+        return request.redirect(f"/brand/creators/import/{opened.id}")
+
+    @http.route("/brand/creators/import/<int:sheet_id>", type="http", auth="user", methods=["GET", "POST"])
+    def check_sheet(self, sheet_id, action="", **post):
+        brand = _brand()
+        opened = request.env["kol.brand.sheet"].sudo().search([("id", "=", sheet_id), ("brand_id", "=", brand.id if brand else 0), ("state", "=", "check")], limit=1)
+        if not opened:
+            return request.redirect("/brand/creators")
+        if request.httprequest.method == "POST":
+            if action == "cancel":
+                opened.unlink()
+                return self._back("/brand/creators", message=_("List thrown away. Nothing was added."))
+            tables = json.loads(opened.tables)
+            opened.mapping = json.dumps([[post.get(f"c_{t}_{c}") if post.get(f"c_{t}_{c}") in sheet_reader.FIELDS else "skip" for c in range(len(table["columns"]))]
+                                         for t, table in enumerate(tables)])
+            if action == "add":
+                room = self._links()._room(brand)
+                added = opened._add_all()
+                message = _("%s creators added. We're reading their numbers now, which takes a few minutes.", added)
+                if opened.known:
+                    message = _("%(new)s creators added, %(old)s were already on your list. We're reading their numbers now.", new=added, old=opened.known)
+                if added and added >= room:
+                    message += " " + _("Your list is full.")
+                return self._back("/brand/creators", message=message)
+            return request.redirect(f"/brand/creators/import/{opened.id}")
+        tables, mapping, found, skipped = opened._read()
+        return self._render("ittify_kol.brand_sheet", {
+            "sheet": opened, "tables": [{**t, "fields": mapping[i], "sample": t["rows"][:4], "count": len(t["rows"])} for i, t in enumerate(tables)], "labels": FIELD_LABELS,
+            "found": found[:8], "total": len(found), "skipped": skipped, "accounts": sum(len(p["accounts"]) for p in found), "room": self._links()._room(brand),
+            "names": PLATFORM_NAMES})
+
+    @http.route("/brand/creators/add", type="http", auth="user", methods=["POST"])
+    def add(self, links="", **kw):
+        brand = _brand()
+        if not brand:
+            return request.redirect("/brand")
+        request.env["kol.security.event"].sudo()._limit("adding creators", 60, 3600, f"brand{brand.id}")
+        Link, added, bad = self._links(), 0, 0
+        for text in [t for t in (links or "").splitlines() if t.strip()][:50]:
+            found = profile_from_link(text)
+            if not found:
+                bad += 1
+            elif Link._room(brand):
+                added += Link._put(brand, {"name": found[1], "accounts": [found], "followers": {}, "views": {}}, "Added by hand")[1]
+        if not added:
+            return self._back("/brand/creators", error=_("Paste full links to profile pages.") if bad else _("They're already on your list, or your list is full."))
+        return self._back("/brand/creators", message=_("%s added. We're reading their numbers now.", added))
+
+    # ------------------------------------------------------------ several at once
+
+    @http.route("/brand/creators/do", type="http", auth="user", methods=["POST"])
+    def creators_do(self, action="", **post):
+        links = self._mine(ints(request.httprequest.form.getlist("pick")))
+        if not links:
+            return self._back("/brand/creators", error=_("Tick at least one creator."))
+        if action == "campaign":
+            return request.redirect("/brand/own/new?k=" + ",".join(map(str, links.ids[:200])))
+        if action == "invite":
+            request.env["kol.security.event"].sudo()._limit("invitations", 10, 3600, f"brand{_brand().id}")
+            ready = links.filtered(lambda l: l.email and l.state != "joined" and (not l.invited_at or l.invited_at < fields.Datetime.now() - timedelta(days=2)))[:100]
+            sent = ready._mail_invite()
+            if not sent:
+                return self._back("/brand/creators", error=_("None of them has an email we can write to today. Open a creator to copy their link instead."))
+            left = len(links) - sent
+            return self._back("/brand/creators", message=_("%s invited by email.", sent) + (" " + _("%s have no email or were invited already: send them their link.", left) if left else ""))
+        if action == "remove":
+            busy = request.env["kol.booking"].sudo().search([("partner_id", "in", links.partner_id.ids), ("campaign_id.is_own", "=", True), ("campaign_id.state", "in", ("approved", "running", "insights")),
+                                                             ("campaign_id.client_id.commercial_partner_id", "=", _brand().id), ("state", "not in", ("cancelled", "declined"))]).partner_id
+            gone = links.filtered(lambda l: l.partner_id not in busy)
+            count = len(gone)
+            gone.unlink()
+            return self._back("/brand/creators", message=_("%s taken off your list.", count) + (" " + _("The rest are in a campaign.") if busy else ""))
+        return request.redirect("/brand/creators")
+
+    # ------------------------------------------------------------ one creator
+
+    @http.route("/brand/creators/<int:link_id>", type="http", auth="user", methods=["GET", "POST"])
+    def creator(self, link_id, action="", **post):
+        link = self._mine([link_id])
+        if not link:
+            return request.redirect("/brand/creators")
+        here = f"/brand/creators/{link.id}"
+        if request.httprequest.method == "POST":
+            if action == "save":
+                email = (post.get("email") or "").strip().lower()[:120]
+                if email and not EMAIL.match(email):
+                    return self._back(here, error=_("That email doesn't look right."))
+                link.write({"name": (post.get("name") or link.name).strip()[:80] or link.name, "email": email, "phone": (post.get("phone") or "").strip()[:40],
+                            "fee": min(max(number(post.get("fee")), 0), 10_000_000), "tags": (post.get("tags") or "").strip()[:200], "note": (post.get("note") or "").strip()[:2000]})
+                return self._back(here, message=_("Saved."))
+            if action == "invited":
+                link._invited()
+                return self._back(here, message=_("Marked as invited."))
+            if action == "mail":
+                request.env["kol.security.event"].sudo()._limit("invitations", 30, 3600, f"brand{_brand().id}")
+                if link.invited_at and link.invited_at > fields.Datetime.now() - timedelta(hours=20) and link.state == "invited":
+                    return self._back(here, error=_("You invited them less than a day ago."))
+                return self._back(here, message=_("Invitation sent to %s.", link.email)) if link._mail_invite() else self._back(here, error=_("Add their email first."))
+            if action == "account":
+                found = profile_from_link(post.get("link") or "")
+                if not found:
+                    return self._back(here, error=_("Paste a full link to a profile page."))
+                hit = request.env["kol.account"].sudo().with_context(active_test=False).search([("platform", "=", found[0]), ("handle", "=ilike", found[1])], limit=1)
+                if hit and hit.partner_id != link.partner_id and not hit.partner_id.kol_sample:
+                    link.account_ids = [(4, hit.id)]
+                elif not hit:
+                    self._links()._put(_brand(), {"name": link.name, "accounts": [(a.platform, a.handle.lstrip("@"), False, "") for a in link.account_ids[:1]] + [found], "followers": {}, "views": {}})
+                return self._back(here, message=_("Account added."))
+        accounts = link.with_context(active_test=False).account_ids
+        bookings = request.env["kol.booking"].sudo().search([("partner_id", "=", link.partner_id.id), ("campaign_id.is_own", "=", True),
+                                                             ("campaign_id.client_id.commercial_partner_id", "=", _brand().id)], order="id desc")
+        url = link._invite_url()
+        text = _("Hi %(name)s, %(brand)s would like to work with you. Join us on InstaKOL here: %(url)s", name=link.name.split(" ")[0], brand=_brand().name, url=url)
+        return self._render("ittify_kol.brand_creator", {
+            "link": link, "stories": [a._story() for a in accounts], "bookings": bookings, "invite": url, "wa": whatsapp(link.phone, text), "link_states": LINK_STATES,
+            "booking_label": self._own_label})
+
+    # ------------------------------------------------------------ campaigns with their own creators
+
+    @http.route("/brand/own/new", type="http", auth="user", methods=["GET", "POST"])
+    def own_new(self, k="", **post):
+        brand = _brand()
+        if not brand:
+            return request.redirect("/brand")
+        today = fields.Date.context_today(request.env.user)
+        Link = self._links()
+        everyone = Link.search([("brand_id", "=", brand.id)], order="name")
+        errors = []
+        form = request.httprequest.form
+        picked = ints(form.getlist("pick")) if request.httprequest.method == "POST" else ints(k.split(","))
+        if request.httprequest.method == "POST":
+            start, end = as_date(post.get("start_date")), as_date(post.get("end_date"))
+            product = (post.get("product") or "").strip()
+            if not product:
+                errors.append(_("Give the campaign a name."))
+            if len((post.get("description") or "").strip()) < 20:
+                errors.append(_("Write a short brief. Your creators read it before they say yes."))
+            if not start or not end or end < start:
+                errors.append(_("Choose a first and last post date."))
+            elif end < today:
+                errors.append(_("The last post date has passed."))
+            links = everyone.filtered(lambda l: l.id in picked)
+            if not links:
+                errors.append(_("Tick at least one creator."))
+            if not errors:
+                request.env["kol.security.event"].sudo()._limit("new campaigns", 40, 86400, f"brand{brand.id}")
+                campaign = request.env["kol.campaign"].sudo()._own_start(brand, request.env.user.partner_id.sudo(), {
+                    "name": product[:80], "product_name": product[:120], "product_url": (post.get("product_url") or "").strip()[:300] or False,
+                    "brief": post["description"].strip()[:4000], "start_date": start, "end_date": end,
+                    "own_deliverables": (post.get("deliverables") or "").strip()[:120] or _("1 post"), "own_posts": int(min(max(number(post.get("posts")), 1), 20)),
+                }, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links})
+                waiting = len(links.filtered(lambda l: l.state != "joined"))
+                return self._back(f"/brand/c/{campaign.id}", message=_("Campaign made. %s of them still need an invitation.", waiting) if waiting else _("Campaign made. Your creators have the offer now."))
+        return self._render("ittify_kol.brand_own_new", {
+            "errors": errors, "form": post, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today)})
+
+    @staticmethod
+    def _own_label(booking, link=None):
+        """Where one creator is, in the company's words."""
+        if booking.own_paid_on:
+            return _("Paid by you")
+        if booking.state == "proposed":
+            return _("Invited") if link and link.state == "invited" else _("Not invited yet")
+        return {"offered": _("Reading your offer"), "approved": _("Agreed"), "posted": _("Posted"), "insights_due": _("Results coming in"), "insights_ok": _("Finished"),
+                "paid": _("Paid by you"), "declined": _("Said no"), "cancelled": _("Taken off")}.get(booking.state, booking.state)
+
+    def _own_page(self, campaign):
+        brand = _brand()
+        links = {link.partner_id.id: link for link in self._links().search([("brand_id", "=", brand.id), ("partner_id", "in", campaign.booking_ids.partner_id.ids)])}
+        rows = []
+        for booking in campaign.booking_ids.filtered(lambda b: b.state != "cancelled").sorted(lambda b: (b.state == "declined", b.id)):
+            link = links.get(booking.partner_id.id)
+            rows.append({"b": booking, "link": link, "name": link.name if link else booking.partner_id.name, "label": self._own_label(booking, link),
+                         "joined": bool(link and link.state == "joined"), "fee": booking.agreed_fee if booking.fee_locked else booking.proposed_rate,
+                         "views": sum(booking.post_ids.mapped("views")), "likes": sum(booking.post_ids.mapped("likes")), "comments": sum(booking.post_ids.mapped("comments")),
+                         "open": campaign.state in ("approved", "running", "insights") and booking.state not in ("declined", "paid")})
+        live = [r for r in rows if r["b"].state != "declined"]
+        report = False
+        if campaign.post_ids:
+            campaign._ensure_report_token()
+            report = f"/report/{campaign.report_token}"
+        on = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").partner_id
+        return self._render("ittify_kol.brand_own", {
+            "campaign": campaign, "rows": rows, "stage": 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3, "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")),
+            "report": report, "fees": sum(r["fee"] for r in live), "paid": sum(r["fee"] for r in live if r["b"].own_paid_on), "posted": len([r for r in live if r["b"].post_ids]), "live": live,
+            "views": sum(r["views"] for r in live), "uninvited": [r for r in live if r["b"].state == "proposed"],
+            "more": self._links().search([("brand_id", "=", brand.id), ("partner_id", "not in", on.ids)], order="name", limit=300), "editable": campaign.state in ("approved", "running")})
+
+    @http.route("/brand/c/<int:campaign_id>/own", type="http", auth="user", methods=["POST"])
+    def own_do(self, campaign_id, action="", url="", **post):
+        campaign = self._campaign(campaign_id)
+        if not campaign or not campaign.is_own:
+            return request.redirect("/brand")
+        here = f"/brand/c/{campaign.id}"
+        verb, _sep, target = action.partition(":")
+        booking = campaign.booking_ids.filtered(lambda b: str(b.id) == target)
+        try:
+            if verb == "add":
+                links = self._mine(ints(request.httprequest.form.getlist("pick")))
+                if not links:
+                    raise UserError(_("Tick at least one creator."))
+                if campaign.state not in ("approved", "running"):
+                    raise UserError(_("This campaign is over."))
+                return self._back(here, message=_("%s added.", len(campaign._own_add(links, {}))))
+            if verb == "end" and campaign.state == "running":
+                campaign.end_date = fields.Date.context_today(campaign)
+                campaign.action_end()
+                return self._back(here, message=_("Campaign ended. Results are coming in."))
+            if not booking:
+                return request.redirect(here)
+            if verb == "agree":
+                booking._brand_agree()
+                return self._back(here, message=_("Marked as agreed."))
+            if verb == "paid":
+                booking._brand_paid()
+                return self._back(here, message=_("Marked as paid."))
+            if verb == "drop":
+                if booking.post_ids or booking.state not in ("proposed", "offered", "approved"):
+                    raise UserError(_("They've already posted, so they stay on the campaign."))
+                booking.write({"state": "cancelled"})
+                return self._back(here, message=_("Taken off this campaign."))
+            if verb == "fee":
+                if booking.fee_locked:
+                    raise UserError(_("You both agreed this fee already."))
+                fee = min(max(number(post.get(f"fee_{target}")), 0), 10_000_000)
+                booking.write({"proposed_rate": fee, "client_price": fee})
+                return self._back(here, message=_("Fee saved."))
+            if verb == "post":
+                booking._brand_post(post.get(f"url_{target}"))
+                return self._back(here, message=_("Post added. Its numbers show up in a minute."))
+        except UserError as exc:
+            return self._back(here, error=exc.args[0])
+        return request.redirect(here)

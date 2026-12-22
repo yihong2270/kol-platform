@@ -37,7 +37,7 @@ QUEUES = {
     "no_creators": ("kol.campaign", lambda env, today: [("plan_waiting", "=", True), ("state", "=", "draft")],
                     "Brands waiting for creators", "list,form", {}),
     "prospects": ("res.partner", lambda env, today: [
-        ("is_kol", "=", True), ("kol_stage", "=", "prospect"), ("kol_application", "=", False)],
+        ("is_kol", "=", True), ("kol_stage", "=", "prospect"), ("kol_application", "=", False), ("kol_brand_link_ids", "=", False)],
                   "Prospects to reach out to", "list,form", {"list_view": "ittify_kol.view_partner_kol_list",
                                                              "form_view": "ittify_kol.view_partner_kol_form"}),
     "to_report": ("kol.campaign", lambda env, today: [("state", "=", "insights")],
@@ -69,7 +69,9 @@ class KolQueue(models.Model):
 
     def _domain(self):
         self.ensure_one()
-        return QUEUES[self.key][1](self.env, fields.Date.context_today(self))
+        model, domain = QUEUES[self.key][:2]
+        own = {"kol.campaign": [("is_own", "=", False)], "kol.booking": [("campaign_id.is_own", "=", False)]}.get(model, [])  # companies run their own
+        return domain(self.env, fields.Date.context_today(self)) + own
 
     def _compute_count(self):
         for queue in self:

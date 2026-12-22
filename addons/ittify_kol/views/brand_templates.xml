@@ -23,8 +23,10 @@
             <nav class="kb-nav" aria-label="Main">
                 <t t-if="brand">
                     <a href="/brand" t-att-aria-current="'page' if tab == 'home' else None">Campaigns</a>
-                    <a href="/brand/new" t-att-aria-current="'page' if tab == 'new' else None">New campaign</a>
-                    <a href="/web/session/logout?redirect=/brand">Sign out</a>
+                    <a href="/brand/creators" t-att-aria-current="'page' if tab == 'creators' else None">Creators</a>
+                    <a href="/brand/new" class="is-wide" t-att-aria-current="'page' if tab == 'new' else None">New campaign</a>
+                    <a href="/brand/company" t-att-aria-current="'page' if tab == 'company' else None">Company</a>
+                    <a href="/web/session/logout?redirect=/brand" class="is-wide">Sign out</a>
                 </t>
                 <t t-elif="practice"><a href="/app/practice">Back to the staff app</a></t>
                 <t t-else="">
@@ -51,6 +53,7 @@
         </div></footer>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
+        <script t-if="brand" defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
@@ -219,13 +222,14 @@
             <t t-set="page_title">Campaigns</t>
             <t t-set="tab">home</t>
             <div class="kb-head"><h1 class="kb-title" t-out="brand.name"/><a t-if="campaigns" class="kp-btn" href="/brand/new">New campaign</a></div>
-            <div t-if="not campaigns" class="ia-empty kb-first"><h3>What are we launching?</h3><p>Tell us the product, the budget and the dates. You'll see creators and prices in about a minute.</p><a class="kp-btn kp-btn-hot" href="/brand/new">Start a campaign</a></div>
+            <div t-if="not campaigns" class="ws-start"><section><h2>Find creators for me</h2><p>Tell us the product, the budget and the dates. You'll see creators and prices in about a minute.</p><a class="kp-btn kp-btn-hot" href="/brand/new">Start a campaign</a></section>
+                <section><h2>I have my own creators</h2><p>Upload the list you keep in Excel. We track their numbers, you invite them, and run campaigns together.</p><a class="kp-btn" href="/brand/creators">Upload my list</a></section></div>
             <ul t-if="campaigns" class="kb-camps">
                 <li t-foreach="campaigns" t-as="c"><a t-attf-href="/brand/c/#{c.id}">
-                    <span class="kb-camps-name"><strong t-out="c.name"/><small><t t-out="day(c.start_date, 'd MMM')"/> to <t t-out="day(c.end_date, 'd MMM y')"/></small></span>
+                    <span class="kb-camps-name"><strong t-out="c.name"/><small><t t-if="c.is_own">Your creators, </t><t t-out="day(c.start_date, 'd MMM')"/> to <t t-out="day(c.end_date, 'd MMM y')"/></small></span>
                     <t t-set="at" t-value="stage(c)"/>
                     <span class="kb-camps-at"><span class="kp-track"><i t-foreach="range(4)" t-as="i" t-att-class="'is-done' if i &lt; at else ('is-now' if i == at else '')"/></span>
-                        <small><t t-if="c.state == 'draft' and c.plan_waiting">Looking for creators</t><t t-elif="c.state == 'draft'">Plan ready to review</t><t t-elif="c.state == 'approved'">Creators are confirming</t><t t-elif="c.state == 'running'">Posts are going up</t><t t-elif="c.state == 'insights'">Results coming in</t><t t-else="">Report ready</t></small></span>
+                        <small><t t-if="c.state == 'draft' and c.plan_waiting">Looking for creators</t><t t-elif="c.state == 'draft'">Plan ready to review</t><t t-elif="c.state == 'approved'">Creators are answering</t><t t-elif="c.state == 'running'">Posts are going up</t><t t-elif="c.state == 'insights'">Results coming in</t><t t-else="">Report ready</t></small></span>
                     <span class="kb-camps-sum"><b t-out="money(c.amount_paid or c.total_client)"/><small t-if="c.total_views"><t t-out="compact(c.total_views)"/> views</small></span>
                 </a></li>
             </ul>
@@ -276,7 +280,7 @@
     </template>
 
     <template id="brand_wait" name="Brand channel: building the plan">
-        <div class="kb-wait" id="kb-wait" hidden="hidden" role="status" data-lines='["Reading your brief", "Going through the roster", "Fitting your budget", "Nearly there"]'><p/><i/></div>
+        <div class="kb-wait" id="kb-wait" hidden="hidden" role="status" t-att-data-lines="wait_lines or '[&quot;Reading your brief&quot;, &quot;Going through the roster&quot;, &quot;Fitting your budget&quot;, &quot;Nearly there&quot;]'"><p/><i/></div>
     </template>
 
     <!-- ============================================================ one campaign -->
@@ -288,7 +292,7 @@
                 <span class="kb-letter" t-out="c['letter']"/>
                 <div class="kb-person">
                     <h3><t t-if="c['revealed'] and (c['url'] or '').startswith('http')"><a t-att-href="c['url']" target="_blank" rel="noopener noreferrer" t-out="c['name']"/></t><t t-else="" t-out="c['name']"/>
-                        <span t-if="c['state'] == 'offered'" class="kp-chip is-soon">Waiting for an answer</span><span t-elif="c['posts']" class="kp-chip is-ok">Posted</span><span t-elif="c['revealed']" class="kp-chip is-ok">Booked</span></h3>
+                        <span t-if="c['state'] == 'offered'" class="kp-chip is-soon">Waiting for an answer</span><span t-elif="c['posts']" class="kp-chip is-ok">Posted</span><span t-elif="c['revealed']" class="kp-chip is-ok">Booked</span><span t-if="c['verified']" class="ws-true" title="The creator proved this account is theirs">Verified</span></h3>
                     <p class="kb-person-what"><span t-attf-class="kp-plat is-#{c['code']}" t-out="c['platform']"/><t t-if="c['handle']"> @<t t-out="c['handle']"/></t><t t-if="c['deliverables']">, <t t-out="c['deliverables']"/></t><t t-if="c['location']">, <t t-out="c['location']"/></t></p>
                     <p t-if="c['why']" class="kb-person-why" t-out="c['why']"/>
                     <p class="kb-person-tags" t-if="c['niches'] or c['languages']" t-out="', '.join(c['niches'] + c['languages'])"/>

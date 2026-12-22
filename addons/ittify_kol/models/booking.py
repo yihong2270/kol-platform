@@ -232,9 +232,13 @@ class KolBooking(models.Model):
         """Insights are approved when every post has an approved submission."""
         for booking in self.filtered(lambda b: b.state == "insights_due"):
             posts = booking.post_ids
-            approved_posts = booking.submission_ids.filtered(lambda s: s.state == "approved").post_id
+            approved_posts = booking.submission_ids.filtered(lambda s: s.state == "approved").post_id | posts.filtered("official")
             if posts and not (posts - approved_posts):
                 booking.state = "insights_ok"
+                if booking.campaign_id.is_own:  # the company pays its creator itself
+                    if booking.own_paid_on:
+                        booking.write({"state": "paid", "paid_on": booking.own_paid_on})
+                    continue
                 # Draft the bill straight away so the payment list is ready; the hourly job retries if this fails.
                 try:
                     with self.env.cr.savepoint():
@@ -246,7 +250,7 @@ class KolBooking(models.Model):
 
     @api.model
     def _cron_create_bills(self):
-        for booking in self.search([("state", "=", "insights_ok"), ("bill_id", "=", False)]):
+        for booking in self.search([("state", "=", "insights_ok"), ("bill_id", "=", False), ("campaign_id.is_own", "=", False)]):
             try:
                 booking._create_bill()
                 self.env.cr.commit()
@@ -256,6 +260,8 @@ class KolBooking(models.Model):
 
     def _create_bill(self):
         self.ensure_one()
+        if self.campaign_id.is_own:
+            return
         partner = self.partner_id
         bank = partner.sudo().bank_ids[:1]
         bill = self.env["account.move"].sudo().create({

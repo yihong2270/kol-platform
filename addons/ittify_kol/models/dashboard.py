@@ -62,7 +62,7 @@ class KolDashboard(models.AbstractModel):
 
         rows = []
         campaigns = self.env["kol.campaign"].search(
-            [("state", "!=", "done"), ("start_date", "!=", False), ("start_date", "<", last)], order="start_date, id")
+            [("is_own", "=", False), ("state", "!=", "done"), ("start_date", "!=", False), ("start_date", "<", last)], order="start_date, id")
         for campaign in campaigns:
             end = campaign.end_date or campaign.start_date
             insights_end = end + timedelta(days=8)
@@ -108,7 +108,7 @@ class KolDashboard(models.AbstractModel):
     def _pipeline(self):
         Campaign = self.env["kol.campaign"]
         groups = {state: (count, total) for state, count, total in Campaign._read_group(
-            [], ["state"], ["__count", "total_client:sum"])}
+            [("is_own", "=", False)], ["state"], ["__count", "total_client:sum"])}
         return [{"state": state, "label": label, "count": groups.get(state, (0, 0))[0],
                  "amount": self._money_text(groups.get(state, (0, 0))[1] or 0)}
                 for state, label in Campaign._fields["state"]._description_selection(self.env)]
@@ -119,7 +119,7 @@ class KolDashboard(models.AbstractModel):
 
     def _totals(self, start, end):
         campaigns = self.env["kol.campaign"].search([
-            ("state", "in", BOOKED_STATES), ("start_date", ">=", start), ("start_date", "<=", end)])
+            ("is_own", "=", False), ("state", "in", BOOKED_STATES), ("start_date", ">=", start), ("start_date", "<=", end)])
         client = sum(campaigns.mapped("total_client"))
         fees = sum(campaigns.mapped("total_fees"))
         return client, fees, len(campaigns)
@@ -162,7 +162,7 @@ class KolDashboard(models.AbstractModel):
                 "days": (day - today).days, "title": title, "where": where, "model": model, "id": res_id, "kind": kind})
 
         Booking = self.env["kol.booking"]
-        for booking in Booking.search([("state", "=", "insights_due"), ("insights_due_date", "<=", horizon)]):
+        for booking in Booking.search([("campaign_id.is_own", "=", False), ("state", "=", "insights_due"), ("insights_due_date", "<=", horizon)]):
             add(booking.insights_due_date, _("Insights from %s", booking.partner_id.name), booking.campaign_id.name,
                 "kol.booking", booking.id, "insights")
         if self.env.user.has_group("ittify_kol.group_kol_manager"):
@@ -170,9 +170,9 @@ class KolDashboard(models.AbstractModel):
                 add(booking.payment_due_date, _("Pay %s", booking.partner_id.name), booking.campaign_id.name,
                     "kol.booking", booking.id, "payment")
         Campaign = self.env["kol.campaign"]
-        for campaign in Campaign.search([("state", "=", "running"), ("end_date", "<=", horizon)]):
+        for campaign in Campaign.search([("is_own", "=", False), ("state", "=", "running"), ("end_date", "<=", horizon)]):
             add(campaign.end_date, _("Campaign ends"), campaign.name, "kol.campaign", campaign.id, "end")
-        for campaign in Campaign.search([("state", "=", "approved"), ("start_date", "<=", horizon)]):
+        for campaign in Campaign.search([("is_own", "=", False), ("state", "=", "approved"), ("start_date", "<=", horizon)]):
             add(campaign.start_date, _("Campaign starts"), campaign.name, "kol.campaign", campaign.id, "start")
         return sorted(rows, key=lambda r: r["sort"])[:limit]
 

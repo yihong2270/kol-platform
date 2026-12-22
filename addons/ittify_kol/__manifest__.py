@@ -38,6 +38,7 @@
         "views/join_templates.xml",
         "views/report_templates.xml",
         "views/brand_templates.xml",
+        "views/workspace_templates.xml",
         "views/app_templates.xml",
         "views/login_templates.xml",
         "views/door_templates.xml",

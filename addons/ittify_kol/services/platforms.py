@@ -409,6 +409,25 @@ def fetch_post(env, post):
     return fetcher(env, post)
 
 
+def fetch_bio(env, account):
+    """The words on a public profile, to look for a creator's code in."""
+    handle = account.handle.lstrip("@")
+    if account.platform == "youtube":
+        found = _youtube(env, "channels", {"part": "snippet", "forHandle": f"@{handle}"} if not account.external_id else {"part": "snippet", "id": account.external_id})
+        return (found.get("items") or [{}])[0].get("snippet", {}).get("description") or ""
+    if account.platform == "instagram" and not config.get(env, "tikhub_api_key"):
+        token, ig_user = config.get(env, "meta_access_token"), config.get(env, "meta_ig_user_id")
+        if not token or not ig_user:
+            raise PlatformError("Instagram is not connected yet.")
+        payload = requests.get(f"https://graph.facebook.com/{config.get(env, 'meta_graph_version')}/{ig_user}", timeout=TIMEOUT,
+                               params={"fields": f"business_discovery.username({handle}){{biography}}", "access_token": token}).json()
+        return (payload.get("business_discovery") or {}).get("biography") or ""
+    if account.platform not in ("tiktok", "instagram", "xhs"):
+        raise PlatformError("Facebook pages can't be read automatically.")
+    who = (account.external_id or handle) if account.platform == "xhs" else handle
+    return _find(_tikhub(env, f"{account.platform}_profile", who), ("signature", "biography", "desc", "bio", "desc_text")) or ""
+
+
 def parse_time(value):
     if not value:
         return False

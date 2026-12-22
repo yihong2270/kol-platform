@@ -31,3 +31,8 @@ access_kol_prospect_wizard_staff,kol_prospect_wizard staff,model_kol_prospect_wi
 access_kol_security_event_admin,kol.security.event admin,model_kol_security_event,base.group_system,1,0,0,0
 access_kol_talent_search_staff,kol.talent.search staff,model_kol_talent_search,group_kol_staff,1,1,1,1
 access_kol_pitch_staff,kol.pitch staff,model_kol_pitch,group_kol_staff,1,1,1,0
+access_kol_brand_sheet_admin,kol.brand.sheet admin,model_kol_brand_sheet,base.group_system,1,1,1,1
+access_kol_brand_creator_admin,kol.brand.creator admin,model_kol_brand_creator,base.group_system,1,1,1,1
+access_kol_mcp_client_admin,kol.mcp.client admin,model_kol_mcp_client,base.group_system,1,0,0,1
+access_kol_mcp_code_admin,kol.mcp.code admin,model_kol_mcp_code,base.group_system,0,0,0,1
+access_kol_mcp_grant_admin,kol.mcp.grant admin,model_kol_mcp_grant,base.group_system,1,0,0,1

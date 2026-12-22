@@ -28,6 +28,11 @@ DEFAULTS = {
     "tikhub_instagram_post_path": "/api/v1/instagram/v2/fetch_post_info", "tikhub_instagram_post_param": "code_or_url",
     "tikhub_instagram_search_path": "/api/v1/instagram/v2/search_users", "tikhub_instagram_search_param": "keyword",
     "youtube_api_base": "https://www.googleapis.com/youtube/v3",
+    # Creators signing in with their platform (services/connect.py)
+    "tiktok_authorize_url": "https://www.tiktok.com/v2/auth/authorize/", "tiktok_api": "https://open.tiktokapis.com",
+    "instagram_authorize_url": "https://www.instagram.com/oauth/authorize", "instagram_token_url": "https://api.instagram.com/oauth/access_token",
+    "instagram_api": "https://graph.instagram.com",
+    "google_authorize_url": "https://accounts.google.com/o/oauth2/v2/auth", "google_token_url": "https://oauth2.googleapis.com/token",
     "tikhub_monthly_request_cap": "25000",
     "whatsapp_graph_version": "v25.0",
     "whatsapp_reminder_template": "insights_reminder",
@@ -39,6 +44,7 @@ DEFAULTS = {
     "min_budget": "1000",
     "offer_hours": "48",
     "max_creators": "12",
+    "brand_track_limit": "300",
 }
 
 
@@ -52,6 +58,12 @@ ENV_VARS = {
     "whatsapp_phone_number_id": "WHATSAPP_PHONE_NUMBER_ID",
     "stripe_secret_key": "STRIPE_SECRET_KEY",
     "stripe_webhook_secret": "STRIPE_WEBHOOK_SECRET",
+    "tiktok_client_key": "TIKTOK_CLIENT_KEY",
+    "tiktok_client_secret": "TIKTOK_CLIENT_SECRET",
+    "instagram_app_id": "INSTAGRAM_APP_ID",
+    "instagram_app_secret": "INSTAGRAM_APP_SECRET",
+    "google_client_id": "GOOGLE_CLIENT_ID",
+    "google_client_secret": "GOOGLE_CLIENT_SECRET",
     "turnstile_site_key": "TURNSTILE_SITE_KEY",
     "turnstile_secret_key": "TURNSTILE_SECRET_KEY",
 }

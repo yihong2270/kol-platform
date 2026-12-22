@@ -98,5 +98,37 @@
             <field name="interval_number">1</field>
             <field name="interval_type">hours</field>
         </record>
+        <record id="cron_own" model="ir.cron">
+            <field name="name">InstaKOL: start companies' own campaigns</field>
+            <field name="model_id" ref="model_kol_campaign"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_own()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+        </record>
+        <record id="cron_sheets" model="ir.cron">
+            <field name="name">InstaKOL: forget unchecked uploads</field>
+            <field name="model_id" ref="model_kol_brand_sheet"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_forget()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
+        <record id="cron_renew" model="ir.cron">
+            <field name="name">InstaKOL: keep creators' sign-ins fresh</field>
+            <field name="model_id" ref="model_kol_account"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_renew()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
+        <record id="cron_apps" model="ir.cron">
+            <field name="name">InstaKOL: tidy connected apps</field>
+            <field name="model_id" ref="model_kol_mcp_client"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_tidy()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
     </data>
 </odoo>

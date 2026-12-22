@@ -27,11 +27,12 @@ _logger = logging.getLogger(__name__)
 TEAM_MAX, TEAM_IDLE = 12 * 3600, 2 * 3600
 OPEN = ("/brand", "/join", "/creator", "/team", "/login", "/account", "/web/login", "/web/reset_password", "/web/signup", "/web/assets/",
         "/web/session/logout", "/report/", "/shortlist/", "/instakol/", "/kolab/", "/ittify/", "/robots.txt", "/.well-known/",
-        "/web/health", "/directory", "/web/image/res.company/", "/favicon.ico")
+        "/web/health", "/directory", "/web/image/res.company/", "/favicon.ico", "/oauth", "/mcp")
 ALSO = {"creator": ("/my/kol",), "brand": (), "none": (), "team": ("/app", "/my/kol/booking/", "/web/content/", "/web/image/")}
 CLOSED = ("/web/database", "/xmlrpc", "/jsonrpc", "/web/session/authenticate", "/web/session/get_lang_list", "/web/become")
 TEAM_ONLY = ("/app", "/odoo", "/team", "/scoped_app", "/websocket", "/web/dataset", "/web/action", "/web/webclient")
 WEBHOOK = "/brand/stripe/webhook"
+APPS = ("/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server")
 SCRIPTS = ("python-", "scrapy", "curl/", "wget", "go-http", "aiohttp", "httpx", "okhttp", "java/", "libwww", "httpclient", "phantomjs",
            "headlesschrome", "node-fetch", "axios", "colly", "nutch", "semrush", "ahrefs", "mj12bot", "dotbot", "bytespider", "petalbot",
            "gptbot", "ccbot", "claudebot", "dataforseo", "masscan", "sqlmap", "nikto", "zgrab", "nmap")
@@ -44,6 +45,7 @@ KINDS = [
     ("wrong_door", "Used the wrong sign-in page"), ("sign_up", "Signed up"), ("too_fast", "Slowed down"), ("bot", "Script or bot turned away"),
     ("blocked", "Blocked for an hour"), ("two_step", "Two-step sign-in changed"), ("password", "Password changed"),
     ("export", "Payment file downloaded"), ("private", "IC or bank details opened"), ("payment", "Payment alert"),
+    ("app", "Connected app"),
 ]
 _speed = OrderedDict()   # (address, minute) -> requests seen by this worker
 _blocks = {"read": 0.0, "until": {}}
@@ -310,7 +312,7 @@ class IrHttp(models.AbstractModel):
         secret = os.environ.get("ORIGIN_SECRET", "").strip()
         if secret and not local and path != WEBHOOK and not hmac.compare_digest(web.headers.get("X-Origin-Secret", ""), secret):
             raise werkzeug.exceptions.Forbidden()
-        if path == WEBHOOK:
+        if path == WEBHOOK or starts(path, APPS):  # apps call from shared addresses; they have their own keys and limits
             return
         if log._blocked():
             raise werkzeug.exceptions.Forbidden()
@@ -380,7 +382,7 @@ class IrHttp(models.AbstractModel):
         headers["X-Frame-Options"] = "DENY"
         headers["Cross-Origin-Opener-Policy"] = "same-origin"
         if "text/html" in (headers.get("Content-Type") or ""):
-            headers["Content-Security-Policy"] = CSP
+            headers["Content-Security-Policy"] = getattr(response, "kol_csp", None) or CSP
             if request.session.uid or starts(path, ("/brand/login", "/creator/login", "/team", "/login", "/web")):
                 headers["Cache-Control"] = "no-store"
         if not starts(path, ("/brand", "/join")) or path not in ("/brand", "/join", "/brand/terms"):

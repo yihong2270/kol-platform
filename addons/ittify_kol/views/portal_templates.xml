@@ -19,7 +19,7 @@
             <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
             <t t-out="0"/>
         </main>
-        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/my/kol*"},{"not":{"href_matches":"/my/kol/lang/*"}}]},"eagerness":"moderate"}]}</script>
+        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/my/kol*"},{"not":{"href_matches":"/my/kol/lang/*"}},{"not":{"href_matches":"/my/kol/connect/*"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/portal.js?v=#{static_v}"/>
     </body>
 </html>
@@ -214,7 +214,8 @@
                     <t t-out="(campaign.brief or '')[:400]"/>
                     <t t-if="campaign.product_url"><br/><a t-att-href="campaign.product_url" target="_blank" rel="noopener">Product page</a></t>
                 </p>
-                <p class="kp-next-due" t-if="booking.offer_deadline">Please answer by <t t-out="day(booking.offer_deadline.date())"/>. After that the offer goes to another creator.</p>
+                <p class="kp-next-due" t-if="campaign.is_own"><t t-out="campaign.client_id.commercial_partner_id.name"/> pays you directly, not through InstaKOL.</p>
+                <p class="kp-next-due" t-elif="booking.offer_deadline">Please answer by <t t-out="day(booking.offer_deadline.date())"/>. After that the offer goes to another creator.</p>
                 <form method="post" t-attf-action="/my/kol/booking/#{booking.id}/answer" class="kp-form">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <button class="kp-btn kp-btn-hot" type="submit" name="answer" value="accept">Accept the job</button>
@@ -341,7 +342,8 @@
                 <!-- 4 payment -->
                 <li id="payment" t-att-class="'is-done' if step &gt; 3 else ('is-now' if step == 3 else '')">
                     <h2>Payment</h2>
-                    <p t-if="booking.state == 'paid'">
+                    <p t-if="campaign.is_own"><t t-out="campaign.client_id.commercial_partner_id.name"/> pays you <b t-out="money(booking.agreed_fee)"/> directly.<t t-if="booking.own_paid_on"> They marked it as paid on <t t-out="day(booking.own_paid_on)"/>.</t></p>
+                    <p t-elif="booking.state == 'paid'">
                         <b t-out="money(booking.agreed_fee)"/> paid<t t-if="booking.paid_on"> on <t t-out="day(booking.paid_on)"/></t>.
                     </p>
                     <p t-elif="booking.state in ('insights_ok', 'billed')">
@@ -353,7 +355,8 @@
                     <p t-else="">
                         <t t-out="money(booking.agreed_fee)"/>, paid within <t t-out="campaign.payment_term_days"/> days of the campaign ending, once your insights are approved.
                     </p>
-                    <p t-if="partner.kol_details_received and bank" class="kp-hint">
+                    <p t-if="campaign.is_own"/>
+                    <p t-elif="partner.kol_details_received and bank" class="kp-hint">
                         Paying to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>. <a href="/my/kol/me#payment">Change</a>
                     </p>
                     <p t-elif="booking.state != 'paid'">
@@ -378,7 +381,7 @@
             </p>
             <p t-elif="pending"><a class="kp-btn kp-btn-quiet" href="/my/kol/me#payment">Add payment details</a></p>
 
-            <p t-if="not pending and not paid" class="kp-empty">Payments for your campaigns will show here.</p>
+            <p t-if="not pending and not paid and not direct" class="kp-empty">Payments for your campaigns will show here.</p>
             <section t-if="pending" class="kp-block">
                 <h2 class="kp-h">On the way</h2>
                 <div class="kp-rows">
@@ -406,6 +409,15 @@
                 </div>
                 <p class="kp-hint">All time: <t t-out="money(paid_total)"/></p>
             </section>
+            <section t-if="direct" class="kp-block">
+                <h2 class="kp-h">Paid straight to you by the brand</h2>
+                <div class="kp-rows">
+                    <a t-foreach="direct" t-as="booking" class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}">
+                        <span class="kp-row-main"><strong t-out="booking.campaign_id.name"/><small><t t-out="booking.campaign_id.client_id.commercial_partner_id.name"/><t t-if="booking.own_paid_on">, marked as paid <t t-out="day(booking.own_paid_on)"/></t></small></span>
+                        <span class="kp-row-side"><span class="kp-amount" t-out="money(booking.agreed_fee)"/></span>
+                    </a>
+                </div>
+            </section>
         </t>
     </template>
 
@@ -425,6 +437,7 @@
                             <span class="kp-row-main">
                                 <strong>@<t t-out="account.handle.lstrip('@')"/></strong>
                                 <small><span t-attf-class="kp-plat is-#{account.platform}" t-out="platforms.get(account.platform)"/><t t-if="account.followers">, <t t-out="compact(account.followers)"/> <span>followers</span></t></small>
+                                <small t-if="account.verified_by"><span class="kp-chip is-ok">Verified</span><button t-if="account.sudo().link_access" class="kp-textbtn kp-off" formaction="/my/kol/verify" name="action" t-attf-value="off:#{account.id}">Disconnect</button></small>
                                 <small t-if="not account.active or partner.kol_application == 'new' and partner.kol_stage == 'prospect'"><span class="kp-chip is-soon">Being checked</span></small>
                             </span>
                             <span class="kp-account-rates">
@@ -434,6 +447,7 @@
                     </div>
                     <button t-if="partner.kol_rate_ids" class="kp-btn kp-btn-quiet kp-account-save" type="submit">Save prices</button>
                 </form>
+                <t t-call="ittify_kol.portal_proof"/>
                 <details class="kp-help">
                     <summary>Add an account</summary>
                     <form class="kp-form kp-account-add" method="post" action="/my/kol/accounts">
@@ -558,6 +572,20 @@
                     <button class="kp-btn kp-btn-hot" type="submit">Ask for this deal</button></form>
                 <p class="kp-next-due">Asking isn't a promise. If they pick you, you still get to say yes or no.</p></section>
         </t>
+    </template>
+
+    <template id="portal_proof" name="KOL portal: prove an account">
+        <t t-set="left" t-value="[a for a in accounts if not a.verified_by]"/>
+        <section t-if="left or can_connect" class="kp-proof" id="verify">
+            <h3>Verify your accounts</h3>
+            <p>Brands see a verified mark, and it stops anyone else using your name.</p>
+            <div t-if="can_connect" class="kp-proof-go"><a t-foreach="can_connect" t-as="p" class="kp-btn kp-btn-quiet" t-attf-href="/my/kol/connect/#{p}">Sign in with <t t-out="platforms.get(p)"/></a></div>
+            <p t-if="can_connect" class="kp-hint">We read your numbers and never post anything. With Instagram connected you don't need to send screenshots.</p>
+            <details t-foreach="left" t-as="a" t-att-open="'open' if len(left) == 1 and not can_connect else None"><summary>@<t t-out="a.handle.lstrip('@')"/> on <t t-out="platforms.get(a.platform)"/></summary>
+                <p t-if="a.verify_asked" class="kp-chip is-soon">Our team is checking this one</p>
+                <ol><li>Put this code anywhere in your bio: <b class="kp-code" t-out="codes.get(a.id)"/></li><li>Save your profile and wait a minute.</li><li>Press Check. You can take the code out afterwards.</li></ol>
+                <form method="post" action="/my/kol/verify"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn" name="action" t-attf-value="bio:#{a.id}">Check my bio</button></form></details>
+        </section>
     </template>
 
     <template id="portal_numbers" name="KOL portal: my numbers">

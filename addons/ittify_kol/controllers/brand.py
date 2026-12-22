@@ -116,7 +116,7 @@ class BrandChannel(http.Controller):
                 "niches": booking.partner_id.kol_niche_ids.mapped("name")[:3],
                 "languages": booking.partner_id.kol_language_ids.mapped("name"),
                 "deliverables": booking.deliverables or "", "price": booking.client_price,
-                "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking),
+                "verified": bool(booking.account_id.verified_by), "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking),
                 "posts": [{"url": p.url, "views": compact(p.views), "likes": compact(p.likes)} for p in booking.post_ids]
                 if revealed else [],
             })
@@ -320,6 +320,8 @@ class BrandChannel(http.Controller):
         campaign = self._campaign(campaign_id)
         if not campaign:
             return request.redirect("/brand")
+        if campaign.is_own:
+            return self._own_page(campaign)
         creators = self._creators(campaign)
         plan = [c for c in creators if c["state"] not in ("declined",)]
         total = sum(c["price"] for c in plan)

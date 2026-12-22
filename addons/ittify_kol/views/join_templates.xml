@@ -57,4 +57,44 @@
             <t t-call="ittify_kol.join_body"/>
         </t>
     </template>
+    <!-- ============================================================ an invitation from a company -->
+    <template id="invited_body" name="Invitation: words">
+        <div class="kj-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="/join/#{token}?lang=#{language[0]}" t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/></div>
+        <t t-if="way == 'gone'"><h1 class="kb-title">This invitation doesn't work any more</h1><p class="kb-sub">Ask whoever sent it for a new link, or <a href="/join">join on your own</a>.</p></t>
+        <div t-else="" class="kb-two">
+            <div>
+                <h1 class="kb-title"><t t-out="company_name"/> wants to work with you</h1>
+                <p class="kb-sub">Say yes, and their briefs, your posts and your results are all in one place.</p>
+                <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
+                <ul class="ws-found kj-mine"><li t-foreach="accounts" t-as="a"><strong>@<t t-out="a.handle.lstrip('@')"/></strong><span t-attf-class="kp-plat is-#{a.platform}" t-out="names.get(a.platform)"/></li></ul>
+                <form t-if="way == 'accept'" method="post" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><div><button class="kp-btn kp-btn-hot">Yes, connect us</button></div><p class="kp-hint">Signed in as <t t-out="request.env.user.login"/>.</p></form>
+                <p t-elif="way == 'other'" class="kp-flash kp-flash-bad">You're signed in with a different kind of account. <a t-attf-href="/web/session/logout?redirect=/join/#{token}">Sign out</a>, then open the link again.</p>
+                <t t-elif="way == 'sign_in'">
+                    <p t-if="sent" class="kp-flash">We've emailed you a link to set your password. Then open this invitation again.</p>
+                    <p>You already have a profile with us.</p>
+                    <p class="kj-go"><a class="kp-btn kp-btn-hot" t-att-href="login_url">Sign in and accept</a></p>
+                    <form t-if="not has_login and not sent" method="post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><p class="kp-hint">Never signed in before? <button class="kp-textbtn" name="action" value="send">Email me a link to set my password</button></p></form>
+                </t>
+                <form t-else="" class="kp-form" method="post" t-attf-action="/join/#{token}?lang=#{current_lang}">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="kj-trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"/></div>
+                    <div class="kp-field"><label for="i-name">Name brands will see</label><input id="i-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name') or link.name"/></div>
+                    <div class="kp-pair">
+                        <div class="kp-field"><label for="i-email">Email</label><input id="i-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
+                        <div class="kp-field"><label for="i-phone">WhatsApp number</label><input id="i-phone" name="phone" type="tel" required="required" autocomplete="tel" t-att-value="form.get('phone')"/></div>
+                    </div>
+                    <div class="kp-field"><label for="i-pass">Password (10 characters or more)</label><input id="i-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
+                    <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to run campaigns with me, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                    <t t-call="ittify_kol.human_check"/>
+                    <div><button class="kp-btn kp-btn-hot" type="submit">Join and connect</button></div>
+                    <p class="kp-hint">Have a login already? <a t-att-href="login_url">Sign in and accept</a></p>
+                </form>
+            </div>
+            <aside class="kb-carry"><t t-if="campaign"><h2>Waiting for you</h2><p class="kp-hint"><b t-out="campaign.name"/>. You see the brief, the dates and the fee once you're in.</p></t><t t-else=""><h2>What you get</h2></t>
+                <ol><li>Every brief, date and fee in writing, before you say yes.</li><li>Your numbers from every platform in one profile.</li><li>Other brands can find you too, at the price you set.</li></ol></aside>
+        </div>
+    </template>
+    <template id="invited" name="Invitation: page">
+        <t t-call="ittify_kol.brand_shell"><t t-set="page_title">Invitation</t><t t-call="ittify_kol.invited_body"/></t>
+    </template>
 </odoo>

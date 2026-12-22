@@ -14,7 +14,7 @@
     <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
     <tr><td style="padding: 30px 28px 34px;">
         <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">You have a job offer</h1>
-        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> would like you for <strong t-out="object.campaign_id.name"/>.</p><table role="presentation" cellpadding="0" cellspacing="0" style="margin: 6px 0 14px; font-size: 16px;"><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You make</td><td><strong t-out="object.deliverables or '1 post'"/></td></tr><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You post</td><td><t t-out="format_date(object.campaign_id.start_date, date_format='EEE d MMM')"/> to <t t-out="format_date(object.campaign_id.end_date, date_format='EEE d MMM')"/></td></tr><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(object.proposed_rate)"/></strong></td></tr></table><p style="margin: 0 0 12px;">Say yes or no by <strong t-out="format_datetime(object.offer_deadline, tz='Asia/Kuala_Lumpur', dt_format='EEE d MMM, h:mm a')"/>. After that it goes to another creator.</p><p t-if="object.partner_id.sudo().kol_invite_url and object.partner_id.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.partner_id.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p>
+        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> would like you for <strong t-out="object.campaign_id.name"/>.</p><table role="presentation" cellpadding="0" cellspacing="0" style="margin: 6px 0 14px; font-size: 16px;"><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You make</td><td><strong t-out="object.deliverables or '1 post'"/></td></tr><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You post</td><td><t t-out="format_date(object.campaign_id.start_date, date_format='EEE d MMM')"/> to <t t-out="format_date(object.campaign_id.end_date, date_format='EEE d MMM')"/></td></tr><tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(object.proposed_rate)"/></strong></td></tr></table><p style="margin: 0 0 12px;">Say yes or no by <strong t-out="format_datetime(object.offer_deadline, tz='Asia/Kuala_Lumpur', dt_format='EEE d MMM, h:mm a')"/>. <t t-if="object.campaign_id.is_own">They pay you directly.</t><t t-else="">After that it goes to another creator.</t></p><p t-if="object.partner_id.sudo().kol_invite_url and object.partner_id.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.partner_id.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p>
         <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/booking/{{ object.id }}#offer" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See the offer</a></p>
     </td></tr>
     <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</td></tr>
@@ -238,6 +238,67 @@
         <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}/my/kol/deals" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See all deals</a></p>
     </td></tr>
     <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because deal emails are on. Turn them off on the Deals page. Questions? Reply to this email.</td></tr>
+</table>
+</div>
+            </field>
+        </record>
+        <record id="mail_template_kol_brand_invite" model="mail.template">
+            <field name="name">KOL: a company invites them</field>
+            <field name="model_id" ref="model_kol_brand_creator"/>
+            <field name="subject">{{ object.brand_id.name }} wants to work with you</field>
+            <field name="email_to">{{ object.email }}</field>
+            <field name="use_default_to" eval="False"/>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html">
+<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
+    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
+    <tr><td style="padding: 30px 28px 34px;">
+        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;"><t t-out="object.brand_id.name"/> wants to work with you</h1>
+        <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split(' ')[0]"/>, <strong t-out="object.brand_id.name"/> runs its creator campaigns on InstaKOL and would like you on them.</p><p style="margin: 0 0 12px;">Join from this link and you're connected: their briefs, dates and fees, your posts and your results are all in one place. It's free.</p>
+        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object._invite_url() }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See the invitation</a></p>
+    </td></tr>
+    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this once, because <t t-out="object.brand_id.name"/> gave us your email. Not you, or not interested? Ignore it and nothing happens.</td></tr>
+</table>
+</div>
+            </field>
+        </record>
+        <record id="mail_template_brand_note" model="mail.template">
+            <field name="name">Brand: a short note</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">{{ ctx.get('note_title') or 'News from InstaKOL' }}</field>
+            <field name="partner_to">{{ object.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html">
+<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
+    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
+    <tr><td style="padding: 30px 28px 34px;">
+        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;"><t t-out="ctx.get('note_title') or ''"/></h1>
+        <p style="margin: 0 0 12px;"><t t-out="ctx.get('note_text') or ''"/></p>
+        <p style="margin: 24px 0 0;"><a t-attf-href="{{ object.get_base_url() }}{{ ctx.get('note_url') or '/brand' }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Open InstaKOL</a></p>
+    </td></tr>
+    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because your company uses InstaKOL. Questions? Reply to this email.</td></tr>
+</table>
+</div>
+            </field>
+        </record>
+        <record id="mail_template_brand_colleague" model="mail.template">
+            <field name="name">Brand: colleague invited</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">Join {{ object.commercial_partner_id.name }} on InstaKOL</field>
+            <field name="partner_to">{{ object.id }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html">
+<div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
+    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png?v={{ static_v or '' }}" alt="InstaKOL" height="24" style="display: block; height: 24px; width: auto;"/></td></tr>
+    <tr><td style="padding: 30px 28px 34px;">
+        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Join <t t-out="object.commercial_partner_id.name"/> on InstaKOL</h1>
+        <p style="margin: 0 0 12px;"><strong t-out="ctx.get('from_name') or 'A colleague'"/> added you, so you can see your company's campaigns, creators and results. Set a password to start.</p>
+        <p style="margin: 24px 0 0;"><a t-attf-href="{{ ctx.get('link') or object.get_base_url() }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Set my password</a></p>
+    </td></tr>
+    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">Didn't expect this? Ignore it and nothing happens.</td></tr>
 </table>
 </div>
             </field>

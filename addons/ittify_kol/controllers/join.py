@@ -34,7 +34,8 @@ def read_accounts(post):
         if key in seen:
             continue
         seen.add(key)
-        if Account.search_count([("platform", "=", found[0]), ("handle", "=ilike", found[1])]):
+        held = Account.search([("platform", "=", found[0]), ("handle", "=ilike", found[1])], limit=1)
+        if held and not held.partner_id._kol_claimable():
             errors.append(_("@%s is already with us. Sign in, or ask us for your invite link.", found[1]))
             continue
         followers, views, price = (number(post.get(f"{name}_{i}")) for name in ("followers", "views", "price"))

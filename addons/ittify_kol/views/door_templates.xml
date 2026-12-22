@@ -20,6 +20,7 @@
             <p class="ka-new" t-if="door and door['new']"><t t-out="door['new'][0]"/> <a t-att-href="door['new'][1]" t-out="door['new'][2]"/></p>
         </header>
         <main id="main" class="ka-form"><t t-out="0"/></main>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
@@ -29,10 +30,10 @@
             <t t-set="page_title">Sign in</t><t t-set="side_title">Creator campaigns, start to finish</t>
             <h2>Sign in</h2>
             <nav class="ka-doors">
-                <a href="/brand/login"><strong>I'm a brand</strong><small t-out="doors['brand']['side']"/></a>
-                <a href="/creator/login"><strong>I'm a creator</strong><small t-out="doors['creator']['side']"/></a>
+                <a t-attf-href="/brand/login#{carry}"><strong>I'm a brand</strong><small t-out="doors['brand']['side']"/></a>
+                <a t-attf-href="/creator/login#{carry}"><strong>I'm a creator</strong><small t-out="doors['creator']['side']"/></a>
             </nav>
-            <p class="ka-hint">Work at InstaKOL? <a href="/team/login">Team sign-in</a></p>
+            <p class="ka-hint">Work at InstaKOL? <a t-attf-href="/team/login#{carry}">Team sign-in</a></p>
         </t>
     </template>
 
@@ -97,8 +98,39 @@
                     <div class="mb-3"><label for="a-new">New password (10 characters or more)</label><input id="a-new" name="new" type="password" autocomplete="new-password" minlength="10" required="required"/></div>
                     <div class="mb-3"><label for="a-again">New password again</label><input id="a-again" name="again" type="password" autocomplete="new-password" minlength="10" required="required"/></div>
                     <button class="btn-primary" name="action" value="password">Change password</button></form></section>
+            <section id="apps"><h2>Claude and other apps</h2>
+                <p class="ka-hint">Ask Claude about your campaigns and creators. In Claude, open Settings, then Connectors, add a custom connector and paste this address. You sign in here and say yes.</p>
+                <div class="ka-copy"><input id="a-mcp" type="text" readonly="readonly" t-att-value="mcp_url" aria-label="Server address"/><button type="button" class="kp-btn kp-btn-quiet" data-ia-copy="a-mcp">Copy</button></div>
+                <p t-if="new_key" class="alert alert-success" role="status">Copy this key now. It isn't shown again: <b class="ka-key" t-out="new_key"/></p>
+                <ul t-if="grants" class="ka-seen"><li t-foreach="grants" t-as="g"><span><t t-out="g.name"/><small><t t-if="g.can_write">Can look and make changes</t><t t-else="">Can only look</t><t t-if="g.used_at">, last used <t t-out="g.used_at" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Kuala_Lumpur', 'format': 'd MMM, HH:mm'}"/></t></small></span>
+                    <form method="post" action="/account/apps"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="btn-link" name="action" t-attf-value="off:#{g.id}">Disconnect</button></form></li></ul>
+                <details class="ka-more"><summary>An app that asks for a key</summary>
+                    <form method="post" action="/account/apps"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <div class="mb-3"><label for="a-app">What is it for?</label><input id="a-app" name="name" type="text" maxlength="60" required="required" placeholder="Reporting script"/></div>
+                        <div class="mb-3"><label for="a-p3">Your password</label><input id="a-p3" name="password" type="password" autocomplete="current-password" required="required"/></div>
+                        <label class="kp-check"><input type="checkbox" name="write" value="1"/><span>Let it make changes too, not only look</span></label>
+                        <button class="btn-primary" name="action" value="key">Make a key</button></form></details></section>
             <section t-if="seen"><h2>Lately on this account</h2>
                 <ul class="ka-seen"><li t-foreach="seen" t-as="e"><span t-out="dict(e._fields['kind'].selection).get(e.kind)"/><small><t t-out="e.at" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Kuala_Lumpur', 'format': 'd MMM, HH:mm'}"/>, <t t-out="e.ip"/></small></li></ul></section>
+        </t>
+    </template>
+
+    <template id="app_connect" name="Doors: connect an app">
+        <t t-call="ittify_kol.door_shell">
+            <t t-set="page_title">Connect an app</t>
+            <t t-set="side_title">Connect an app</t>
+            <t t-if="not client"><h2>This link isn't right</h2><p class="ka-hint">Nothing was connected. Start again from the app.</p></t>
+            <t t-else="">
+                <t t-set="side_text" t-value="user.login"/>
+                <h2>Let <t t-out="client.name"/> into your InstaKOL?</h2>
+                <p class="ka-hint">It calls itself <b t-out="client.name"/> and sends you back to <b t-out="host"/>. Only say yes if you started this.</p>
+                <p t-if="local" class="alert alert-danger">This app runs on your own computer, so we can't tell which one it is.</p>
+                <p class="ka-hint">It can look at: <t t-out="', '.join(looks).lower()"/>. It never sees passwords, IC numbers or bank accounts, and can't pay anyone.</p>
+                <form method="post" action="/oauth/authorize"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-foreach="form.items()" t-as="f" type="hidden" t-att-name="f[0]" t-att-value="f[1]"/>
+                    <label t-if="changes" class="kp-check"><input type="checkbox" name="write" value="1" checked="checked"/><span>Let it make changes too: <t t-out="', '.join(changes).lower()"/></span></label>
+                    <button class="btn-primary" name="say" value="yes">Yes, connect it</button><button class="btn-link" name="say" value="no">No</button></form>
+                <p class="ka-hint">You can disconnect it any time under Password and security.</p>
+            </t>
         </t>
     </template>
 

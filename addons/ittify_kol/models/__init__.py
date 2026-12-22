@@ -21,3 +21,6 @@ from . import join
 from . import tracking
 from . import talent
 from . import deals
+from . import workspace
+from . import verify
+from . import mcp

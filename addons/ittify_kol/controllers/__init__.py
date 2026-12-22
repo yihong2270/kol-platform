@@ -10,3 +10,7 @@ from . import doors
 from . import security
 from . import tracking
 from . import deals
+from . import workspace
+from . import connect
+from . import mcp
+from . import company

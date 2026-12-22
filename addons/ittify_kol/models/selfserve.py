@@ -109,6 +109,8 @@ class KolCampaignSelfServe(models.Model):
             result = (account.median_views or 0) * max(account.engagement_rate or 0.0, 0.5) / 100.0
         else:
             result = account.median_views or 0
+        if account.verified_by:  # proved accounts come first when the numbers are close
+            result *= 1.1
         return (score / 100.0) * (result or 1.0) / price, price
 
     # ------------------------------------------------------------ public estimate
@@ -331,7 +333,7 @@ class KolCampaignSelfServe(models.Model):
         """Move self-serve campaigns along by date, without staff."""
         today = fields.Date.context_today(self)
         Campaign = self.sudo()
-        for campaign in Campaign.search([("is_self_serve", "=", True), ("state", "=", "approved")]):
+        for campaign in Campaign.search([("is_self_serve", "=", True), ("is_own", "=", False), ("state", "=", "approved")]):
             if campaign.start_date and campaign.start_date <= today:
                 # The date the brand paid for wins: offers still open are closed and their money goes back.
                 campaign.booking_ids.filtered(lambda b: b.state in OPEN_OFFER).action_kol_decline(
@@ -348,7 +350,7 @@ class KolCampaignSelfServe(models.Model):
             campaign.action_end()
         for campaign in Campaign.search([("is_self_serve", "=", True), ("state", "=", "insights")]):
             bookings = campaign.booking_ids.filtered(lambda b: b.state in ACCEPTED)
-            waiting = bookings.filtered(lambda b: b.state == "insights_due")
+            waiting = bookings.filtered(lambda b: b.state == "insights_due" and (not campaign.is_own or b.partner_id.user_ids))
             late = all(b.insights_due_date and b.insights_due_date + timedelta(days=3) < today for b in waiting)
             if not waiting or late:
                 campaign.action_mark_reported()
@@ -389,7 +391,10 @@ class KolBookingOffer(models.Model):
                     partner.with_user(self.env.ref("base.user_root")).action_kol_invite_link()
                 except UserError as exc:
                     _logger.warning("No portal login for %s: %s", partner.name, exc)
-            booking.write({"state": "offered", "offer_deadline": fields.Datetime.now() + timedelta(hours=hours)})
+            deadline = fields.Datetime.now() + timedelta(hours=hours)
+            if booking.campaign_id.is_own:  # nobody else is waiting for this one
+                deadline = max(deadline, fields.Datetime.to_datetime(booking.campaign_id.end_date) + timedelta(hours=16))
+            booking.write({"state": "offered", "offer_deadline": deadline})
             if template and partner.email:
                 template.send_mail(booking.id, force_send=False)
             notes.post(booking, _("Offer sent; answer due within %s hours.", hours))
@@ -401,7 +406,7 @@ class KolBookingOffer(models.Model):
             booking.write({"agreed_fee": booking.proposed_rate, "fee_locked": True, "state": "approved"})
             notes.post(booking, _("%s accepted the offer.", booking.partner_id.name))
             campaign = booking.campaign_id
-            if not campaign.booking_ids.filtered(lambda b: b.state in OPEN_OFFER):
+            if not campaign.is_own and not campaign.booking_ids.filtered(lambda b: b.state in OPEN_OFFER):
                 campaign._notify_brand("mail_template_brand_confirmed")
         return True
 

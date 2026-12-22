@@ -28,6 +28,11 @@ DOORS = {
 }
 
 
+def shared(target):
+    """Pages that any kind of login may go to after signing in."""
+    return (target or "").startswith(("/oauth/authorize?", "/account"))
+
+
 def door_of(target):
     if (target or "").startswith(("/app", "/odoo", "/team")):
         return "team"
@@ -48,10 +53,11 @@ class Doors(InstaKolHome):
     # ------------------------------------------------------------ choosing a door
 
     @http.route("/login", type="http", auth="public", sitemap=False)
-    def doors(self, **kw):
+    def doors(self, redirect="", **kw):
+        go = inside(redirect) if shared(redirect) else ""
         if request.session.uid:
-            return request.redirect(home_for(request.session.uid))
-        return request.render("ittify_kol.door_choose", {"doors": DOORS})
+            return request.redirect(go or home_for(request.session.uid))
+        return request.render("ittify_kol.door_choose", {"doors": DOORS, "carry": f"?{urlencode({'redirect': go})}" if go else ""})
 
     @http.route()
     def web_login(self, redirect=None, **kw):
@@ -88,7 +94,7 @@ class Doors(InstaKolHome):
                     done = request.session.authenticate(request.db, {"login": login, "password": post.get("password") or "", "type": "password"})
                     if request.session.uid:
                         self._opened(user)
-                    return request.redirect(self._login_redirect(done["uid"], redirect=inside(redirect) if door_of(redirect) == door else None))
+                    return request.redirect(self._login_redirect(done["uid"], redirect=inside(redirect) if door_of(redirect) == door or shared(redirect) else None))
                 except AccessDenied as exc:
                     log._hit("doorfail", visitor(), 3, 900)
                     locked = exc.args and exc.args != AccessDenied().args
@@ -154,7 +160,7 @@ class Doors(InstaKolHome):
     def account(self, action="", **post):
         user = request.env.user
         log = request.env["kol.security.event"].sudo()
-        error = done = ""
+        error, done = _("That isn't your current password.") if post.get("wrong") else "", ""
         if request.httprequest.method == "POST":
             log._limit("account changes", 20, 900)
             try:
@@ -187,7 +193,31 @@ class Doors(InstaKolHome):
                     error = exc.args[0]
         seen = log.search([("who", "=", user.login), ("kind", "in", ("sign_in", "sign_in_failed", "locked", "password", "two_step"))], limit=8)
         return request.render("ittify_kol.account", {
-            "user": user, "door": user._kol_door(), "error": error, "done": done, "home": home_for(user.id), "seen": seen})
+            "user": user, "door": user._kol_door(), "error": error, "done": done, "home": home_for(user.id), "seen": seen,
+            "mcp_url": request.httprequest.url_root + "mcp", "grants": request.env["kol.mcp.grant"].sudo().search([("user_id", "=", user.id)]),
+            "new_key": request.session.pop("kol_new_key", "")})
+
+    @http.route("/account/apps", type="http", auth="user", methods=["POST"], sitemap=False)
+    def apps(self, action="", name="", password="", write="", **kw):
+        """Disconnect an app, or make a key for one that can't sign in by itself."""
+        user, Grant = request.env.user, request.env["kol.mcp.grant"].sudo()
+        log = request.env["kol.security.event"].sudo()
+        verb, _sep, target = action.partition(":")
+        if verb == "off" and target.isdigit():
+            grant = Grant.search([("id", "=", int(target)), ("user_id", "=", user.id)])
+            if grant:
+                log._note("app", f"Disconnected {grant.name}", user.login)
+                grant.unlink()
+        elif verb == "key" and name.strip():
+            log._limit("account changes", 20, 900)
+            try:
+                with user._assert_can_auth(user=user.id):
+                    user._check_credentials({"login": user.login, "password": password, "type": "password"}, {"interactive": True})
+            except AccessDenied:
+                return request.redirect("/account?wrong=1#apps")
+            request.session["kol_new_key"] = Grant._personal(user, name.strip(), bool(write))
+            log._note("app", f"Made a key for {name.strip()[:60]}", user.login)
+        return request.redirect("/account#apps")
 
     @http.route("/account/two-step", type="http", auth="user", methods=["GET", "POST"], sitemap=False)
     def account_two_step(self, code=None, **kw):

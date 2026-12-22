@@ -11,7 +11,7 @@ from urllib.parse import quote, urlparse
 from odoo import _, fields, http
 from odoo.http import request
 
-from ..services import notes
+from ..services import connect, notes
 from odoo.tools import format_date
 
 from odoo.addons.portal.controllers.portal import CustomerPortal
@@ -164,7 +164,13 @@ class KolPortal(CustomerPortal):
                         "due": campaign.end_date, "days": (campaign.end_date - today).days if campaign.end_date else 99,
                         "urgency": "normal", "note": False,
                     })
-        if (bookings or partner.kol_application == "new") and not partner.kol_details_received:
+        if partner.kol_account_ids and not partner._kol_verified() and not partner.kol_account_ids.filtered("verify_asked"):
+            todos.append({
+                "kind": "verify", "booking": False, "url": "/my/kol/me#accounts",
+                "title": _("Show that your accounts are yours"), "cta": _("Verify my accounts"),
+                "due": False, "days": 98, "urgency": "normal", "note": _("It takes a minute, and brands see a verified mark."),
+            })
+        if (bookings.filtered(lambda b: not b.campaign_id.is_own) or partner.kol_application == "new") and not partner.kol_details_received:
             todos.append({
                 "kind": "details", "booking": False, "url": "/my/kol/me#payment",
                 "title": _("Add your payment details"), "cta": _("Add payment details"),
@@ -205,8 +211,8 @@ class KolPortal(CustomerPortal):
             "todos": self._todos(partner, open_bookings),
             "deal_count": len(request.env["kol.campaign"].sudo()._deals_for(partner)),
             "open_bookings": open_bookings,
-            "on_the_way": sum(open_bookings.mapped("agreed_fee")),
-            "paid_total": sum(bookings.filtered(lambda b: b.state == "paid").mapped("agreed_fee")),
+            "on_the_way": sum(open_bookings.filtered(lambda b: not b.campaign_id.is_own).mapped("agreed_fee")),
+            "paid_total": sum(bookings.filtered(lambda b: b.state == "paid" and not b.campaign_id.is_own).mapped("agreed_fee")),
         })
 
     @http.route("/my/kol/campaigns", type="http", auth="user")
@@ -228,10 +234,12 @@ class KolPortal(CustomerPortal):
             return request.redirect("/my")
         partner = partner.sudo()
         bookings = self._kol_bookings(partner)
+        direct = bookings.filtered(lambda b: b.campaign_id.is_own and b.state != "offered")
+        bookings = bookings.filtered(lambda b: not b.campaign_id.is_own)
         paid = bookings.filtered(lambda b: b.state == "paid")
         year = fields.Date.context_today(partner).year
         return self._kol_render("ittify_kol.portal_money", "money", {
-            "partner": partner,
+            "partner": partner, "direct": direct,
             "pending": bookings - paid,
             "paid": paid.sorted(lambda b: b.paid_on or b.write_date.date(), reverse=True),
             "on_the_way": sum((bookings - paid).mapped("agreed_fee")),
@@ -263,7 +271,8 @@ class KolPortal(CustomerPortal):
             "bank_tail": (bank.acc_number or "")[-4:],
             "banks": MALAYSIAN_BANKS,
             "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env)),
-            "symbol": request.env.company.currency_id.symbol,
+            "symbol": request.env.company.currency_id.symbol, "can_connect": connect.ready(request.env),
+            "codes": {a.id: a._code() for a in partner.with_context(active_test=False).kol_account_ids if not a.verified_by},
         })
 
     @http.route("/my/kol/lang/<string:code>", type="http", auth="user")
