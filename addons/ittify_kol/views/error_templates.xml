@@ -8,7 +8,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta name="theme-color" content="#C8F250"/>
         <title><t t-out="oops_title"/> | InstaKOL</title>
-        <link rel="icon" type="image/svg+xml" href="/ittify_kol/static/img/icon.svg"/>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp ko">

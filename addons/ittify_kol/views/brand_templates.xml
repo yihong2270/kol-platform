@@ -9,8 +9,8 @@
         <meta name="theme-color" t-att-content="'#C8F250' if page_class == 'is-land' else '#1A1918'"/>
         <meta t-if="page_about" name="description" t-att-content="page_about"/>
         <title><t t-out="page_title"/> | InstaKOL</title>
-        <link rel="icon" type="image/svg+xml" href="/ittify_kol/static/img/icon.svg"/>
-        <link rel="apple-touch-icon" href="/ittify_kol/static/img/apple-touch-icon.png"/>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
+        <link rel="apple-touch-icon" t-attf-href="/ittify_kol/static/img/apple-touch-icon.png?v=#{static_v}"/>
         <meta property="og:title" content="InstaKOL. I have a product and a budget."/>
         <meta property="og:description" content="Buy a creator campaign online in Malaysia. See the creators and the price before you pay."/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
@@ -18,7 +18,7 @@
     <body t-attf-class="kp kb #{page_class or ''}">
         <a class="kp-skip" href="#main">Skip to content</a>
         <header class="kb-top"><div class="kb-wide">
-            <a class="kb-logo" href="/brand" aria-label="InstaKOL home"><img t-attf-src="/ittify_kol/static/img/#{'logo.svg' if page_class == 'is-land' else 'logo_light.svg'}" alt="InstaKOL"/></a>
+            <a class="kb-logo" href="/brand" aria-label="InstaKOL home"><img t-attf-src="/ittify_kol/static/img/#{'logo.svg' if page_class == 'is-land' else 'logo_light.svg'}?v=#{static_v}" alt="InstaKOL"/></a>
             <nav class="kb-nav" aria-label="Main">
                 <t t-if="brand">
                     <a href="/brand" t-att-aria-current="'page' if tab == 'home' else None">Campaigns</a>
@@ -45,7 +45,7 @@
             <a href="/web/login">Creator sign-in</a>
         </div></footer>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}}]},"eagerness":"moderate"}]}</script>
-        <script defer="defer" src="/ittify_kol/static/src/portal/brand.js"/>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
@@ -305,7 +305,7 @@
             <!-- the plan, before payment -->
             <div t-if="campaign.state == 'draft'" class="kb-two is-plan">
                 <div>
-                    <div class="kb-says" t-if="campaign.plan_summary"><img src="/ittify_kol/static/img/nine-head-curious.svg" alt="" width="44" height="38"/><p class="kb-say" t-out="campaign.plan_summary"/></div>
+                    <div class="kb-says" t-if="campaign.plan_summary"><img t-attf-src="/ittify_kol/static/img/nine-head-curious.svg?v=#{static_v}" alt="" width="44" height="38"/><p class="kb-say" t-out="campaign.plan_summary"/></div>
                     <h2 class="kb-h"><t t-if="creators"><t t-out="len(creators)"/> <t t-out="'creator' if len(creators) == 1 else 'creators'"/> for your budget</t><t t-else="">No creators yet</t></h2>
                     <div t-if="not creators" class="ia-empty"><h3>Nobody fits this budget and these platforms</h3><p>Raise the budget and fill it again, or start a new campaign with more platforms.</p></div>
                     <t t-call="ittify_kol.brand_creator_rows"/>

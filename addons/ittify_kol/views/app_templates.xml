@@ -8,7 +8,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
         <meta name="theme-color" content="#1A1918"/>
         <title><t t-out="page_title"/> | InstaKOL</title>
-        <link rel="icon" type="image/svg+xml" href="/ittify_kol/static/img/icon.svg"/>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp ia">
@@ -19,7 +19,7 @@
             <t t-out="0"/>
         </main>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/app*"},{"not":{"href_matches":"/app*campaign=*"}},{"not":{"href_matches":"/app/settings?checks=*"}}]},"eagerness":"moderate"}]}</script>
-        <script defer="defer" src="/ittify_kol/static/src/portal/app.js"/>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
@@ -27,7 +27,7 @@
     <template id="app_chrome" name="Staff app: navigation">
         <a class="kp-skip" href="#main">Skip to content</a>
         <header class="ia-rail">
-            <a class="ia-logo" href="/app" aria-label="InstaKOL home"><img src="/ittify_kol/static/img/logo_light.svg" alt="InstaKOL"/></a>
+            <a class="ia-logo" href="/app" aria-label="InstaKOL home"><img t-attf-src="/ittify_kol/static/img/logo_light.svg?v=#{static_v}" alt="InstaKOL"/></a>
             <button type="button" class="ia-jump" data-ia-jump="1" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 20 20"/></svg><span>Jump to</span><kbd>K</kbd></button>
             <nav class="ia-nav" aria-label="Main">
                 <a href="/app" t-att-aria-current="'page' if tab == 'home' else None"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>

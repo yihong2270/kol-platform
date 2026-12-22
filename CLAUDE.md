@@ -49,6 +49,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 - Sass tries to compute `min()`. Write `MIN()` (browsers read it the same).
 - Text inside a shell template that starts with DOCTYPE isn't picked up for translation. Put it in a separate template.
 - `followers` clashes with Odoo's mail followers: use another label.
+- Browsers keep `/static` files for a week. In a template always add `?v=#{static_v}` to a logo, picture or script address (see `models/static_version.py`), or people keep seeing the old one.
 - Bump `THEME_VERSION` in `models/setup.py` after changing the logo or the emails, so the live site reloads them.
 - After changing words in the creator portal, update `i18n/ms.po` and `i18n/zh_CN.po`.
 

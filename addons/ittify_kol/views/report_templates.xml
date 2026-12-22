@@ -7,12 +7,12 @@
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta name="robots" content="noindex, nofollow"/>
         <title><t t-out="campaign.name"/> | Campaign report | <t t-out="company.name"/></title>
-        <link rel="icon" type="image/svg+xml" href="/ittify_kol/static/img/icon.svg"/>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp kr">
         <header class="kr-top">
-            <img class="kr-logo" src="/ittify_kol/static/img/logo.svg" alt="InstaKOL"/>
+            <img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/>
             <span>Campaign report<t t-if="not is_final">, live</t></span>
             <button type="button" class="kr-print" onclick="window.print()">Save as PDF</button>
         </header>
@@ -110,12 +110,12 @@
         <meta name="viewport" content="width=device-width, initial-scale=1"/>
         <meta name="robots" content="noindex, nofollow"/>
         <title><t t-out="campaign.name"/> | Proposed creators | <t t-out="company.name"/></title>
-        <link rel="icon" type="image/svg+xml" href="/ittify_kol/static/img/icon.svg"/>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp kr">
         <header class="kr-top">
-            <img class="kr-logo" src="/ittify_kol/static/img/logo.svg" alt="InstaKOL"/>
+            <img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/>
             <span>Proposed creators</span>
             <button type="button" class="kr-print" onclick="window.print()">Save as PDF</button>
         </header>

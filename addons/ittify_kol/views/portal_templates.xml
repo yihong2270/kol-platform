@@ -8,7 +8,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
         <meta name="theme-color" content="#1A1918"/>
         <title><t t-out="page_title"/> | InstaKOL</title>
-        <link rel="icon" type="image/svg+xml" href="/ittify_kol/static/img/icon.svg"/>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp">
@@ -19,7 +19,7 @@
             <t t-out="0"/>
         </main>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/my/kol*"},{"not":{"href_matches":"/my/kol/lang/*"}}]},"eagerness":"moderate"}]}</script>
-        <script defer="defer" src="/ittify_kol/static/src/portal/portal.js"/>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/portal.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
@@ -29,7 +29,7 @@
         <a class="kp-skip" href="#main">Skip to content</a>
         <header class="kp-top">
             <div class="kp-top-in">
-                <a class="kp-brand" href="/my/kol" aria-label="InstaKOL home"><img src="/ittify_kol/static/img/logo_light.svg" alt="InstaKOL"/></a>
+                <a class="kp-brand" href="/my/kol" aria-label="InstaKOL home"><img t-attf-src="/ittify_kol/static/img/logo_light.svg?v=#{static_v}" alt="InstaKOL"/></a>
                 <nav class="kp-nav" aria-label="Main">
                     <a href="/my/kol" t-att-aria-current="'page' if tab == 'home' else None">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
