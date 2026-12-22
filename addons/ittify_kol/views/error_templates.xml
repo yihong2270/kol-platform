@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- Something broke or isn't there: Nine with a plaster, and one way out. Details show only in debug mode. -->
+    <!-- Something broke or isn't there: what happened, and one way out. Details show only in debug mode. -->
     <template id="oops" name="Error page">&lt;!DOCTYPE html&gt;
 <html lang="en">
     <head>
@@ -13,26 +13,24 @@
     </head>
     <body class="kp ko">
         <main>
-            <div class="ko-cat"><t t-call="ittify_kol.nine_head"><t t-set="mood">backup</t></t></div>
             <h1 t-out="oops_title"/>
             <p t-out="oops_text"/>
             <a class="kp-btn" href="/">Back to InstaKOL</a>
             <pre t-if="debug and (traceback or error_message)" t-out="traceback or error_message"/>
         </main>
-        <script defer="defer" src="/ittify_kol/static/src/portal/nine.js"/>
     </body>
 </html>
     </template>
 
     <template id="oops_404" inherit_id="http_routing.404" name="InstaKOL error 404">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
-            <t t-call="ittify_kol.oops"><t t-set="oops_title">That page got away</t><t t-set="oops_text">It may have moved, or the link is missing a piece.</t></t>
+            <t t-call="ittify_kol.oops"><t t-set="oops_title">Page not found</t><t t-set="oops_text">It may have moved, or the link is missing a piece.</t></t>
         </xpath>
     </template>
 
     <template id="oops_403" inherit_id="http_routing.403" name="InstaKOL error 403">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
-            <t t-call="ittify_kol.oops"><t t-set="oops_title">That one’s not yours</t><t t-set="oops_text">Your login doesn’t open this page. Sign in with another account if you have one.</t></t>
+            <t t-call="ittify_kol.oops"><t t-set="oops_title">You can’t open this page</t><t t-set="oops_text">Your login doesn’t have access to it. Sign in with another account if you have one.</t></t>
         </xpath>
     </template>
 
@@ -44,7 +42,7 @@
 
     <template id="oops_http_error" inherit_id="http_routing.http_error" name="InstaKOL error http_error">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
-            <t t-call="ittify_kol.oops"><t t-set="oops_title">I took a knock</t><t t-set="oops_text">Something broke on our side and it has been logged. Try again in a minute.</t></t>
+            <t t-call="ittify_kol.oops"><t t-set="oops_title">Something broke</t><t t-set="oops_text">It’s on our side and it has been logged. Try again in a minute.</t></t>
         </xpath>
     </template>
 </odoo>

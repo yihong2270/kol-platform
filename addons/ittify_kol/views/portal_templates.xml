@@ -19,7 +19,6 @@
             <t t-out="0"/>
         </main>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/my/kol*"},{"not":{"href_matches":"/my/kol/lang/*"}}]},"eagerness":"moderate"}]}</script>
-        <script defer="defer" src="/ittify_kol/static/src/portal/nine.js"/>
         <script defer="defer" src="/ittify_kol/static/src/portal/portal.js"/>
     </body>
 </html>
@@ -98,10 +97,6 @@
         <t t-call="ittify_kol.portal_shell">
             <t t-set="page_title">Home</t>
             <t t-set="first" t-value="todos[0] if todos else None"/>
-            <div t-attf-class="kp-perch#{'' if first else ' is-calm'}" aria-hidden="true">
-                <t t-if="first" t-call="ittify_kol.nine_sit"><t t-set="mood" t-value="'locked' if first['urgency'] == 'late' else 'curious'"/></t>
-                <img t-else="" src="/ittify_kol/static/img/nine-loaf.svg" alt="" width="382" height="240"/>
-            </div>
             <h1 class="kp-hello">Hi <t t-out="(partner.name or '').split(' ')[0]"/>.</h1>
             <p class="kp-lede" t-if="len(todos) == 1">One thing needs you.</p>
             <p class="kp-lede" t-elif="todos"><t t-out="len(todos)"/> things need you.</p>

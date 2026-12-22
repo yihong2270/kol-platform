@@ -1,6 +1,6 @@
 # InstaKOL
 
-*I have a product, and a budget.* InstaKOL is a self-serve creator campaign channel for Malaysia. A brand types those two things, Nine (the matching AI) plans the creators, the brand pays online, and the campaign runs itself: offers, posts, results, report, refunds.
+*I have a product, and a budget.* InstaKOL is a self-serve creator campaign channel for Malaysia. A brand types those two things, the AI plans the creators, the brand pays online, and the campaign runs itself: offers, posts, results, report, refunds.
 
 One custom Odoo module (`addons/ittify_kol`) holds everything. Working on it with Claude Code? Start with [CLAUDE.md](CLAUDE.md).
 
@@ -8,7 +8,7 @@ One custom Odoo module (`addons/ittify_kol`) holds everything. Working on it wit
 
 | Who | Address | What they do there |
 | --- | --- | --- |
-| Brands | `/brand` | Drag Nine along the budget, describe the product, see the plan, pay, follow the posts, open the report |
+| Brands | `/brand` | Set the budget, describe the product, see the plan, pay, follow the posts, open the report |
 | Creators | `/my/kol` | Accept or decline offers, add post links, send insight screenshots, see payments. English, Malay, Chinese |
 | Staff | `/app` | Schedule board, campaigns, creators, review desk, payouts, settings. Ctrl or Cmd + K jumps anywhere |
 

@@ -33,7 +33,6 @@
         "views/overview_views.xml",
         "views/settings_views.xml",
         "views/menus.xml",
-        "views/nine_templates.xml",
         "views/portal_templates.xml",
         "views/report_templates.xml",
         "views/brand_templates.xml",
@@ -45,7 +44,6 @@
         # Every InstaKOL page (brands, KOLs, staff, client reports): standalone, no Odoo web client.
         "ittify_kol.assets_portal": [
             "ittify_kol/static/src/portal/portal.scss",
-            "ittify_kol/static/src/portal/nine.scss",
             "ittify_kol/static/src/portal/report.scss",
             "ittify_kol/static/src/portal/brand.scss",
             "ittify_kol/static/src/portal/app.scss",

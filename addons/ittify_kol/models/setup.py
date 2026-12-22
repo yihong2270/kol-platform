@@ -26,9 +26,9 @@ TIMEZONE = "Asia/Kuala_Lumpur"
 PORTAL_LANGUAGES = ("ms_MY", "zh_CN")
 BACKUP_KEEP = 7
 
-# InstaKOL identity: Nine the cat. Ink coat, lime eyes, coral collar. The staff app has its own styles; this is Odoo underneath.
+# InstaKOL identity: ink, lime, coral and paper. The staff app has its own styles; this is Odoo underneath.
 # Bump THEME_VERSION to re-apply after changing these values or the logo files in static/img.
-THEME_VERSION = "9"
+THEME_VERSION = "10"
 THEME_COLORS = {
     "color_brand": "#1A1918",      # ink: top bar
     "color_primary": "#1A1918",    # ink: buttons and links

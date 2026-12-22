@@ -76,14 +76,34 @@ class KolDashboard(models.AbstractModel):
                 continue
             rows.append({"id": campaign.id, "name": campaign.name, "client": campaign.client_id.commercial_partner_id.name,
                          "state": campaign.state, "live": live, "insights": insights, "pay": pay_mark,
-                         "late": campaign.overdue_count, "review": campaign.review_count,
+                         "pay_text": _("Pay %s", format_date(self.env, pay, date_format="d MMM")),
+                         "late": campaign.overdue_count, "review": campaign.review_count, **self._board_labels(campaign),
                          "title": f"{format_date(self.env, campaign.start_date, date_format='d MMM')} to "
                                   f"{format_date(self.env, end, date_format='d MMM')}"})
-        return {
-            "weeks": [{"label": format_date(self.env, start + timedelta(days=7 * i), date_format="d MMM"),
-                       "left": round(100.0 * i / weeks, 2)} for i in range(weeks)],
-            "today": round(left(today) + 50.0 / days, 2), "rows": rows[:limit], "more": max(0, len(rows) - limit),
-        }
+        now = round(left(today) + 50.0 / days, 2)
+        marks = [{"label": format_date(self.env, start + timedelta(days=7 * i), date_format="d MMM"),
+                  "left": round(100.0 * i / weeks, 2), "now": False} for i in range(weeks)]
+        marks[(today - start).days // 7] = {"label": _("Today"), "left": now, "now": True}  # takes the place of its own week
+        return {"weeks": marks, "today": now, "rows": rows[:limit], "more": max(0, len(rows) - limit)}
+
+    def _board_labels(self, campaign):
+        """What each bar says: counts of creators, so the board can be read without opening anything."""
+        bookings = campaign.booking_ids
+        booked = bookings.filtered(lambda b: b.state in ("approved", "posted", "insights_due", "insights_ok", "billed", "paid"))
+        total = len(booked)
+        posted = len(booked.filtered("post_ids"))
+        results = len(booked.filtered(lambda b: b.state in ("insights_ok", "billed", "paid")))
+        if campaign.state in ("draft", "proposed"):
+            picked = len(bookings.filtered(lambda b: b.state in ("shortlisted", "proposed")))
+            live = _("%s picked, not confirmed", picked) if picked else _("Not confirmed")
+        elif campaign.state == "approved":
+            asked = len(bookings.filtered(lambda b: b.state == "offered"))
+            live = _("%(yes)s booked, %(ask)s to answer", yes=total, ask=asked) if asked else _("%s booked", total)
+        else:
+            live = _("%(done)s of %(all)s posted", done=posted, all=total)
+        tail = _("Results %(done)s of %(all)s", done=results, all=total) if campaign.state in ("insights", "reporting") else _("Results")
+        return {"live_text": live, "tail_text": tail, "creators": total or len(bookings.filtered(lambda b: b.state in ("shortlisted", "proposed", "offered"))),
+                "done": round(100.0 * posted / total) if total and campaign.state == "running" else 0}
 
     def _pipeline(self):
         Campaign = self.env["kol.campaign"]

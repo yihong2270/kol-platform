@@ -1,6 +1,6 @@
 # InstaKOL: notes for Claude Code
 
-A self-serve creator campaign channel for Malaysia, run by iMedia Asia (Catcha Group). Brands type a product and a budget, get a plan from Nine (the matching AI), pay online, and the campaign runs itself. Staff handle doubtful screenshots and payouts.
+A self-serve creator campaign channel for Malaysia, run by iMedia Asia (Catcha Group). Brands type a product and a budget, get a plan from the matching AI, pay online, and the campaign runs itself. Staff handle doubtful screenshots and payouts.
 
 ## Shape of the code
 
@@ -17,8 +17,8 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `models/campaign.py`, `booking.py`, `submission.py` | The campaign, one creator on it, one insight upload |
 | `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys |
 | `static/src/portal/*.scss` | All styling. `portal.scss` holds the design tokens and rules. Read its header first |
-| `static/src/portal/nine.js`, `views/nine_templates.xml` | Nine: eyes, moods, the budget you drag him along |
-| `design/nine/` | Source of the logo and every picture of Nine. Run `logo.py`, then `export.py` |
+| `static/src/portal/{app,brand,portal}.js` | Small helpers for each part. The landing page redraws its plan card here |
+| `design/nine/` | Source of the wordmark, the app icon and Nine's portrait. Run `logo.py`, then `export.py` |
 | `odoo/` | Dockerfile, start script, Caddy front door |
 
 Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_kol.assets_portal`). There is no front-end framework and no build step. Pages must work without JavaScript.
@@ -36,9 +36,11 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 ## Look and voice
 
 - Ink `#1A1918`, lime `#C8F250`, coral `#FF6A4D`, paper `#F3F2EE`, white. No other colours, gradients or shadows. Coral means late or needs a person.
-- Bricolage Grotesque 800 for headings, tight. Instrument Sans for everything else.
-- Time and money are drawn as bars: the budget bar, the step track, the schedule board.
-- Nine speaks for the AI and appears in empty, waiting, finished and broken moments. Don't use him as decoration, recolour him or change his proportions.
+- Fun but professional, never a cartoon. The fun comes from lime, big plain type and things you can move, not from drawings.
+- The logo is the word InstaKOL and nothing else. No cat, no icon next to it.
+- Bricolage Grotesque 700 for headings. Instrument Sans for everything else.
+- Time and money are drawn as bars: flat, square-ish (6px corners), each with its own label ("1 of 3 posted"). No outlines, stripes, diamonds or legends.
+- Nine, the mascot, is one 44px portrait next to words the AI wrote on a plan. Nowhere else.
 - Plain short sentences, sentence case, buttons that say what happens. No exclamation marks.
 
 ## Traps

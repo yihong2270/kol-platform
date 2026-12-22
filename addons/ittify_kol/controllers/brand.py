@@ -25,6 +25,15 @@ from .portal import compact
 _logger = logging.getLogger(__name__)
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 BRAND_STAGES = ("Plan", "Creators confirm", "Live", "Results")
+# Shown on the landing page, marked "Example plan", until the roster can answer for itself. Client prices, not fees.
+EXAMPLE_CREATORS = [
+    ("TikTok, 1 video", "Beauty, Kuala Lumpur", 68_000, 2_210), ("Instagram, 1 reel", "Lifestyle, Penang", 31_000, 1_170),
+    ("TikTok, 1 video", "Skincare, Johor Bahru", 26_000, 910), ("Facebook, 1 post", "Food, Melaka", 18_000, 650),
+    ("TikTok, 1 video", "Family, Kota Kinabalu", 64_000, 2_340), ("XiaoHongShu, 1 note", "Beauty, Kuala Lumpur", 52_000, 2_600),
+    ("TikTok, 1 video", "Fitness, Kuala Lumpur", 150_000, 6_500), ("Instagram, 1 reel", "Fashion, Kuala Lumpur", 88_000, 4_550),
+    ("YouTube, 1 video", "Beauty, Petaling Jaya", 120_000, 6_500), ("TikTok, 1 video", "Comedy, Shah Alam", 210_000, 11_700),
+    ("YouTube, 1 video", "Tech, Cyberjaya", 180_000, 10_400),
+]
 PLATFORM_NAMES = {"instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube", "facebook": "Facebook", "xhs": "XiaoHongShu"}
 
 
@@ -111,6 +120,52 @@ class BrandChannel(http.Controller):
 
     # ------------------------------------------------------------ public: landing, sign-up
 
+    def _landing_offer(self, stage, budget):
+        """What the landing page's plan card says for a budget. brand.js redraws it the same way as the budget moves."""
+        symbol, rows, views, spent = stage["symbol"], [], 0, 0
+        if stage["open"]:
+            hit = next((point for point in reversed(stage["curve"]) if point["budget"] <= budget), None) or {"mix": [], "views": 0}
+            for code in sorted(set(hit["mix"]), key=lambda c: -hit["mix"].count(c)):
+                count = hit["mix"].count(code)
+                rows.append({"key": str(count), "size": count, "title": PLATFORM_NAMES.get(code, code),
+                             "sub": f"{count} creators" if count > 1 else "1 creator", "views": "", "price": ""})
+            views, spent, creators = hit["views"], budget, len(hit["mix"])
+            said = f"up to {symbol} {budget:,.0f}"
+        else:
+            for person in stage["example"]:
+                if spent + person["price"] <= budget:
+                    spent, views = spent + person["price"], views + person["views"]
+                    rows.append({"key": chr(65 + len(rows)), "size": person["price"], "title": person["title"], "sub": person["sub"],
+                                 "views": f"{compact(person['views'])} views", "price": f"{symbol} {person['price']:,.0f}"})
+            creators, said = len(rows), f"{symbol} {spent:,.0f} of {symbol} {budget:,.0f}"
+        return {"open": stage["open"], "caption": "Your budget buys about" if stage["open"] else "Example plan", "rows": rows, "creators": creators,
+                "views": compact(views), "spent": said, "cpv": f"{symbol} {spent / views:.3f}" if views else "0"}
+
+    def _landing_calendar(self):
+        """The example calendar: real dates, counted from today."""
+        env = request.env
+        today = fields.Date.context_today(env.user)
+        hours = int(config.get(env, "offer_hours") or 48)
+        first = today + timedelta(days=max(3, -(-hours // 24) + 1))
+        last = first + timedelta(days=13)
+        results = last + timedelta(days=7)
+        report = results + timedelta(days=1)
+        days = 35.0
+
+        def label(day):
+            return format_date(env, day, date_format="d MMM")
+
+        def row(name, text, kind, start, end, when, inside=True):
+            return {"name": name, "text": text, "kind": kind, "when": when, "inside": inside,
+                    "left": round(100 * (start - today).days / days, 2), "width": round(100 * (end - start).days / days, 2)}
+
+        return {"weeks": [{"left": 20 * i, "label": label(today + timedelta(days=7 * i))} for i in range(5)], "rows": [
+            row("Creators say yes", f"Each one gets your offer and has {hours} hours to answer.", "ask", today, first, f"{label(today)} to {label(first - timedelta(days=1))}", False),
+            row("Posts go live", "Every link shows up on your page with its views.", "live", first, last + timedelta(days=1), f"{label(first)} to {label(last)}"),
+            row("Results come in", "Creators send the numbers only they can see. We check them.", "tail", last + timedelta(days=1), report, f"{label(last + timedelta(days=1))} to {label(results)}"),
+            row("Report", "Views, reach, engagement and cost per view.", "end", report, report + timedelta(days=1), label(report), False),
+        ]}
+
     @http.route("/brand", type="http", auth="public", website=True, sitemap=True)
     def brand_home(self, **kw):
         brand = _brand()
@@ -123,11 +178,13 @@ class BrandChannel(http.Controller):
             high = max(50_000.0, low * 20)
             budget = self._budget(kw.get("budget"))
             stage = request.env["kol.campaign"].sudo()._brand_curve(low, high)
-            stage = {**stage, "low": low, "high": high, "names": PLATFORM_NAMES, "symbol": request.env.company.currency_id.symbol}
+            stage = {**stage, "low": low, "high": high, "names": PLATFORM_NAMES, "symbol": request.env.company.currency_id.symbol,
+                     "example": [{"title": t, "sub": s, "views": v, "price": p} for t, s, v, p in EXAMPLE_CREATORS]}
             ticks = [t for t in (1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000) if low <= t <= high]
             at = max(0.0, min(1.0, math.log(budget / low) / math.log(high / low)))
             return self._render("ittify_kol.brand_landing", {
                 "product": (kw.get("product") or "")[:120], "budget": budget, "at": round(at, 4),
+                "offer": self._landing_offer(stage, budget), "calendar": self._landing_calendar(),
                 "stage_json": Markup(json.dumps(stage).replace("<", "\\u003c")),
                 "ticks": [(f"{t // 1000}k", round(math.log(t / low) / math.log(high / low), 4)) for t in ticks]})
         campaigns = request.env["kol.campaign"].sudo().search(
