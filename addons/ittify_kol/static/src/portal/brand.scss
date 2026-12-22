@@ -30,7 +30,7 @@ body.kb { padding: 0; background: #fff; min-height: 100vh; display: flex; flex-d
 
 body.is-land {
     background: #fff;
-    .kb-top { background: $lime; }
+    .kb-top { background: $lime; margin-bottom: -1px; position: relative; }  // no hairline between the two lime areas
     .kb-nav a, .kb-nav a:hover { color: $ink; } .kb-nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
     .kb-main { padding-top: 0; }
 }
