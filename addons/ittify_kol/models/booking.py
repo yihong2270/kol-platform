@@ -31,7 +31,7 @@ class KolBooking(models.Model):
                                  help="Locked from the proposed rate when the client approves.")
     fee_locked = fields.Boolean(readonly=True)
     client_price = fields.Monetary("Client price", tracking=True,
-                                   help="What the client pays Kolab for this KOL. Shown on the proposal sheet.")
+                                   help="What the client pays InstaKOL for this KOL. Shown on the proposal sheet.")
     margin = fields.Monetary(compute="_compute_margin", store=True, help="Client price minus KOL fee.")
     margin_percent = fields.Float("Margin %", compute="_compute_margin", store=True, aggregator="avg",
                                   digits=(5, 1))
@@ -299,7 +299,7 @@ class KolBooking(models.Model):
     def action_download_payment_list(self):
         """Server action on the payment list: download the selected rows as Excel for finance."""
         ids = ",".join(str(i) for i in self.ids)
-        return {"type": "ir.actions.act_url", "url": f"/kolab/payments.xlsx?ids={ids}", "target": "self"}
+        return {"type": "ir.actions.act_url", "url": f"/instakol/payments.xlsx?ids={ids}", "target": "self"}
 
     def action_mark_paid(self):
         if not self.env.user.has_group("ittify_kol.group_kol_manager"):
@@ -310,6 +310,9 @@ class KolBooking(models.Model):
             if booking.bill_id and booking.bill_id.state == "draft":
                 booking.bill_id.sudo().action_post()
             booking.write({"state": "paid", "paid_on": fields.Date.context_today(booking)})
+            template = self.env.ref("ittify_kol.mail_template_kol_paid", raise_if_not_found=False)
+            if template and booking.partner_id.email:
+                template.sudo().send_mail(booking.id, force_send=False)
         for campaign in self.campaign_id:
             if all(b.state in ("paid", "cancelled", "declined") for b in campaign.booking_ids):
                 campaign.state = "done"

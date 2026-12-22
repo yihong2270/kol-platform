@@ -1,4 +1,4 @@
-# Translation of the Kolab portal.
+# Translation of the InstaKOL portal.
 msgid ""
 msgstr ""
 "Project-Id-Version: ittify_kol 18.0\n"
@@ -76,9 +76,9 @@ msgstr "<span>Utama</span>"
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid ""
-"<span>I agree that Kolab may keep these details to pay me and for tax "
+"<span>I agree that InstaKOL may keep these details to pay me and for tax "
 "records, under Malaysia's Personal Data Protection Act.</span>"
-msgstr "<span>Saya setuju Kolab menyimpan butiran ini untuk membayar saya dan untuk rekod cukai, di bawah Akta Perlindungan Data Peribadi Malaysia.</span>"
+msgstr "<span>Saya setuju InstaKOL menyimpan butiran ini untuk membayar saya dan untuk rekod cukai, di bawah Akta Perlindungan Data Peribadi Malaysia.</span>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
@@ -586,8 +586,8 @@ msgstr "Jenama telah mengesahkan anda"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
-msgid "These are my own, unedited insights. Kolab may share the numbers with"
-msgstr "Ini insights saya sendiri yang tidak diedit. Kolab boleh kongsi angka ini dengan"
+msgid "These are my own, unedited insights. InstaKOL may share the numbers with"
+msgstr "Ini insights saya sendiri yang tidak diedit. InstaKOL boleh kongsi angka ini dengan"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -665,8 +665,8 @@ msgstr "Dengan pasukan kami"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
-msgid "Wrong or missing account? Tell your Kolab contact."
-msgstr "Akaun salah atau tiada? Beritahu wakil Kolab anda."
+msgid "Wrong or missing account? Tell your InstaKOL contact."
+msgstr "Akaun salah atau tiada? Beritahu wakil InstaKOL anda."
 
 #. module: ittify_kol
 #: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__note

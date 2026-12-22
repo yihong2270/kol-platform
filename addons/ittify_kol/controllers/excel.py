@@ -66,7 +66,7 @@ class _Book:
 
 class KolExcel(http.Controller):
 
-    @http.route(["/kolab/campaign/<int:campaign_id>/proposal.xlsx", "/ittify/campaign/<int:campaign_id>/proposal.xlsx"], type="http", auth="user")
+    @http.route(["/instakol/campaign/<int:campaign_id>/proposal.xlsx", "/kolab/campaign/<int:campaign_id>/proposal.xlsx", "/ittify/campaign/<int:campaign_id>/proposal.xlsx"], type="http", auth="user")
     def proposal(self, campaign_id, **kw):
         """Client-facing: KOLs, their numbers and the client price. No KOL fees or margins."""
         if not request.env.user.has_group("ittify_kol.group_kol_staff"):
@@ -84,7 +84,7 @@ class KolExcel(http.Controller):
         sheet = x.book.add_worksheet("Proposal")
         sheet.write(0, 0, f"KOL proposal: {campaign.name}", x.title)
         sheet.write(1, 0, "Client", x.label)
-        sheet.write(1, 1, campaign.client_id.display_name or "")
+        sheet.write(1, 1, campaign.client_id.commercial_partner_id.name or "")
         sheet.write(2, 0, "Campaign dates", x.label)
         dates = " to ".join(fields.Date.to_string(d) for d in (campaign.start_date, campaign.end_date) if d)
         sheet.write(2, 1, dates or "To be confirmed")
@@ -118,7 +118,7 @@ class KolExcel(http.Controller):
             sheet.write_formula(row + 1, 11, f"=SUM(L7:L{row + 1})", x.total, sum(bookings.mapped("client_price")))
         return x.response(f"{_filename(campaign.code + ' ' + campaign.name)} proposal.xlsx")
 
-    @http.route(["/kolab/payments.xlsx", "/ittify/payments.xlsx"], type="http", auth="user")
+    @http.route(["/instakol/payments.xlsx", "/kolab/payments.xlsx", "/ittify/payments.xlsx"], type="http", auth="user")
     def payments(self, ids="", **kw):
         """Finance: who to pay, how much and where. Campaign managers only."""
         if not request.env.user.has_group("ittify_kol.group_kol_manager"):
@@ -165,7 +165,7 @@ class KolExcel(http.Controller):
 
 class KolBackup(http.Controller):
 
-    @http.route(["/kolab/backup/latest", "/ittify/backup/latest"], type="http", auth="user")
+    @http.route(["/instakol/backup/latest", "/kolab/backup/latest", "/ittify/backup/latest"], type="http", auth="user")
     def latest_backup(self, **kw):
         """The newest nightly database dump. Administrators only."""
         if not request.env.user.has_group("base.group_system"):

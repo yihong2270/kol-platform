@@ -30,6 +30,7 @@ class KolDashboard(models.AbstractModel):
             "months": self._months(today),
             "deadlines": self._deadlines(today),
             "roster": self._roster(),
+            "board": self._board(today),
         }
 
     # ------------------------------------------------------------ parts
@@ -40,10 +41,49 @@ class KolDashboard(models.AbstractModel):
 
     def _needs(self):
         queues = self.env["kol.queue"].search([("key", "!=", "running")])
-        rows = [{"id": q.id, "name": q.name, "description": q.description, "count": q.count, "alert": q.is_alert}
+        rows = [{"id": q.id, "key": q.key, "name": q.name, "description": q.description, "count": q.count, "alert": q.is_alert}
                 for q in queues]
         # Problems first, then the rest of the open work; empty queues are left out.
         return sorted((r for r in rows if r["count"]), key=lambda r: (not r["alert"], -r["count"]))
+
+    def _board(self, today, weeks=8, limit=16):
+        """The schedule board: open campaigns on an eight-week strip, starting last week."""
+        start = today - timedelta(days=today.weekday() + 7)
+        days = weeks * 7
+        last = start + timedelta(days=days)
+
+        def left(day):
+            return max(0.0, min(100.0, 100.0 * (day - start).days / days))
+
+        def bar(first, end):
+            if not first or not end or end <= start or first >= last:
+                return False
+            return {"left": round(left(first), 2), "width": round(max(left(end) - left(first), 0.8), 2)}
+
+        rows = []
+        campaigns = self.env["kol.campaign"].search(
+            [("state", "!=", "done"), ("start_date", "!=", False), ("start_date", "<", last)], order="start_date, id")
+        for campaign in campaigns:
+            end = campaign.end_date or campaign.start_date
+            insights_end = end + timedelta(days=8)
+            pay = end + timedelta(days=int(campaign.payment_term_days or 30))
+            live = bar(campaign.start_date, end + timedelta(days=1))
+            insights = bar(end + timedelta(days=1), insights_end)
+            pay_mark = round(left(pay), 2) if start <= pay < last else False
+            if campaign.state in ("draft", "proposed"):  # nothing is promised yet, so only the hoped-for dates
+                insights = pay_mark = False
+            if not live and not insights and pay_mark is False:
+                continue
+            rows.append({"id": campaign.id, "name": campaign.name, "client": campaign.client_id.commercial_partner_id.name,
+                         "state": campaign.state, "live": live, "insights": insights, "pay": pay_mark,
+                         "late": campaign.overdue_count, "review": campaign.review_count,
+                         "title": f"{format_date(self.env, campaign.start_date, date_format='d MMM')} to "
+                                  f"{format_date(self.env, end, date_format='d MMM')}"})
+        return {
+            "weeks": [{"label": format_date(self.env, start + timedelta(days=7 * i), date_format="d MMM"),
+                       "left": round(100.0 * i / weeks, 2)} for i in range(weeks)],
+            "today": round(left(today) + 50.0 / days, 2), "rows": rows[:limit], "more": max(0, len(rows) - limit),
+        }
 
     def _pipeline(self):
         Campaign = self.env["kol.campaign"]

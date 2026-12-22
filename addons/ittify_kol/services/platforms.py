@@ -85,7 +85,7 @@ def _instagram(env, username, limit=15):
     token = config.get(env, "meta_access_token")
     ig_user = config.get(env, "meta_ig_user_id")
     if not token or not ig_user:
-        raise PlatformError("Instagram: set the Meta access token and Kolab's Instagram user ID in Settings.")
+        raise PlatformError("Instagram is not connected yet, so numbers don't update by themselves.")
     version = config.get(env, "meta_graph_version")
     fields = (
         f"business_discovery.username({username})"
@@ -136,7 +136,7 @@ def _instagram_shortcode(url):
 def _youtube(env, path, params):
     key = config.get(env, "youtube_api_key")
     if not key:
-        raise PlatformError("YouTube: set the YouTube Data API key in Settings.")
+        raise PlatformError("YouTube is not connected yet, so numbers don't update by themselves.")
     resp = requests.get(f"https://www.googleapis.com/youtube/v3/{path}", params={**params, "key": key}, timeout=TIMEOUT)
     payload = resp.json()
     if resp.status_code != 200:
@@ -192,7 +192,7 @@ def youtube_post(env, post):
 def _tikhub(env, path_key, param_key, value):
     key = config.get(env, "tikhub_api_key")
     if not key:
-        raise PlatformError("TikHub: set the TikHub API key in Settings.")
+        raise PlatformError("TikHub is not connected yet, so TikTok and XiaoHongShu numbers don't update by themselves.")
     _count_tikhub_request(env)
     base = config.get(env, "tikhub_base_url").rstrip("/")
     resp = requests.get(

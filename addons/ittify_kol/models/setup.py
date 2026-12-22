@@ -26,12 +26,12 @@ TIMEZONE = "Asia/Kuala_Lumpur"
 PORTAL_LANGUAGES = ("ms_MY", "zh_CN")
 BACKUP_KEEP = 7
 
-# Kolab identity: deep ink, a violet for actions, a warm yellow that marks "where you are" and "now".
+# InstaKOL identity: Nine the cat. Ink coat, lime eyes, coral collar. The staff app has its own styles; this is Odoo underneath.
 # Bump THEME_VERSION to re-apply after changing these values or the logo files in static/img.
-THEME_VERSION = "7"
+THEME_VERSION = "9"
 THEME_COLORS = {
-    "color_brand": "#1D1B3A",      # ink: top bar
-    "color_primary": "#5B4BDB",    # violet: buttons and links
+    "color_brand": "#1A1918",      # ink: top bar
+    "color_primary": "#1A1918",    # ink: buttons and links
     "color_success": "#178F5F",
     "color_info": "#3B6FE0",
     "color_warning": "#E59A00",
@@ -40,7 +40,7 @@ THEME_COLORS = {
 THEME_APPBAR = {
     "color_appsmenu_text": "#F5F4FA",
     "color_appbar_text": "#2A2840",
-    "color_appbar_active": "#FFE7A3",      # warm yellow: marks "where you are"
+    "color_appbar_active": "#EEFBCB",      # lime: marks "where you are"
     "color_appbar_background": "#FFFFFF",
 }
 
@@ -49,7 +49,7 @@ class KolSetup(models.AbstractModel):
     """Company setup, health checks and backups. Safe to run on every start: each step only acts when needed."""
 
     _name = "kol.setup"
-    _description = "Kolab setup and maintenance"
+    _description = "InstaKOL setup and maintenance"
 
     # ------------------------------------------------------------ run on every start
 
@@ -58,6 +58,8 @@ class KolSetup(models.AbstractModel):
         self._setup_company()
         self._setup_theme()
         self._setup_languages()
+        # Logins come from an invite or the brand sign-up page, never from Odoo's own open sign-up form.
+        self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2b")
         return True
 
     @api.model
@@ -69,13 +71,13 @@ class KolSetup(models.AbstractModel):
         has_entries = bool(env["account.move"].search_count([("company_id", "=", company.id)], limit=1))
 
         if company.name in ("My Company", "YourCompany"):
-            company.name = "Kolab"
+            company.name = "InstaKOL"
         if not myr.active:
             myr.active = True
         if has_entries:
             # Currency and chart of accounts cannot change once there are accounting entries.
             if company.currency_id != myr or company.chart_template != "my":
-                _logger.warning("Kolab setup: accounting entries exist, currency/chart left unchanged.")
+                _logger.warning("InstaKOL setup: accounting entries exist, currency/chart left unchanged.")
         else:
             if company.country_id != malaysia:
                 company.country_id = malaysia
@@ -83,7 +85,7 @@ class KolSetup(models.AbstractModel):
                 company.currency_id = myr
             if company.chart_template != "my":
                 env["account.chart.template"].try_loading("my", company, install_demo=False)
-                _logger.info("Kolab setup: Malaysian chart of accounts loaded.")
+                _logger.info("InstaKOL setup: Malaysian chart of accounts loaded.")
         english = env.ref("base.lang_en", raise_if_not_found=False)
         if english and english.date_format == "%m/%d/%Y":
             english.write({"date_format": "%d/%m/%Y", "week_start": "1"})
@@ -94,7 +96,7 @@ class KolSetup(models.AbstractModel):
 
     @api.model
     def _setup_theme(self):
-        """Apply Kolab colours and logo once per THEME_VERSION, so later changes in Settings are kept."""
+        """Apply InstaKOL colours and logo once per THEME_VERSION, so later changes in Settings are kept."""
         env = self.sudo().env
         params = env["ir.config_parameter"]
         if params.get_param("ittify_kol.theme_version") == THEME_VERSION:
@@ -108,8 +110,8 @@ class KolSetup(models.AbstractModel):
             settings.COLOR_ASSET_THEME_URL, settings.COLOR_BUNDLE_THEME_NAME,
             [{"name": name, "value": value} for name, value in THEME_APPBAR.items()])
         company = env.ref("base.main_company")
-        if company.name in ("IT" + "TIFY", "My Company", "YourCompany"):
-            company.name = "Kolab"
+        if company.name in ("IT" + "TIFY", "Ko" + "lab", "My Company", "YourCompany"):
+            company.name = "InstaKOL"
         # Emails were first loaded as "don't update"; reload them so they carry the current name and colours.
         env["ir.model.data"].search([("module", "=", "ittify_kol"), ("model", "=", "mail.template")]).write(
             {"noupdate": False})
@@ -127,7 +129,7 @@ class KolSetup(models.AbstractModel):
             with open(icon, "rb") as handle:
                 menu.web_icon_data = base64.b64encode(handle.read())
         params.set_param("ittify_kol.theme_version", THEME_VERSION)
-        _logger.info("Kolab setup: theme colours and logo applied.")
+        _logger.info("InstaKOL setup: theme colours and logo applied.")
         return True
 
     @api.model
@@ -141,7 +143,7 @@ class KolSetup(models.AbstractModel):
         if missing:
             modules = env["ir.module.module"].search([("state", "=", "installed")])
             modules._update_translations(missing)
-            _logger.info("Kolab setup: languages activated: %s", ", ".join(missing))
+            _logger.info("InstaKOL setup: languages activated: %s", ", ".join(missing))
         return bool(missing)
 
     # ------------------------------------------------------------ integration checks
@@ -216,7 +218,7 @@ class KolSetup(models.AbstractModel):
         run("TikHub (TikTok, XHS)", ["tikhub_api_key"], tikhub)
         run("WhatsApp Cloud API", ["whatsapp_token", "whatsapp_phone_number_id"], whatsapp)
         for name, state, detail in results:
-            _logger.info("Kolab check: %s: %s (%s)", name, state.upper(), detail)
+            _logger.info("InstaKOL check: %s: %s (%s)", name, state.upper(), detail)
         return results
 
     # ------------------------------------------------------------ backups
@@ -243,7 +245,7 @@ class KolSetup(models.AbstractModel):
             subprocess.run(command, env=exec_pg_environ(), check=True, capture_output=True, timeout=3600)
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError) as exc:
             detail = getattr(exc, "stderr", b"") or str(exc).encode()
-            _logger.error("Kolab backup failed: %s", detail.decode(errors="replace")[:500])
+            _logger.error("InstaKOL backup failed: %s", detail.decode(errors="replace")[:500])
             if os.path.exists(path + ".part"):
                 os.remove(path + ".part")
             return False
@@ -253,7 +255,7 @@ class KolSetup(models.AbstractModel):
         size_mb = os.path.getsize(path) / 1048576.0
         self.env["ir.config_parameter"].sudo().set_param(
             "ittify_kol.last_backup", f"{fields.Datetime.now()} UTC, {size_mb:.1f} MB")
-        _logger.info("Kolab backup written: %s (%.1f MB)", os.path.basename(path), size_mb)
+        _logger.info("InstaKOL backup written: %s (%.1f MB)", os.path.basename(path), size_mb)
         return path
 
 
@@ -341,4 +343,4 @@ class ResConfigSettingsChecks(models.TransientModel):
                 "params": {"title": _("Database backup"), "message": message, "type": "success" if path else "danger"}}
 
     def action_kol_backup_download(self):
-        return {"type": "ir.actions.act_url", "url": "/kolab/backup/latest", "target": "self"}
+        return {"type": "ir.actions.act_url", "url": "/instakol/backup/latest", "target": "self"}

@@ -5,7 +5,7 @@
 2. Rename the columns to the ones below (extra columns are ignored):
      name, email, phone, location, niches, languages, instagram, tiktok, youtube, facebook, xhs, notes
    niches and languages: separated by commas, e.g. "Beauty, Food". Handles: without @.
-3. Run:  python3 import_roster.py roster.csv --url https://kol.example.com --db ittify --user you@kolab.my
+3. Run:  python3 import_roster.py roster.csv --url https://kol.example.com --db ittify --user you@instakol.my
    It asks for your password. Run with --dry-run first to see what would change.
 
 Duplicates: a KOL whose email or any handle already exists is updated, not created twice.

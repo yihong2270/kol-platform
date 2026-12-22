@@ -6,9 +6,9 @@
     <head>
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-        <meta name="theme-color" content="#FFFFFF"/>
-        <title><t t-out="page_title"/> | Kolab</title>
-        <link rel="icon" type="image/png" href="/ittify_kol/static/img/favicon.png"/>
+        <meta name="theme-color" content="#1A1918"/>
+        <title><t t-out="page_title"/> | InstaKOL</title>
+        <link rel="icon" type="image/svg+xml" href="/ittify_kol/static/img/icon.svg"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp">
@@ -18,6 +18,8 @@
             <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
             <t t-out="0"/>
         </main>
+        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/my/kol*"},{"not":{"href_matches":"/my/kol/lang/*"}}]},"eagerness":"moderate"}]}</script>
+        <script defer="defer" src="/ittify_kol/static/src/portal/nine.js"/>
         <script defer="defer" src="/ittify_kol/static/src/portal/portal.js"/>
     </body>
 </html>
@@ -28,7 +30,7 @@
         <a class="kp-skip" href="#main">Skip to content</a>
         <header class="kp-top">
             <div class="kp-top-in">
-                <a class="kp-brand" href="/my/kol" aria-label="Kolab home"><img src="/kolab/logo.png" alt="Kolab"/></a>
+                <a class="kp-brand" href="/my/kol" aria-label="InstaKOL home"><img src="/ittify_kol/static/img/logo_light.svg" alt="InstaKOL"/></a>
                 <nav class="kp-nav" aria-label="Main">
                     <a href="/my/kol" t-att-aria-current="'page' if tab == 'home' else None">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
@@ -81,7 +83,7 @@
         <a class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}">
             <span class="kp-row-main">
                 <strong t-out="booking.campaign_id.name"/>
-                <small><t t-out="booking.campaign_id.client_id.name"/></small>
+                <small><t t-out="booking.campaign_id.client_id.commercial_partner_id.name"/></small>
                 <t t-call="ittify_kol.portal_track"/>
                 <small class="kp-row-stage"><t t-call="ittify_kol.portal_stage_label"/></small>
             </span>
@@ -96,6 +98,10 @@
         <t t-call="ittify_kol.portal_shell">
             <t t-set="page_title">Home</t>
             <t t-set="first" t-value="todos[0] if todos else None"/>
+            <div t-attf-class="kp-perch#{'' if first else ' is-calm'}" aria-hidden="true">
+                <t t-if="first" t-call="ittify_kol.nine_sit"><t t-set="mood" t-value="'locked' if first['urgency'] == 'late' else 'curious'"/></t>
+                <img t-else="" src="/ittify_kol/static/img/nine-loaf.svg" alt="" width="382" height="240"/>
+            </div>
             <h1 class="kp-hello">Hi <t t-out="(partner.name or '').split(' ')[0]"/>.</h1>
             <p class="kp-lede" t-if="len(todos) == 1">One thing needs you.</p>
             <p class="kp-lede" t-elif="todos"><t t-out="len(todos)"/> things need you.</p>
@@ -187,7 +193,7 @@
             <a class="kp-back" href="/my/kol/campaigns">Campaigns</a>
             <h1 class="kp-title" t-out="campaign.name"/>
             <p class="kp-sub">
-                <t t-out="campaign.client_id.name"/><t t-if="booking.account_id">, on <t t-out="platforms.get(booking.account_id.platform)"/> @<t t-out="booking.account_id.handle.lstrip('@')"/></t>
+                <t t-out="campaign.client_id.commercial_partner_id.name"/><t t-if="booking.account_id">, on <t t-out="platforms.get(booking.account_id.platform)"/> @<t t-out="booking.account_id.handle.lstrip('@')"/></t>
             </p>
             <div class="kp-deal" t-if="booking.state != 'offered'">
                 <span class="kp-deal-fee" t-out="money(booking.agreed_fee)"/>
@@ -318,7 +324,7 @@
                                     <p class="kp-flash kp-flash-bad" data-kp-upload-error="" hidden="hidden"/>
                                     <label class="kp-check">
                                         <input type="checkbox" name="consent" value="1" required="required"/>
-                                        <span>These are my own, unedited insights. Kolab may share the numbers with <t t-out="campaign.client_id.name"/>.</span>
+                                        <span>These are my own, unedited insights. InstaKOL may share the numbers with <t t-out="campaign.client_id.commercial_partner_id.name"/>.</span>
                                     </label>
                                     <button class="kp-btn" type="submit">Send screenshots</button>
                                 </form>
@@ -419,7 +425,7 @@
                         </span>
                     </div>
                 </div>
-                <p class="kp-hint">Wrong or missing account? Tell your Kolab contact.</p>
+                <p class="kp-hint">Wrong or missing account? Tell your InstaKOL contact.</p>
             </section>
 
             <section id="payment" class="kp-block">
@@ -472,7 +478,7 @@
                     </div>
                     <label class="kp-check">
                         <input type="checkbox" name="consent" value="1" required="required"/>
-                        <span>I agree that Kolab may keep these details to pay me and for tax records, under Malaysia's Personal Data Protection Act.</span>
+                        <span>I agree that InstaKOL may keep these details to pay me and for tax records, under Malaysia's Personal Data Protection Act.</span>
                     </label>
                     <button class="kp-btn" type="submit">Save payment details</button>
                 </form>

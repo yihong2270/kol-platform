@@ -142,7 +142,7 @@ class KolExplore(models.AbstractModel):
             "rates": [{"platform": labels.get(r.platform), "format": r.content_format or "", "price": self._money(r.price)}
                       for r in partner.kol_rate_ids],
             "history": [{
-                "id": b.id, "campaign": b.campaign_id.name, "client": b.campaign_id.client_id.name,
+                "id": b.id, "campaign": b.campaign_id.name, "client": b.campaign_id.client_id.commercial_partner_id.name,
                 "state": states.get(b.state), "fee": self._money(b.agreed_fee or b.proposed_rate),
                 "views": compact(sum(b.post_ids.mapped("views"))),
             } for b in partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)[:8]],

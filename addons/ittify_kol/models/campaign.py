@@ -195,7 +195,7 @@ class KolCampaign(models.Model):
 
     def action_download_proposal(self):
         self.ensure_one()
-        return {"type": "ir.actions.act_url", "url": f"/kolab/campaign/{self.id}/proposal.xlsx", "target": "self"}
+        return {"type": "ir.actions.act_url", "url": f"/instakol/campaign/{self.id}/proposal.xlsx", "target": "self"}
 
     @api.depends("report_token", "shortlist_token")
     def _compute_report_url(self):

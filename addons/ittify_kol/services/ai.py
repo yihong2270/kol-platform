@@ -22,7 +22,7 @@ class AIError(Exception):
 def _call(env, system, content, max_tokens=1500):
     key = config.get(env, "anthropic_api_key")
     if not key:
-        raise AIError("Set the Anthropic API key in Settings.")
+        raise AIError("Claude is not connected yet (ANTHROPIC_API_KEY).")
     resp = requests.post(
         API_URL,
         headers={

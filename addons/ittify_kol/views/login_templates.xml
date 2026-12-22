@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Sign in, set a password, reset it, two-step code: one standalone InstaKOL page instead of Odoo's. -->
+    <template id="auth_shell" name="Sign-in shell">&lt;!DOCTYPE html&gt;
+<html t-att-lang="(request.env.lang or 'en_US').replace('_', '-')">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+        <meta name="theme-color" content="#C8F250"/>
+        <title>Sign in | InstaKOL</title>
+        <link rel="icon" type="image/svg+xml" href="/ittify_kol/static/img/icon.svg"/>
+        <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+    </head>
+    <body class="kp ka">
+        <t t-call="ittify_kol.auth_side"/>
+        <main id="main" class="ka-form"><t t-out="0"/></main>
+        <script defer="defer" src="/ittify_kol/static/src/portal/nine.js"/>
+    </body>
+</html>
+    </template>
+
+    <template id="auth_side" name="Sign-in side panel">
+        <header class="ka-side" data-nine-shy="1">
+            <a class="ka-logo" href="/brand"><img src="/ittify_kol/static/img/logo.svg" alt="InstaKOL"/></a>
+            <div class="ka-say">
+                <h1>Oh, it’s you.</h1>
+                <p>Brands, creators and the team all come in here.</p>
+            </div>
+            <div class="ka-cat"><t t-call="ittify_kol.nine_sit"/></div>
+            <p class="ka-new">New here? <a href="/brand/signup">Start a campaign</a></p>
+        </header>
+    </template>
+
+    <template id="login_layout_instakol" inherit_id="web.login_layout" name="InstaKOL sign-in layout">
+        <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
+            <t t-call="ittify_kol.auth_shell"><t t-out="0"/></t>
+        </xpath>
+    </template>
+
+    <template id="login_instakol" inherit_id="web.login" name="InstaKOL sign-in" priority="99">
+        <xpath expr="//owl-component" position="replace"><h2>Sign in</h2></xpath>
+        <xpath expr="//form" position="attributes">
+            <attribute name="t-attf-class">oe_login_form</attribute>
+        </xpath>
+        <xpath expr="//input[@name='login']" position="attributes"><attribute name="placeholder"/><attribute name="inputmode">email</attribute></xpath>
+        <xpath expr="//input[@name='password']" position="attributes"><attribute name="placeholder"/></xpath>
+        <xpath expr="//button[@type='submit'][hasclass('btn-primary')]" position="replace"><button type="submit" class="btn btn-primary">Sign in</button></xpath>
+        <xpath expr="//a[@t-if='signup_enabled']" position="replace"/>
+        <xpath expr="//a[@t-if='reset_password_enabled']" position="replace"><a t-if="reset_password_enabled" t-attf-href="/web/reset_password?{{ keep_query() }}">Forgot password?</a></xpath>
+    </template>
+
+    <template id="reset_instakol" inherit_id="auth_signup.reset_password" name="InstaKOL reset password">
+        <xpath expr="//form" position="before"><h2 t-if="not message"><t t-if="token">Choose a password</t><t t-else="">Reset your password</t></h2></xpath>
+        <xpath expr="//button[@type='submit']" position="replace">
+            <button type="submit" class="btn btn-primary"><t t-if="token">Save password and sign in</t><t t-else="">Email me a link</t></button>
+        </xpath>
+    </template>
+
+    <template id="signup_instakol" inherit_id="auth_signup.signup" name="InstaKOL set password">
+        <xpath expr="//form" position="before"><h2 t-if="not message">Set up your login</h2></xpath>
+        <xpath expr="//button[@type='submit']" position="replace"><button type="submit" class="btn btn-primary">Save and sign in</button></xpath>
+    </template>
+
+    <template id="totp_instakol" inherit_id="auth_totp.auth_totp_form" name="InstaKOL two-step code">
+        <xpath expr="//h5" position="replace"><h2>Two-step code</h2></xpath>
+        <xpath expr="//div[hasclass('text-muted')]" position="replace"><p class="ka-hint">Type the six-digit code from your authenticator app.</p></xpath>
+    </template>
+
+    <template id="reset_email_instakol" inherit_id="auth_signup.reset_password_email" name="InstaKOL reset email">
+        <xpath expr="//table" position="replace">
+            <div style="background: #F3F2EE; padding: 24px 12px; font-family: 'Instrument Sans', Arial, Helvetica, sans-serif; font-size: 16px; line-height: 1.55; color: #1A1918;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 560px; margin: 0 auto; background: #FFFFFF;">
+                    <tr><td style="background: #1A1918; padding: 18px 28px;"><img t-attf-src="{{ object.get_base_url() }}/ittify_kol/static/img/logo_light.png" alt="InstaKOL" height="34" style="display: block; height: 34px; width: auto;"/></td></tr>
+                    <tr><td style="padding: 30px 28px 34px;">
+                        <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Choose a new password</h1>
+                        <p style="margin: 0 0 12px;">Someone asked to reset the password for <strong t-out="object.login"/>. The link works for <t t-out="user.env['ir.config_parameter'].sudo().get_param('auth_signup.reset_password.validity.hours', 4)"/> hours.</p>
+                        <p style="margin: 24px 0 0;"><a t-att-href="object.partner_id._get_signup_url()" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 999px; font-weight: bold;">Choose a password</a></p>
+                        <p style="margin: 18px 0 0; color: #67625B;">Didn't ask for this? Ignore this email and your password stays the same.</p>
+                    </td></tr>
+                </table>
+            </div>
+        </xpath>
+    </template>
+
+    <!-- Odoo's own account pages (change password, two-step set-up): InstaKOL header, no Odoo footer. -->
+    <template id="frontend_header_instakol" inherit_id="portal.frontend_layout" name="InstaKOL account header" priority="99">
+        <xpath expr="//header" position="replace">
+            <header class="ik-top" t-if="not no_header">
+                <a href="/"><img src="/ittify_kol/static/img/logo_light.svg" alt="InstaKOL"/></a>
+                <nav t-if="request.session.uid"><a href="/">Back to InstaKOL</a><a href="/web/session/logout?redirect=/web/login">Sign out</a></nav>
+            </header>
+        </xpath>
+    </template>
+</odoo>

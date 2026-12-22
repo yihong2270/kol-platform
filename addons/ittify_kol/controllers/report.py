@@ -12,7 +12,7 @@ REPORT_STATES = ("running", "insights", "reporting", "done")
 
 class KolClientReport(http.Controller):
 
-    @http.route(["/kolab/logo.png", "/ittify/logo/on-dark.png"], type="http", auth="public", sitemap=False)
+    @http.route(["/instakol/logo.png", "/kolab/logo.png", "/ittify/logo/on-dark.png"], type="http", auth="public", sitemap=False)
     def logo_on_dark(self, **kw):
         """The company logo in the version made for dark backgrounds (the KOL portal's top bar)."""
         import base64

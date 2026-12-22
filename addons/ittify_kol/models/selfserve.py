@@ -7,6 +7,7 @@ From then on the campaign runs itself: it starts and ends on its dates, collects
 """
 import logging
 import string
+import time
 from datetime import timedelta
 
 from odoo import _, api, fields, models
@@ -22,6 +23,7 @@ OBJECTIVES = [("awareness", "Get seen by as many people as possible"),
 OPEN_OFFER = ("offered",)
 COMMITTED = ("shortlisted", "proposed", "offered", "approved", "posted", "insights_due", "insights_ok", "billed", "paid")
 ACCEPTED = ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")
+_ESTIMATE = {}  # database name -> (time, bookable creators); the public estimate reads this, not the roster
 
 
 class ResPartnerBrand(models.Model):
@@ -108,6 +110,69 @@ class KolCampaignSelfServe(models.Model):
         else:
             result = account.median_views or 0
         return (score / 100.0) * (result or 1.0) / price, price
+
+    # ------------------------------------------------------------ public estimate
+
+    @api.model
+    def _bookable(self):
+        """What each bookable creator offers, without who they are: [(rates by platform, views by platform)]."""
+        hit = _ESTIMATE.get(self.env.cr.dbname)
+        if hit and time.time() - hit[0] < 600:
+            return hit[1]
+        partners = self.env["res.partner"].sudo().search([
+            ("is_kol", "=", True), ("kol_stage", "!=", "prospect"), ("email", "!=", False),
+            ("kol_rate_ids.price", ">", 0), ("kol_account_ids.median_views", ">", 0)], limit=5000)
+        rows = []
+        for partner in partners:
+            rates, views = {}, {}
+            for rate in partner.kol_rate_ids.filtered(lambda r: r.price > 0):
+                rates[rate.platform] = min(rate.price, rates.get(rate.platform, rate.price))
+            for account in partner.kol_account_ids:
+                views[account.platform] = max(account.median_views or 0, views.get(account.platform, 0))
+            rows.append((rates, views))
+        _ESTIMATE[self.env.cr.dbname] = (time.time(), rows)
+        return rows
+
+    @api.model
+    def _brand_estimate(self, budget, platforms=None):
+        """Roughly what a budget buys. Only totals leave this method: no names, no single prices."""
+        Booking = self.env["kol.booking"].sudo()
+        options = []
+        for rates, views in self._bookable():
+            allowed = {p: v for p, v in views.items() if v and (not platforms or p in platforms)}
+            if not allowed:
+                continue
+            platform = max(allowed, key=allowed.get)
+            price = Booking._with_markup(rates.get(platform) or min(rates.values()))
+            options.append((allowed[platform] / price, price, allowed[platform], platform))
+        options.sort(reverse=True)
+        limit = int(config.get(self.env, "max_creators") or 12)
+        spent = total = 0
+        mix = []
+        for _value, price, seen, platform in options:
+            if len(mix) < limit and spent + price <= budget:
+                spent, total = spent + price, total + seen
+                mix.append(platform)
+        digits = max(0, len(str(int(total))) - 2)
+        return {"creators": len(mix), "views": int(round(total, -digits)), "mix": sorted(mix), "open": bool(options)}
+
+    @api.model
+    def _brand_curve(self, low, high, points=44):
+        """The estimate at every stop along the landing page's budget slider, so dragging needs no requests."""
+        key = (self.env.cr.dbname, "curve", low, high)
+        hit = _ESTIMATE.get(key)
+        if hit and time.time() - hit[0] < 600:
+            return hit[1]
+        curve, last = [], None
+        for i in range(points):
+            budget = low * (high / low) ** (i / (points - 1))
+            data = self._brand_estimate(budget)
+            if last is None or (data["creators"], data["views"]) != last:
+                curve.append({"budget": round(budget), "creators": data["creators"], "views": data["views"], "mix": data["mix"]})
+                last = (data["creators"], data["views"])
+        result = {"curve": curve, "open": bool(self._bookable())}
+        _ESTIMATE[key] = (time.time(), result)
+        return result
 
     def _build_plan(self, keep=None):
         """Fill the budget with the best-value creators, keeping any already on the plan. Nothing is offered yet."""
@@ -199,6 +264,7 @@ class KolCampaignSelfServe(models.Model):
         notes.post(campaign, _("Paid online: %(amount)s %(cur)s.", amount=campaign.amount_paid,
                                cur=campaign.currency_id.name))
         campaign.booking_ids.filtered(lambda b: b.state == "shortlisted")._send_offer()
+        campaign._notify_brand("mail_template_brand_paid")
         return True
 
     def _refund_free_money(self, note):
@@ -217,6 +283,7 @@ class KolCampaignSelfServe(models.Model):
             campaign.payment_state = "refunded" if campaign.amount_refunded >= campaign.amount_paid - 0.5 \
                 else "partly_refunded"
             notes.post(campaign, _("Refunded %(amount)s to the brand: %(note)s", amount=amount, note=note))
+            campaign._notify_brand("mail_template_brand_refund")
 
     def _fill_or_refund(self):
         """After a decline: offer the free money to the next best creators who fit it, then refund what's left."""
@@ -224,7 +291,8 @@ class KolCampaignSelfServe(models.Model):
             if campaign.state not in ("approved", "running"):
                 continue
             cache = campaign.match_cache or {}
-            if campaign.state == "approved":
+            in_time = not campaign.start_date or campaign.start_date > fields.Date.context_today(self)
+            if campaign.state == "approved" and in_time:  # once posting starts it is too late to brief someone new
                 options = []
                 for partner in self.env["res.partner"].browse([int(k) for k in cache]).exists():
                     if partner in campaign.booking_ids.partner_id or not partner.email or partner.kol_stage == "prospect":
@@ -259,9 +327,11 @@ class KolCampaignSelfServe(models.Model):
         today = fields.Date.context_today(self)
         Campaign = self.sudo()
         for campaign in Campaign.search([("is_self_serve", "=", True), ("state", "=", "approved")]):
-            pending = campaign.booking_ids.filtered(lambda b: b.state in OPEN_OFFER)
-            accepted = campaign.booking_ids.filtered(lambda b: b.state in ACCEPTED)
-            if campaign.start_date and campaign.start_date <= today and not pending:
+            if campaign.start_date and campaign.start_date <= today:
+                # The date the brand paid for wins: offers still open are closed and their money goes back.
+                campaign.booking_ids.filtered(lambda b: b.state in OPEN_OFFER).action_kol_decline(
+                    _("The campaign started before an answer came."))
+                accepted = campaign.booking_ids.filtered(lambda b: b.state in ACCEPTED)
                 if accepted:
                     campaign.action_start()
                     campaign._notify_brand("mail_template_brand_live")

@@ -1,13 +1,16 @@
 """The brand side of the self-serve channel, at /brand.
 
 Brands are portal users whose company is marked as a brand. They never see the back office, other brands,
-creators' names before they accept, KOL fees or Kolab's margin. Every route checks ownership before sudo().
+creators' names before they accept, KOL fees or InstaKOL's margin. Every route checks ownership before sudo().
 """
 import json
 import logging
+import math
 import re
 from datetime import timedelta
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
+
+from markupsafe import Markup
 
 from odoo import _, fields, http
 from odoo.exceptions import UserError
@@ -15,12 +18,18 @@ from odoo.http import request
 from odoo.tools import format_date
 
 from ..services import config, stripe
+from ..services.roster_csv import as_date, number
 from .excel import client_safe
 from .portal import compact
 
 _logger = logging.getLogger(__name__)
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-BRAND_STAGES = ("Plan", "Paid", "Creators confirm", "Live", "Results")
+BRAND_STAGES = ("Plan", "Creators confirm", "Live", "Results")
+PLATFORM_NAMES = {"instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube", "facebook": "Facebook", "xhs": "XiaoHongShu"}
+
+
+def ints(values):
+    return [int(v) for v in values if str(v).isdigit()]
 
 
 def _brand():
@@ -56,17 +65,24 @@ class BrandChannel(http.Controller):
 
         values.update(money=money, day=day, compact=compact, brand=_brand(), company=env.company.sudo(),
                       flash=request.params.get("message"), flash_error=request.params.get("error"),
-                      stripe_on=stripe.enabled(env), min_budget=float(config.get(env, "min_budget") or 0))
+                      stripe_on=stripe.enabled(env), min_budget=float(config.get(env, "min_budget") or 0),
+                      offer_hours=int(config.get(env, "offer_hours") or 48), platform_names=PLATFORM_NAMES,
+                      symbol=currency.symbol)
         return request.render(template, values, status=status)
+
+    def _budget(self, value, default=5000):
+        """A typed or linked budget, never below the smallest one we take."""
+        minimum = float(config.get(request.env, "min_budget") or 0)
+        return min(max(number(value) or default, minimum), 1_000_000)
 
     def _stage(self, campaign):
         if campaign.state == "draft":
             return 0
         if campaign.state == "approved":
-            return 2 if campaign.booking_ids.filtered(lambda b: b.state == "offered") else 2
+            return 1
         if campaign.state == "running":
-            return 3
-        return 4
+            return 2
+        return 3
 
     def _creators(self, campaign):
         labels = dict(request.env["kol.account"]._fields["platform"].selection)
@@ -87,7 +103,7 @@ class BrandChannel(http.Controller):
                 "niches": booking.partner_id.kol_niche_ids.mapped("name")[:3],
                 "languages": booking.partner_id.kol_language_ids.mapped("name"),
                 "deliverables": booking.deliverables or "", "price": booking.client_price,
-                "why": client_safe(booking.match_reason),
+                "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking),
                 "posts": [{"url": p.url, "views": compact(p.views), "likes": compact(p.likes)} for p in booking.post_ids]
                 if revealed else [],
             })
@@ -99,12 +115,42 @@ class BrandChannel(http.Controller):
     def brand_home(self, **kw):
         brand = _brand()
         if not brand:
-            if not request.env.user._is_public() and not request.env.user.share:
-                return request.redirect("/odoo")
-            return self._render("ittify_kol.brand_landing", {})
+            if kw.get("product") or kw.get("budget") or kw.get("preview"):
+                pass  # a shared link can carry a product and budget; staff can look with ?preview=1
+            elif request.env.user._is_internal():
+                return request.redirect("/app")
+            low = float(config.get(request.env, "min_budget") or 0) or 1000.0
+            high = max(50_000.0, low * 20)
+            budget = self._budget(kw.get("budget"))
+            stage = request.env["kol.campaign"].sudo()._brand_curve(low, high)
+            stage = {**stage, "low": low, "high": high, "names": PLATFORM_NAMES, "symbol": request.env.company.currency_id.symbol}
+            ticks = [t for t in (1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000) if low <= t <= high]
+            at = max(0.0, min(1.0, math.log(budget / low) / math.log(high / low)))
+            return self._render("ittify_kol.brand_landing", {
+                "product": (kw.get("product") or "")[:120], "budget": budget, "at": round(at, 4),
+                "stage_json": Markup(json.dumps(stage).replace("<", "\\u003c")),
+                "ticks": [(f"{t // 1000}k", round(math.log(t / low) / math.log(high / low), 4)) for t in ticks]})
         campaigns = request.env["kol.campaign"].sudo().search(
             [("is_self_serve", "=", True), ("client_id.commercial_partner_id", "=", brand.id)], order="id desc")
         return self._render("ittify_kol.brand_home", {"campaigns": campaigns, "stage": self._stage})
+
+    @http.route("/brand/estimate", type="http", auth="public", sitemap=False)
+    def brand_estimate(self, budget="", platforms="", **kw):
+        """Live estimate under the budget field. Totals only; see _brand_estimate."""
+        codes = [p for p in platforms.split(",") if p in PLATFORM_NAMES]
+        data = request.env["kol.campaign"].sudo()._brand_estimate(min(number(budget), 1_000_000), codes)
+        data["views_text"] = compact(data["views"])
+        return request.make_json_response(data, headers={"Cache-Control": "public, max-age=300"})
+
+    @http.route(["/brand/start"], type="http", auth="public", sitemap=False)
+    def brand_start(self, product="", budget="", **kw):
+        """The landing form lands here: signed-in brands go to the brief, new ones to sign-up, both with it filled in."""
+        carry = urlencode({"product": product.strip()[:120], "budget": f"{self._budget(budget):.0f}"})
+        return request.redirect(("/brand/new?" if _brand() else "/brand/signup?") + carry)
+
+    @http.route("/brand/terms", type="http", auth="public", sitemap=True)
+    def brand_terms(self, **kw):
+        return self._render("ittify_kol.brand_terms", {})
 
     @http.route("/brand/signup", type="http", auth="public", website=True, methods=["GET", "POST"], sitemap=False)
     def brand_signup(self, **post):
@@ -139,8 +185,10 @@ class BrandChannel(http.Controller):
                 })
                 request.env.cr.commit()
                 request.session.authenticate(request.db, {"login": email, "password": password, "type": "password"})
-                return request.redirect("/brand/new")
-        return self._render("ittify_kol.brand_signup", {"errors": errors, "form": post})
+                carry = {k: post[k][:120] for k in ("product", "budget") if post.get(k)}
+                return request.redirect("/brand/new" + ("?" + urlencode(carry) if carry else ""))
+        return self._render("ittify_kol.brand_signup", {
+            "errors": errors, "form": post, "budget": self._budget(post["budget"]) if post.get("budget") else 0})
 
     # ------------------------------------------------------------ new campaign
 
@@ -153,12 +201,9 @@ class BrandChannel(http.Controller):
         today = fields.Date.context_today(env.user)
         errors = []
         if request.httprequest.method == "POST":
-            try:
-                budget = float((post.get("budget") or "0").replace(",", ""))
-            except ValueError:
-                budget = 0
-            start = fields.Date.to_date(post.get("start_date") or False)
-            end = fields.Date.to_date(post.get("end_date") or False)
+            budget = number(post.get("budget"))
+            start = as_date(post.get("start_date"))
+            end = as_date(post.get("end_date"))
             minimum = float(config.get(env, "min_budget") or 0)
             if not (post.get("product") or "").strip():
                 errors.append(_("Tell us what the product is."))
@@ -170,8 +215,8 @@ class BrandChannel(http.Controller):
                 errors.append(_("Start at least 3 days from today, so creators have time to accept."))
             if not end or (start and end < start):
                 errors.append(_("The end date must be after the start date."))
-            platforms = env["kol.platform"].sudo().browse([int(i) for i in request.httprequest.form.getlist("platform")])
-            languages = env["kol.language"].sudo().browse([int(i) for i in request.httprequest.form.getlist("language")])
+            platforms = env["kol.platform"].sudo().browse(ints(request.httprequest.form.getlist("platform")))
+            languages = env["kol.language"].sudo().browse(ints(request.httprequest.form.getlist("language")))
             if not platforms:
                 errors.append(_("Pick at least one platform."))
             if not errors:
@@ -193,8 +238,10 @@ class BrandChannel(http.Controller):
             "platforms": env["kol.platform"].sudo().search([]), "languages": env["kol.language"].sudo().search([]),
             "objectives": env["kol.campaign"]._fields["objective"].selection,
             "earliest": fields.Date.to_string(today + timedelta(days=3)),
-            "picked_platforms": [int(i) for i in request.httprequest.form.getlist("platform")] if errors else [],
-            "picked_languages": [int(i) for i in request.httprequest.form.getlist("language")] if errors else [],
+            "picked_platforms": ints(request.httprequest.form.getlist("platform")) if errors else [],
+            "picked_languages": ints(request.httprequest.form.getlist("language")) if errors else [],
+            "estimate": env["kol.campaign"].sudo()._brand_estimate(self._budget(post.get("budget"))),
+            "budget": self._budget(post.get("budget")),
         })
 
     # ------------------------------------------------------------ one campaign
@@ -233,15 +280,12 @@ class BrandChannel(http.Controller):
         if not campaign or campaign.state != "draft":
             return request.redirect("/brand")
         if budget:
-            try:
-                value = float(budget.replace(",", ""))
-                if value >= float(config.get(request.env, "min_budget") or 0):
-                    campaign.budget = value
-            except ValueError:
-                pass
+            value = number(budget)
+            if value >= float(config.get(request.env, "min_budget") or 0):
+                campaign.budget = value
         keep = campaign.booking_ids.filtered(lambda b: b.state == "shortlisted" and not kw.get("rebuild"))
         added = campaign._build_plan(keep=keep)
-        message = _("%s creators added.", added) if added else _("No more creators fit the money left.")
+        message = _("Creators added: %s.", added) if added else _("No more creators fit the money left.")
         return request.redirect(f"/brand/c/{campaign_id}?message={quote(message)}")
 
     @http.route("/brand/c/<int:campaign_id>/pay", type="http", auth="user", methods=["POST"])

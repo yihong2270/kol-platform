@@ -1,7 +1,7 @@
 {
-    "name": "Kolab",
-    "version": "18.0.2.0.0",
-    "summary": "KOL roster, campaigns, KOL portal, insight screenshots read by AI, payment list",
+    "name": "InstaKOL",
+    "version": "18.0.3.0.0",
+    "summary": "Brands buy creator campaigns online; creators and staff run them here",
     "category": "Marketing",
     "author": "iMedia Asia",
     "license": "LGPL-3",
@@ -10,6 +10,7 @@
         "mail",
         "contacts",
         "portal",
+        "http_routing",
         "account",
         "auth_totp",
         "l10n_my",
@@ -32,17 +33,25 @@
         "views/overview_views.xml",
         "views/settings_views.xml",
         "views/menus.xml",
+        "views/nine_templates.xml",
         "views/portal_templates.xml",
         "views/report_templates.xml",
         "views/brand_templates.xml",
+        "views/app_templates.xml",
+        "views/login_templates.xml",
+        "views/error_templates.xml",
     ],
     "assets": {
-        # The KOL portal and the client report: standalone, no Odoo web client.
+        # Every InstaKOL page (brands, KOLs, staff, client reports): standalone, no Odoo web client.
         "ittify_kol.assets_portal": [
             "ittify_kol/static/src/portal/portal.scss",
+            "ittify_kol/static/src/portal/nine.scss",
             "ittify_kol/static/src/portal/report.scss",
             "ittify_kol/static/src/portal/brand.scss",
+            "ittify_kol/static/src/portal/app.scss",
+            "ittify_kol/static/src/portal/auth.scss",
         ],
+        "web.assets_frontend": ["ittify_kol/static/src/scss/frontend.scss"],
         "web.assets_backend": [
             "ittify_kol/static/src/scss/backend.scss",
             "ittify_kol/static/src/dashboard/*.js",

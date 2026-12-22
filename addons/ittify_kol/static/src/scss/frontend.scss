@@ -1,0 +1,17 @@
+// Odoo's own account pages (/my/security, /my/account) in InstaKOL's clothes.
+@font-face { font-family: "Bricolage Grotesque"; src: url("/ittify_kol/static/fonts/bricolage-grotesque-latin-standard-normal.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Instrument Sans"; src: url("/ittify_kol/static/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+.ik-top {
+    background: #1A1918; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+    img { height: 32px; width: auto; } nav { display: flex; gap: 20px; } nav a { color: #fff; font-weight: 600; text-decoration: none; }
+}
+#wrapwrap:has(.ik-top) {
+    font-family: "Instrument Sans", system-ui, sans-serif; color: #1A1918;
+    h1, h2, h3, h4, h5 { font-family: "Bricolage Grotesque", "Instrument Sans", sans-serif; letter-spacing: -.02em; color: #1A1918; }
+    a:not(.btn) { color: #1A1918; }
+    .ik-top a { color: #fff; }
+    .btn-primary { background: #1A1918; border-color: #1A1918; border-radius: 999px; }
+    .btn-secondary, .btn-light { border-radius: 999px; }
+    .form-control { border-radius: 12px; }
+    .breadcrumb .fa-home { display: none; }
+}
