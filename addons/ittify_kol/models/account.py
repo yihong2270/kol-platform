@@ -5,6 +5,7 @@ from odoo import _, api, fields, models
 from odoo.tools.misc import hash_sign, verify_hash_signed
 
 from ..services import config
+from .reference import TIMEZONE
 
 CONFIRM_HOURS = 72
 
@@ -94,13 +95,13 @@ class ResUsersEmail(models.Model):
     @api.model
     def _cron_team_day(self):
         """On working days, tell everyone on the team what waits for them. Nothing waiting, no email."""
-        today = fields.Date.context_today(self.with_context(tz="Asia/Kuala_Lumpur"))
+        today = fields.Date.context_today(self.with_context(tz=TIMEZONE))
         template = self.env.ref("ittify_kol.mail_template_team_day", raise_if_not_found=False)
         if today.weekday() > 4 or not template or not self._kol_mail_on() or config.get(self.env, "team_mail") == "0":
             return
         team = self.sudo().search([("groups_id", "in", self.env.ref("ittify_kol.group_kol_staff").id), ("share", "=", False)]).filtered(lambda u: u.login_date and "@" in (u.partner_id.email or ""))
         for user in team:
-            needs = self.env["kol.dashboard"].with_user(user).with_context(tz="Asia/Kuala_Lumpur")._needs()
+            needs = self.env["kol.dashboard"].with_user(user).with_context(tz=TIMEZONE)._needs()
             if needs:
                 urgent = sum(n["count"] for n in needs if n["alert"])
                 template.sudo().with_context(needs=needs[:12], headline=_("%s urgent", urgent) if urgent else _("%s things to look at", len(needs))).send_mail(user.partner_id.id, force_send=False)

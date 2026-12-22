@@ -7,6 +7,13 @@
         form.addEventListener("change", (ev) => { if (ev.target.type !== "text") { form.requestSubmit(); } });
     });
 
+    // A wide table that scrolls sideways can be reached and moved with the keyboard.
+    const wide = () => document.querySelectorAll(".ia-scroll, .ia-run").forEach((box) => {
+        if (box.scrollWidth > box.clientWidth + 1) { box.tabIndex = 0; } else { box.removeAttribute("tabindex"); }
+    });
+    window.addEventListener("resize", wide);
+    wide();
+
     // Ask before anything that is hard to undo.
     document.addEventListener("click", (ev) => {
         const button = ev.target.closest("[data-ia-confirm]");

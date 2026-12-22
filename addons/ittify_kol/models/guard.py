@@ -23,6 +23,7 @@ from odoo.exceptions import AccessDenied, UserError
 from odoo.http import request
 
 from ..services import usage
+from .reference import TIMEZONE
 
 _logger = logging.getLogger(__name__)
 
@@ -298,7 +299,10 @@ class IrHttp(models.AbstractModel):
     @classmethod
     def _pre_dispatch(cls, rule, args):
         cls._kol_guard()
-        return super()._pre_dispatch(rule, args)
+        result = super()._pre_dispatch(rule, args)
+        if not request.env.context.get("tz"):  # visitors and new customers: without this their today is yesterday until 8 in the morning
+            request.update_context(tz=TIMEZONE)
+        return result
 
     @classmethod
     def _kol_guard(cls):

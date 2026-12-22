@@ -24,10 +24,11 @@
         <t t-call="ittify_kol.mail_frame"><t t-set="title">You have a job offer</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#offer'"/><t t-set="label">See the offer</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> would like you for <strong t-out="object.campaign_id.name"/>.</p>
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 6px 0 14px; font-size: 16px;">
-            <tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You make</td><td><strong t-out="object.deliverables or '1 post'"/></td></tr>
+            <tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You make</td><td><strong t-out="object._you_make()"/></td></tr>
             <tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You post</td><td><t t-out="format_date(object.campaign_id.start_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/> to <t t-out="format_date(object.campaign_id.end_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/></td></tr>
             <tr t-if="object.campaign_id.delivery != 'none'"><td style="padding: 4px 22px 4px 0; color: #67625B;">The product</td><td><t t-if="object.campaign_id.delivery == 'ship'">They send it to you</t><t t-else="">You go to them</t></td></tr>
-            <tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(object.proposed_rate)"/></strong></td></tr></table>
+            <tr><td style="padding: 4px 22px 4px 0; color: #67625B;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(object.proposed_rate)"/></strong></td></tr>
+            <tr t-if="not object.campaign_id.is_own and object.payment_due_date"><td style="padding: 4px 22px 4px 0; color: #67625B;">In your bank by</td><td><t t-out="format_date(object.payment_due_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/></td></tr></table>
         <p style="margin: 0 0 12px;">Say yes or no by <strong t-out="format_datetime(object.offer_deadline, tz='Asia/Kuala_Lumpur', dt_format='M月d日 EEE HH:mm' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM, h:mm a')"/>. <t t-if="object.campaign_id.is_own">They pay you directly.</t><t t-else="">After that it goes to another creator.</t></p><t t-call="ittify_kol.mail_first_time"/></t>
     </template>
 

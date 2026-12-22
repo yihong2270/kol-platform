@@ -7,7 +7,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from ..services import links, notes, platforms
-from .reference import PLATFORMS
+from .reference import PLATFORMS, TIMEZONE
 
 _logger = logging.getLogger(__name__)
 
@@ -41,7 +41,7 @@ class KolPost(models.Model):
     saves = fields.Integer()
     reach = fields.Integer(help="KOL-submitted.")
     impressions = fields.Integer(help="KOL-submitted.")
-    story_views = fields.Integer(help="KOL-submitted.")
+    story_views = fields.Integer("Story views", help="KOL-submitted.")
     engagements = fields.Integer(compute="_compute_engagements", store=True)
     last_tracked = fields.Datetime(readonly=True)
     last_error = fields.Char(readonly=True)
@@ -51,11 +51,20 @@ class KolPost(models.Model):
     @api.depends("platform", "content_format", "posted_on", "partner_id")
     def _compute_display_name(self):
         platforms = dict(self._fields["platform"]._description_selection(self.env))
-        formats = dict(self._fields["content_format"]._description_selection(self.env))
         for post in self:
             when = fields.Date.to_string(post.posted_on) if post.posted_on else ""
-            post.display_name = " ".join(filter(None, [
-                post.partner_id.name, platforms.get(post.platform), formats.get(post.content_format), when]))
+            post.display_name = " ".join(filter(None, [post.partner_id.name, platforms.get(post.platform), post._kind(), when]))
+
+    def _kind(self):
+        """What it is, said after the platform's name: TikTok video, Instagram Reel, YouTube Short."""
+        self.ensure_one()
+        if self.content_format == "story":
+            return _("Story")
+        if self.platform == "xhs" or self.content_format == "note":
+            return _("note")
+        if self.content_format == "reel":
+            return {"instagram": _("Reel"), "facebook": _("Reel"), "youtube": _("Short")}.get(self.platform) or _("video")
+        return _("video") if self.content_format == "video" else _("post")
 
     @api.depends("platform", "booking_id.partner_id.kol_account_ids")
     def _compute_account(self):
@@ -144,7 +153,7 @@ class KolPost(models.Model):
             values["external_id"] = data["external_id"]
         when = platforms.parse_time(data.get("posted_at"))
         if when:
-            values["posted_on"] = fields.Datetime.context_timestamp(self.with_context(tz="Asia/Kuala_Lumpur"), when).date()
+            values["posted_on"] = fields.Datetime.context_timestamp(self.with_context(tz=TIMEZONE), when).date()
         self.write(values)
         self._look(data.get("who"), data.get("who_id"), when)
         self.env["kol.metric.snapshot"].create({"post_id": self.id, "source": "public", **{
@@ -154,12 +163,12 @@ class KolPost(models.Model):
     @api.model
     def _cron_track_posts(self):
         """Public numbers on days 1, 3, 7 and 30 after posting, and daily while the campaign runs."""
-        today = fields.Date.today()
+        today = fields.Date.context_today(self)
         posts = self.search([("posted_on", ">=", today - timedelta(days=31))])
         for post in posts:
             age = (today - post.posted_on).days if post.posted_on else None
             running = post.campaign_id.state in ("running", "insights")  # until the report is out
-            tracked_today = post.last_tracked and post.last_tracked.date() == today
+            tracked_today = post.last_tracked and fields.Datetime.context_timestamp(self, post.last_tracked).date() == today
             if not tracked_today and (running or age in SNAPSHOT_DAYS):
                 post.with_delay(priority=20, identity_key=identity_exact,
                                 description=f"Track post {post.url}")._track()
@@ -209,4 +218,4 @@ class KolMetricSnapshot(models.Model):
     comments = fields.Integer()
     shares = fields.Integer()
     saves = fields.Integer()
-    story_views = fields.Integer()
+    story_views = fields.Integer("Story views")

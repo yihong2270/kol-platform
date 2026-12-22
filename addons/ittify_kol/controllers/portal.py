@@ -88,7 +88,10 @@ class KolPortal(CustomerPortal):
         def day(date, pattern="EEE d MMM"):
             if not date:
                 return ""
-            if date.year != fields.Date.context_today(partner).year:
+            other_year = date.year != fields.Date.context_today(partner).year
+            if (env.lang or "").startswith("zh"):  # the year first, the weekday last
+                pattern = ("y年" if other_year else "") + "M月d日" + (" EEE" if "EEE" in pattern else "")
+            elif other_year:
                 pattern += " y"
             return format_date(env, date, date_format=pattern)
 
@@ -344,7 +347,6 @@ class KolPortal(CustomerPortal):
             "bank": partner.bank_ids[:1],
             "bank_tail": (partner.bank_ids[:1].acc_number or "")[-4:],
             "platforms": dict(env["kol.post"]._fields["platform"]._description_selection(env)),
-            "formats": dict(env["kol.post"]._fields["content_format"]._description_selection(env)),
             "last_day": booking._last_day() if booking.state == "insights_due" and not booking.post_ids and not booking.campaign_id.is_own else False,
             "max_files": MAX_FILES,
             "max_mb": MAX_BYTES // (1024 * 1024),

@@ -76,6 +76,8 @@ class KolBookingPlan(models.Model):
     """A plan can't change behind an open payment page: the page is closed first."""
     _inherit = "kol.booking"
 
+    took_over = fields.Boolean("Took over a lost place", readonly=True, copy=False, help="Joined after the brand paid, because someone else said no.")
+
     def _plan_moves(self):
         self.campaign_id.filtered(lambda c: c.is_self_serve and c.state == "draft")._close_payment_page()
 
@@ -83,6 +85,7 @@ class KolBookingPlan(models.Model):
     def create(self, vals_list):
         bookings = super().create(vals_list)
         bookings._plan_moves()
+        bookings.filtered(lambda b: b.campaign_id.is_self_serve and b.campaign_id.state != "draft").took_over = True
         return bookings
 
     def write(self, vals):

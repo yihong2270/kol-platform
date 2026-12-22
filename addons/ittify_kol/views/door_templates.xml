@@ -46,7 +46,7 @@
             <form method="post" t-att-action="door['path']">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="redirect" t-att-value="redirect"/>
                 <div class="mb-3"><label for="d-login">Email</label><input id="d-login" name="login" type="text" inputmode="email" autocapitalize="none" autocomplete="username" required="required" t-att-value="login"/></div>
-                <div class="mb-3"><label for="d-pass">Password <a href="/web/reset_password">Forgot password?</a></label><input id="d-pass" name="password" type="password" autocomplete="current-password" required="required" maxlength="200"/></div>
+                <div class="mb-3"><div class="ka-pass"><label for="d-pass">Password</label><a href="/web/reset_password">Forgot password?</a></div><input id="d-pass" name="password" type="password" autocomplete="current-password" required="required" maxlength="200"/></div>
                 <t t-call="ittify_kol.human_check"/>
                 <button type="submit" class="btn-primary">Sign in</button>
             </form>

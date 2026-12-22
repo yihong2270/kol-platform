@@ -4,10 +4,13 @@ import re
 import secrets
 from datetime import timedelta
 
+from odoo.addons.queue_job.job import identity_exact
+
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import connect, notes, platforms, vault
+from ..services import connect, links, notes, platforms, vault
+from .reference import TIMEZONE
 
 _logger = logging.getLogger(__name__)
 LETTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no look-alikes
@@ -143,6 +146,8 @@ class KolPostOfficial(models.Model):
         access = account._access()
         if not access:
             return done
+        if self.content_format == "story":
+            return self._track_story(access) or done
         try:
             code = platforms._instagram_shortcode(self.url)
             if not self.external_id or not self.external_id.isdigit():
@@ -161,6 +166,32 @@ class KolPostOfficial(models.Model):
                     "official": True, "last_error": False, "last_tracked": fields.Datetime.now()})
         self.env["kol.metric.snapshot"].create({"post_id": self.id, "source": "public", "views": self.views, "reach": self.reach, "likes": self.likes,
                                                 "comments": self.comments, "shares": self.shares, "saves": self.saves})
+        self.booking_id._check_insights_complete()
+        return True
+
+    def _track_story(self, access):
+        """Instagram gives a Story's numbers while it is up and never again. So they are read now, and once more just before it goes: those count.
+        When that doesn't work out, the creator is asked for a screenshot like anyone else."""
+        now = fields.Datetime.now()
+        try:
+            mine = next((s for s in connect.instagram_stories(self.env, access) if s["posted_at"] and (links.post(s["url"]) or {}).get("id") == self.external_id), None)
+        except connect.ConnectError as exc:
+            self.account_id.link_error = str(exc)[:200]
+            return False
+        if not mine:
+            return False
+        left = mine["posted_at"] + timedelta(hours=24) - now
+        last = left <= timedelta(hours=1)
+        if not last:
+            self.with_delay(priority=5, eta=max(60, int((left - timedelta(minutes=30)).total_seconds())), identity_key=identity_exact,
+                            description=f"Last look at a Story of {self.partner_id.name}")._track()
+        numbers = connect.instagram_insights(self.env, mine["id"], access, story=True)
+        if numbers.get("reach") is None:
+            return False
+        views = numbers.get("views") or numbers["reach"]
+        self.write({"views": views, "story_views": views, "reach": numbers["reach"], "shares": numbers.get("shares") or 0, "official": last, "last_error": False, "last_tracked": now,
+                    "posted_on": fields.Datetime.context_timestamp(self.with_context(tz=TIMEZONE), mine["posted_at"]).date()})
+        self.env["kol.metric.snapshot"].create({"post_id": self.id, "source": "public", "views": views, "story_views": views, "reach": self.reach, "shares": self.shares})
         self.booking_id._check_insights_complete()
         return True
 

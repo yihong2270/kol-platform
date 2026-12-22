@@ -213,13 +213,14 @@
             </p>
             <div class="kp-deal" t-if="booking.state != 'offered'">
                 <span class="kp-deal-fee" t-out="money(booking.agreed_fee)"/>
-                <span class="kp-deal-for" t-if="booking.deliverables">for <t t-out="booking.deliverables"/></span>
+                <span class="kp-deal-for" t-if="booking.deliverables">for <t t-out="booking._you_make()"/></span>
             </div>
 
             <section t-if="booking.state == 'offered'" id="offer" class="kp-next is-soon">
                 <p class="kp-next-where" t-out="campaign.client_id.commercial_partner_id.name"/>
                 <h2>Will you take this job?</h2>
-                <p class="kp-next-due">You'd be paid <b t-out="money(booking.proposed_rate)"/> for <t t-out="booking.deliverables or '1 post'"/>, posted between <t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/>.</p>
+                <p class="kp-next-due">You'd be paid <b t-out="money(booking.proposed_rate)"/> for <t t-out="booking._you_make()"/>, posted between <t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/>.</p>
+                <p class="kp-next-due" t-if="not campaign.is_own and booking.payment_due_date">The money is in your bank by <b t-out="day(booking.payment_due_date)"/>, once your results are approved.</p>
                 <div class="kp-next-note"><t t-call="ittify_kol.portal_brief"/></div>
                 <p class="kp-next-due" t-if="campaign.is_own"><t t-out="campaign.client_id.commercial_partner_id.name"/> pays you directly, not through InstaKOL.</p>
                 <p class="kp-next-due" t-elif="booking.offer_deadline">Please answer by <t t-out="day(booking.offer_deadline.date())"/>. After that the offer goes to another creator.</p>
@@ -275,7 +276,7 @@
                         <li t-foreach="booking.post_ids" t-as="post">
                             <a t-att-href="post.url" target="_blank" rel="noopener">
                                 <span t-attf-class="kp-plat is-#{post.platform}" t-out="platforms.get(post.platform)"/>
-                                <span class="kp-posts-kind" t-out="formats.get(post.content_format)"/>
+                                <span class="kp-posts-kind" t-out="post._kind()"/>
                                 <span class="kp-posts-day" t-out="day(post.posted_on, 'd MMM')"/>
                             </a>
                             <span class="kp-posts-nums" t-if="post.views or post.likes">
@@ -338,7 +339,7 @@
                             <div class="kp-insight">
                                 <h3>
                                     <span t-attf-class="kp-plat is-#{post.platform}" t-out="platforms.get(post.platform)"/>
-                                    <t t-out="formats.get(post.content_format)"/>, <t t-out="day(post.posted_on, 'd MMM')"/>
+                                    <t t-out="post._kind()"/>, <t t-out="day(post.posted_on, 'd MMM')"/>
                                 </h3>
                                 <ul t-if="subs" class="kp-subs">
                                     <li t-foreach="subs" t-as="sub">
@@ -630,7 +631,7 @@
             <h3>Verify your accounts</h3>
             <p>Brands see a verified mark, and it stops anyone else using your name.</p>
             <div t-if="can_connect" class="kp-proof-go"><a t-foreach="can_connect" t-as="p" class="kp-btn kp-btn-quiet" t-attf-href="/my/kol/connect/#{p}">Sign in with <t t-out="platforms.get(p)"/></a></div>
-            <p t-if="can_connect" class="kp-hint">We read your numbers and never post anything. With Instagram connected you don't need to send screenshots.</p>
+            <p t-if="can_connect" class="kp-hint">We read your numbers and never post anything. With Instagram connected you don't need to send screenshots. Paste a Story's link while it's still up.</p>
             <details t-foreach="left" t-as="a" t-att-open="'open' if len(left) == 1 and not can_connect else None"><summary>@<t t-out="a.handle.lstrip('@')"/> on <t t-out="platforms.get(a.platform)"/></summary>
                 <p t-if="a.verify_asked" class="kp-chip is-soon">Our team is checking this one</p>
                 <ol><li>Put this code anywhere in your bio: <b class="kp-code" t-out="codes.get(a.id)"/></li><li>Save your profile and wait a minute.</li><li>Press Check. You can take the code out afterwards.</li></ol>

@@ -13,6 +13,7 @@ from odoo.tools.convert import convert_file
 from odoo.tools.misc import exec_pg_environ, file_path, find_pg_tool
 
 from ..services import config, platforms, stripe, vault
+from .reference import TIMEZONE
 
 _logger = logging.getLogger(__name__)
 
@@ -21,7 +22,6 @@ try:
 except ImportError:  # pragma: no cover - Pillow ships with Odoo
     Image = None
 
-TIMEZONE = "Asia/Kuala_Lumpur"
 PORTAL_LANGUAGES = ("ms_MY", "zh_CN")
 BACKUP_KEEP = 7
 
@@ -130,7 +130,7 @@ class KolSetup(models.AbstractModel):
             english.write({"date_format": "%d/%m/%Y", "week_start": "1"})
         users = env["res.users"].with_context(active_test=False).search([("share", "=", False), ("tz", "!=", TIMEZONE)])
         users.write({"tz": TIMEZONE})
-        env["res.partner"].search([("tz", "=", False), ("is_kol", "=", True)]).write({"tz": TIMEZONE})
+        env["res.partner"].search([("tz", "=", False), "|", ("is_kol", "=", True), ("user_ids", "!=", False)]).write({"tz": TIMEZONE})
         return True
 
     @api.model

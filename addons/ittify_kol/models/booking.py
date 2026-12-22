@@ -147,6 +147,12 @@ class KolBooking(models.Model):
             term = int(booking.campaign_id.payment_term_days or 30)
             booking.payment_due_date = end + timedelta(days=term) if end else False
 
+    def _you_make(self):
+        """What the creator makes, in their language when it's one of the usual ones."""
+        self.ensure_one()
+        usual = {"1 video": _("1 video"), "1 Reel": _("1 Reel"), "1 Short": _("1 Short"), "1 note": _("1 note"), "1 Story": _("1 Story"), "1 post": _("1 post")}
+        return usual.get(self.deliverables or "1 post") or self.deliverables
+
     def _compute_payout_bank(self):
         for booking in self:
             bank = booking.partner_id.sudo().bank_ids[:1]
@@ -212,7 +218,7 @@ class KolBooking(models.Model):
 
     @api.model
     def _cron_insight_reminders(self):
-        today = fields.Date.today()
+        today = fields.Date.context_today(self)
         for booking in self.search([("state", "=", "insights_due"), ("campaign_id.end_date", "!=", False)]):
             days = (today - booking.campaign_id.end_date).days
             if days in REMINDER_DAYS and booking.reminders_sent < REMINDER_DAYS.index(days) + 1:
@@ -267,8 +273,8 @@ class KolBooking(models.Model):
         bill = self.env["account.move"].sudo().create({
             "move_type": "in_invoice",
             "partner_id": partner.id,
-            "invoice_date": fields.Date.today(),
-            "invoice_date_due": self.payment_due_date or fields.Date.today(),
+            "invoice_date": fields.Date.context_today(self),
+            "invoice_date_due": self.payment_due_date or fields.Date.context_today(self),
             "ref": f"{self.campaign_id.name} / {partner.name}",
             "partner_bank_id": bank.id if bank else False,
             "invoice_line_ids": [(0, 0, {

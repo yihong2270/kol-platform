@@ -123,10 +123,20 @@ class KolCampaignDeals(models.Model):
         pitch = self._asked(partner) if self.open_deal else None
         return (pitch.account_id or account, pitch.price, kind or "Post") if pitch else (account, price, kind)
 
-    def _plan_value(self, partner, score):
+    def _offers(self, partner):
+        """In a plan too: only the account they asked with, at the price they asked for."""
+        pitch = self._asked(partner) if self.open_deal else None
+        if not pitch:
+            return super()._offers(partner)
+        account, price, kind = self._terms(partner)
+        return [(account, price, kind)] if account else []
+
+    def _keen(self, partner):
+        return bool(self.open_deal and self._asked(partner)) or super()._keen(partner)
+
+    def _worth(self, partner, account):
         """Someone who wants the job is more likely to say yes, so they count for a bit more."""
-        value, price = super()._plan_value(partner, score)
-        return (value * 1.3 if value and self.open_deal and self._asked(partner) else value), price
+        return super()._worth(partner, account) * (1.3 if self._keen(partner) else 1.0)
 
     def _pick(self, pitch):
         """Put a creator who asked onto the plan or the sheet, at their price."""
@@ -140,7 +150,7 @@ class KolCampaignDeals(models.Model):
         kind = self._terms(pitch.partner_id)[2]
         booking = Booking.create({
             "campaign_id": self.id, "partner_id": pitch.partner_id.id, "account_id": pitch.account_id.id or self._main_account(pitch.partner_id).id,
-            "proposed_rate": pitch.price, "client_price": Booking._with_markup(pitch.price), "deliverables": f"1 {kind}" if kind else "1 post",
+            "proposed_rate": pitch.price, "client_price": Booking._with_markup(pitch.price), "deliverables": self.env["kol.rate"]._one(pitch.account_id.platform, kind),
             "match_score": self._score(pitch.partner_id), "state": "shortlisted" if self.state == "draft" else "proposed"})
         pitch.state = "picked"
         self.sudo().plan_waiting = False

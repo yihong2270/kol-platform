@@ -512,7 +512,7 @@ msgid "Skip to content"
 msgstr "Terus ke kandungan"
 
 #. module: ittify_kol
-#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__story
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__story code:addons/ittify_kol/models/post.py:0
 msgid "Story"
 msgstr "Story"
 
@@ -742,11 +742,6 @@ msgstr "<span>pengikut</span>"
 #: code:addons/ittify_kol/controllers/join.py:0
 msgid "@%s is already with us. Sign in, or ask us for your invite link."
 msgstr "@%s sudah ada dengan kami. Log masuk, atau minta pautan jemputan anda."
-
-#. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.join_body
-msgid "A brand books you. You see the brief, the dates and your fee, and say yes or no."
-msgstr "Jenama menempah anda. Anda lihat taklimat, tarikh dan bayaran, kemudian terima atau tolak."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
@@ -1094,7 +1089,7 @@ msgstr ". Anda lihat taklimat, tarikh dan bayaran selepas menyertai."
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/workspace.py:0 code:addons/ittify_kol/models/mcp.py:0 code:addons/ittify_kol/models/workspace.py:0
+#: code:addons/ittify_kol/controllers/workspace.py:0 code:addons/ittify_kol/models/mcp.py:0 code:addons/ittify_kol/models/workspace.py:0 code:addons/ittify_kol/models/booking.py:0
 msgid "1 post"
 msgstr "1 siaran"
 
@@ -1497,8 +1492,8 @@ msgstr "Kami menghantar e-mel apabila ada tawaran sesuai, paling banyak sekali s
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
-msgid "We read your numbers and never post anything. With Instagram connected you don't need to send screenshots."
-msgstr "Kami membaca angka anda dan tidak pernah menyiar apa-apa. Dengan Instagram disambungkan, anda tidak perlu hantar tangkapan skrin."
+msgid "We read your numbers and never post anything. With Instagram connected you don't need to send screenshots. Paste a Story's link while it's still up."
+msgstr "Kami membaca angka anda dan tidak pernah menyiar apa-apa. Dengan Instagram disambungkan, anda tidak perlu hantar tangkapan skrin. Tampal pautan Story semasa ia masih dipaparkan."
 
 #. module: ittify_kol
 #. odoo-python
@@ -2752,3 +2747,83 @@ msgstr "{{ object.campaign_id.name }} dibatalkan"
 #: model:mail.template,subject:ittify_kol.mail_template_kol_missed
 msgid "{{ object.campaign_id.name }} is closed"
 msgstr "{{ object.campaign_id.name }} ditutup"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "The money is in your bank by"
+msgstr "Wang masuk ke bank anda sebelum"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ", once your results are approved."
+msgstr ", selepas keputusan anda diluluskan."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
+msgid "In your bank by"
+msgstr "Masuk bank sebelum"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.join_body
+msgid "A brand books you. You see the brief, the dates, your fee and the pay date, then say yes or no."
+msgstr "Jenama menempah anda. Anda lihat taklimat, tarikh, bayaran dan tarikh bayaran, kemudian terima atau tolak."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 video"
+msgstr "1 video"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 Reel"
+msgstr "1 Reel"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 Short"
+msgstr "1 Short"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 note"
+msgstr "1 nota"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 Story"
+msgstr "1 Story"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "video"
+msgstr "video"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "note"
+msgstr "nota"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "post"
+msgstr "siaran"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "Reel"
+msgstr "Reel"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "Short"
+msgstr "Short"

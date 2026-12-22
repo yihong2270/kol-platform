@@ -183,7 +183,7 @@ class KolCampaign(models.Model):
         self._require_state("running")
         for campaign in self:
             if not campaign.end_date:
-                campaign.end_date = fields.Date.today()
+                campaign.end_date = fields.Date.context_today(campaign)
             campaign.state = "insights"
             due = campaign.booking_ids.filtered(lambda b: b.state in ("approved", "posted"))
             due.write({"state": "insights_due"})
@@ -256,13 +256,19 @@ class KolCampaign(models.Model):
         return partners
 
     @staticmethod
-    def _prices(partner):
-        """The lowest price on each platform. Read from the creator's list, so thousands load together."""
-        prices = {}
+    def _rates(partner):
+        """{platform: their cheapest price for one post}. A Story is gone after a day and seen by fewer people, so its price only counts for
+        someone who has no other. Read from the creator's list, so thousands load together."""
+        best = {}
         for rate in partner.kol_rate_ids:
             if rate.price > 0:
-                prices[rate.platform] = min(rate.price, prices.get(rate.platform, rate.price))
-        return prices
+                order = (rate._is_story(), rate.price)
+                if rate.platform not in best or order < best[rate.platform][0]:
+                    best[rate.platform] = (order, rate)
+        return {platform: rate for platform, (_order, rate) in best.items()}
+
+    def _prices(self, partner):
+        return {platform: rate.price for platform, rate in self._rates(partner).items()}
 
     def _main_account(self, partner):
         """The account this campaign would use: on the brief's platforms, the one whose price buys the most views, or else the biggest."""
@@ -345,3 +351,25 @@ class KolRate(models.Model):
     currency_id = fields.Many2one("res.currency", default=lambda self: self.env.company.currency_id)
     usage_rights = fields.Char()
     valid_until = fields.Date()
+
+    def _is_story(self):
+        return "story" in (self.content_format or "").lower()
+
+    @api.model
+    def _one(self, platform, kind):
+        """What a creator makes for one fee, in that platform's own words: TikTok has no Reels, XiaoHongShu has notes."""
+        said = " ".join((kind or "").split())
+        low = said.lower()
+        if "story" in low:
+            return "1 Story"
+        if low in ("", "post", "photo"):
+            return "1 post"
+        if low in ("note", "xhs note", "video note"):
+            return "1 note"
+        if low in ("reel", "reels", "video", "short", "shorts", "short video", "tiktok", "tiktok video", "instagram reel", "ig reel", "youtube video", "youtube short"):
+            if platform == "xhs":
+                return "1 note"
+            if platform in ("instagram", "facebook"):
+                return "1 Reel" if low != "video" else "1 video"
+            return "1 Short" if platform == "youtube" and "short" in low else "1 video"
+        return f"1 {said}"

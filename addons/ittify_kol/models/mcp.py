@@ -305,7 +305,7 @@ class KolMcp(models.AbstractModel):
         campaign = self.env["kol.campaign"].sudo().create({
             "name": product.strip()[:80], "product_name": product.strip()[:120], "brief": description.strip()[:4000], "objective": objective, "budget": min(budget, 1_000_000), "start_date": start, "end_date": end,
             "platform_ids": [(6, 0, self.env["kol.platform"].sudo().search([("code", "in", platforms)]).ids)], "target_location": location.strip()[:80] or False,
-            **self._extras(must_include, must_avoid, delivery, delivery_note), "niche_ids": [(6, 0, self.env["kol.niche"].sudo().search([("name", "in", niches or [])]).ids)],
+            **self._extras(must_include, must_avoid, delivery, delivery_note), "niche_ids": [(6, 0, self.env["kol.niche"].sudo().search([("name", "in", niches or [])]).ids)], "niches_by": "brand" if niches else False,
             "client_id": self.env.user.partner_id.id, "is_self_serve": True, "open_deal": False, "user_id": self.env.ref("base.user_admin").id})
         campaign.with_context(kol_no_ai=True).action_brand_plan()  # the app that asks is an AI already, and it's waiting
         campaign._reasons_soon()

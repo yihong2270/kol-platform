@@ -82,7 +82,6 @@ class KolClientReport(http.Controller):
         bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined", "shortlisted", "proposed", "offered"))
         posts = bookings.post_ids.sorted("views", reverse=True)
         labels = dict(env["kol.post"]._fields["platform"].selection)
-        formats = dict(env["kol.post"]._fields["content_format"].selection)
         views, reach = sum(posts.mapped("views")), sum(posts.mapped("reach"))
         engagements = sum(posts.mapped("engagements"))
         currency = campaign.currency_id
@@ -138,7 +137,7 @@ class KolClientReport(http.Controller):
             "platforms": platforms, "creators": creators,
             "posts": [{
                 "url": p.url, "creator": p.partner_id.name, "platform": labels.get(p.platform), "code": p.platform,
-                "format": formats.get(p.content_format),
+                "format": p._kind(),
                 "date": format_date(env, p.posted_on, date_format="d MMM") if p.posted_on else "",
                 "views": compact(p.views) if p.views else "0", "likes": compact(p.likes), "comments": compact(p.comments),
                 "shares": compact(p.shares), "saves": compact(p.saves),

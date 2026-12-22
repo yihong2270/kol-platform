@@ -135,11 +135,18 @@ def read_account(env, platform, access):
     return {"followers": me["followers"], "total_likes": me.get("total_likes"), "posts_count": me.get("posts_count"), "posts": posts}
 
 
-def instagram_insights(env, media_id, access):
-    """The numbers only the owner can see. Empty when Instagram has none for this post."""
+def instagram_stories(env, access):
+    """[{id, url, posted_at}] of the Stories that are up right now."""
+    data = _call("GET", f"{config.get(env, 'instagram_api')}/{config.get(env, 'meta_graph_version')}/me/stories", "Instagram",
+                 params={"fields": "id,permalink,timestamp", "access_token": access})
+    return [{"id": s.get("id"), "url": s.get("permalink") or "", "posted_at": platforms.parse_time(s.get("timestamp"))} for s in data.get("data") or [] if s.get("id")]
+
+
+def instagram_insights(env, media_id, access, story=False):
+    """The numbers only the owner can see. Empty when Instagram has none for this post. A Story can't be saved, and has them for 24 hours."""
     try:
         data = _call("GET", f"{config.get(env, 'instagram_api')}/{config.get(env, 'meta_graph_version')}/{media_id}/insights", "Instagram",
-                     params={"metric": "views,reach,saved,shares", "access_token": access})
+                     params={"metric": "views,reach,shares" if story else "views,reach,saved,shares", "access_token": access})
     except ConnectError:
         return {}
     found = {}

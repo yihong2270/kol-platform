@@ -12,6 +12,7 @@ import argparse
 import io
 import re
 import sys
+import time
 
 import requests
 
@@ -29,6 +30,17 @@ def figures(amount):
 BROWSER = "Mozilla/5.0 (privacy check) Chrome/140 Safari/537.36"
 
 
+class Patient(requests.Session):
+    """The site slows down anyone who opens 600 pages a minute. Wait for the next minute and carry on."""
+
+    def request(self, *args, **kw):
+        reply = super().request(*args, **kw)
+        while reply.status_code == 429:
+            time.sleep(61 - time.time() % 60)
+            reply = super().request(*args, **kw)
+        return reply
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
@@ -42,13 +54,13 @@ def main():
     args = ap.parse_args()
     base = args.url.rstrip("/")
 
-    def login(user, password):
-        session = requests.Session()
+    def login(user, password, door="team", lands="/app"):
+        session = Patient()
         session.headers["User-Agent"] = BROWSER
         session.get(f"{base}/web/login", params={"db": args.db})
-        token = re.search(r'name="csrf_token" value="([^"]+)"', session.get(f"{base}/team/login").text).group(1)
-        page = session.post(f"{base}/team/login", data={"csrf_token": token, "login": user, "password": password})
-        if "/app" not in page.url:
+        token = re.search(r'name="csrf_token" value="([^"]+)"', session.get(f"{base}/{door}/login").text).group(1)
+        page = session.post(f"{base}/{door}/login", data={"csrf_token": token, "login": user, "password": password})
+        if lands not in page.url or "/login" in page.url:
             sys.exit(f"Could not sign in as {user}")
         return session
 
@@ -58,7 +70,7 @@ def main():
         return reply.get("result"), (reply.get("error") or {}).get("data", {}).get("message")
 
     staff = login(args.user, args.password)
-    outsider = requests.Session()
+    outsider = Patient()
     outsider.headers["User-Agent"] = BROWSER
     outsider.get(f"{base}/web/login?db={args.db}")
     problems, checked = [], 0
@@ -113,11 +125,11 @@ def main():
     # The public budget estimate gives totals only.
     checked += 1
     estimate = outsider.get(f"{base}/brand/estimate?budget=20000").json()
-    if set(estimate) - {"creators", "views", "views_text", "mix", "open"}:
+    if set(estimate) - {"creators", "views", "views_text", "mix", "open", "spent"}:
         problems.append(f"/brand/estimate gives more than totals: {sorted(estimate)}")
 
     if args.kol_user:
-        kol = login(args.kol_user, args.kol_password)
+        kol = login(args.kol_user, args.kol_password, "creator", "/my/kol")
         for model, fields in (("kol.booking", ["client_price", "margin"]), ("kol.campaign", ["margin", "total_fees"])):
             res, err = call(kol, model, "search_read", [], fields=fields)
             checked += 1
@@ -130,7 +142,7 @@ def main():
                 problems.append(f"KOL portal page {path} mentions margin or client price")
 
     if args.brand_user:
-        brand = login(args.brand_user, args.brand_password)
+        brand = login(args.brand_user, args.brand_password, "brand", "/brand")
         home = brand.get(base + "/brand").text
         for cid in sorted(set(int(x) for x in re.findall(r"/brand/c/(\d+)", home))):
             mine = [c for c in campaigns or [] if c["id"] == cid]

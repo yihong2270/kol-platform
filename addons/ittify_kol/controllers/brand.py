@@ -139,13 +139,13 @@ class BrandChannel(http.Controller):
         """What the landing page's plan card says for a budget. brand.js redraws it the same way as the budget moves."""
         symbol, rows, views, spent = stage["symbol"], [], 0, 0
         if stage["open"]:
-            hit = next((point for point in reversed(stage["curve"]) if point["budget"] <= budget), None) or {"mix": [], "views": 0}
+            hit = next((point for point in reversed(stage["curve"]) if point["budget"] <= budget), None) or {"mix": [], "views": 0, "spent": 0}
             for code in sorted(set(hit["mix"]), key=lambda c: -hit["mix"].count(c)):
                 count = hit["mix"].count(code)
                 rows.append({"key": str(count), "size": count, "title": PLATFORM_NAMES.get(code, code),
                              "sub": f"{count} creators" if count > 1 else "1 creator", "views": "", "price": ""})
-            views, spent, creators = hit["views"], budget, len(hit["mix"])
-            said = f"up to {symbol} {budget:,.0f}"
+            views, spent, creators = hit["views"], hit["spent"], len(hit["mix"])
+            said = f"{symbol} {spent:,.0f} of {symbol} {budget:,.0f}"
         else:
             for person in stage["example"]:
                 if spent + person["price"] <= budget:
@@ -299,6 +299,7 @@ class BrandChannel(http.Controller):
             errors.append(_("Say where creators should come, and when."))
         platforms = env["kol.platform"].sudo().browse(ints(form.getlist("platform"))).exists()
         languages = env["kol.language"].sudo().browse(ints(form.getlist("language"))).exists()
+        niches = env["kol.niche"].sudo().browse(ints(form.getlist("niche"))).exists()
         if not platforms:
             errors.append(_("Pick at least one platform."))
         if (post.get("product_url") or "").strip() and not links.web(post["product_url"]):
@@ -307,6 +308,7 @@ class BrandChannel(http.Controller):
             "name": product[:80], "product_name": product[:120], "product_url": links.web(post.get("product_url")) or False, "brief": text[:4000],
             "objective": post.get("objective") if post.get("objective") in dict(env["kol.campaign"]._fields["objective"].selection) else "awareness",
             "budget": min(budget, 1_000_000), "start_date": start, "end_date": end, "platform_ids": [(6, 0, platforms.ids)], "language_ids": [(6, 0, languages.ids)],
+            "niche_ids": [(6, 0, niches.ids)], "niches_by": "brand" if niches else False,
             "target_location": (post.get("location") or "").strip()[:80] or False, "avoid_brands": (post.get("avoid") or "").strip()[:200] or False,
             "open_deal": bool(post.get("open_deal")), **self._brief_extra(post, delivery)}, errors
 
@@ -320,13 +322,13 @@ class BrandChannel(http.Controller):
         today = fields.Date.context_today(env.user)
         chosen = request.httprequest.form
         if campaign and not errors:
-            picked = campaign.platform_ids.ids, campaign.language_ids.ids
+            picked = campaign.platform_ids.ids, campaign.language_ids.ids, campaign.niche_ids.ids if campaign.niches_by == "brand" else []
         else:
-            picked = ints(chosen.getlist("platform")), ints(chosen.getlist("language"))
+            picked = ints(chosen.getlist("platform")), ints(chosen.getlist("language")), ints(chosen.getlist("niche"))
         budget = self._budget(form.get("budget"))
         return self._render("ittify_kol.brand_new", {
             "errors": errors, "form": form, "edit": campaign, "platforms": env["kol.platform"].sudo().search([]), "languages": env["kol.language"].sudo().search([]),
-            "objectives": env["kol.campaign"]._fields["objective"].selection, "deliveries": DELIVERY, "earliest": fields.Date.to_string(today + timedelta(days=3)),
+            "niches": env["kol.niche"].sudo().search([]), "picked_niches": picked[2], "objectives": env["kol.campaign"]._fields["objective"].selection, "deliveries": DELIVERY, "earliest": fields.Date.to_string(today + timedelta(days=3)),
             "picked_platforms": picked[0], "picked_languages": picked[1], "estimate": env["kol.campaign"].sudo()._brand_estimate(budget), "budget": budget})
 
     @http.route("/brand/new", type="http", auth="user", website=True, methods=["GET", "POST"])
@@ -369,7 +371,7 @@ class BrandChannel(http.Controller):
         except UserError as exc:
             return request.redirect(f"{here}?error={quote(exc.args[0])}")
         # A new brief means new judgements: nothing Claude said about the old one is kept.
-        campaign.write({**values, "match_cache": False, "plan_summary": False, "niche_ids": [(5, 0, 0)]})
+        campaign.write({**values, "match_cache": False, "plan_summary": False})
         campaign.action_brand_plan()
         return request.redirect(f"{here}?message={quote(_('Brief saved.'))}")
 
@@ -442,6 +444,7 @@ class BrandChannel(http.Controller):
         creators = self._creators(campaign)
         plan = [c for c in creators if c["state"] not in ("declined",)]
         total = sum(c["price"] for c in plan)
+        unseen = [c for c in plan if not c["views"]]  # XiaoHongShu shows no views, so those creators aren't in the estimate or its cost
         views, soonest = campaign.est_views, fields.Date.context_today(request.env.user) + timedelta(days=campaign._lead_days())
         report = False
         if campaign.state in ("running", "insights", "reporting", "done"):
@@ -449,8 +452,8 @@ class BrandChannel(http.Controller):
             report = f"/report/{campaign.report_token}"
         return self._render("ittify_kol.brand_campaign", {
             "campaign": campaign, "creators": plan, "declined": [c for c in creators if c["state"] == "declined"],
-            "total": total, "est_views": compact(views) if views else "0",
-            "cpv": (total / views) if views else 0, "budget_left": (campaign.budget or 0) - total,
+            "total": total, "est_views": compact(views) if views else "",
+            "cpv": ((total - sum(c["price"] for c in unseen)) / views) if views else 0, "unseen": unseen, "budget_left": (campaign.budget or 0) - total,
             "asked": self._asked(campaign) if campaign.state == "draft" else [],
             "too_soon": campaign.state == "draft" and campaign.start_date < soonest, "earliest": fields.Date.to_string(soonest),
             "parcels": [c for c in plan if c["ship"] and c["ship"]["state"] == "to_send"], "may_cancel": not campaign.is_practice and campaign._brand_may_cancel(),
@@ -517,7 +520,11 @@ class BrandChannel(http.Controller):
         if added:
             message = _("Creators added: %s.", added)
         else:
-            message = _("Saved. No more creators fit the money left.") if campaign.booking_ids else _("Saved. We keep looking for creators.")
+            most, left = config.get_int(request.env, "max_creators", 12), campaign.budget - sum(campaign.booking_ids.mapped("client_price"))
+            if len(campaign.booking_ids) >= most and left > campaign.budget * 0.15:
+                message = _("Saved. A plan holds %s creators and yours is full. To use the rest, press Start the plan over and we pick bigger names.", most)
+            else:
+                message = _("Saved. No more creators fit the money left.") if campaign.booking_ids else _("Saved. We keep looking for creators.")
         return request.redirect(f"/brand/c/{campaign_id}?message={quote(message)}")
 
     @http.route("/brand/c/<int:campaign_id>/pay", type="http", auth="user", methods=["POST"])

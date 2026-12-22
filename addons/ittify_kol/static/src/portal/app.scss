@@ -61,8 +61,8 @@ body.ia { padding-bottom: calc(#{$nav-h} + env(safe-area-inset-bottom, 0px)); fo
     }
     .ia-main { padding: 34px 44px 64px; }
 }
-@media (min-width: 900px) { .ia-more { display: none; } }
-.ia-more {  // phones: everything that isn't in the bar at the bottom
+@media (min-width: 900px) { .ia-menu { display: none; } }
+.ia-menu {  // phones: everything that isn't in the bar at the bottom
     position: absolute; right: 12px; top: 6px; z-index: 30; color: #fff;
     summary { list-style: none; cursor: pointer; padding: 8px 12px; border-radius: 8px; font-weight: 600; font-size: 15px; &::-webkit-details-marker { display: none; } }
     &[open] summary { background: $ink-soft; }
@@ -108,7 +108,7 @@ $who: 220px; $state: 104px; $gap: 18px;
     span { display: block; padding: 0 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     &.is-draft, &.is-proposed { background: $bar-open; color: $muted; font-weight: 500; }
     &.is-approved { background: $bar-booked; color: $ink; }
-    &.is-insights, &.is-reporting { background: #8C867C; color: #fff; }
+    &.is-insights, &.is-reporting { background: #6B665E; color: #fff; }
     &.is-running::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: var(--done, 0); background: $lime; }
     &.is-tail { background: $lime; color: $ink; } &.is-tail.is-ahead { background: $lime-soft; } &.is-tail.is-late { background: $coral; }
 }
@@ -152,6 +152,7 @@ $who: 220px; $state: 104px; $gap: 18px;
 // ------------------------------------------------------------ tables
 
 .ia-scroll { overflow-x: auto; }
+.ia-table td > a > strong { display: inline-block; padding: 3px 0; }
 .ia-table {
     width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.35;
     thead th { text-align: left; font-weight: 600; font-size: 13px; color: $muted; padding: 8px 12px 8px 0; border-bottom: 1.5px solid $ink; white-space: nowrap; }
@@ -178,7 +179,7 @@ input.ia-num { width: 130px !important; }
     button, a { border: 0; background: none; padding: 6px 0; margin-left: 14px; font: 600 14px/1 $text; color: $ink; cursor: pointer; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &:hover { background: $lime; } &.is-bad { color: $bad; text-decoration-color: transparent; &:hover { background: $bad-bg; } } }
 }
 .ia-acts { text-align: right !important; white-space: nowrap; }
-.ia-text { border: 0; background: none; font: 600 14px/1 $text; cursor: pointer; color: $ink; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &.is-bad { color: $bad; text-decoration-color: transparent; } }
+.ia-text { border: 0; padding: 0; background: none; font: 600 14px/1 $text; cursor: pointer; color: $ink; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &.is-bad { color: $bad; text-decoration-color: transparent; } }
 .ia-stage, .ia-status { font-weight: 600; font-size: 14px; white-space: nowrap; &::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: #A8A299; } }
 .ia-stage {
     &.is-draft::before, &.is-proposed::before { background: $bar-booked; } &.is-running::before { background: $leaf; }
@@ -238,7 +239,7 @@ input.ia-num { width: 130px !important; }
 }
 .ia-chips-label { flex-basis: 100%; font-weight: 600; font-size: 14px; }
 .ia-chips-gap { width: 1.5px; height: 20px; background: $line; margin: 0 8px; }
-.ia-more { summary { cursor: pointer; font-weight: 600; font-size: 14px; } > *:not(summary) { margin-top: 10px; } }
+.ia-more { summary { cursor: pointer; font-weight: 600; font-size: 14px; padding: 5px 0; } > *:not(summary) { margin-top: 10px; } }
 
 // ------------------------------------------------------------ forms
 
@@ -348,7 +349,7 @@ input.ia-num { width: 130px !important; }
 
 .tk-account { padding: 22px 0 28px; border-bottom: 1px solid $line; &:last-child { border: 0; }
     header { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; h3 { font: 600 17px/1.3 $text; } a { text-decoration: none; &:hover { text-decoration: underline; } } small { color: $muted; } }
-    dl { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 14px; dt { font-size: 13.5px; color: $muted; } dd { font: 700 25px/1.15 $display; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } small { font-size: 13.5px; } .is-up { color: $ok; } .is-down { color: $bad; } }
+    dl { display: flex; flex-wrap: wrap; gap: 14px 34px; margin-top: 14px; dt { font-size: 13.5px; color: $muted; } dd { font: 700 25px/1.15 $display; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } small { display: block; font: 400 13.5px/1.4 $text; letter-spacing: 0; } .is-up { color: $ok; } .is-down { color: $bad; } }
 }
 .ia .tk-flag { margin-top: 8px; color: $warn; font-weight: 600; font-size: 15px; }
 .tk-trend { margin: 18px 0 6px; svg { display: block; width: 100%; height: 84px; overflow: visible; } path { fill: none; stroke: $ink; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; } figcaption { font-size: 13.5px; color: $muted; margin-top: 6px; } }

@@ -15,7 +15,7 @@ from odoo.addons.queue_job.job import identity_exact
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import ai, config, notes
+from ..services import ai, config, mix, notes, words
 
 _logger = logging.getLogger(__name__)
 
@@ -26,6 +26,12 @@ OPEN_OFFER = ("offered",)
 COMMITTED = ("shortlisted", "proposed", "offered", "approved", "posted", "insights_due", "insights_ok", "billed", "paid")
 ACCEPTED = ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")
 PLAN_MINUTES = 3  # how long the page waits for Claude before it builds the plan without
+UNSEEN = 10  # XiaoHongShu shows no views. We count ten for each like, comment, share or save: on the low side, so nobody is oversold
+REACTING = 0.03  # and where reactions aren't known yet, three viewers in a hundred
+SPREAD = 0.94  # ten times the views counts for 8.7 times as much: for the same money, more creators are safer than one big one
+POOR_FIT = 35  # below this, Claude says the creator doesn't suit the brief, and they aren't booked
+OFF_NICHE = 0.35  # someone outside the brief's niches has to be about three times the value to be picked
+UNREAD = 0.5  # once Claude has read about some creators, the others need to be twice the value
 _ESTIMATE = {}  # (database, what) -> (time, answer); the public estimate reads this, not the roster
 
 
@@ -45,6 +51,7 @@ class KolCampaignSelfServe(models.Model):
     objective = fields.Selection(OBJECTIVES, default="awareness")
     plan_summary = fields.Text("Plan summary", help="Written by the AI for the brand.")
     planning = fields.Datetime(copy=False, help="Set while a job builds the plan; the brand's page waits for it.")
+    niches_by = fields.Selection([("brand", "The brand"), ("ai", "Claude, from the brief"), ("words", "Words in the brief")], string="Niches chosen by", readonly=True, copy=False)
     payment_state = fields.Selection([
         ("unpaid", "Not paid"), ("pending", "Payment started"), ("paid", "Paid"),
         ("partly_refunded", "Paid, part refunded"), ("refunded", "Refunded"),
@@ -79,8 +86,7 @@ class KolCampaignSelfServe(models.Model):
     def _terms(self, partner):
         """(account, price, what they make) this campaign would book the creator on. The price is 0 when they have none on that platform."""
         account = self._main_account(partner)
-        rates = [r for r in partner.kol_rate_ids if r.price > 0 and r.platform == account.platform]
-        rate = min(rates, key=lambda r: r.price) if rates else None
+        rate = self._rates(partner).get(account.platform)
         return account, rate.price if rate else 0.0, (rate.content_format if rate else "") or ""
 
     def _read_brief_with_ai(self):
@@ -100,7 +106,7 @@ class KolCampaignSelfServe(models.Model):
         languages = env["kol.language"].search([("name", "in", result.get("languages") or [])])
         values = {"plan_summary": str(result.get("summary") or "")[:600]}
         if niches and not self.niche_ids:
-            values["niche_ids"] = [(6, 0, niches.ids)]
+            values.update(niche_ids=[(6, 0, niches.ids)], niches_by="ai")
         if languages and not self.language_ids:
             values["language_ids"] = [(6, 0, languages.ids)]
         if result.get("location") and not self.target_location:
@@ -108,44 +114,61 @@ class KolCampaignSelfServe(models.Model):
         self.write(values)
         return True
 
-    def _plan_value(self, partner, score):
-        """How good a buy this creator is for the brand's objective: fit times expected result per ringgit."""
-        account, fee, _kind = self._terms(partner)
-        if not fee:
-            return 0.0, 0.0
-        price = self.env["kol.booking"]._with_markup(fee)
-        if self.objective == "engagement":
-            result = (account.median_views or 0) * max(account.engagement_rate or 0.0, 0.5) / 100.0
-        else:
-            result = account.median_views or 0
-        if account.verified_by:  # proved accounts come first when the numbers are close
-            result *= 1.1
-        return (score / 100.0) * (result or 1.0) / price, price
+    @api.model
+    def _brings(self, objective, followers, views, engagement):
+        """What one post should bring, for comparing creators: views, or people reacting when that's what the brand is after."""
+        reactions = (followers or 0) * (engagement or 0.0) / 100.0
+        views = views or reactions * UNSEEN
+        return ((reactions or views * REACTING) if objective == "engagement" else views) ** SPREAD
+
+    def _worth(self, partner, account):
+        """What this account should bring this brand. Proved accounts come first when the numbers are close."""
+        return self._brings(self.objective, account.followers, account.median_views, account.engagement_rate) * (1.1 if account.verified_by else 1.0)
+
+    def _offers(self, partner):
+        """[(account, price, what they make)]: every way this campaign could book them. Someone with only a Story price isn't planned by itself:
+        we don't know how many people see their Stories."""
+        wanted = set(self.platform_ids.mapped("code"))
+        rates = {code: rate for code, rate in self._rates(partner).items() if (not wanted or code in wanted) and not rate._is_story()}
+        return [(a, rates[a.platform].price, rates[a.platform].content_format or "") for a in partner.kol_account_ids if a.platform in rates]
 
     def _options(self, taken):
-        """[(value, price, creator)] still bookable for this brief, best buy first."""
-        cache = self.match_cache or {}
-        found = []
+        """Every creator still bookable for this brief, once for each account, the way services/mix.py wants them."""
+        cache, Booking, found = self.match_cache or {}, self.env["kol.booking"], []
+        read = any(isinstance(hit.get("fit"), (int, float)) for hit in cache.values())
         for partner in self.env["res.partner"].browse([int(k) for k in cache]).exists() - taken:
+            hit = cache[str(partner.id)]
             if not partner.email or partner.kol_stage == "prospect" or not (partner.active or self.is_practice):
                 continue
-            value, price = self._plan_value(partner, cache[str(partner.id)].get("score") or 0)
-            if value > 0:
-                found.append((value, price, partner))
-        return sorted(found, key=lambda o: -o[0])
+            weight = (hit.get("score") or 0) / 100.0
+            if isinstance(hit.get("fit"), (int, float)):
+                if hit["fit"] < POOR_FIT:
+                    continue
+            elif read:
+                weight *= UNREAD
+            elif self.niche_ids and not (partner.kol_niche_ids & self.niche_ids or self._keen(partner)):
+                weight *= OFF_NICHE
+            for account, fee, kind in self._offers(partner):
+                worth = weight * self._worth(partner, account)
+                if worth > 0:
+                    found.append((worth, Booking._with_markup(fee), partner.id, account, fee, kind))
+        return found
 
-    def _book(self, partner):
+    def _keen(self, partner):
+        """Filled in by models/deals.py: they asked for this job themselves."""
+        return False
+
+    def _book(self, option):
         """Put a creator on this campaign at their price. Nothing is offered yet."""
-        account, fee, kind = self._terms(partner)
-        hit = (self.match_cache or {}).get(str(partner.id)) or {}
-        Booking = self.env["kol.booking"].sudo()
-        return Booking.create({
-            "campaign_id": self.id, "partner_id": partner.id, "account_id": account.id, "proposed_rate": fee, "client_price": Booking._with_markup(fee),
-            "deliverables": f"1 {kind}" if kind else "1 post", "match_score": hit.get("score") or 0, "match_reason": hit.get("reason") or "",
+        _worth, price, partner_id, account, fee, kind = option
+        hit = (self.match_cache or {}).get(str(partner_id)) or {}
+        return self.env["kol.booking"].sudo().create({
+            "campaign_id": self.id, "partner_id": partner_id, "account_id": account.id, "proposed_rate": fee, "client_price": price,
+            "deliverables": self.env["kol.rate"]._one(account.platform, kind), "match_score": hit.get("score") or 0, "match_reason": hit.get("reason") or "",
             "match_concerns": hit.get("concerns") or "", "state": "shortlisted"})
 
     def _build_plan(self, keep=None):
-        """Fill the budget with the best-value creators, keeping any already on the plan. Nothing is offered yet."""
+        """Put together the creators who bring the most for this budget, keeping any already on the plan. Nothing is offered yet."""
         self.ensure_one()
         self._require_state("draft")
         if not self.budget:
@@ -154,17 +177,13 @@ class KolCampaignSelfServe(models.Model):
         (self.booking_ids.filtered(lambda b: b.state == "shortlisted") - keep).unlink()
         self._rank_roster(explain=False)
         options = self._options(keep.partner_id)
-        if self._explain([partner.id for _value, _price, partner in options[:50]]):
+        money, places = self.budget - sum(keep.mapped("client_price")), config.get_int(self.env, "max_creators", 12) - len(keep)
+        if self._explain(mix.closest(options, money, places, 50)):
             options = self._options(keep.partner_id)
-        spent, limit, added = sum(keep.mapped("client_price")), config.get_int(self.env, "max_creators", 12), 0
-        for _value, price, partner in options:
-            if len(keep) + added >= limit:
-                break
-            if spent + price <= self.budget:
-                self._book(partner)
-                spent += price
-                added += 1
-        return added
+        chosen = mix.choose(options, money, places)
+        for option in chosen:
+            self._book(option)
+        return len(chosen)
 
     def action_brand_plan(self):
         """Read the brief, then build a plan that fits the budget. Claude needs half a minute, so then a job does it and the page waits."""
@@ -183,6 +202,11 @@ class KolCampaignSelfServe(models.Model):
         if self.state != "draft" or (self.payment_state == "pending" and self.booking_ids):
             return
         self._read_brief_with_ai()
+        if not self.niche_ids:
+            every = self.env["kol.niche"].search([])
+            found = words.niches(self.product_name or self.name, self.brief, every.mapped("name"))
+            if found:
+                self.write({"niche_ids": [(6, 0, every.filtered(lambda n: n.name in found).ids)], "niches_by": "words"})
         self._build_plan(keep=self.booking_ids.browse())
         self.planning = False
 
@@ -222,50 +246,54 @@ class KolCampaignSelfServe(models.Model):
 
     @api.model
     def _bookable(self):
-        """What each bookable creator offers, without who they are: [{platform: (price, views)}]."""
+        """What each bookable creator offers, without who they are: [(their niches, [(result, price, number, platform, views)])]."""
         def work():
             self.env.flush_all()
-            self.env.cr.execute("""
-                SELECT a.partner_id, a.platform, r.price, MAX(a.median_views)
+            niches, Booking = self.env["res.partner"]._fields["kol_niche_ids"], self.env["kol.booking"].sudo()
+            self.env.cr.execute(f"""
+                SELECT a.partner_id, a.platform, r.price, a.followers, a.median_views, a.engagement_rate, n.ids
                   FROM kol_account a
                   JOIN res_partner p ON p.id = a.partner_id AND p.active AND p.is_kol AND p.kol_stage != 'prospect' AND COALESCE(p.email, '') != ''
-                  JOIN (SELECT partner_id, platform, MIN(price) AS price FROM kol_rate WHERE price > 0 GROUP BY partner_id, platform) r
-                       ON r.partner_id = a.partner_id AND r.platform = a.platform
-                 WHERE a.active AND a.median_views > 0
-                 GROUP BY a.partner_id, a.platform, r.price""")
+                  JOIN (SELECT partner_id, platform, MIN(price) AS price FROM kol_rate WHERE price > 0 AND COALESCE(content_format, '') NOT ILIKE '%%story%%'
+                         GROUP BY partner_id, platform) r ON r.partner_id = a.partner_id AND r.platform = a.platform
+                  LEFT JOIN (SELECT {niches.column1} AS partner_id, array_agg({niches.column2}) AS ids FROM {niches.relation} GROUP BY 1) n ON n.partner_id = a.partner_id
+                 WHERE a.active""")
             people = {}
-            for partner_id, platform, price, views in self.env.cr.fetchall():
-                people.setdefault(partner_id, {})[platform] = (float(price), views)
+            for partner_id, platform, price, followers, views, engagement, ids in self.env.cr.fetchall():
+                brings = self._brings("awareness", followers, views, engagement)
+                if brings > 0:
+                    people.setdefault(partner_id, (set(ids or ()), []))[1].append((brings, Booking._with_markup(float(price)), partner_id, platform, views or 0))
             return list(people.values())
         return self._remember("bookable", work)
 
     @api.model
-    def _ladder(self, platforms=None):
-        """Everyone bookable on these platforms, best buy first: [(price, views, platform)]."""
+    def _typical(self, platforms=None):
+        """What three ordinary briefs could choose from, for a small, a middling and a big niche: [their options]. Counting the whole roster as if
+        everyone fitted every brief would promise more than any one brand gets."""
         def work():
-            Booking, rows = self.env["kol.booking"].sudo(), []
-            for offers in self._bookable():
-                best = max(((views / price, price, views, platform) for platform, (price, views) in offers.items() if not platforms or platform in platforms), default=None)
-                if best:
-                    rows.append((best[0], Booking._with_markup(best[1]), best[2], best[3]))
-            return [row[1:] for row in sorted(rows, reverse=True)]
-        return self._remember(("ladder", tuple(sorted(platforms or ()))), work)
+            wanted, places = set(platforms or ()), config.get_int(self.env, "max_creators", 12)
+            people = [(ids, [o for o in own if not wanted or o[3] in wanted]) for ids, own in self._bookable()]
+            people = [(ids, own) for ids, own in people if own]
+            sizes = {}
+            for ids, _own in people:
+                for niche in ids:
+                    sizes[niche] = sizes.get(niche, 0) + 1
+            order = sorted(sizes, key=lambda n: (sizes[n], n))
+            picked = {order[int((len(order) - 1) * share)] for share in (0.25, 0.5, 0.75)} if order else {None}
+            return [mix.useful([(o[0] * (1.0 if niche in ids or niche is None else OFF_NICHE), *o[1:]) for ids, own in people for o in own], places)
+                    for niche in sorted(picked, key=str)] if people else []
+        return self._remember(("typical", tuple(sorted(platforms or ()))), work)
 
     @api.model
     def _brand_estimate(self, budget, platforms=None):
-        """Roughly what a budget buys. Only totals leave this method: no names, no single prices."""
-        options = self._ladder(platforms)
-        limit = config.get_int(self.env, "max_creators", 12)
-        spent = total = 0
-        mix = []
-        for price, seen, platform in options:
-            if len(mix) >= limit:
-                break
-            if spent + price <= budget:
-                spent, total = spent + price, total + seen
-                mix.append(platform)
-        digits = max(0, len(str(int(total))) - 2)
-        return {"creators": len(mix), "views": int(round(total, -digits)), "mix": sorted(mix), "open": bool(options)}
+        """Roughly what a budget buys an ordinary brief. Only totals leave this method, rounded: no names, no single prices."""
+        places = config.get_int(self.env, "max_creators", 12)
+        plans = sorted((mix.choose(options, budget, places) for options in self._typical(platforms)), key=lambda plan: sum(o[4] for o in plan))
+        plan = plans[len(plans) // 2] if plans else []
+        views, spent = sum(o[4] for o in plan), sum(o[1] for o in plan)
+        digits = max(0, len(str(int(views))) - 2)
+        return {"creators": len(plan), "views": int(round(views, -digits)), "mix": sorted(o[3] for o in plan), "open": bool(plans),
+                "spent": min(budget, -(-spent // 50) * 50)}
 
     @api.model
     def _brand_curve(self, low, high, points=44):
@@ -273,11 +301,13 @@ class KolCampaignSelfServe(models.Model):
         def work():
             curve, last = [], None
             for i in range(points):
-                budget = low * (high / low) ** (i / (points - 1))
+                budget = round(low * (high / low) ** (i / (points - 1)) / 50) * 50
                 data = self._brand_estimate(budget)
                 if last is None or (data["creators"], data["views"]) != last:
-                    curve.append({"budget": round(budget), "creators": data["creators"], "views": data["views"], "mix": data["mix"]})
+                    curve.append({"budget": budget, **{k: data[k] for k in ("creators", "views", "mix", "spent")}})
                     last = (data["creators"], data["views"])
+            for point, after in zip(reversed(curve[:-1]), reversed(curve[1:])):  # more money never shows fewer views: the lower number stands
+                point["views"] = min(point["views"], after["views"])
             return {"curve": curve, "open": bool(self._bookable())}
         return self._remember(("curve", low, high), work)
 
@@ -290,11 +320,13 @@ class KolCampaignSelfServe(models.Model):
                 continue
             today = fields.Date.context_today(self)
             if campaign.state == "approved" and not campaign.cancelled_on and (not campaign.start_date or campaign.start_date > today):
-                # Once posting starts it is too late to brief someone new.
-                for _value, price, partner in campaign._options(campaign.booking_ids.partner_id):
-                    if price <= campaign.amount_free:
-                        campaign._book(partner)._send_offer()
-                        notes.post(campaign, _("%s offered as a replacement.", partner.name))
+                # One for each creator lost, never five small ones for a big one. Once posting starts it is too late to brief someone new.
+                everyone = campaign._all("booking_ids")
+                gone = everyone.filtered(lambda b: b.state in ("declined", "cancelled"))
+                for option in mix.choose(campaign._options(everyone.partner_id), campaign.amount_free, len(gone) - len(everyone.filtered("took_over"))):
+                    booking = campaign._book(option)
+                    booking._send_offer()
+                    notes.post(campaign, _("%s offered as a replacement.", booking.partner_id.name))
             campaign._refund_free_money(_("creators couldn't take it and no replacement fitted the money left"))
 
     # ------------------------------------------------------------ running itself

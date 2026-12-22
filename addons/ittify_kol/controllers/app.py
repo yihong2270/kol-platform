@@ -135,7 +135,6 @@ class StaffApp(http.Controller):
             "platforms": env["kol.platform"].search([]), "languages": env["kol.language"].search([]),
             "niches": env["kol.niche"].search([]),
             "platform_names": dict(env["kol.account"]._fields["platform"].selection),
-            "format_names": dict(env["kol.post"]._fields["content_format"].selection),
         }
 
     # ------------------------------------------------------------ home
@@ -715,9 +714,10 @@ class StaffApp(http.Controller):
         rows = []
         if current:
             post = current.post_id
-            for field in NUMBERS:
+            hidden = {"views", "saves"} if post.content_format == "story" else {"story_views"}
+            for field in [n for n in NUMBERS if n not in hidden]:
                 public = getattr(post, field) if field in ("views", "likes", "comments", "shares", "saves") else None
-                value = getattr(current, field)
+                value = getattr(current, field) or (current.views if field == "story_views" else 0)
                 off = bool(public and value and abs(value - public) > 0.1 * public)
                 rows.append({"field": field, "label": Submission._fields[field].string, "value": value, "public": public, "off": off})
         return self._render("ittify_kol.app_review", "review", _("Review"), {

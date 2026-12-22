@@ -49,7 +49,7 @@ class KolSubmission(models.Model):
     comments = fields.Integer()
     shares = fields.Integer()
     saves = fields.Integer()
-    story_views = fields.Integer()
+    story_views = fields.Integer("Story views")
     audience_json = fields.Text("Audience (JSON)")
 
     # Public numbers for the same post, shown beside the submitted ones when reviewing.
@@ -166,6 +166,8 @@ class KolSubmission(models.Model):
         private = {f: numbers[f] for f in ("reach", "impressions", "story_views") if numbers[f]}
         if self.post_id.content_format == "story" or self.post_id.platform == "facebook":
             private.update({f: numbers[f] for f in ("views", "likes", "comments", "shares", "saves") if numbers[f]})
+        if self.post_id.content_format == "story":  # one number under two names: whichever was filled in counts in every total
+            private["views"] = private["story_views"] = numbers["story_views"] or numbers["views"]
         if private:
             self.post_id.write(private)
         self.booking_id._check_insights_complete()

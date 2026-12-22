@@ -1,5 +1,6 @@
 from odoo import fields, models
 
+TIMEZONE = "Asia/Kuala_Lumpur"  # everyone here lives on Malaysian time
 PLATFORMS = [
     ("instagram", "Instagram"),
     ("tiktok", "TikTok"),

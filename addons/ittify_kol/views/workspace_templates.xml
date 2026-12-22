@@ -31,7 +31,7 @@
                 <form method="post" action="/brand/creators/do">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="ia-scroll" t-if="rows"><table class="ia-table tk-table ws-table">
-                        <thead><tr><th class="ia-tick"><input type="checkbox" data-ia-all="pick" aria-label="Tick everyone"/></th><th><a t-att-href="url(sort='name')" t-att-aria-current="'true' if sort == 'name' else None">Creator</a></th><th/><th t-foreach="sorts" t-as="s" class="n"><a t-att-href="url(sort=s[0])" t-att-aria-current="'true' if sort == s[0] else None" t-out="s[1]"/></th><th>Status</th></tr></thead>
+                        <thead><tr><th class="ia-tick"><input type="checkbox" data-ia-all="pick" aria-label="Tick everyone"/></th><th><a t-att-href="url(sort='name')" t-att-aria-current="'true' if sort == 'name' else None">Creator</a></th><th><span class="kp-sr">Followers over time</span></th><th t-foreach="sorts" t-as="s" class="n"><a t-att-href="url(sort=s[0])" t-att-aria-current="'true' if sort == s[0] else None" t-out="s[1]"/></th><th>Status</th></tr></thead>
                         <tbody t-foreach="rows" t-as="r"><tr t-foreach="r['accounts'] or [None]" t-as="a">
                             <t t-set="first" t-value="a_index == 0"/>
                             <td class="ia-tick"><input t-if="first" type="checkbox" name="pick" t-att-value="r['link'].id" t-attf-aria-label="Tick #{r['link'].name}"/></td>
@@ -83,7 +83,7 @@
             <a class="kp-back" href="/brand/creators">Creators</a>
             <div class="kb-head"><h1 class="kb-title" t-out="link.name"/><a class="kp-btn" t-attf-href="/brand/own/new?k=#{link.id}">Campaign with them</a></div>
             <div class="kb-two">
-                <div class="ia"><t t-if="stories" t-foreach="stories" t-as="story"><t t-call="ittify_kol.account_story"/></t><p t-else="" class="kp-empty">No account yet. Add one below.</p>
+                <div class="ia"><h2 class="kb-h">Numbers</h2><t t-if="stories" t-foreach="stories" t-as="story"><t t-call="ittify_kol.account_story"/></t><p t-else="" class="kp-empty">No account yet. Add one below.</p>
                     <form method="post" class="ia-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="text" name="link" placeholder="Another profile link" aria-label="Another profile link" required="required"/><button class="kp-btn kp-btn-quiet" name="action" value="account">Add account</button></form>
                     <section t-if="bookings"><h2 class="kb-h">Campaigns with you</h2><ul class="ws-found"><li t-foreach="bookings" t-as="b"><strong><a t-attf-href="/brand/c/#{b.campaign_id.id}" t-out="b.campaign_id.name"/></strong><span t-out="booking_label(b, link)"/><small t-out="money(b.agreed_fee or b.proposed_rate)"/></li></ul></section>
                 </div>
@@ -174,7 +174,7 @@
             <h1 class="kb-title" t-out="brand.name"/>
             <section class="ws-part"><h2 class="kb-h">Payments</h2>
                 <p t-if="not campaigns" class="kp-hint">Receipts for campaigns you buy show up here.</p>
-                <table t-else="" class="ia-table"><thead><tr><th>Campaign</th><th>Paid on</th><th class="n">Paid</th><th class="n">Refunded</th><th/></tr></thead><tbody><tr t-foreach="campaigns" t-as="c">
+                <table t-else="" class="ia-table"><thead><tr><th>Campaign</th><th>Paid on</th><th class="n">Paid</th><th class="n">Refunded</th><th><span class="kp-sr">Receipt</span></th></tr></thead><tbody><tr t-foreach="campaigns" t-as="c">
                     <td><a t-attf-href="/brand/c/#{c.id}"><strong t-out="c.name"/></a><small t-out="c.code"/></td><td data-label="Paid on" t-out="day(c.paid_at, 'd MMM y')"/><td class="n" data-label="Paid" t-out="money(c.amount_paid, 2)"/><td class="n" data-label="Refunded" t-out="money(c.amount_refunded, 2) if c.amount_refunded else '-'"/><td class="ia-acts"><a t-attf-href="/brand/c/#{c.id}/receipt">Receipt</a></td></tr></tbody></table>
                 <p t-if="campaigns" class="kp-hint"><t t-out="money(spent, 2)"/> in all, after refunds.</p></section>
             <section class="ws-part"><h2 class="kb-h">People</h2>

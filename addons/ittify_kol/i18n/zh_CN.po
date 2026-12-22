@@ -512,9 +512,9 @@ msgid "Skip to content"
 msgstr "跳到正文"
 
 #. module: ittify_kol
-#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__story
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__story code:addons/ittify_kol/models/post.py:0
 msgid "Story"
-msgstr "限时动态"
+msgstr "Story"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -742,11 +742,6 @@ msgstr "<span>粉丝</span>"
 #: code:addons/ittify_kol/controllers/join.py:0
 msgid "@%s is already with us. Sign in, or ask us for your invite link."
 msgstr "@%s 已在我们这里登记。请登录，或向我们索取邀请链接。"
-
-#. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.join_body
-msgid "A brand books you. You see the brief, the dates and your fee, and say yes or no."
-msgstr "品牌向你发出邀约。你会看到简报、日期和酬劳，然后决定接受或拒绝。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
@@ -1094,7 +1089,7 @@ msgstr "。加入后即可看到简报、日期和酬劳。"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/workspace.py:0 code:addons/ittify_kol/models/mcp.py:0 code:addons/ittify_kol/models/workspace.py:0
+#: code:addons/ittify_kol/controllers/workspace.py:0 code:addons/ittify_kol/models/mcp.py:0 code:addons/ittify_kol/models/workspace.py:0 code:addons/ittify_kol/models/booking.py:0
 msgid "1 post"
 msgstr "1 篇帖子"
 
@@ -1497,8 +1492,8 @@ msgstr "有合适的合作时我们会发电邮，每天最多一次。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
-msgid "We read your numbers and never post anything. With Instagram connected you don't need to send screenshots."
-msgstr "我们只读取你的数据，绝不发帖。连接 Instagram 后就不用再发截图。"
+msgid "We read your numbers and never post anything. With Instagram connected you don't need to send screenshots. Paste a Story's link while it's still up."
+msgstr "我们只读取你的数据，绝不发帖。连接 Instagram 后就不用再发截图。Story 的链接请在它还没消失时贴上。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -2752,3 +2747,83 @@ msgstr "{{ object.campaign_id.name }} 已取消"
 #: model:mail.template,subject:ittify_kol.mail_template_kol_missed
 msgid "{{ object.campaign_id.name }} is closed"
 msgstr "{{ object.campaign_id.name }} 已关闭"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "The money is in your bank by"
+msgstr "款项最迟到账日期："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid ", once your results are approved."
+msgstr "，须待你的数据通过审核。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
+msgid "In your bank by"
+msgstr "最迟到账"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.join_body
+msgid "A brand books you. You see the brief, the dates, your fee and the pay date, then say yes or no."
+msgstr "品牌向你发出邀约。你会看到简报、日期、酬劳和付款日期，然后决定接受或拒绝。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 video"
+msgstr "1 条视频"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 Reel"
+msgstr "1 条 Reel"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 Short"
+msgstr "1 条 Short"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 note"
+msgstr "1 篇笔记"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/booking.py:0
+msgid "1 Story"
+msgstr "1 条 Story"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "video"
+msgstr "视频"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "note"
+msgstr "笔记"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "post"
+msgstr "帖子"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "Reel"
+msgstr "Reel"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "Short"
+msgstr "Short"

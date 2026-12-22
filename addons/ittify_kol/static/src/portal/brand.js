@@ -93,7 +93,8 @@
                 const mix = (hit && hit.mix) || [], count = {};
                 mix.forEach((code) => { count[code] = (count[code] || 0) + 1; });
                 const rows = Object.entries(count).sort((x, y) => y[1] - x[1]).map(([code, n]) => ({ key: String(n), size: n, title: data.names[code] || code, sub: n === 1 ? "1 creator" : `${n} creators`, views: "", price: "" }));
-                return { rows, creators: mix.length, views: hit ? hit.views : 0, spent: `up to ${money(budget)}`, cost: budget };
+                const cost = hit ? hit.spent : 0;
+                return { rows, creators: mix.length, views: hit ? hit.views : 0, spent: `${money(cost)} of ${money(budget)}`, cost };
             }
             const rows = []; let spent = 0, views = 0;
             for (const c of data.example) {

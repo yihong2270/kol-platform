@@ -32,8 +32,7 @@
             <dl class="kr-figures" t-if="post_count">
                 <div t-foreach="figures" t-as="figure">
                     <dt t-out="figure[0]"/>
-                    <dd t-out="figure[1]"/>
-                    <small t-out="figure[2]"/>
+                    <dd><t t-out="figure[1]"/><small t-out="figure[2]"/></dd>
                 </div>
             </dl>
             <dl class="kr-costs" t-if="costs and post_count">
@@ -54,7 +53,7 @@
 
             <section t-if="creators">
                 <h2>Creators</h2>
-                <div class="kr-table">
+                <div class="kr-table" tabindex="0" role="region" aria-label="Creators">
                     <table>
                         <thead><tr><th>Creator</th><th>Account</th><th class="n">Followers</th><th class="n">Posts</th><th class="n">Views</th><th class="n">Engagements</th><th class="n">Rate</th></tr></thead>
                         <tbody>
@@ -74,7 +73,7 @@
 
             <section t-if="posts">
                 <h2>Posts</h2>
-                <div class="kr-table">
+                <div class="kr-table" tabindex="0" role="region" aria-label="Posts">
                     <table>
                         <thead><tr><th>Post</th><th>Creator</th><th>Date</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th><th class="n">Saves</th></tr></thead>
                         <tbody>

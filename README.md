@@ -26,7 +26,7 @@ The three sign-in pages never open for each other's accounts. Odoo's own back of
 
 ## Verified creators
 
-Creators prove an account is theirs in **Profile**, one of three ways: sign in with TikTok, Instagram or YouTube; put a short code in their bio and press Check; or a person on the team looks at the bio. Brands and staff see a Verified mark. Creators who sign in with Instagram don't need to send screenshots: reach, saves and shares come from Instagram itself. Keys are stored encrypted and deleted when they disconnect.
+Creators prove an account is theirs in **Profile**, one of three ways: sign in with TikTok, Instagram or YouTube; put a short code in their bio and press Check; or a person on the team looks at the bio. Brands and staff see a Verified mark. Creators who sign in with Instagram don't need to send screenshots: reach, saves and shares come from Instagram itself. Keys are stored encrypted and deleted when they disconnect. A Story is read while it is up and once more in its last hour, because Instagram gives its numbers for 24 hours only. A Story link that comes later needs a screenshot.
 
 ## Use it from Claude (MCP)
 
@@ -41,7 +41,7 @@ Nothing can be paid, refunded or approved through it, and IC and bank details ar
 ## How a campaign bought online runs
 
 1. **Brief.** Product, who it's for, goal, platforms, dates, budget (from RM 1,000, set in Settings), what must be in every post and what to avoid, and how creators get the product: nothing needed, sent to them, or they visit. The brand can change or delete it until it pays.
-2. **Plan.** Claude reads the brief and picks niches and languages. The roster is scored against it, and the budget is filled with the best value creators, up to 12. Only roster creators with an email, an account with views and a usual rate can be picked. The brand can remove people, change the budget or dates, or start over. If nobody fits, the brief waits: it is tried again every hour, and the brand gets an email when its plan is ready.
+2. **Plan.** The brand can say what the creators should post about. Otherwise Claude reads the brief and picks niches and languages, and without Claude the words in the brief decide. The roster is scored against it. The plan is the mix of up to 12 creators that should bring the most for the money: views, or reactions when the brand wants people talking. It spends the whole budget unless the last ringgit would bring next to nothing, and someone outside the niche has to be about three times the value to get in. Only roster creators with an email, known numbers and a price for a full post can be picked; a Story price is never used for a post. The brand can remove people, change the budget or dates, or start over. The estimate on the landing page is worked out the same way, for an ordinary niche, so it matches what a brand then gets.
 3. **Pay.** Stripe Checkout, card or FPX. Confirmed on return, by Stripe's signed webhook, and by an hourly look for payments we weren't told about. A payment page always matches the plan: changing the plan closes the page, and only what was paid for gets an offer.
 4. **Offers.** Each creator has 48 hours to answer in their portal. A no goes to the next best fit, or back to the brand as a refund. The brand can cancel by itself until the first yes; after that a campaign manager can.
 5. **The product.** When it has to be sent, creators give an address with their yes, the brand sees it on the campaign page (or as Excel for a courier), adds a tracking number, and the creator says when it arrives. Addresses are forgotten six weeks after the campaign.
@@ -174,7 +174,9 @@ On Odoo 18 Community, on a local copy, before each push:
 
 - Clean install and upgrade, with an empty roster and with test data.
 - `scripts/smoke_test.py`: a managed campaign from brief to payout as staff, manager, administrator and creator, including roster loading, permissions and steps out of order.
-- `scripts/money_test.py`: 27 checks of every way money moves, against a stand-in for Stripe: plans changed behind an open payment page, paying twice, lost answers, four creators saying no at once, refunds turned down, no-shows and cancelling.
+- `scripts/money_test.py`: 30 checks of every way money moves, against a stand-in for Stripe: plans changed behind an open payment page, paying twice, lost answers, four creators saying no at once, one creator replacing one, refunds turned down, no-shows and cancelling.
+- `scripts/plan_test.py`: plans against every possible plan (300 cases: never under 95% of the best one, 100% on average), a roster of 4,000, and briefs in English, Malay and Chinese without Claude.
+- Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The public pages score 100 in Lighthouse.
 - 5,000 creators: a plan in under 2 seconds, every staff page in under a second.
 - The whole online purchase against a stand-in for Stripe: sign-up, plan, payment, signed webhook (bad and repeated signatures refused), accept, decline, expiry, replacement, refunds, start and end by date, report.
 - A company's own list, invitation, campaign, posts and app connection, in the same smoke test. Account proof and official numbers against stand-ins for TikTok, Instagram and Google.
