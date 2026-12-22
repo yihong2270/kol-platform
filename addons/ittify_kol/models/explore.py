@@ -218,7 +218,9 @@ class KolCampaignRanking(models.Model):
             hit["rule"] = self._score(partner)
             hit["score"] = self._blend(hit)
             cache[str(partner.id)] = hit
-        best = sorted(cache.items(), key=lambda c: -c[1]["score"])[:KEEP]
+        best = sorted(cache.items(), key=lambda c: -c[1]["score"])
+        asked = {str(i) for i in self.sudo().pitch_ids.partner_id.ids} if self.open_deal else set()  # never forgotten, whatever their score
+        best = best[:KEEP] + [c for c in best[KEEP:] if c[0] in asked]
         self.match_cache = dict(best)
         if explain:
             self._explain([int(k) for k, _hit in best[:50]])

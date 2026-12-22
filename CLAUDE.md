@@ -58,7 +58,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 15. A plan that changes closes its open payment page first (the hooks on `kol.booking` in `models/money.py`). Offers only go to what was paid for.
 16. Slow work (Claude, TikHub, Stripe refunds, email) runs in a job, never while a page waits.
 17. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
-18. The public estimate and the plan choose the same way. Change them together, and run `scripts/plan_test.py`.
+18. The public estimate and the plan choose the same way. Change them together, and run `scripts/plan_test.py` and `scripts/pick_test.py`.
 
 ## Look and voice
 
@@ -91,6 +91,7 @@ Pushing to `main` deploys to Railway. On a local database (never the live one):
 ```bash
 python3 scripts/plan_test.py                             # no Odoo needed
 odoo -d test -u ittify_kol --stop-after-init
+odoo shell -d test --no-http < scripts/pick_test.py
 odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...

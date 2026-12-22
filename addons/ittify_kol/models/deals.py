@@ -134,6 +134,13 @@ class KolCampaignDeals(models.Model):
     def _keen(self, partner):
         return bool(self.open_deal and self._asked(partner)) or super()._keen(partner)
 
+    def _filter_candidates(self):
+        """Whoever asked is looked at too, even when their usual price is over the budget: the price they asked for is the one that counts."""
+        partners = super()._filter_candidates()
+        if self.open_deal:
+            partners |= self.sudo().pitch_ids.filtered(lambda p: p.state in ("new", "picked") and (not self.budget or p.price <= self.budget)).partner_id
+        return partners
+
     def _worth(self, partner, account):
         """Someone who wants the job is more likely to say yes, so they count for a bit more."""
         return super()._worth(partner, account) * (1.3 if self._keen(partner) else 1.0)
