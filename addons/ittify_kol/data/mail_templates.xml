@@ -258,7 +258,7 @@
         <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split(' ')[0]"/>, <strong t-out="object.brand_id.name"/> runs its creator campaigns on InstaKOL and would like you on them.</p><p style="margin: 0 0 12px;">Join from this link and you're connected: their briefs, dates and fees, your posts and your results are all in one place. It's free.</p>
         <p style="margin: 24px 0 0;"><a t-attf-href="{{ object._invite_url() }}" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">See the invitation</a></p>
     </td></tr>
-    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this once, because <t t-out="object.brand_id.name"/> gave us your email. Not you, or not interested? Ignore it and nothing happens.</td></tr>
+    <tr><td style="padding: 16px 28px 22px; border-top: 1px solid #DFDCD5; font-size: 13px; color: #67625B;">You get this because <t t-out="object.brand_id.name"/> gave us your email. Not you, or not interested? Ignore it and nothing happens.</td></tr>
 </table>
 </div>
             </field>

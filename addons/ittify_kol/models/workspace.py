@@ -100,6 +100,7 @@ class KolBrandCreator(models.Model):
     token = fields.Char(required=True, copy=False, index=True, default=lambda self: secrets.token_urlsafe(18))
     state = fields.Selection([("listed", "Not invited"), ("invited", "Invited"), ("joined", "Joined")], default="listed", required=True, index=True)
     invited_at = fields.Datetime()
+    mailed_at = fields.Datetime("Last emailed")
     joined_at = fields.Datetime()
 
     _sql_constraints = [("once", "unique(brand_id, partner_id)", "This creator is already on the list.")]
@@ -202,10 +203,20 @@ class KolBrandCreator(models.Model):
         """Email the invitation to everyone here who has an address. Returns how many went out."""
         template = self.env.ref("ittify_kol.mail_template_kol_brand_invite", raise_if_not_found=False)
         sent = 0
+        today = {}
+        cap = config.get_int(self.env, "invite_mail_cap", 50)  # a stranger who signs up can't use us to write to thousands of people
         for link in self.filtered(lambda l: l.email and l.state != "joined"):
+            brand = link.brand_id.id
+            if brand not in today:
+                today[brand] = self.search_count([("brand_id", "=", brand), ("mailed_at", ">", fields.Datetime.now() - timedelta(days=1))])
+            if today[brand] >= cap:
+                self.env["kol.security.event"]._note("too_fast", f"{link.brand_id.name}: over {cap} invitations in a day", alert=True)
+                break
             if template:
                 template.sudo().send_mail(link.id, force_send=False)
                 sent += 1
+                today[brand] += 1
+                link.mailed_at = fields.Datetime.now()
                 link._invited()
         return sent
 

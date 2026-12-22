@@ -63,7 +63,7 @@
             <p class="kb-sub"><t t-out="sheet.name"/>: <b><t t-out="total"/> <t t-out="'creator' if total == 1 else 'creators'"/></b> with <t t-out="accounts"/> <t t-out="'account' if accounts == 1 else 'accounts'"/>. <t t-if="sheet.by_ai">Claude sorted the columns.</t> Change a heading if it's wrong. Nothing is saved yet.</p>
             <form method="post" class="ws-check" data-kb-wait="1"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <section t-foreach="tables" t-as="t" class="ws-sheet"><t t-set="ti" t-value="t_index"/>
-                    <h2 class="kb-h"><t t-out="t['sheet']"/> <small><t t-out="t['count']"/> rows</small></h2>
+                    <h2 class="kb-h"><t t-out="t['sheet']"/> <small><t t-out="t['count']"/> <t t-out="'row' if t['count'] == 1 else 'rows'"/></small></h2>
                     <div class="ia-scroll"><table class="ia-table ws-map"><thead><tr><th t-foreach="t['columns']" t-as="c"><span t-out="c"/><select t-attf-name="c_#{ti}_#{c_index}" t-attf-aria-label="What #{c} holds" t-attf-class="#{'is-skip' if t['fields'][c_index] == 'skip' else ''}"><option t-foreach="labels" t-as="l" t-att-value="l[0]" t-att-selected="t['fields'][c_index] == l[0] or None" t-out="l[1]"/></select></th></tr></thead>
                         <tbody><tr t-foreach="t['sample']" t-as="row"><td t-foreach="row" t-as="cell" t-out="cell[:70]"/></tr></tbody></table></div></section>
                 <section t-if="found" class="ws-found"><h2 class="kb-h">What we'll add</h2>

@@ -6,13 +6,37 @@ One custom Odoo module (`addons/ittify_kol`) holds everything. Working on it wit
 
 ## The three doors
 
-| Who | Address | What they do there |
-| --- | --- | --- |
-| Brands | `/brand` | Set the budget, describe the product, see the plan, pay, follow the posts, open the report |
-| Creators | `/join`, `/my/kol` | Join by themselves, set their prices, accept or decline offers, add post links, send insight screenshots, see payments. English, Malay, Chinese |
-| Staff | `/app` | Schedule board, campaigns, creators, review desk, payouts, settings. Ctrl or Cmd + K jumps anywhere |
+| Who | Address | Signs in at | What they do there |
+| --- | --- | --- | --- |
+| Brands | `/brand` | `/brand/login` | Buy a campaign: product, budget, plan, pay, posts, report. Or bring their own creators: upload the list, track, invite, run campaigns together |
+| Creators | `/join`, `/my/kol` | `/creator/login` | Join, verify their accounts, find deals, answer offers, add posts, send insights, see payments. English, Malay, Chinese |
+| Staff | `/app` | `/team/login` | Schedule board, campaigns, creators, tracking, finding talent, review desk, payouts, security, settings |
 
-Everyone signs in at the same page and lands in the right place. Odoo's own back office stays at `/odoo`, for administrators only.
+The three sign-in pages never open for each other's accounts. Odoo's own back office stays at `/odoo`, for administrators only.
+
+## A company with its own creators
+
+1. **Upload.** At `/brand/creators` a company uploads the Excel or CSV it already keeps: any layout, several sheets, headings in English, Malay or Chinese, links hidden behind words. Claude sorts the columns when its key is set; without it, built-in rules do. The company checks the result, then adds everyone. The file isn't kept.
+2. **Track.** Followers, growth, and the usual likes, comments, shares, saves and views a post on every platform, read weekly, daily during a campaign. One creator on several companies' lists is one profile, read once. Fees, contacts and notes stay with the company that typed them.
+3. **Invite.** Each creator has a private link (copy, WhatsApp or email). They set a password and are connected.
+4. **Run it together.** The company picks people, dates, a brief and a fee for each. Creators who joined get the offer in their portal. For those who haven't, the company can mark them as agreed and add their posts. Tracking, insights and the report work the same way.
+5. **Pay.** The company pays its creators itself and ticks them off. InstaKOL takes no money and adds no markup here.
+
+**Settings > Creators a company can track** sets the most per company (300 to start with).
+
+## Verified creators
+
+Creators prove an account is theirs in **Profile**, one of three ways: sign in with TikTok, Instagram or YouTube; put a short code in their bio and press Check; or a person on the team looks at the bio. Brands and staff see a Verified mark. Creators who sign in with Instagram don't need to send screenshots: reach, saves and shares come from Instagram itself. Keys are stored encrypted and deleted when they disconnect.
+
+## Use it from Claude (MCP)
+
+The server address is `https://<your domain>/mcp`. In Claude: **Settings > Connectors > Add custom connector**, paste the address, sign in to InstaKOL, say yes. It works for all three kinds of login and shows each one what its own pages show:
+
+- **Brands:** campaigns, estimates, draft plans, their creators and numbers, adding creators and posts, starting a campaign with their own creators.
+- **Team:** what needs attention, campaigns, the roster, new talent, adding prospects.
+- **Creators:** offers, open deals, their numbers.
+
+Nothing can be paid, refunded or approved through it, and IC and bank details are never returned. The person chooses at sign-in whether the app may make changes or only look. **Password and security** lists every connected app, with a button to disconnect it, and makes keys for apps that can't sign in by themselves.
 
 ## How a campaign bought online runs
 
@@ -23,13 +47,13 @@ Everyone signs in at the same page and lands in the right place. Odoo's own back
 5. **Posts.** The campaign starts on its date even if someone hasn't answered: open offers are closed and refunded.
 6. **Results.** Creators are asked for insight screenshots within 7 days. Claude reads them, checks them against the public numbers, and sends only the doubtful ones to staff.
 7. **Report.** A live page for the brand, by secret link.
-8. **Payouts.** A Campaign manager downloads the Excel for finance, then marks the payments as paid. Creators get an email.
+8. **Payouts.** A Campaign manager ticks who to pay and makes a payment run. A second manager approves it (with only one manager, they can approve their own, and it is logged). The Excel for finance opens only for an approved run, with a reference for every transfer. Then the run is marked as paid and creators get an email. A disputed or hand-refunded payment in Stripe holds that campaign's payouts until a manager releases them.
 
 Clients who brief the team directly go through the same system from **New campaign** in the staff app. There, staff rank the roster, set fees and send a shortlist link, and the client approves.
 
 ## How creators get in
 
-They sign up at `/join` with their profile links, usual views and price, in English, Malay or Chinese, and get a login at once. They wait under **New creators to check** until staff say yes. Then brands can book them and they get an email. Staff can also add creators one by one, from profile links, or from a CSV.
+They sign up at `/join`, or through a company's invitation, with their profile links, usual views and price, in English, Malay or Chinese, and get a login at once. They wait under **New creators to check** until staff say yes. Then brands can book them and they get an email. Staff can also add creators one by one, from profile links, or from a CSV.
 
 ## Try it without keys or creators
 
@@ -43,7 +67,9 @@ They sign up at `/join` with their profile links, usual views and price, in Engl
 | Campaigns | Each one shows its run, the one next step, the creators' sheet, posts, brief, client links and history |
 | Creators | Search and filter the roster, rank it for a brief, add people one by one, by profile link, or by loading a CSV |
 | Review | Screenshots beside the public numbers. Correct and approve, or send back with a reason |
-| Payouts | Campaign managers only: who to pay, bank details, Excel for finance, mark as paid |
+| Tracking, Find new creators | Under Creators: every account's numbers side by side, odd ones flagged, and a search of TikTok, Instagram, YouTube and XiaoHongShu for people not on file |
+| Payouts | Campaign managers only: payment runs, approval, Excel for finance, mark as paid |
+| Security | Administrators only: what is protected, the log, blocked visitors, reset someone's two-step sign-in |
 | Settings | Administrators only: which keys are set and whether they work, selling rules, team, backups |
 
 | | Campaign staff | Campaign manager | Administrator |
@@ -64,6 +90,26 @@ Creator fees, margins and markups stay inside the staff app.
 
 `scripts/check_client_privacy.py` tests all of this against a running system: it reads the real fees and margins as staff, then fails if any of those figures or words appear in a client report, a proposal or the KOL portal.
 
+## Security
+
+- **Separate sign-ins** for brands, creators and the team. The team must use two-step sign-in and is signed out after 2 idle hours or 12 in all. Brands and creators can switch it on.
+- **Limits** on sign-in, sign-up, uploads, estimates, searches and downloads. Too many wrong passwords lock the login for 15 minutes. Passwords found in known leaks are refused.
+- **Scrapers:** scripts and AI crawlers are turned away, a hidden trap page blocks whoever opens it, guessing private links ends in a block, and budget estimates give totals only.
+- **IC numbers and creators' platform keys** are encrypted with `DATA_KEY` before they reach the database. **Never lose or change `DATA_KEY`**: without it they can't be read again.
+- **Payments** need two people and are confirmed only by Stripe's signature.
+- **Log:** sign-ins, blocks, exports, opened bank details, payment runs and connected apps, under Security in the staff app.
+- **Lost phone:** an administrator resets it under Security. For the administrator's own, set `ADMIN_RESET_TWO_STEP=1` in Railway, redeploy, sign in, then remove it.
+
+### When the domain is ready (Cloudflare)
+
+1. Add the domain to Cloudflare and as a custom domain on the Railway service. DNS: a proxied CNAME to the Railway address. SSL mode: Full (strict).
+2. A Transform Rule that adds the header `X-Origin-Secret: <long random text>` to every request, and the same text as `ORIGIN_SECRET` in Railway. From then on the site answers only Cloudflare.
+3. `PUBLIC_URL=https://<domain>` in Railway, and the new domain on the Turnstile widget.
+4. WAF: block `/web/database`, `/xmlrpc`, `/jsonrpc`; challenge visitors from hosting networks, except on `/mcp`, `/oauth/`, `/.well-known/` and `/web/health`. Anthropic calls `/mcp` from `160.79.104.0/21`.
+5. Keep the Stripe webhook on the Railway address (Bot Fight Mode can't be skipped on the free plan). It checks Stripe's own signature and doesn't need the header.
+6. Optional: `TEAM_HOST=team.<domain>` puts the staff app on its own address and closes it everywhere else.
+7. Creators' sign-in with TikTok, Instagram and YouTube, and apps connected through `/mcp`, are tied to the address: update the redirect addresses and connect again.
+
 ## Deploy on Railway (Singapore region)
 
 1. **Postgres:** a PostgreSQL service whose user is not `postgres` (Odoo refuses that user).
@@ -74,8 +120,11 @@ Creator fees, margins and markups stay inside the staff app.
    - `ODOO_DB_NAME`: `ittify`
    - `ODOO_ADMIN_PASSWORD`: the `admin` login's password, set on every start
    - `PORT`: `8069`
+   - `DATA_KEY`: a long random string that encrypts IC numbers and creators' platform keys. Keep a copy somewhere safe
+   - `PUBLIC_URL`: the address people use, for links in emails and sign-ins
+   - `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`: Cloudflare's person check on the forms
    - API keys, any of: `ANTHROPIC_API_KEY`, `YOUTUBE_API_KEY`, `TIKHUB_API_KEY`, `META_ACCESS_TOKEN`, `META_IG_USER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`. 
-   - Payments: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. In Stripe, add a webhook to `https://<your domain>/brand/stripe/webhook` for `checkout.session.completed` and `checkout.session.async_payment_succeeded`, and switch on FPX and cards. Without the key, brands can build plans but the pay button says online payment opens soon.
+   - Payments: `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. In Stripe, add a webhook to `https://<your domain>/brand/stripe/webhook` for `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `charge.refunded`, `charge.dispute.created` and `charge.dispute.closed`, and switch on FPX and cards. Without the key, brands can build plans but the pay button says online payment opens soon.
    - Email: `BREVO_API_KEY` and `EMAIL_FROM` (a sender verified in Brevo). Emails then go through Brevo's web API, which works on Railway's Hobby plan (that plan blocks SMTP). Without the key, Odoo uses SMTP with `SMTP_USER` and `SMTP_PASSWORD`.
    - Optional: `ODOO_WORKERS` (default 2), `QUEUE_WORKERS` (default 2), `ODOO_PROXY=0` to run one Odoo process without Caddy.
 
@@ -85,7 +134,7 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 
 ## First day
 
-1. Sign in as `admin` with the `ODOO_ADMIN_PASSWORD` variable. Turn on two-step login under **Password and security**.
+1. Sign in as `admin` with the `ODOO_ADMIN_PASSWORD` variable. It asks you to set up two-step sign-in with an authenticator app: do that, and save the backup codes.
 2. **Creators > Add creators**: download the template, fill it from your sheet, load it. Loading the same people twice updates them. Until there are creators with accounts, views and rates, brands get no plan.
 3. **Settings > Team**: add people and send each their invite link.
 4. Add the API keys as Railway variables, then **Settings > Test connections**.
@@ -98,7 +147,10 @@ How a start works (`odoo/start.sh`): install the module if the database is new, 
 | Anthropic Console | Claude API (`claude-haiku-5-5`): reads screenshots, tags niches, explains matches | API key |
 | Meta for Developers | Instagram Business Discovery | Business app, InstaKOL's own Instagram professional account, long-lived token. Advanced Access may need App Review. |
 | Google Cloud | YouTube Data API v3 | API key |
-| TikHub | TikTok and XHS public numbers | API key. The endpoint paths in `services/config.py` are unverified; **Settings > Test connections** reports whether the response has the expected fields. |
+| TikHub | TikTok, XHS and Instagram public numbers, and finding new creators | API key. The endpoints in `services/config.py` come from TikHub's published API description; **Settings > Test connections** reports whether the answers have the expected fields. |
+| TikTok for Developers | Creators sign in with TikTok | An app with Login Kit and the scopes `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list`. Redirect address: `https://<domain>/my/kol/connect/tiktok/back`. Needs TikTok's app review. `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` |
+| Meta for Developers | Creators sign in with Instagram | An app with "Instagram API with Instagram Login" and `instagram_business_basic`, `instagram_business_manage_insights`. Redirect: `.../my/kol/connect/instagram/back`. Needs App Review. `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` |
+| Google Cloud | Creators sign in with YouTube | An OAuth web client with `youtube.readonly`. Redirect: `.../my/kol/connect/youtube/back`. Needs Google's verification. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
 | Meta WhatsApp Cloud API | Reminders | Phone number ID, token, and an approved utility template `insights_reminder` with 3 variables: name, campaign, due date |
 | Brevo | Email (portal invites, reminders, offers, brand updates) | API key and a verified sender address |
 | Stripe | Brands pay campaigns (card, FPX), refunds | Secret key and webhook signing secret; Malaysian Stripe account |
@@ -114,7 +166,10 @@ On Odoo 18 Community, on a local copy, before each push:
 - Clean install and upgrade, with an empty roster and with test data.
 - `scripts/smoke_test.py`: a managed campaign from brief to payout as staff, manager, administrator and creator, including roster loading, permissions and steps out of order.
 - The whole online purchase against a stand-in for Stripe: sign-up, plan, payment, signed webhook (bad and repeated signatures refused), accept, decline, expiry, replacement, refunds, start and end by date, report.
+- A company's own list, invitation, campaign, posts and app connection, in the same smoke test. Account proof and official numbers against stand-ins for TikTok, Instagram and Google.
+- `scripts/security_test.py`: the three doors, two-step sign-in, closed addresses, app sign-in, stolen codes, scrapers, guessing and lockout.
+- The MCP server with the official MCP client library.
 - `scripts/check_client_privacy.py`: no fee, margin or early creator name in any brand, client or creator page, or in the Excel.
 - Every page on a laptop and a phone, in a browser, with no errors.
 
-Not tested, because the keys aren't set yet: real Stripe payments, Claude, Meta, YouTube, TikHub, WhatsApp and email delivery.
+Not tested, because the keys aren't set yet: real Stripe payments and disputes, Claude, Meta, YouTube, TikHub, creators signing in with TikTok, Instagram and Google, WhatsApp and email delivery.

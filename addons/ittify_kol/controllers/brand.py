@@ -24,6 +24,7 @@ from .excel import client_safe
 from .portal import compact
 
 _logger = logging.getLogger(__name__)
+LINKISH = re.compile(r"https?:|www\.|://|\.(com|my|net|org|io|xyz|top|shop)\b/?", re.I)  # a name with a link in it is spam
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 BRAND_STAGES = ("Plan", "Creators confirm", "Live", "Results")
 # Shown on the landing page, marked "Example plan", until the roster can answer for itself. Client prices, not fees.
@@ -229,6 +230,8 @@ class BrandChannel(http.Controller):
             password = post.get("password") or ""
             if not company or not name:
                 errors.append(_("Company and your name are required."))
+            elif LINKISH.search(company) or LINKISH.search(name):
+                errors.append(_("Type the company's name, without a web address."))
             if not EMAIL.match(email):
                 errors.append(_("Enter a valid work email."))
             weak = request.env["res.users"]._kol_password_problem(password, email)

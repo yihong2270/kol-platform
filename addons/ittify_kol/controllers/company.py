@@ -4,7 +4,7 @@ from urllib.parse import quote
 from odoo import _, http
 from odoo.http import request
 
-from .brand import EMAIL, BrandChannel, _brand
+from .brand import EMAIL, LINKISH, BrandChannel, _brand
 
 MAX_PEOPLE = 25
 
@@ -38,8 +38,8 @@ class Company(BrandChannel):
 
         if action == "save":
             name = (post.get("name") or "").strip()[:120]
-            if not name:
-                return back(error=_("The company needs a name."))
+            if not name or LINKISH.search(name):
+                return back(error=_("The company needs a name, without a web address."))
             website = (post.get("website") or "").strip()[:200]
             brand.write({"name": name, "phone": (post.get("phone") or "").strip()[:40], "website": website or False, "vat": (post.get("reg") or "").strip()[:30] or False,
                          "street": (post.get("address") or "").strip()[:200] or False})

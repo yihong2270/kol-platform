@@ -13,6 +13,14 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/join.py`, `models/join.py` | `/join`: creators sign themselves up and wait for staff to say yes. Also briefs that wait until a creator fits |
 | `controllers/practice.py`, `models/practice.py` | `/app/practice`: staff run a campaign start to finish with sample creators, no keys, no money, no email |
 | `controllers/app.py` | `/app`: staff app (home, campaigns, creators, review, payouts, settings, search) |
+| `controllers/workspace.py`, `models/workspace.py`, `services/sheet_reader.py` | `/brand/creators`: a company uploads its own creator list, tracks it, invites people, and runs campaigns with them (`/brand/own/new`, `kol.campaign.is_own`) |
+| `controllers/company.py` | `/brand/company`: people, receipts, details |
+| `controllers/connect.py`, `models/verify.py`, `services/connect.py` | `/join/<token>` invitations. Creators prove an account: sign in with TikTok, Instagram or YouTube, or a code in their bio |
+| `controllers/deals.py`, `models/deals.py` | `/my/kol/deals`: creators ask for open campaigns at their own price |
+| `controllers/tracking.py`, `models/tracking.py`, `models/talent.py` | `/app/tracking` and `/app/find`: numbers per post on every platform, and finding new creators |
+| `models/payout.py` | Payment runs with a second approver; Stripe disputes and refunds that hold payouts |
+| `controllers/mcp.py`, `models/mcp.py` | `/mcp` for Claude and other apps, with OAuth sign-in. Tools are listed per kind of login |
+| `controllers/doors.py`, `controllers/security.py`, `models/guard.py` | Three separate sign-in pages, two-step sign-in, limits, bot traps, the security log. Every request passes `_kol_guard` first |
 | `controllers/report.py`, `excel.py` | Client report and shortlist by secret link; Excel for clients and finance |
 | `controllers/home.py` | Where each login lands. `/odoo` is for administrators only |
 | `models/selfserve.py` | Planning, budget estimate, payment, offers, refunds, the hourly job that runs campaigns |
@@ -35,7 +43,12 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 6. **No secrets in the repo.** Keys are Railway variables. The settings page shows which are set, never their values.
 7. **Practice never touches real work.** Everything in a practice campaign is archived. Read it through `campaign._practice()`, create its records from that record's `env`, and never search with `active_test=False` in a list, total, payout or job.
 8. Numbers a creator types about themselves aren't shown to brands until staff have said yes.
-9. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
+9. **What a company types about its own creators is private to it**: fee, contacts, tags and notes live on `kol.brand.creator`. Never copy them to the creator, to another company or into a shared list. Only public accounts are shared.
+10. Campaigns with `is_own` have no InstaKOL money: no markup, no bill, no payout, and they stay out of the team's totals.
+11. A connected app never gets more than the page would show. No tool pays, refunds, approves, or returns IC or bank details.
+12. Payments leave only in an approved run. The person who prepares a run doesn't approve it.
+13. New public, brand or creator addresses must be added to `OPEN` or `ALSO` in `models/guard.py`, or they answer 404.
+14. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
 
 ## Look and voice
 
@@ -65,6 +78,9 @@ Pushing to `main` deploys to Railway. On a local database (never the live one):
 odoo -d test -u ittify_kol --stop-after-init
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ...
+python3 scripts/security_test.py --url http://localhost:8069 --db test --staff ... --admin ... --kol ... --brand ...
 ```
+
+The first two need `TEAM_TWO_STEP=0` on the server. The security test needs it on (the default). Set `DATA_KEY` to anything locally.
 
 Also run `env['kol.setup']._setup_all()` in an Odoo shell: that is what the live site runs on every start, and an error there only shows up in the deploy log.

@@ -171,12 +171,12 @@ class Workspace(BrandChannel):
             return request.redirect("/brand/own/new?k=" + ",".join(map(str, links.ids[:200])))
         if action == "invite":
             request.env["kol.security.event"].sudo()._limit("invitations", 10, 3600, f"brand{_brand().id}")
-            ready = links.filtered(lambda l: l.email and l.state != "joined" and (not l.invited_at or l.invited_at < fields.Datetime.now() - timedelta(days=2)))[:100]
+            ready = links.filtered(lambda l: l.email and l.state != "joined" and (not l.mailed_at or l.mailed_at < fields.Datetime.now() - timedelta(days=2)))[:100]
             sent = ready._mail_invite()
             if not sent:
                 return self._back("/brand/creators", error=_("None of them has an email we can write to today. Open a creator to copy their link instead."))
-            left = len(links) - sent
-            return self._back("/brand/creators", message=_("%s invited by email.", sent) + (" " + _("%s have no email or were invited already: send them their link.", left) if left else ""))
+            left = len(links) - sent  # no address, written to already, or over today's limit
+            return self._back("/brand/creators", message=_("%s invited by email.", sent) + (" " + _("%s weren't emailed: no address, invited already, or today's limit. Send them their link.", left) if left else ""))
         if action == "remove":
             busy = request.env["kol.booking"].sudo().search([("partner_id", "in", links.partner_id.ids), ("campaign_id.is_own", "=", True), ("campaign_id.state", "in", ("approved", "running", "insights")),
                                                              ("campaign_id.client_id.commercial_partner_id", "=", _brand().id), ("state", "not in", ("cancelled", "declined"))]).partner_id
@@ -207,9 +207,11 @@ class Workspace(BrandChannel):
                 return self._back(here, message=_("Marked as invited."))
             if action == "mail":
                 request.env["kol.security.event"].sudo()._limit("invitations", 30, 3600, f"brand{_brand().id}")
-                if link.invited_at and link.invited_at > fields.Datetime.now() - timedelta(hours=20) and link.state == "invited":
-                    return self._back(here, error=_("You invited them less than a day ago."))
-                return self._back(here, message=_("Invitation sent to %s.", link.email)) if link._mail_invite() else self._back(here, error=_("Add their email first."))
+                if link.mailed_at and link.mailed_at > fields.Datetime.now() - timedelta(hours=20):
+                    return self._back(here, error=_("You emailed them less than a day ago."))
+                if not link.email:
+                    return self._back(here, error=_("Add their email first."))
+                return self._back(here, message=_("Invitation sent to %s.", link.email)) if link._mail_invite() else self._back(here, error=_("That's all the invitations for today. Copy their link and send it yourself."))
             if action == "account":
                 found = profile_from_link(post.get("link") or "")
                 if not found:
