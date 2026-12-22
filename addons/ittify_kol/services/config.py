@@ -46,6 +46,8 @@ ENV_VARS = {
     "whatsapp_phone_number_id": "WHATSAPP_PHONE_NUMBER_ID",
     "stripe_secret_key": "STRIPE_SECRET_KEY",
     "stripe_webhook_secret": "STRIPE_WEBHOOK_SECRET",
+    "turnstile_site_key": "TURNSTILE_SITE_KEY",
+    "turnstile_secret_key": "TURNSTILE_SECRET_KEY",
 }
 
 

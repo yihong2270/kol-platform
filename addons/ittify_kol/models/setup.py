@@ -13,7 +13,7 @@ from odoo import _, api, fields, models, tools
 from odoo.tools.convert import convert_file
 from odoo.tools.misc import exec_pg_environ, file_path, find_pg_tool
 
-from ..services import config, platforms
+from ..services import config, platforms, vault
 
 _logger = logging.getLogger(__name__)
 
@@ -58,8 +58,48 @@ class KolSetup(models.AbstractModel):
         self._setup_company()
         self._setup_theme()
         self._setup_languages()
+        self._setup_security()
         # Logins come from an invite or the brand sign-up page, never from Odoo's own open sign-up form.
         self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2b")
+        return True
+
+    @api.model
+    def _setup_security(self):
+        env = self.sudo().env
+        params = env["ir.config_parameter"]
+        # Links in emails always use this address. Without the freeze, Odoo changes it to wherever an administrator last signed in.
+        url = os.environ.get("PUBLIC_URL", "").strip().rstrip("/")
+        if url.startswith("https://"):
+            params.set_param("web.base.url", url)
+        params.set_param("web.base.url.freeze", "True")
+        params.set_param("sessions.max_inactivity_seconds", str(30 * 86400))
+        params.set_param("auth_signup.reset_password.validity.hours", "4")
+        # IC numbers written before encryption, or before DATA_KEY was set, are locked now.
+        cr = env.cr
+        cr.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'res_partner' AND column_name = 'kol_ic_number'")
+        if cr.fetchone():
+            cr.execute("SELECT id, kol_ic_number FROM res_partner WHERE kol_ic_number IS NOT NULL AND kol_ic_number != ''")
+            for partner_id, number in cr.fetchall():
+                env["res.partner"].browse(partner_id).kol_ic_number = number
+            env.flush_all()
+            cr.execute("ALTER TABLE res_partner DROP COLUMN kol_ic_number")
+        if vault.ready():
+            for partner in env["res.partner"].with_context(active_test=False).search([("kol_ic_locked", "!=", False), ("kol_ic_locked", "not like", vault.MARK)]):
+                partner.kol_ic_number = partner.kol_ic_number
+        return True
+
+    @api.model
+    def _setup_admin(self, password, reset_two_step=False):
+        """The administrator's password comes from ODOO_ADMIN_PASSWORD. Only written when it differs: writing it signs them out."""
+        admin = self.sudo().env.ref("base.user_admin")
+        self.env.cr.execute("SELECT password FROM res_users WHERE id = %s", (admin.id,))
+        stored = self.env.cr.fetchone()[0] or ""
+        if not stored or not admin._crypt_context().verify(password, stored):
+            admin.with_context(kol_trusted_password=True).password = password
+            _logger.info("InstaKOL setup: administrator password set.")
+        if reset_two_step:
+            admin._kol_two_step_off()
+            _logger.warning("InstaKOL setup: two-step sign-in reset for the administrator. Remove ADMIN_RESET_TWO_STEP now.")
         return True
 
     @api.model

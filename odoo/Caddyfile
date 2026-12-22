@@ -1,11 +1,19 @@
-# Caddy sits in front of Odoo inside the container.
+# Caddy is the front door inside the container.
 # Railway gives each service one public port; Odoo needs two (pages on 8068, live updates on 8072).
+#
+# The visitor's real address: Railway's edge writes X-Real-IP. Once Cloudflare stands in front, that is Cloudflare's own
+# address, so CF-Connecting-IP is used instead, but only on requests that carry the secret Cloudflare adds.
 {
 	admin off
 	auto_https off
 	servers {
-		# Railway's edge is the only way in, so trust the forwarded headers it sets (client IP, https).
 		trusted_proxies static 0.0.0.0/0 ::/0
+		client_ip_headers X-Real-IP
+		max_header_size 32KB
+		timeouts {
+			read_header 15s
+			idle 2m
+		}
 	}
 }
 
@@ -13,23 +21,45 @@
 	encode zstd gzip
 
 	header {
-		Strict-Transport-Security "max-age=31536000"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"
-		Referrer-Policy "strict-origin-when-cross-origin"
 		-Server
+		-X-Powered-By
 	}
 
-	# Screenshots and recordings can be large.
-	request_body {
-		max_size 200MB
+	# Never needed from outside: Odoo's database manager and remote calls, the job runner, and the paths attackers try first.
+	@never path /web/database* /xmlrpc* /jsonrpc* /queue_job* /.env* /.git* /.aws* /wp-* /phpmyadmin* *.php *.sql *.bak
+	# Ten insight screenshots of 15 MB each; nothing else is that big.
+	@upload path_regexp ^/my/kol/booking/\d+/upload$
+	@small not path_regexp ^/my/kol/booking/\d+/upload$
+	request_body @upload {
+		max_size 160MB
+	}
+	request_body @small {
+		max_size 12MB
 	}
 
-	@live path /websocket /websocket/*
-	reverse_proxy @live 127.0.0.1:{$LIVE_PORT:8072}
+	route {
+		respond @never 404
 
-	reverse_proxy 127.0.0.1:8068 {
-		transport http {
-			read_timeout 20m
+		vars visitor {client_ip}
+		@cloudflare header X-Origin-Secret {$CLOUDFLARE_SECRET}
+		vars @cloudflare visitor {header.CF-Connecting-IP}
+
+		@live path /websocket /websocket/*
+		reverse_proxy @live 127.0.0.1:{$LIVE_PORT:8072} {
+			header_up X-Forwarded-For {vars.visitor}
+			header_up X-Real-IP {vars.visitor}
+		}
+
+		reverse_proxy 127.0.0.1:{$ODOO_PORT:8068} {
+			header_up X-Forwarded-For {vars.visitor}
+			header_up X-Real-IP {vars.visitor}
+			header_down -Via
+			header_down Set-Cookie "^(session_id=.*)$" "$1; Secure; SameSite=Lax"
+			transport http {
+				read_timeout 20m
+			}
 		}
 	}
 }

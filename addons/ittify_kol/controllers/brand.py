@@ -17,7 +17,8 @@ from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.tools import format_date
 
-from ..services import config, stripe
+from ..models.guard import address
+from ..services import config, stripe, turnstile
 from ..services.roster_csv import as_date, number
 from .excel import client_safe
 from .portal import compact
@@ -197,6 +198,7 @@ class BrandChannel(http.Controller):
     @http.route("/brand/estimate", type="http", auth="public", sitemap=False)
     def brand_estimate(self, budget="", platforms="", **kw):
         """Live estimate under the budget field. Totals only; see _brand_estimate."""
+        request.env["kol.security.event"].sudo()._limit("budget estimate", 60, 60)
         codes = [p for p in platforms.split(",") if p in PLATFORM_NAMES]
         data = request.env["kol.campaign"].sudo()._brand_estimate(min(number(budget), 1_000_000), codes)
         data["views_text"] = compact(data["views"])
@@ -218,6 +220,9 @@ class BrandChannel(http.Controller):
             return request.redirect("/brand")
         errors = []
         if request.httprequest.method == "POST":
+            request.env["kol.security.event"].sudo()._limit("sign-up", 15, 3600)
+            if not turnstile.passed(request.env, post, address()):
+                errors.append(_("Tick the box to show you're a person, then try again."))
             company = (post.get("company") or "").strip()
             name = (post.get("name") or "").strip()
             email = (post.get("email") or "").strip().lower()
@@ -226,8 +231,9 @@ class BrandChannel(http.Controller):
                 errors.append(_("Company and your name are required."))
             if not EMAIL.match(email):
                 errors.append(_("Enter a valid work email."))
-            if len(password) < 10:
-                errors.append(_("Use a password of at least 10 characters."))
+            weak = request.env["res.users"]._kol_password_problem(password, email)
+            if weak:
+                errors.append(weak)
             if not post.get("terms"):
                 errors.append(_("Please agree to the terms."))
             Users = request.env["res.users"].sudo()
@@ -245,10 +251,12 @@ class BrandChannel(http.Controller):
                 })
                 request.env.cr.commit()
                 request.session.authenticate(request.db, {"login": email, "password": password, "type": "password"})
+                request.env["kol.security.event"].sudo()._note("sign_up", "brand", email)
                 carry = {k: post[k][:120] for k in ("product", "budget") if post.get(k)}
                 return request.redirect("/brand/new" + ("?" + urlencode(carry) if carry else ""))
         return self._render("ittify_kol.brand_signup", {
-            "errors": errors, "form": post, "budget": self._budget(post["budget"]) if post.get("budget") else 0})
+            "errors": errors, "form": post, "budget": self._budget(post["budget"]) if post.get("budget") else 0,
+            "turnstile": turnstile.site_key(request.env)})
 
     # ------------------------------------------------------------ new campaign
 
@@ -280,6 +288,7 @@ class BrandChannel(http.Controller):
             if not platforms:
                 errors.append(_("Pick at least one platform."))
             if not errors:
+                env["kol.security.event"].sudo()._limit("new plans", 15, 86400, f"brand{brand.id}")
                 campaign = env["kol.campaign"].sudo().create({
                     "name": post["product"].strip()[:80], "product_name": post["product"].strip()[:120],
                     "product_url": (post.get("product_url") or "").strip()[:300] or False,
@@ -341,6 +350,7 @@ class BrandChannel(http.Controller):
         campaign = self._campaign(campaign_id)
         if not campaign or campaign.state != "draft":
             return request.redirect("/brand")
+        request.env["kol.security.event"].sudo()._limit("plan changes", 40, 86400, f"plan{campaign.client_id.commercial_partner_id.id}")
         start, end = as_date(kw.get("start_date")), as_date(kw.get("end_date"))
         if start and end and (start, end) != (campaign.start_date, campaign.end_date):
             if start < fields.Date.context_today(request.env.user) + timedelta(days=3) or end < start:

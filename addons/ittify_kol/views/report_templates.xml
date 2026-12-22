@@ -14,7 +14,7 @@
         <header class="kr-top">
             <img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/>
             <span>Campaign report<t t-if="not is_final">, live</t></span>
-            <button type="button" class="kr-print" onclick="window.print()">Save as PDF</button>
+            <button type="button" class="kr-print" data-print="1">Save as PDF</button>
         </header>
         <main class="kr-main">
             <p class="kr-client" t-out="campaign.client_id.commercial_partner_id.name"/>
@@ -99,6 +99,7 @@
                 <p>Prepared by <t t-if="campaign.user_id and not campaign.is_self_serve and campaign.user_id.id &gt; 2"><t t-out="campaign.user_id.name"/>, </t><t t-out="company.name"/>. Reference <t t-out="campaign.code"/>.</p>
             </footer>
         </main>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/report.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
@@ -117,7 +118,7 @@
         <header class="kr-top">
             <img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/>
             <span>Proposed creators</span>
-            <button type="button" class="kr-print" onclick="window.print()">Save as PDF</button>
+            <button type="button" class="kr-print" data-print="1">Save as PDF</button>
         </header>
         <main class="kr-main">
             <p class="kr-client" t-out="campaign.client_id.commercial_partner_id.name"/>
@@ -164,6 +165,7 @@
                 <p>Prepared by <t t-if="campaign.user_id and not campaign.is_self_serve and campaign.user_id.id &gt; 2"><t t-out="campaign.user_id.name"/>, </t><t t-out="company.name"/>. Reference <t t-out="campaign.code"/>.</p>
             </footer>
         </main>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/report.js?v=#{static_v}"/>
     </body>
 </html>
     </template>

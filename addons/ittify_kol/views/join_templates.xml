@@ -39,8 +39,9 @@
                     </div>
                     <div class="kp-field"><label for="j-pass">Password (10 characters or more)</label><input id="j-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
                     <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to offer me campaigns, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                        <t t-call="ittify_kol.human_check"/>
                     <div><button class="kp-btn kp-btn-hot" type="submit">Join</button></div>
-                    <p class="kp-hint">Have a login already? <a href="/web/login">Sign in</a></p>
+                    <p class="kp-hint">Have a login already? <a href="/creator/login">Sign in</a></p>
                 </form>
             </div>
             <aside class="kb-carry">

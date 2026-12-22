@@ -5,7 +5,7 @@ It creates data, so run it against a TEST database, never the live site:
     python3 scripts/smoke_test.py --url http://localhost:8069 --db test \
         --staff staff@x:pass --manager boss@x:pass --admin admin:admin --kol creator@example.com:pass
 
-The creator must have accounts, a rate and payment details. Exits with an error at the first thing that is wrong.
+Start the server with TEAM_TWO_STEP=0. The creator must have accounts, a rate and payment details. Exits with an error at the first thing that is wrong.
 """
 import argparse
 import datetime
@@ -22,15 +22,16 @@ PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001
 
 
 class Person:
-    def __init__(self, base, db, login=None):
+    def __init__(self, base, db, login=None, door="team"):
         self.base, self.s = base, requests.Session()
+        self.s.headers["User-Agent"] = "Mozilla/5.0 (smoke test) Chrome/140 Safari/537.36"
         if not login:
             self.s.get(f"{base}/web/login", params={"db": db})
             return
         user, password = login.split(":", 1)
         self.s.get(f"{base}/web/login", params={"db": db})
-        page = self.s.get(f"{base}/web/login")
-        self.landing = self.s.post(f"{base}/web/login", data={
+        page = self.s.get(f"{base}/{door}/login")
+        self.landing = self.s.post(f"{base}/{door}/login", data={
             "csrf_token": self.token(page.text), "login": user, "password": password}).url.replace(base, "")
 
     @staticmethod
@@ -64,14 +65,15 @@ def main():
         ap.add_argument(f"--{name}", required=True)
     args = ap.parse_args()
     base, stamp = args.url.rstrip("/"), str(int(time.time()))
-    staff, manager, admin, kol = (Person(base, args.db, getattr(args, n)) for n in ("staff", "manager", "admin", "kol"))
+    staff, manager, admin = (Person(base, args.db, getattr(args, n)) for n in ("staff", "manager", "admin"))
+    kol = Person(base, args.db, args.kol, "creator")
 
     print("Where each login lands")
     check("staff", staff.landing.startswith("/app"), staff.landing)
     check("manager", manager.landing.startswith("/app"), manager.landing)
     check("admin", admin.landing.startswith("/app"), admin.landing)
     check("creator", kol.landing.startswith("/my/kol"), kol.landing)
-    check("creator can't open the staff app", "/app" not in kol.get("/app/creators").url)
+    check("creator can't open the staff app", kol.get("/app/creators").status_code == 404)
     check("staff can't open payouts", staff.get("/app/payouts").url.startswith(f"{base}/app?error"))
     check("staff can't open settings", manager.get("/app/settings").url.startswith(f"{base}/app?error"))
     check("staff are kept out of Odoo", staff.get("/odoo").url.startswith(f"{base}/app"))

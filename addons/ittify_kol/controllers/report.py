@@ -4,6 +4,7 @@ from odoo import fields, http
 from odoo.http import request
 from odoo.tools import format_date
 
+from ..models.guard import visitor
 from .excel import client_safe
 from .portal import compact
 
@@ -11,6 +12,16 @@ REPORT_STATES = ("running", "insights", "reporting", "done")
 
 
 class KolClientReport(http.Controller):
+
+    def _slow(self):
+        request.env["kol.security.event"].sudo()._limit("secret links", 40, 60)
+
+    def _lost(self):
+        """A wrong link. A dozen of them is someone guessing."""
+        log = request.env["kol.security.event"].sudo()
+        if not log._hit("guess", visitor(), 12, 600):
+            log._block("Guessed secret links")
+        raise request.not_found()
 
     @http.route(["/instakol/logo.png", "/kolab/logo.png", "/ittify/logo/on-dark.png"], type="http", auth="public", sitemap=False)
     def logo_on_dark(self, **kw):
@@ -26,10 +37,11 @@ class KolClientReport(http.Controller):
     @http.route("/shortlist/<string:token>", type="http", auth="public", sitemap=False)
     def client_shortlist(self, token, **kw):
         """View-only shortlist for the client: who we propose, their numbers, what they'd deliver, the client price."""
+        self._slow()
         campaign = request.env["kol.campaign"].sudo().search([("shortlist_token", "=", token)], limit=1) \
             if len(token) >= 20 else None
         if not campaign:
-            raise request.not_found()
+            self._lost()
         env = request.env
         labels = dict(env["kol.account"]._fields["platform"].selection)
         currency = campaign.currency_id
@@ -61,10 +73,11 @@ class KolClientReport(http.Controller):
 
     @http.route("/report/<string:token>", type="http", auth="public", sitemap=False)
     def client_report(self, token, **kw):
+        self._slow()
         Campaign = request.env["kol.campaign"].sudo().with_context(active_test=False)  # a practice report opens too
         campaign = Campaign.search([("report_token", "=", token)], limit=1) if len(token) >= 20 else None
         if not campaign or campaign.state not in REPORT_STATES:
-            raise request.not_found()
+            self._lost()
         env = request.env
         bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined", "shortlisted", "proposed", "offered"))
         posts = bookings.post_ids.sorted("views", reverse=True)

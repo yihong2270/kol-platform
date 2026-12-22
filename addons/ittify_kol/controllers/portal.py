@@ -44,6 +44,17 @@ def detect_platform(url):
     return None
 
 
+def looks_like(data, mimetype):
+    """The first bytes must match what the browser says the file is."""
+    if mimetype == "image/png":
+        return data.startswith(b"\x89PNG\r\n\x1a\n")
+    if mimetype == "image/jpeg":
+        return data.startswith(b"\xff\xd8\xff")
+    if mimetype == "image/webp":
+        return data[:4] == b"RIFF" and data[8:12] == b"WEBP"
+    return data[4:8] == b"ftyp"  # HEIC photos, MP4 and QuickTime recordings
+
+
 def compact(number):
     """12,345 -> 12.3K. For follower and view counts."""
     number = number or 0
@@ -387,7 +398,7 @@ class KolPortal(CustomerPortal):
         payloads = []
         for upload in files:
             data = upload.read()
-            if len(data) > MAX_BYTES or (upload.mimetype or "") not in ALLOWED_TYPES:
+            if len(data) > MAX_BYTES or (upload.mimetype or "") not in ALLOWED_TYPES or not looks_like(data, upload.mimetype):
                 return fail(_("Use PNG or JPEG screenshots, or an MP4 recording, under 15 MB each."))
             payloads.append((upload.filename, upload.mimetype, data))
         # Create without the automatic AI read, attach the files, then queue the read.

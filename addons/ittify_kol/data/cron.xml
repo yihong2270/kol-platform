@@ -66,6 +66,14 @@
             <field name="interval_number">1</field>
             <field name="interval_type">hours</field>
         </record>
+        <record id="cron_guard" model="ir.cron">
+            <field name="name">InstaKOL: tidy the security log</field>
+            <field name="model_id" ref="model_kol_security_event"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_clean()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
         <record id="cron_self_serve" model="ir.cron">
             <field name="name">KOL: move self-serve campaigns along</field>
             <field name="model_id" ref="model_kol_campaign"/>

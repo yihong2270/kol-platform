@@ -20,16 +20,8 @@
 
     <template id="auth_side" name="Sign-in side panel">
         <header class="ka-side">
-            <a class="ka-logo" href="/brand"><img t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/></a>
-            <div class="ka-say">
-                <h1>Creator campaigns, start to finish</h1>
-                <dl>
-                    <div><dt>Brands</dt><dd>Your plans, live campaigns and reports</dd></div>
-                    <div><dt>Creators</dt><dd>Your offers, posts and payments</dd></div>
-                    <div><dt>InstaKOL team</dt><dd>The schedule, reviews and payouts</dd></div>
-                </dl>
-            </div>
-            <p class="ka-new">New here? <a href="/brand">Start a campaign</a> or <a href="/join">join as a creator</a></p>
+            <a class="ka-logo" href="/"><img t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/></a>
+            <div class="ka-say"><h1>Creator campaigns, start to finish</h1></div>
         </header>
     </template>
 
@@ -65,7 +57,7 @@
 
     <template id="totp_instakol" inherit_id="auth_totp.auth_totp_form" name="InstaKOL two-step code">
         <xpath expr="//h5" position="replace"><h2>Two-step code</h2></xpath>
-        <xpath expr="//div[hasclass('text-muted')]" position="replace"><p class="ka-hint">Type the six-digit code from your authenticator app.</p></xpath>
+        <xpath expr="//div[hasclass('text-muted')]" position="replace"><p class="ka-hint">Type the six-digit code from your authenticator app, or one of your backup codes.</p></xpath>
     </template>
 
     <template id="reset_email_instakol" inherit_id="auth_signup.reset_password_email" name="InstaKOL reset email">
@@ -76,7 +68,7 @@
                     <tr><td style="padding: 30px 28px 34px;">
                         <h1 style="margin: 0 0 14px; font-size: 25px; line-height: 1.2; font-weight: bold; color: #1A1918;">Choose a new password</h1>
                         <p style="margin: 0 0 12px;">Someone asked to reset the password for <strong t-out="object.login"/>. The link works for <t t-out="user.env['ir.config_parameter'].sudo().get_param('auth_signup.reset_password.validity.hours', 4)"/> hours.</p>
-                        <p style="margin: 24px 0 0;"><a t-att-href="object.partner_id._get_signup_url()" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 999px; font-weight: bold;">Choose a password</a></p>
+                        <p style="margin: 24px 0 0;"><a t-att-href="object.partner_id._get_signup_url()" style="display: inline-block; padding: 14px 24px; background: #C8F250; color: #1A1918; text-decoration: none; border-radius: 10px; font-weight: bold;">Choose a password</a></p>
                         <p style="margin: 18px 0 0; color: #67625B;">Didn't ask for this? Ignore this email and your password stays the same.</p>
                     </td></tr>
                 </table>
@@ -89,7 +81,7 @@
         <xpath expr="//header" position="replace">
             <header class="ik-top" t-if="not no_header">
                 <a href="/"><img t-attf-src="/ittify_kol/static/img/logo_light.svg?v=#{static_v}" alt="InstaKOL"/></a>
-                <nav t-if="request.session.uid"><a href="/">Back to InstaKOL</a><a href="/web/session/logout?redirect=/web/login">Sign out</a></nav>
+                <nav t-if="request.session.uid"><a href="/">Back to InstaKOL</a><a href="/web/session/logout?redirect=/login">Sign out</a></nav>
             </header>
         </xpath>
     </template>

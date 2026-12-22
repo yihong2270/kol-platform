@@ -28,3 +28,4 @@ access_kol_queue_manager,kol_queue manager,model_kol_queue,group_kol_manager,1,1
 access_kol_content_staff,kol_content staff,model_kol_content,group_kol_staff,1,0,0,0
 access_kol_content_manager,kol_content manager,model_kol_content,group_kol_manager,1,1,1,1
 access_kol_prospect_wizard_staff,kol_prospect_wizard staff,model_kol_prospect_wizard,group_kol_staff,1,1,1,1
+access_kol_security_event_admin,kol.security.event admin,model_kol_security_event,base.group_system,1,0,0,0

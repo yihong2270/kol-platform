@@ -9,7 +9,8 @@ from odoo import _, http
 from odoo.http import request
 
 from ..models.roster import profile_from_link
-from ..services import notes
+from ..models.guard import address
+from ..services import notes, turnstile
 from ..services.roster_csv import number
 from .brand import EMAIL, ints
 from .portal import LANGUAGES
@@ -57,6 +58,8 @@ class CreatorJoin(http.Controller):
         request.update_context(lang=lang)
         env = request.env
         errors, accounts = [], []
+        if request.httprequest.method == "POST":
+            env["kol.security.event"].sudo()._limit("sign-up", 15, 3600)
         if request.httprequest.method == "POST" and not post.get("website"):  # "website" is hidden: only bots fill it
             name, email = (post.get("name") or "").strip()[:80], (post.get("email") or "").strip().lower()
             if not name:
@@ -65,8 +68,11 @@ class CreatorJoin(http.Controller):
                 errors.append(_("Enter a valid email."))
             if len(re.sub(r"\D", "", post.get("phone") or "")) < 8:
                 errors.append(_("Enter your WhatsApp number."))
-            if len(post.get("password") or "") < 10:
-                errors.append(_("Use a password of at least 10 characters."))
+            weak = env["res.users"]._kol_password_problem(post.get("password"), email)
+            if weak:
+                errors.append(weak)
+            if not turnstile.passed(env, post, address()):
+                errors.append(_("Tick the box to show you're a person, then try again."))
             accounts, wrong = read_accounts(post)
             errors += wrong
             if not accounts and not wrong:
@@ -95,13 +101,14 @@ class CreatorJoin(http.Controller):
                 notes.post(partner, "Signed up at /join. The numbers and prices are the creator's own: check them before saying yes.")
                 env.cr.commit()
                 request.session.authenticate(request.db, {"login": email, "password": post["password"], "type": "password"})
+                env["kol.security.event"].sudo()._note("sign_up", "creator", email)
                 return request.redirect("/my/kol")
         chosen = request.httprequest.form
         return request.render("ittify_kol.join_page", {
             "errors": errors, "form": post, "rows": range(1, ROWS + 1), "page_class": "is-join",
             "niches": env["kol.niche"].sudo().search([]), "niche_ids": ints(chosen.getlist("niche")),
             "talk": env["kol.language"].sudo().search([]), "talk_ids": ints(chosen.getlist("language")),
-            "languages": active.items(), "current_lang": lang, "symbol": env.company.currency_id.symbol,
+            "languages": active.items(), "current_lang": lang, "symbol": env.company.currency_id.symbol, "turnstile": turnstile.site_key(env),
         })
 
     @http.route("/my/kol/accounts", type="http", auth="user", methods=["POST"])

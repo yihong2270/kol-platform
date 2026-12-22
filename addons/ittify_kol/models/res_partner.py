@@ -1,5 +1,7 @@
 from odoo import api, fields, models
 
+from ..services import vault
+
 
 class ResPartner(models.Model):
     _inherit = "res.partner"
@@ -44,12 +46,23 @@ class ResPartner(models.Model):
 
     # Sensitive: only campaign managers can read these fields.
     kol_legal_name = fields.Char("Legal name (as in IC)", groups="ittify_kol.group_kol_manager", copy=False)
-    kol_ic_number = fields.Char("IC number", groups="ittify_kol.group_kol_manager", copy=False)
+    kol_ic_number = fields.Char("IC number", groups="ittify_kol.group_kol_manager", copy=False,
+                                compute="_compute_kol_ic", inverse="_inverse_kol_ic")
+    kol_ic_locked = fields.Char(copy=False, groups=fields.NO_ACCESS, help="The IC number, encrypted. See services/vault.py.")
     kol_details_received = fields.Boolean(
         "Details received", compute="_compute_kol_details_received", store=True,
         help="Shows that IC and bank details were submitted, without showing them.")
     kol_details_received_at = fields.Datetime(copy=False)
     kol_privacy_consent_at = fields.Datetime("Privacy consent given", copy=False)
+
+    @api.depends("kol_ic_locked")
+    def _compute_kol_ic(self):
+        for partner in self:
+            partner.kol_ic_number = vault.unlock(partner.sudo().kol_ic_locked) or False
+
+    def _inverse_kol_ic(self):
+        for partner in self:
+            partner.sudo().kol_ic_locked = vault.lock(partner.kol_ic_number) if partner.kol_ic_number else False
 
     @api.depends("kol_details_received_at")
     def _compute_kol_details_received(self):

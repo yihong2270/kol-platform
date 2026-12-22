@@ -37,6 +37,17 @@ body.ka { padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid
     .ka-form { align-self: center; padding: 48px; max-width: 520px; }
 }
 
+// The team's door is dark, so nobody mistakes it for theirs.
+.ka.is-team .ka-side { background: $ink; color: #fff; a { color: #fff; } }
+.ka .ka-say p { margin-top: 14px; font-size: 18px; line-height: 1.4; max-width: 24em; @media (max-width: 899px) { margin-top: 6px; font-size: 16px; } }
+.ka-form form .btn-link { display: block; } .ka-form section + section { margin-top: 44px; } .ka-form section h2 { font-size: 26px; margin-bottom: 14px; }
+.ka-doors a { display: block; padding: 20px 22px; border: 1.5px solid $line; border-radius: 14px; text-decoration: none; color: $ink; strong { display: block; font: 700 21px/1.2 $display; } small { display: block; margin-top: 5px; color: $muted; font-size: 15px; } &:hover { border-color: $ink; } & + a { margin-top: 12px; } }
+.ka-doors + .ka-hint { margin-top: 24px !important; a { color: $ink; font-weight: 600; } }
+.ka-qr { display: block; margin: 0 0 18px -6px; image-rendering: pixelated; } .ka-key { font-variant-numeric: tabular-nums; color: $ink; overflow-wrap: anywhere; }
+.ka .ka-codes { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; margin-bottom: 28px; li { padding: 10px 0; border-bottom: 1px solid $line; font: 600 19px/1.2 $text; font-variant-numeric: tabular-nums; letter-spacing: .04em; } }
+.ka .ka-out { margin-top: 26px; } .ka .ka-seen li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid $line; small { color: $muted; } }
+.cf-turnstile { min-height: 65px; margin-bottom: 14px; } .kb-trap { position: absolute; left: -9999px; }
+
 // Error pages.
 body.ko { padding: 0; min-height: 100vh; background: $lime; display: grid; place-items: center; }
 .ko main { padding: 32px 24px 60px; text-align: center; max-width: 720px; h1 { font: 700 clamp(36px, 5vw, 60px)/1.05 $display; letter-spacing: -0.028em; margin-top: 26px; } p { font-size: 19px; margin-top: 16px; } .kp-btn { width: auto; min-height: 58px; padding: 0 30px; margin-top: 28px; &:hover { background: #fff; } } pre { margin-top: 30px; text-align: left; font-size: 12px; overflow: auto; max-height: 300px; background: #fff; padding: 16px; border-radius: 10px; } }

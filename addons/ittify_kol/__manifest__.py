@@ -40,6 +40,7 @@
         "views/brand_templates.xml",
         "views/app_templates.xml",
         "views/login_templates.xml",
+        "views/door_templates.xml",
         "views/error_templates.xml",
     ],
     "assets": {

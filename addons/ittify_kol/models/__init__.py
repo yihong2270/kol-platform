@@ -1,4 +1,5 @@
 from . import static_version
+from . import guard
 from . import reference
 from . import res_partner
 from . import kol_account

@@ -26,6 +26,9 @@ def figures(amount):
     return {whole, whole.replace(",", ""), f"{amount:,.2f}", f"{amount:.2f}"}
 
 
+BROWSER = "Mozilla/5.0 (privacy check) Chrome/140 Safari/537.36"
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
@@ -41,9 +44,11 @@ def main():
 
     def login(user, password):
         session = requests.Session()
-        result = session.post(base + "/web/session/authenticate", json={"params": {
-            "db": args.db, "login": user, "password": password}}).json()
-        if not result.get("result", {}).get("uid"):
+        session.headers["User-Agent"] = BROWSER
+        session.get(f"{base}/web/login", params={"db": args.db})
+        token = re.search(r'name="csrf_token" value="([^"]+)"', session.get(f"{base}/team/login").text).group(1)
+        page = session.post(f"{base}/team/login", data={"csrf_token": token, "login": user, "password": password})
+        if "/app" not in page.url:
             sys.exit(f"Could not sign in as {user}")
         return session
 
@@ -54,6 +59,7 @@ def main():
 
     staff = login(args.user, args.password)
     outsider = requests.Session()
+    outsider.headers["User-Agent"] = BROWSER
     outsider.get(f"{base}/web/login?db={args.db}")
     problems, checked = [], 0
     campaigns, error = call(staff, "kol.campaign", "search_read", [], fields=[

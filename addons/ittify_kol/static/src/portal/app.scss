@@ -328,3 +328,7 @@ input.ia-num { width: 130px !important; }
 }
 .ia-main > .pr-bar { margin: -34px -44px 30px; padding-left: 44px; padding-right: 44px; @media (max-width: 899px) { margin: -24px -18px 22px; padding: 10px 18px; } }
 .pr-start { max-width: 620px; }
+
+// ------------------------------------------------------------ security
+
+.ia-checks { border-top: 1px solid $line; li { display: grid; grid-template-columns: 22px minmax(0, 300px) minmax(0, 1fr); gap: 4px 12px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid $line; &::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: $bar-booked; } &.is-on::before { background: $leaf; } strong { font-weight: 600; } span { color: $muted; overflow-wrap: anywhere; } } @media (max-width: 760px) { li { grid-template-columns: 22px 1fr; span { grid-column: 2; } } } }

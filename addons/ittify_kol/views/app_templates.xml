@@ -40,8 +40,9 @@
             <div class="ia-me">
                 <span t-out="user.name"/>
                 <a t-if="is_admin" href="/app/settings" t-att-aria-current="'page' if tab == 'settings' else None">Settings</a>
-                <a href="/my/security">Password and security</a>
-                <a href="/web/session/logout?redirect=/web/login">Sign out</a>
+                <a t-if="is_admin" href="/app/security" t-att-aria-current="'page' if tab == 'security' else None">Security</a>
+                <a href="/account">Password and security</a>
+                <a href="/web/session/logout?redirect=/team/login">Sign out</a>
             </div>
         </header>
         <dialog class="ia-palette" id="ia-palette" aria-label="Jump to">
@@ -543,8 +544,9 @@
                     <form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button t-attf-class="kp-btn#{' kp-btn-quiet' if invite else ''}" name="action" value="invite"><t t-if="invite">Make a new link</t><t t-else="">Make invite link</t></button></form>
                 </t></section>
 
-            <section class="ia-block" t-if="is_manager"><h2 class="ia-h2">Payment details</h2>
-                <dl class="ia-facts" t-if="k.kol_details_received"><div><dt>Legal name</dt><dd t-out="k.kol_legal_name or '-'"/></div><div><dt>IC number</dt><dd t-out="k.kol_ic_number or '-'"/></div><div t-if="bank"><dt>Bank</dt><dd t-out="bank.bank_id.name or '-'"/></div><div t-if="bank"><dt>Account</dt><dd t-out="bank.acc_number"/></div><div><dt>Consent given</dt><dd t-out="day(k.kol_privacy_consent_at) or '-'"/></div></dl>
+            <section class="ia-block" id="payment" t-if="is_manager"><h2 class="ia-h2">Payment details</h2>
+                <dl class="ia-facts" t-if="k.kol_details_received"><div><dt>Legal name</dt><dd t-out="k.kol_legal_name or '-'"/></div><div><dt>IC number</dt><dd t-out="(k.kol_ic_number or '-') if shown else 'Hidden'"/></div><div t-if="bank"><dt>Bank</dt><dd t-out="bank.bank_id.name or '-'"/></div><div t-if="bank"><dt>Account</dt><dd t-out="bank.acc_number if shown else 'Ends in ' + (bank.acc_number or '')[-4:]"/></div><div><dt>Consent given</dt><dd t-out="day(k.kol_privacy_consent_at) or '-'"/></div></dl>
+                <p t-if="k.kol_details_received and not shown" class="ia-quiet"><a t-attf-href="/app/k/#{k.id}?private=1#payment">Show the full numbers</a>. Opening them is logged.</p>
                 <p t-else="" class="ia-quiet">Not given yet. Creators enter these themselves in the portal.</p></section>
             <section class="ia-block" t-else=""><h2 class="ia-h2">Payment details</h2><p class="ia-quiet"><t t-if="k.kol_details_received">Received. Only campaign managers can see them.</t><t t-else="">Not given yet. Creators enter these themselves in the portal.</t></p></section>
 
@@ -644,6 +646,26 @@
             <section class="ia-block"><h2 class="ia-h2">Backups</h2><p class="ia-quiet">A copy of the database is written every night. Last one: <t t-out="last_backup or 'none yet'"/>.</p>
                 <form method="post" action="/app/settings/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn kp-btn-quiet" name="action" value="backup">Back up now</button><a t-if="last_backup" class="kp-btn kp-btn-quiet" href="/instakol/backup/latest">Download the latest</a></form></section>
             <section class="ia-block"><h2 class="ia-h2">Advanced</h2><p class="ia-quiet">Accounting set-up, invoices and technical settings live in the Odoo back office underneath. <a href="/odoo">Open Odoo</a></p></section>
+        </t>
+    </template>
+
+    <!-- ============================================================ security (administrators) -->
+    <template id="app_security" name="Staff app: security">
+        <t t-call="ittify_kol.app_shell">
+            <div class="ia-head"><h1 class="ia-title">Security</h1>
+                <form method="post" action="/app/security/do" class="ia-head-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn kp-btn-quiet" name="action" value="sign_out" data-ia-confirm="Sign out everyone else, on every device?">Sign everyone out</button></form></div>
+            <ul class="ia-checks"><li t-foreach="checks" t-as="c" t-attf-class="#{'is-on' if c[1] else ''}"><strong t-out="c[0]"/><span t-out="c[2]"/></li></ul>
+            <section class="ia-block"><h2 class="ia-h2">Team</h2>
+                <div class="ia-scroll"><table class="ia-table"><thead><tr><th>Name</th><th>Email</th><th>Two-step</th><th>Last sign-in</th><th/></tr></thead><tbody>
+                    <tr t-foreach="team" t-as="u"><td><strong t-out="u.name"/></td><td data-label="Email" t-out="u.login"/><td data-label="Two-step"><t t-if="u.totp_enabled">On</t><span t-else="" class="ia-soon">Not yet</span></td><td data-label="Last sign-in" t-out="day(u.login_date) or 'Never'"/>
+                        <td class="ia-acts"><form t-if="u.totp_enabled and u != user" method="post" action="/app/security/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button name="action" t-attf-value="two_step:#{u.id}" t-attf-data-ia-confirm="Reset two-step sign-in for #{u.name}? Check it's really them first.">Lost phone</button></form></td></tr></tbody></table></div></section>
+            <section class="ia-block" t-if="blocks"><h2 class="ia-h2">Blocked now</h2>
+                <table class="ia-table"><tbody><tr t-foreach="blocks" t-as="b"><td><strong t-out="b['ip']"/><small t-out="b['reason']"/></td><td><t t-out="b['minutes']"/> min left</td><td class="ia-acts"><form method="post" action="/app/security/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button name="action" t-attf-value="unblock:#{b['visitor']}">Unblock</button></form></td></tr></tbody></table></section>
+            <section class="ia-block"><h2 class="ia-h2">Log</h2>
+                <nav class="ia-tabs"><a href="/app/security" t-att-aria-current="None if show else 'page'">Everything</a><a href="/app/security?show=alerts" t-att-aria-current="'page' if show else None">Worth a look</a></nav>
+                <div class="ia-scroll" t-if="events"><table class="ia-table"><thead><tr><th>When</th><th>What</th><th>Who</th><th>From</th><th>Detail</th></tr></thead><tbody>
+                    <tr t-foreach="events" t-as="e"><td class="ia-mono" t-out="e.at" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Kuala_Lumpur', 'format': 'd MMM, HH:mm'}"/><td data-label="What"><t t-if="e.alert"><b t-out="kinds.get(e.kind)"/></t><t t-else="" t-out="kinds.get(e.kind)"/></td><td data-label="Who" t-out="e.who or ''"/><td data-label="From" class="ia-mono" t-out="e.ip or ''"/><td data-label="Detail" t-out="e.detail or ''"/></tr></tbody></table></div>
+                <p t-else="" class="ia-quiet">Nothing yet.</p></section>
         </t>
     </template>
 </odoo>

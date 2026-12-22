@@ -6,3 +6,5 @@ from . import app
 from . import home
 from . import join
 from . import practice
+from . import doors
+from . import security

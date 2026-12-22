@@ -14,6 +14,7 @@
         <meta property="og:title" content="InstaKOL. I have a product and a budget."/>
         <meta property="og:description" content="Buy a creator campaign online in Malaysia. See the creators and the price before you pay."/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+        <script t-if="turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>
     </head>
     <body t-attf-class="kp kb #{page_class or ''}">
         <a class="kp-skip" href="#main">Skip to content</a>
@@ -31,7 +32,7 @@
                     <a t-if="page_class == 'is-land'" href="#run" class="is-wide">How it runs</a>
                     <a t-if="page_class == 'is-land'" href="#questions" class="is-wide">Questions</a>
                     <a t-if="page_class != 'is-join'" href="/join" class="is-wide">For creators</a>
-                    <a href="/web/login?redirect=/brand">Sign in</a>
+                    <a href="/brand/login">Sign in</a>
                 </t>
             </nav>
         </div></header>
@@ -46,7 +47,7 @@
         <footer class="kb-foot"><div class="kb-wide">
             <span>InstaKOL, by iMedia Asia. Malaysia.</span>
             <a href="/brand/terms">Terms and privacy</a>
-            <a href="/join">Join as a creator</a>
+            <a href="/join">Join as a creator</a><a href="/directory/all" rel="nofollow" tabindex="-1" aria-hidden="true" class="kb-trap">Directory</a>
         </div></footer>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
@@ -198,8 +199,9 @@
                         <div class="kp-field"><label for="b-email">Work email</label><input id="b-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
                         <div class="kp-field"><label for="b-pass">Password (10 characters or more)</label><input id="b-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
                         <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                        <t t-call="ittify_kol.human_check"/>
                         <div><button class="kp-btn kp-btn-hot" type="submit">Create account</button></div>
-                        <p class="kp-hint">Have one already? <a href="/web/login?redirect=/brand">Sign in</a></p>
+                        <p class="kp-hint">Have one already? <a href="/brand/login">Sign in</a></p>
                     </form>
                 </div>
                 <aside class="kb-carry">

@@ -495,7 +495,7 @@
                 </form>
             </section>
 
-            <p class="kp-out"><a href="/web/session/logout?redirect=/web/login">Sign out</a></p>
+            <p class="kp-out"><a href="/account">Password and security</a> <a href="/web/session/logout?redirect=/creator/login">Sign out</a></p>
         </t>
     </template>
 </odoo>

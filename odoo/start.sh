@@ -19,6 +19,9 @@ fi
 # Live updates use their own port only when there are worker processes.
 if [ "$WORKERS" = "0" ]; then export LIVE_PORT="$HTTP_PORT"; else export LIVE_PORT=8072; fi
 
+# What Caddy compares X-Origin-Secret with. Random until Cloudflare is connected, so nobody can pretend to be it.
+export CLOUDFLARE_SECRET="${ORIGIN_SECRET:-$(head -c 32 /dev/urandom | base64 | tr -d '+/=')}"
+
 cat > /tmp/odoo.conf <<CONF
 [options]
 addons_path = /mnt/extra-addons,/usr/lib/python3/dist-packages/odoo/addons
@@ -74,8 +77,7 @@ odoo shell -c /tmp/odoo.conf -d "${DB_NAME}" --no-http --workers=0 --log-level=i
 import os
 env["kol.setup"]._setup_all()
 if os.environ.get("ODOO_ADMIN_PASSWORD"):
-    env.ref("base.user_admin").password = os.environ["ODOO_ADMIN_PASSWORD"]
-    print("admin password set from ODOO_ADMIN_PASSWORD")
+    env["kol.setup"]._setup_admin(os.environ["ODOO_ADMIN_PASSWORD"], os.environ.get("ADMIN_RESET_TWO_STEP") == "1")
 env.cr.commit()
 env["kol.setup"]._check_integrations()
 env.cr.commit()

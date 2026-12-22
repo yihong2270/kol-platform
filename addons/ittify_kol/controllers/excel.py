@@ -34,7 +34,8 @@ class _Book:
 
     def __init__(self):
         self.buffer = io.BytesIO()
-        self.book = xlsxwriter.Workbook(self.buffer, {"in_memory": True})
+        self.book = xlsxwriter.Workbook(self.buffer, {  # a name typed as "=..." stays text
+            "in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
         b = self.book
         self.title = b.add_format({"bold": True, "font_size": 14})
         self.label = b.add_format({"bold": True, "font_color": "#555555"})
@@ -127,6 +128,7 @@ class KolExcel(http.Controller):
         Booking = request.env["kol.booking"]
         bookings = Booking.browse(booking_ids).exists() if booking_ids else Booking.search([("state", "=", "billed")])
         bookings.check_access("read")
+        request.env["kol.security.event"].sudo()._note("export", f"{len(bookings)} payments", request.env.user.login, alert=True)
         bookings = bookings.sorted(lambda b: (b.payment_due_date or fields.Date.today(), b.partner_id.name or ""))
         currency = (bookings[:1].currency_id or request.env.company.currency_id).name
 

@@ -508,6 +508,9 @@ class StaffApp(http.Controller):
         if not partner:
             return request.redirect("/app/creators")
         manager = request.env.user.has_group(MANAGER)
+        shown = manager and kw.get("private") == "1"
+        if shown:
+            request.env["kol.security.event"].sudo()._note("private", partner.name, request.env.user.login)
         invite = False
         if partner.kol_invite_url and partner.kol_portal_state != "active":
             text = _("Hi %(name)s, this is your personal link to set up your InstaKOL login: %(url)s",
@@ -521,7 +524,7 @@ class StaffApp(http.Controller):
             (_("A usual rate"), any(r.price for r in partner.kol_rate_ids)),
         ]
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
-            "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready,
+            "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready,
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
     @http.route("/app/k/<int:partner_id>/save", type="http", auth="user", methods=["POST"])
