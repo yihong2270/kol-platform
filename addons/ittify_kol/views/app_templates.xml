@@ -14,6 +14,7 @@
     <body class="kp ia">
         <t t-call="ittify_kol.app_chrome"/>
         <main id="main" class="ia-main">
+            <t t-call="ittify_kol.practice_bar"/>
             <p t-if="flash" class="kp-flash" role="status" t-out="flash"/>
             <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
             <t t-out="0"/>
@@ -72,12 +73,12 @@
                     </a>
                 </li>
             </ul>
-            <p t-if="board['more']" class="ia-key"><a href="/app/campaigns">See <t t-out="board['more']"/> more</a></p>
+            <p t-if="board['more']" class="ia-board-more"><a href="/app/campaigns">See <t t-out="board['more']"/> more</a></p>
         </div>
         <div class="ia-empty" t-else="">
             <h3>Nothing on the schedule yet</h3>
-            <p>Campaigns with dates show up here as bars, from first post to last payment. Brands that buy online appear by themselves.</p>
-            <a class="kp-btn" href="/app/campaigns/new">New campaign</a>
+            <p>Campaigns with dates show up here as bars, from first post to last payment. Brands that buy online appear by themselves. To see how it runs first, take a practice campaign from brief to report.</p>
+            <a class="kp-btn" href="/app/practice">Run a practice campaign</a>
         </div>
     </template>
 
@@ -86,7 +87,7 @@
         <t t-call="ittify_kol.app_shell">
             <div class="ia-head">
                 <h1 class="ia-title" t-out="d['today']"/>
-                <div class="ia-head-do"><a class="kp-btn" href="/app/campaigns/new">New campaign</a></div>
+                <div class="ia-head-do"><a class="kp-btn kp-btn-quiet" href="/app/practice">Practice</a><a class="kp-btn" href="/app/campaigns/new">New campaign</a></div>
             </div>
             <t t-call="ittify_kol.app_board"><t t-set="board" t-value="d['board']"/></t>
             <div class="ia-cols">
@@ -412,7 +413,7 @@
     <template id="app_creators" name="Staff app: creators">
         <t t-call="ittify_kol.app_shell">
             <a t-if="campaign" class="kp-back" t-attf-href="/app/c/#{campaign.id}" t-out="campaign.name"/>
-            <div class="ia-head"><div><h1 class="ia-title"><t t-if="campaign">Who fits <t t-out="campaign.name"/>?</t><t t-elif="f['stage'] == 'prospect'">Prospects</t><t t-elif="flag == 'niches'">Niche tags to confirm</t><t t-else="">Creators</t></h1>
+            <div class="ia-head"><div><h1 class="ia-title"><t t-if="campaign">Who fits <t t-out="campaign.name"/>?</t><t t-elif="f['stage'] == 'prospect'">Prospects</t><t t-elif="flag == 'applied'">New creators to check</t><t t-elif="flag == 'niches'">Niche tags to confirm</t><t t-else="">Creators</t></h1>
                     <p class="ia-sub" t-if="campaign">Ranked by reach, engagement, niche, language, reliability and price. Budget left: <t t-out="money(campaign.budget_left if campaign.total_client else campaign.budget)"/>.</p></div>
                 <form t-if="campaign" method="post" t-attf-action="/app/c/#{campaign.id}/do" class="ia-head-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button name="action" value="rank" class="kp-btn kp-btn-quiet">Rank again</button></form>
                 <div class="ia-head-do" t-if="not campaign"><a class="kp-btn" href="/app/creators/add">Add creators</a></div></div>
@@ -497,11 +498,13 @@
             <div class="ia-head"><div><h1 class="ia-title" t-out="k.name"/>
                     <p class="ia-sub"><t t-out="', '.join([x for x in [k.kol_location] + k.kol_niche_ids.mapped('name') if x]) or 'No niches or location yet'"/></p></div>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-head-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
-                    <button t-if="k.kol_stage == 'prospect'" class="kp-btn kp-btn-hot" name="action" value="to_roster">Move to roster</button>
+                    <t t-if="k.kol_application == 'new'"><button class="kp-btn kp-btn-hot" name="action" value="to_roster">Say yes</button><button t-if="k.kol_stage == 'prospect'" class="kp-btn kp-btn-quiet" name="action" value="decline">Decline</button></t>
+                    <button t-elif="k.kol_stage == 'prospect'" class="kp-btn kp-btn-hot" name="action" value="to_roster">Move to roster</button>
                     <button t-if="k.kol_account_ids" class="kp-btn kp-btn-quiet" name="action" value="track">Refresh numbers</button></form></div>
 
             <ul t-attf-class="ia-ready#{' is-ready' if bookable else ''}"><li class="ia-ready-say"><t t-if="bookable">Brands can book them online</t><t t-else="">Not bookable online yet</t></li><li t-foreach="ready" t-as="item" t-attf-class="#{'is-done' if item[1] else ''}" t-out="item[0]"/></ul>
 
+            <p t-if="k.kol_application == 'new'" class="kp-flash"><t t-if="k.kol_stage == 'prospect'">They signed up themselves, so the numbers and prices are their own. Open each account to check it, then say yes. They get an email.</t><t t-else="">They added an account. Open it to check the numbers, then say yes so brands can book it.</t></p>
             <div t-if="k.kol_niche_pending" class="ia-suggest"><p><b>AI suggests: <t t-out="', '.join(k.kol_niche_suggested_ids.mapped('name'))"/>.</b> <t t-out="k.kol_niche_evidence"/></p>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn" name="action" value="accept_niches">Accept</button><button class="kp-btn kp-btn-quiet" name="action" value="dismiss_niches">Dismiss</button></form></div>
 
@@ -513,7 +516,7 @@
                             <td data-label="Followers" class="n"><input class="ia-num" type="text" inputmode="numeric" t-attf-name="followers_#{a.id}" t-att-value="a.followers or ''" t-attf-aria-label="Followers of #{a.handle}"/></td>
                             <td data-label="Median views" class="n"><input class="ia-num" type="text" inputmode="numeric" t-attf-name="median_views_#{a.id}" t-att-value="a.median_views or ''" t-attf-aria-label="Median views of #{a.handle}"/></td>
                             <td data-label="Engagement %" class="n"><input class="ia-num" type="text" inputmode="decimal" t-attf-name="engagement_rate_#{a.id}" t-att-value="round(a.engagement_rate, 2) or ''" t-attf-aria-label="Engagement of #{a.handle}"/></td>
-                            <td data-label="Updated" t-out="day(a.last_tracked) or 'By hand'"/>
+                            <td data-label="Updated"><t t-if="a.active" t-out="day(a.last_tracked) or 'By hand'"/><span t-else="" class="kp-chip is-soon">To check</span></td>
                             <td class="ia-acts"><button name="action" t-attf-value="account_save:#{a.id}">Save</button><button name="action" t-attf-value="account_del:#{a.id}" class="is-bad" t-attf-data-ia-confirm="Remove @#{a.handle}?">Remove</button></td>
                         </tr></tbody></table></div>
                 </form>

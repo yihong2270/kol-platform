@@ -15,3 +15,5 @@ from . import explore
 from . import roster
 from . import mail_brevo
 from . import selfserve
+from . import practice
+from . import join

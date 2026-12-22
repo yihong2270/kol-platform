@@ -25,13 +25,17 @@
                     <a href="/brand/new" t-att-aria-current="'page' if tab == 'new' else None">New campaign</a>
                     <a href="/web/session/logout?redirect=/brand">Sign out</a>
                 </t>
+                <t t-elif="practice"><a href="/app/practice">Back to the staff app</a></t>
                 <t t-else="">
+                    <a t-if="page_class == 'is-join'" href="/brand" class="is-wide">For brands</a>
                     <a t-if="page_class == 'is-land'" href="#run" class="is-wide">How it runs</a>
                     <a t-if="page_class == 'is-land'" href="#questions" class="is-wide">Questions</a>
+                    <a t-if="page_class != 'is-join'" href="/join" class="is-wide">For creators</a>
                     <a href="/web/login?redirect=/brand">Sign in</a>
                 </t>
             </nav>
         </div></header>
+        <t t-call="ittify_kol.practice_bar"/>
         <t t-if="page_hero" t-out="page_hero"/>
         <main id="main" class="kb-main kb-wide">
             <p t-if="flash" class="kp-flash" role="status" t-out="flash"/>
@@ -42,7 +46,7 @@
         <footer class="kb-foot"><div class="kb-wide">
             <span>InstaKOL, by iMedia Asia. Malaysia.</span>
             <a href="/brand/terms">Terms and privacy</a>
-            <a href="/web/login">Creator sign-in</a>
+            <a href="/join">Join as a creator</a>
         </div></footer>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
@@ -219,7 +223,7 @@
                     <span class="kb-camps-name"><strong t-out="c.name"/><small><t t-out="day(c.start_date, 'd MMM')"/> to <t t-out="day(c.end_date, 'd MMM y')"/></small></span>
                     <t t-set="at" t-value="stage(c)"/>
                     <span class="kb-camps-at"><span class="kp-track"><i t-foreach="range(4)" t-as="i" t-att-class="'is-done' if i &lt; at else ('is-now' if i == at else '')"/></span>
-                        <small><t t-if="c.state == 'draft'">Plan ready to review</t><t t-elif="c.state == 'approved'">Creators are confirming</t><t t-elif="c.state == 'running'">Posts are going up</t><t t-elif="c.state == 'insights'">Results coming in</t><t t-else="">Report ready</t></small></span>
+                        <small><t t-if="c.state == 'draft' and c.plan_waiting">Looking for creators</t><t t-elif="c.state == 'draft'">Plan ready to review</t><t t-elif="c.state == 'approved'">Creators are confirming</t><t t-elif="c.state == 'running'">Posts are going up</t><t t-elif="c.state == 'insights'">Results coming in</t><t t-else="">Report ready</t></small></span>
                     <span class="kb-camps-sum"><b t-out="money(c.amount_paid or c.total_client)"/><small t-if="c.total_views"><t t-out="compact(c.total_views)"/> views</small></span>
                 </a></li>
             </ul>
@@ -306,13 +310,15 @@
             <div t-if="campaign.state == 'draft'" class="kb-two is-plan">
                 <div>
                     <div class="kb-says" t-if="campaign.plan_summary"><img t-attf-src="/ittify_kol/static/img/nine-head-curious.svg?v=#{static_v}" alt="" width="44" height="38"/><p class="kb-say" t-out="campaign.plan_summary"/></div>
-                    <h2 class="kb-h"><t t-if="creators"><t t-out="len(creators)"/> <t t-out="'creator' if len(creators) == 1 else 'creators'"/> for your budget</t><t t-else="">No creators yet</t></h2>
-                    <div t-if="not creators" class="ia-empty"><h3>Nobody fits this budget and these platforms</h3><p>Raise the budget and fill it again, or start a new campaign with more platforms.</p></div>
+                    <h2 class="kb-h"><t t-if="creators"><t t-out="len(creators)"/> <t t-out="'creator' if len(creators) == 1 else 'creators'"/> for your budget</t><t t-else="">We're finding creators for this</t></h2>
+                    <div t-if="not creators" class="ia-empty"><p>Nobody on our roster fits this brief and budget yet. We keep looking as creators join, and email <b t-out="campaign.client_id.email or 'you'"/> when your plan is ready. Nothing is charged until you pay.</p><p>A bigger budget usually finds someone sooner.</p></div>
+                    <p t-if="too_soon and creators" class="kp-flash kp-flash-bad">Your first post date is too close for creators to answer in time. Choose new dates below, then pay.</p>
                     <t t-call="ittify_kol.brand_creator_rows"/>
                     <form method="post" t-attf-action="/brand/c/#{campaign.id}/refill" class="kb-refill" data-kb-wait="1">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <label for="r-budget">Budget (<t t-out="symbol"/>)</label><input id="r-budget" name="budget" type="text" inputmode="numeric" t-att-value="'{:,.0f}'.format(campaign.budget)"/>
-                        <button class="kp-btn kp-btn-quiet" type="submit">Fill the budget</button><button class="ia-text" type="submit" name="rebuild" value="1">Start the plan over</button>
+                        <label for="r-start">Post from</label><input id="r-start" name="start_date" type="date" t-att-min="earliest" t-att-value="campaign.start_date"/><label for="r-end">to</label><input id="r-end" name="end_date" type="date" t-att-min="earliest" t-att-value="campaign.end_date"/>
+                        <button class="kp-btn kp-btn-quiet" type="submit">Update the plan</button><button class="ia-text" type="submit" name="rebuild" value="1">Start the plan over</button>
                     </form>
                 </div>
                 <aside id="pay" class="kb-buy" t-if="creators">

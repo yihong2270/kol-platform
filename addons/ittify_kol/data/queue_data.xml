@@ -26,6 +26,17 @@
         <field name="is_alert" eval="True"/>
     </record>
 
+    <record id="queue_applications" model="kol.queue">
+        <field name="name">New creators to check</field>
+        <field name="description">They signed up themselves. Say yes and brands can book them</field>
+        <field name="key">applications</field><field name="section">1_sell</field><field name="sequence">0</field>
+    </record>
+    <record id="queue_no_creators" model="kol.queue">
+        <field name="name">Brands waiting for creators</field>
+        <field name="description">Nobody fits their brief yet. Add creators and the plan builds itself</field>
+        <field name="key">no_creators</field><field name="section">1_sell</field><field name="sequence">0</field>
+        <field name="is_alert" eval="True"/>
+    </record>
     <record id="queue_niches" model="kol.queue">
         <field name="name">Niche tags to confirm</field>
         <field name="description">The AI wasn't sure: accept or dismiss its suggestion</field>

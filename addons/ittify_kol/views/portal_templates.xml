@@ -13,6 +13,7 @@
     </head>
     <body class="kp">
         <t t-call="ittify_kol.portal_chrome"/>
+        <t t-call="ittify_kol.practice_bar"/>
         <main id="main" class="kp-main">
             <p t-if="flash" class="kp-flash" role="status" t-out="flash"/>
             <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
@@ -98,9 +99,12 @@
             <t t-set="page_title">Home</t>
             <t t-set="first" t-value="todos[0] if todos else None"/>
             <h1 class="kp-hello">Hi <t t-out="(partner.name or '').split(' ')[0]"/>.</h1>
-            <p class="kp-lede" t-if="len(todos) == 1">One thing needs you.</p>
+            <p class="kp-lede" t-if="todos and partner.kol_application == 'new' and not open_bookings">Thanks for joining. We're checking your accounts. Add your payment details in the meantime.</p>
+            <p class="kp-lede" t-elif="len(todos) == 1">One thing needs you.</p>
             <p class="kp-lede" t-elif="todos"><t t-out="len(todos)"/> things need you.</p>
             <p class="kp-lede" t-elif="open_bookings">Nothing needs you right now.</p>
+            <p class="kp-lede" t-elif="partner.kol_application == 'new'">Thanks for joining. We're checking your accounts and will email you when brands can book you.</p>
+            <p class="kp-lede" t-elif="partner.kol_application == 'declined'">We don't have campaigns that suit your accounts right now. We'll email you if that changes.</p>
             <p class="kp-lede" t-else="">No campaigns yet. We'll email you when a brand books you.</p>
 
             <section t-if="first" t-attf-class="kp-next is-#{first['urgency']}">
@@ -406,21 +410,33 @@
             <h1 class="kp-title" t-out="partner.name"/>
             <p class="kp-sub" t-out="partner.email"/>
 
-            <section t-if="partner.kol_account_ids" class="kp-block">
-                <h2 class="kp-h">Your accounts</h2>
-                <div class="kp-rows">
-                    <div t-foreach="partner.kol_account_ids" t-as="account" class="kp-row">
-                        <span class="kp-row-main">
-                            <strong>@<t t-out="account.handle.lstrip('@')"/></strong>
-                            <small><span t-attf-class="kp-plat is-#{account.platform}" t-out="platforms.get(account.platform)"/></small>
-                        </span>
-                        <span class="kp-row-side" t-if="account.followers">
-                            <span class="kp-amount" t-out="compact(account.followers)"/>
-                            <small>followers</small>
-                        </span>
+            <section id="accounts" class="kp-block">
+                <h2 class="kp-h">Your accounts and prices</h2>
+                <form t-if="accounts" method="post" action="/my/kol/accounts">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="kp-rows">
+                        <div t-foreach="accounts" t-as="account" class="kp-row kp-account">
+                            <span class="kp-row-main">
+                                <strong>@<t t-out="account.handle.lstrip('@')"/></strong>
+                                <small><span t-attf-class="kp-plat is-#{account.platform}" t-out="platforms.get(account.platform)"/><t t-if="account.followers">, <t t-out="compact(account.followers)"/> <span>followers</span></t></small>
+                                <small t-if="not account.active or partner.kol_application == 'new' and partner.kol_stage == 'prospect'"><span class="kp-chip is-soon">Being checked</span></small>
+                            </span>
+                            <span class="kp-account-rates">
+                                <label t-foreach="partner.kol_rate_ids.filtered(lambda r: r.platform == account.platform)" t-as="rate"><span><t t-out="rate.content_format"/> (<t t-out="symbol"/>)</span><input type="text" inputmode="numeric" t-attf-name="rate_#{rate.id}" t-att-value="'{:,.0f}'.format(rate.price)"/></label>
+                            </span>
+                        </div>
                     </div>
-                </div>
-                <p class="kp-hint">Wrong or missing account? Tell your InstaKOL contact.</p>
+                    <button t-if="partner.kol_rate_ids" class="kp-btn kp-btn-quiet kp-account-save" type="submit">Save prices</button>
+                </form>
+                <details class="kp-help">
+                    <summary>Add an account</summary>
+                    <form class="kp-form kp-account-add" method="post" action="/my/kol/accounts">
+                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <t t-set="must" t-value="True"/><t t-set="i" t-value="1"/>
+                        <t t-call="ittify_kol.join_account"/>
+                        <button class="kp-btn" name="action" value="add">Add account</button>
+                    </form>
+                </details>
             </section>
 
             <section id="payment" class="kp-block">

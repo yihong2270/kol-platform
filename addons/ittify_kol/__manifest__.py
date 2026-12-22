@@ -34,6 +34,8 @@
         "views/settings_views.xml",
         "views/menus.xml",
         "views/portal_templates.xml",
+        "views/practice_templates.xml",
+        "views/join_templates.xml",
         "views/report_templates.xml",
         "views/brand_templates.xml",
         "views/app_templates.xml",

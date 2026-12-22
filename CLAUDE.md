@@ -10,6 +10,8 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | --- | --- |
 | `controllers/brand.py` | `/brand`: landing, sign-up, brief, plan, payment, Stripe webhook |
 | `controllers/portal.py` | `/my/kol`: creator portal (offers, posts, insights, money, profile). English, Malay, Chinese |
+| `controllers/join.py`, `models/join.py` | `/join`: creators sign themselves up and wait for staff to say yes. Also briefs that wait until a creator fits |
+| `controllers/practice.py`, `models/practice.py` | `/app/practice`: staff run a campaign start to finish with sample creators, no keys, no money, no email |
 | `controllers/app.py` | `/app`: staff app (home, campaigns, creators, review, payouts, settings, search) |
 | `controllers/report.py`, `excel.py` | Client report and shortlist by secret link; Excel for clients and finance |
 | `controllers/home.py` | Where each login lands. `/odoo` is for administrators only |
@@ -31,7 +33,9 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 4. **Creators, brands and staff are separate.** Every route checks who is asking before it uses `sudo()`.
 5. **Money moves only through Stripe's answer.** Never mark a campaign paid from the browser alone.
 6. **No secrets in the repo.** Keys are Railway variables. The settings page shows which are set, never their values.
-7. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
+7. **Practice never touches real work.** Everything in a practice campaign is archived. Read it through `campaign._practice()`, create its records from that record's `env`, and never search with `active_test=False` in a list, total, payout or job.
+8. Numbers a creator types about themselves aren't shown to brands until staff have said yes.
+9. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
 
 ## Look and voice
 

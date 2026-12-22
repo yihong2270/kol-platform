@@ -73,18 +73,22 @@ class KolCampaign(models.Model):
                                       help="Shows the client total and cost per view. KOL fees and margins are never shown.")
     posts_missing = fields.Integer(compute="_compute_progress")
 
+    def _all(self, name):
+        """The campaign's creators or posts, archived ones too: a practice campaign keeps everything archived."""
+        return self.with_context(active_test=False)[name]
+
     @api.depends("budget", "booking_ids.state", "booking_ids.agreed_fee", "booking_ids.proposed_rate",
                  "booking_ids.fee_locked", "booking_ids.client_price", "post_ids.views", "post_ids.engagements")
     def _compute_totals(self):
         for campaign in self:
-            bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined"))
+            bookings = campaign._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined"))
             campaign.booking_count = len(bookings)
             campaign.total_client = sum(bookings.mapped("client_price"))
             campaign.total_fees = sum(b.agreed_fee if b.fee_locked else b.proposed_rate for b in bookings)
             campaign.margin = campaign.total_client - campaign.total_fees
             campaign.margin_percent = 100.0 * campaign.margin / campaign.total_client if campaign.total_client else 0.0
             campaign.budget_left = (campaign.budget - campaign.total_client) if campaign.budget else 0.0
-            posts = campaign.post_ids.filtered(lambda p: p.booking_id.state not in ("cancelled", "declined"))
+            posts = campaign._all("post_ids").filtered(lambda p: p.booking_id.state not in ("cancelled", "declined"))
             campaign.total_views = sum(posts.mapped("views"))
             campaign.total_engagements = sum(posts.mapped("engagements"))
             campaign.cost_per_view = campaign.total_client / campaign.total_views if campaign.total_views else 0.0
@@ -93,7 +97,7 @@ class KolCampaign(models.Model):
     def _compute_progress(self):
         done_states = ("insights_ok", "billed", "paid")
         for campaign in self:
-            bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined", "shortlisted", "proposed", "offered"))
+            bookings = campaign._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined", "shortlisted", "proposed", "offered"))
             done = bookings.filtered(lambda b: b.state in done_states)
             campaign.insights_progress = 100.0 * len(done) / len(bookings) if bookings else 0.0
             campaign.review_count = self.env["kol.submission"].search_count(

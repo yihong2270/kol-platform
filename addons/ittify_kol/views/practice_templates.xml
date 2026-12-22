@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Practice campaigns: the strip on top of every page of one, and the page that starts one. Staff only. -->
+<odoo>
+    <template id="practice_bar" name="Practice: strip">
+        <div class="pr-bar" t-if="practice">
+            <p><b>Practice.</b> No money moves and nobody is emailed.</p>
+            <nav aria-label="Whose page to see"><a t-attf-href="/brand/c/#{practice.id}" t-att-aria-current="'page' if practice_view == 'brand' else None">Brand sees</a><a t-attf-href="/app/practice/#{practice.id}/creator" t-att-aria-current="'page' if practice_view == 'creator' else None">Creator sees</a><a t-attf-href="/app/c/#{practice.id}" t-att-aria-current="'page' if practice_view == 'team' else None">Team sees</a></nav>
+            <t t-set="step" t-value="practice.sudo()._practice_next()"/>
+            <form t-if="step" method="post" t-attf-action="/app/practice/#{practice.id}/next"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn">Next: <t t-out="step[0][:1].lower() + step[0][1:]"/></button></form>
+            <a t-else="" class="kp-btn" href="/app/practice">Finished. Start another</a>
+        </div>
+    </template>
+
+    <template id="app_practice" name="Staff app: practice">
+        <t t-call="ittify_kol.app_shell">
+            <h1 class="ia-title">Run a practice campaign</h1>
+            <p class="ia-lede">Take one campaign from brief to report with sample creators. You see what the brand, the creator and your team see at each step. It stays out of your lists, totals and payouts.</p>
+            <form method="post" class="ia-form pr-start">
+                <input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                <div class="ia-grid2"><div class="kp-field"><label for="product">Product</label><input id="product" name="product" type="text" value="Glow Serum 30ml" maxlength="80"/></div>
+                    <div class="kp-field"><label for="budget">Budget (RM)</label><input id="budget" name="budget" type="text" inputmode="numeric" value="8,000"/></div></div>
+                <div class="ia-do"><button class="kp-btn kp-btn-hot">Start</button></div>
+            </form>
+            <section class="ia-block" t-if="mine"><h2 class="ia-h2">Your practice campaigns</h2>
+                <table class="ia-table"><tbody><tr t-foreach="mine" t-as="m"><td><a t-attf-href="/brand/c/#{m.id}"><strong t-out="m.name"/></a><small><t t-out="day(m.create_date)"/></small></td><td t-out="stage_labels.get(m.state)"/><td class="n" t-out="money(m.budget)"/>
+                    <td class="ia-acts"><form method="post" t-attf-action="/app/practice/#{m.id}/end"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="is-bad">Delete</button></form></td></tr></tbody></table>
+                <p class="ia-quiet">They delete themselves after 14 days.</p></section>
+        </t>
+    </template>
+</odoo>

@@ -5,7 +5,7 @@ from odoo import _, fields, models
 # Each card on the Overview: what it counts, and the list it opens.
 #   key: (model, domain builder, list title, view mode, extra context)
 QUEUES = {
-    "briefs": ("kol.campaign", lambda env, today: [("state", "=", "draft")],
+    "briefs": ("kol.campaign", lambda env, today: [("state", "=", "draft"), ("is_self_serve", "=", False)],
                "Briefs to shortlist", "list,kanban,form", {}),
     "with_client": ("kol.campaign", lambda env, today: [("state", "=", "proposed")],
                     "Waiting for client approval", "list,kanban,form", {}),
@@ -31,7 +31,13 @@ QUEUES = {
     "niches": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_niche_pending", "=", True)],
                "Niche tags to confirm", "list,form", {"list_view": "ittify_kol.view_partner_kol_niche_list",
                                                       "form_view": "ittify_kol.view_partner_kol_form"}),
-    "prospects": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_stage", "=", "prospect")],
+    "applications": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_application", "=", "new")],
+                     "Creators who applied", "list,form", {"list_view": "ittify_kol.view_partner_kol_list",
+                                                           "form_view": "ittify_kol.view_partner_kol_form"}),
+    "no_creators": ("kol.campaign", lambda env, today: [("plan_waiting", "=", True), ("state", "=", "draft")],
+                    "Brands waiting for creators", "list,form", {}),
+    "prospects": ("res.partner", lambda env, today: [
+        ("is_kol", "=", True), ("kol_stage", "=", "prospect"), ("kol_application", "=", False)],
                   "Prospects to reach out to", "list,form", {"list_view": "ittify_kol.view_partner_kol_list",
                                                              "form_view": "ittify_kol.view_partner_kol_form"}),
     "to_report": ("kol.campaign", lambda env, today: [("state", "=", "insights")],

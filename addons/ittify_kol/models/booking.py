@@ -200,7 +200,7 @@ class KolBooking(models.Model):
 
     def _send_insight_request(self):
         template = self.env.ref("ittify_kol.mail_template_insight_request", raise_if_not_found=False)
-        for booking in self:
+        for booking in self.filtered(lambda b: not b.campaign_id.is_practice):
             if template and booking.partner_id.email:
                 template.send_mail(booking.id, force_send=False)
             messaging.send_whatsapp_template(

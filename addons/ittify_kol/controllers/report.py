@@ -61,8 +61,8 @@ class KolClientReport(http.Controller):
 
     @http.route("/report/<string:token>", type="http", auth="public", sitemap=False)
     def client_report(self, token, **kw):
-        campaign = request.env["kol.campaign"].sudo().search([("report_token", "=", token)], limit=1) \
-            if len(token) >= 20 else None
+        Campaign = request.env["kol.campaign"].sudo().with_context(active_test=False)  # a practice report opens too
+        campaign = Campaign.search([("report_token", "=", token)], limit=1) if len(token) >= 20 else None
         if not campaign or campaign.state not in REPORT_STATES:
             raise request.not_found()
         env = request.env

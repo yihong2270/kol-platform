@@ -54,10 +54,12 @@ class BrandChannel(http.Controller):
     # ------------------------------------------------------------ helpers
 
     def _campaign(self, campaign_id):
+        campaign = request.env["kol.campaign"].sudo().browse(campaign_id).exists()
+        if campaign.is_practice:  # staff trying things out: the same page, with nothing real behind it
+            return campaign._practice() if request.env.user.has_group("ittify_kol.group_kol_staff") else None
         brand = _brand()
         if not brand:
             return None
-        campaign = request.env["kol.campaign"].sudo().browse(campaign_id).exists()
         if not campaign or not campaign.is_self_serve or campaign.client_id.commercial_partner_id != brand:
             return None
         return campaign
@@ -72,9 +74,10 @@ class BrandChannel(http.Controller):
         def day(date, pattern="EEE d MMM y"):
             return format_date(env, date, date_format=pattern) if date else ""
 
-        values.update(money=money, day=day, compact=compact, brand=_brand(), company=env.company.sudo(),
+        practice = values["campaign"] if values.get("campaign") and values["campaign"].is_practice else False
+        values.update(practice=practice, practice_view="brand", money=money, day=day, compact=compact, brand=_brand(), company=env.company.sudo(),
                       flash=request.params.get("message"), flash_error=request.params.get("error"),
-                      stripe_on=stripe.enabled(env), min_budget=float(config.get(env, "min_budget") or 0),
+                      stripe_on=stripe.enabled(env) or bool(values.get("campaign") and values["campaign"].is_practice), min_budget=float(config.get(env, "min_budget") or 0),
                       offer_hours=int(config.get(env, "offer_hours") or 48), platform_names=PLATFORM_NAMES,
                       symbol=currency.symbol)
         return request.render(template, values, status=status)
@@ -320,6 +323,8 @@ class BrandChannel(http.Controller):
             "campaign": campaign, "creators": plan, "declined": [c for c in creators if c["state"] == "declined"],
             "total": total, "est_views": compact(views) if views else "0",
             "cpv": (total / views) if views else 0, "budget_left": (campaign.budget or 0) - total,
+            "too_soon": campaign.state == "draft" and campaign.start_date < fields.Date.context_today(request.env.user) + timedelta(days=3),
+            "earliest": fields.Date.to_string(fields.Date.context_today(request.env.user) + timedelta(days=3)),
             "stage": self._stage(campaign), "stages": BRAND_STAGES, "report": report,
             "objective": dict(campaign._fields["objective"].selection).get(campaign.objective),
         })
@@ -336,13 +341,21 @@ class BrandChannel(http.Controller):
         campaign = self._campaign(campaign_id)
         if not campaign or campaign.state != "draft":
             return request.redirect("/brand")
+        start, end = as_date(kw.get("start_date")), as_date(kw.get("end_date"))
+        if start and end and (start, end) != (campaign.start_date, campaign.end_date):
+            if start < fields.Date.context_today(request.env.user) + timedelta(days=3) or end < start:
+                return request.redirect(f"/brand/c/{campaign_id}?error={quote(_('Start at least 3 days from today, and end after that.'))}")
+            campaign.write({"start_date": start, "end_date": end})
         if budget:
             value = number(budget)
             if value >= float(config.get(request.env, "min_budget") or 0):
                 campaign.budget = value
         keep = campaign.booking_ids.filtered(lambda b: b.state == "shortlisted" and not kw.get("rebuild"))
         added = campaign._build_plan(keep=keep)
-        message = _("Creators added: %s.", added) if added else _("No more creators fit the money left.")
+        if added:
+            message = _("Creators added: %s.", added)
+        else:
+            message = _("Saved. No more creators fit the money left.") if campaign.booking_ids else _("Saved. We keep looking for creators.")
         return request.redirect(f"/brand/c/{campaign_id}?message={quote(message)}")
 
     @http.route("/brand/c/<int:campaign_id>/pay", type="http", auth="user", methods=["POST"])
@@ -352,6 +365,9 @@ class BrandChannel(http.Controller):
             return request.redirect("/brand")
         if not kw.get("terms"):
             return request.redirect(f"/brand/c/{campaign_id}?error={quote(_('Please agree to the campaign terms.'))}#pay")
+        if campaign.is_practice:
+            campaign._practice_step()
+            return request.redirect(f"/brand/c/{campaign_id}?message={quote(_('Payment received. Creators are getting their offers now.'))}")
         try:
             url = campaign._brand_checkout(request.env["ir.config_parameter"].sudo().get_param("web.base.url"))
         except (UserError, stripe.StripeError) as exc:

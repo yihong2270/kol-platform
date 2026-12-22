@@ -361,3 +361,9 @@ a.kp-row:hover { background: $paper; }
     input { margin: 8px 0; }
     .kp-btn-quiet { color: #fff; box-shadow: inset 0 0 0 1.5px rgba(#fff, .7); }
 }
+
+// Accounts and prices on the profile page.
+.kp-account { flex-wrap: wrap; }
+.kp-account-rates { display: flex; flex-wrap: wrap; gap: 10px; label { display: flex; align-items: center; gap: 10px; font-size: 14px; color: $muted; } input { width: 104px !important; min-height: 42px !important; text-align: right; font-variant-numeric: tabular-nums; } }
+.kp-account-save { margin-top: 14px; }
+.kp-account-add { padding: 0 16px 18px; }

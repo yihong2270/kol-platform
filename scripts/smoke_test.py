@@ -22,8 +22,11 @@ PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001
 
 
 class Person:
-    def __init__(self, base, db, login):
+    def __init__(self, base, db, login=None):
         self.base, self.s = base, requests.Session()
+        if not login:
+            self.s.get(f"{base}/web/login", params={"db": db})
+            return
         user, password = login.split(":", 1)
         self.s.get(f"{base}/web/login", params={"db": db})
         page = self.s.get(f"{base}/web/login")
@@ -183,6 +186,40 @@ def main():
     check("staff can't mark paid", f'value="{booking}"' in manager.get("/app/payouts").text)
     r = manager.post("/app/payouts", "/app/payouts/do", {"action": "paid", "ids": booking})
     check("marked as paid", "Marked as paid: 1" in flash(r), flash(r))
+
+    print("Creators sign themselves up")
+    new = Person(base, args.db)
+    form = {"name": f"Join {stamp}", "email": f"join{stamp}@example.com", "phone": "012-345 6789", "password": f"pass-{stamp}-x", "terms": "1",
+            "link_1": f"tiktok.com/@join{stamp}", "followers_1": "120k", "views_1": "45k", "price_1": "1,200"}
+    check("a half-filled form is refused", "/join" in new.post("/join", "/join", {**form, "price_1": ""}).url)
+    r = new.post("/join", "/join", form)
+    check("joined, with a login", r.url.endswith("/my/kol") and "checking your accounts" in r.text)
+    check("the same account can't join twice", "already with us" in Person(base, args.db).post("/join", "/join", {**form, "email": "other@example.com"}).text)
+    found = re.search(rf'/app/k/(\d+)"><strong>Join {stamp}', staff.get("/app/creators?flag=applied").text)
+    check("staff see who to check", bool(found))
+    page = f"/app/k/{found.group(1)}"
+    check("not bookable before that", "Not bookable online yet" in staff.get(page).text)
+    r = staff.post(page, page + "/do", {"action": "to_roster"})
+    check("said yes, now bookable", "Brands can book them online" in r.text, flash(r))
+    r = new.post("/my/kol/me", "/my/kol/accounts", {"action": "add", "link_1": f"instagram.com/join{stamp}", "followers_1": "9m", "views_1": "9m", "price_1": "5"})
+    check("an account added later waits to be checked", "To check" in staff.get(page).text and "9M" not in kol.get("/brand/estimate?budget=1000").text)
+
+    print("Practice campaign")
+    before = re.findall(r"<dd>(.*?)</dd>", staff.get("/app").text)
+    r = staff.post("/app/practice", "/app/practice", {"product": "Practice serum", "budget": "8000"})
+    pid = r.url.rsplit("/", 1)[-1]
+    check("plan is ready", "creators for your budget" in re.sub(r"<[^>]+>|\s+", " ", r.text).replace("  ", " "), r.url)
+    check("a creator can't open it", f"/brand/c/{pid}" not in kol.get(f"/brand/c/{pid}").url)
+    for _step in range(12):
+        page = staff.get(f"/brand/c/{pid}").text
+        if "Finished. Start another" in page:
+            break
+        r = staff.post(f"/brand/c/{pid}", f"/app/practice/{pid}/next")
+        check("step", flash(r).startswith("Done"), flash(r))
+    check("finished with a report", "Finished. Start another" in page and staff.get(re.search(r'href="(/report/[^"]+)"', page).group(1)).status_code == 200)
+    check("nothing of it in the real totals", re.findall(r"<dd>(.*?)</dd>", staff.get("/app").text) == before and "Practice serum" not in staff.get("/app/campaigns?stage=all").text)
+    staff.post("/app/practice", f"/app/practice/{pid}/end")
+    check("deleted", f"/brand/c/{pid}" not in staff.get("/app/practice").text)
 
     print("Settings")
     r = admin.post("/app/settings", "/app/settings/do", {"action": "team_add", "name": "Smoke Person", "email": f"smoke{stamp}@example.com", "role": "staff"})

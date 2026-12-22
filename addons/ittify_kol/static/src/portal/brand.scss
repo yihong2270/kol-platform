@@ -175,8 +175,15 @@ body.is-land {
 .kb .kb-person-what { font-size: 15px; } .kb .kb-person-why { margin-top: 6px; color: $ink; max-width: 52ch; font-size: 15px; } .kb .kb-person-tags { margin-top: 4px; font-size: 14px; color: $muted; } .kb-person-posts li { font-size: 14px; margin-top: 6px; }
 .kb-person-price { text-align: right; b { display: block; font: 700 19px/1.3 $display; font-variant-numeric: tabular-nums; } .ia-text { padding: 8px 0; } }
 @media (max-width: 760px) { .kb .kb-people > li { grid-template-columns: 34px minmax(0, 1fr) auto; dl { grid-column: 2 / -1; grid-row: 2; text-align: left; } } }
-.kb .kb-refill { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 20px; label { font-weight: 600; font-size: 15px; } input { max-width: 130px; } }
+.kb .kb-refill { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 24px; label { font-weight: 600; font-size: 15px; } input { max-width: 116px; } input[type="date"] { max-width: 158px; padding: 0 12px; } }
 .kb .kb-figures { display: flex; flex-wrap: wrap; gap: 14px 46px; margin-top: 26px; dt { color: $muted; font-size: 15px; } dd { font: 700 46px/1.02 $display; letter-spacing: -0.028em; font-variant-numeric: tabular-nums; small { font: 500 17px/1 $text; color: $muted; letter-spacing: 0; } } }
+
+// Creators signing up.
+.kj-lang { display: flex; gap: 4px; margin: -14px 0 18px -9px; a { padding: 5px 9px; border-radius: 7px; text-decoration: none; font-weight: 600; font-size: 14px; color: $muted !important; } a[aria-current] { background: $paper; color: $ink !important; } }
+.kj-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; @media (max-width: 560px) { grid-template-columns: 1fr 1fr; > :last-child { grid-column: 1 / -1; } } }
+.kj-more { summary { cursor: pointer; font-weight: 600; } > .kp-field { margin-top: 18px; } > .kj-three { margin-top: 14px; } }
+.kj-trap { position: absolute; left: -9999px; }
+.is-join .kp-form > .kb-h { margin-top: 18px; font-size: 21px; }
 
 // Shown while a plan is being built.
 .kb-wait {

@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Creators sign themselves up. English, Malay and Chinese: update i18n/*.po after changing words here. -->
+<odoo>
+    <template id="join_account" name="Join: one account">
+        <div class="kp-field"><label t-attf-for="j-link-#{i}">Link to your profile</label><input t-attf-id="j-link-#{i}" t-attf-name="link_#{i}" type="text" inputmode="url" autocapitalize="none" placeholder="tiktok.com/@yourname" t-att-required="'required' if i == 1 and must else None" t-att-value="form.get('link_%s' % i)"/></div>
+        <div class="kj-three">
+            <div class="kp-field"><label t-attf-for="j-fol-#{i}">Followers</label><input t-attf-id="j-fol-#{i}" t-attf-name="followers_#{i}" type="text" inputmode="text" placeholder="12k" t-att-value="form.get('followers_%s' % i)"/></div>
+            <div class="kp-field"><label t-attf-for="j-view-#{i}">Usual views</label><input t-attf-id="j-view-#{i}" t-attf-name="views_#{i}" type="text" inputmode="text" placeholder="5k" t-att-value="form.get('views_%s' % i)"/></div>
+            <div class="kp-field"><label t-attf-for="j-price-#{i}">Price per post (<t t-out="symbol"/>)</label><input t-attf-id="j-price-#{i}" t-attf-name="price_#{i}" type="text" inputmode="numeric" placeholder="800" t-att-value="form.get('price_%s' % i)"/></div>
+        </div>
+    </template>
+
+    <template id="join_body" name="Join: the form">
+        <div class="kj-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="/join?lang=#{language[0]}" t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/></div>
+        <div class="kb-two">
+            <div>
+                <h1 class="kb-title">Get paid to post</h1>
+                <p class="kb-sub">Set your price once. Brands book you, and offers come to your phone.</p>
+                <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
+                <form class="kp-form" method="post" t-attf-action="/join?lang=#{current_lang}">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="kj-trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"/></div>
+                    <h2 class="kb-h">Your accounts</h2>
+                    <t t-set="must" t-value="True"/>
+                    <t t-set="i" t-value="1"/><t t-call="ittify_kol.join_account"/>
+                    <details class="kj-more" t-att-open="'open' if form.get('link_2') or form.get('link_3') else None"><summary>Add another account</summary>
+                        <t t-foreach="[2, 3]" t-as="i"><t t-call="ittify_kol.join_account"/></t></details>
+                    <h2 class="kb-h">About you</h2>
+                    <div class="kp-pair">
+                        <div class="kp-field"><label for="j-name">Name brands will see</label><input id="j-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
+                        <div class="kp-field"><label for="j-loc">City</label><input id="j-loc" name="location" type="text" autocomplete="address-level2" placeholder="Kuala Lumpur" t-att-value="form.get('location')"/></div>
+                    </div>
+                    <fieldset><legend>What do you post about?</legend><div class="ia-chips"><label t-foreach="niches" t-as="n"><input type="checkbox" name="niche" t-att-value="n.id" t-att-checked="n.id in niche_ids or None"/><span t-out="n.name"/></label></div></fieldset>
+                    <fieldset><legend>Which languages do you post in?</legend><div class="ia-chips"><label t-foreach="talk" t-as="l"><input type="checkbox" name="language" t-att-value="l.id" t-att-checked="l.id in talk_ids or None"/><span t-out="l.name"/></label></div></fieldset>
+                    <h2 class="kb-h">Your login</h2>
+                    <div class="kp-pair">
+                        <div class="kp-field"><label for="j-email">Email</label><input id="j-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
+                        <div class="kp-field"><label for="j-phone">WhatsApp number</label><input id="j-phone" name="phone" type="tel" required="required" autocomplete="tel" t-att-value="form.get('phone')"/></div>
+                    </div>
+                    <div class="kp-field"><label for="j-pass">Password (10 characters or more)</label><input id="j-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
+                    <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to offer me campaigns, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                    <div><button class="kp-btn kp-btn-hot" type="submit">Join</button></div>
+                    <p class="kp-hint">Have a login already? <a href="/web/login">Sign in</a></p>
+                </form>
+            </div>
+            <aside class="kb-carry">
+                <h2>How it works</h2>
+                <ol><li>We check your accounts and email you when you're in.</li><li>A brand books you. You see the brief, the dates and your fee, and say yes or no.</li><li>Post, then paste the link.</li><li>When the campaign ends, upload a screenshot of your insights.</li><li>We pay your bank account.</li></ol>
+            </aside>
+        </div>
+    </template>
+    <template id="join_page" name="Join: page">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">For creators</t>
+            <t t-set="page_about">Join InstaKOL as a creator in Malaysia. Set your price, get offers from brands and get paid.</t>
+            <t t-call="ittify_kol.join_body"/>
+        </t>
+    </template>
+</odoo>

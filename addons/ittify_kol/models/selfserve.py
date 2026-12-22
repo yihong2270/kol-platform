@@ -57,7 +57,7 @@ class KolCampaignSelfServe(models.Model):
     @api.depends("booking_ids.state", "booking_ids.client_price", "amount_paid", "amount_refunded")
     def _compute_committed(self):
         for campaign in self:
-            live = campaign.booking_ids.filtered(lambda b: b.state in COMMITTED)
+            live = campaign._all("booking_ids").filtered(lambda b: b.state in COMMITTED)
             campaign.amount_committed = sum(live.mapped("client_price"))
             campaign.amount_free = max(0.0, campaign.amount_paid - campaign.amount_refunded - campaign.amount_committed) \
                 if campaign.amount_paid else 0.0
@@ -230,6 +230,10 @@ class KolCampaignSelfServe(models.Model):
         plan = self.booking_ids.filtered(lambda b: b.state == "shortlisted")
         if not plan:
             raise UserError(_("The plan has no creators yet."))
+        if self.is_practice:
+            raise UserError(_("A practice campaign takes no money."))
+        if self.start_date < fields.Date.add(fields.Date.context_today(self), days=3):
+            raise UserError(_("The first post date is too close for creators to answer in time. Choose new dates first."))
         total = sum(plan.mapped("client_price"))
         session = stripe.create_checkout(
             self.env, amount=total, currency=self.currency_id.name or "MYR",
@@ -274,7 +278,8 @@ class KolCampaignSelfServe(models.Model):
             if amount < 1 or not campaign.stripe_payment_intent:
                 continue
             try:
-                stripe.refund(self.env, campaign.stripe_payment_intent, amount, note)
+                if not campaign.is_practice:
+                    stripe.refund(self.env, campaign.stripe_payment_intent, amount, note)
             except stripe.StripeError as exc:
                 notes.post(campaign, _("Refund of %(amount)s failed: %(err)s. Refund it by hand in Stripe.",
                                        amount=amount, err=exc))
@@ -379,7 +384,7 @@ class KolBookingOffer(models.Model):
         template = self.env.ref("ittify_kol.mail_template_kol_offer", raise_if_not_found=False)
         for booking in self.sudo():
             partner = booking.partner_id
-            if not partner.with_context(active_test=False).user_ids:
+            if not partner.kol_sample and not partner.with_context(active_test=False).user_ids:
                 try:
                     partner.with_user(self.env.ref("base.user_root")).action_kol_invite_link()
                 except UserError as exc:

@@ -54,7 +54,7 @@ class KolReportPost(models.Model):
                   JOIN kol_campaign c ON c.id = b.campaign_id
                   JOIN res_partner kol ON kol.id = b.partner_id
                   LEFT JOIN res_partner client ON client.id = c.client_id
-                 WHERE b.state != 'cancelled'
+                 WHERE b.state != 'cancelled' AND c.active
             )""")
 
 
@@ -100,5 +100,6 @@ class KolReportCampaign(models.Model):
                   LEFT JOIN res_partner client ON client.id = c.client_id
                   LEFT JOIN kol_booking b ON b.campaign_id = c.id AND b.state != 'cancelled'
                   LEFT JOIN kol_post p ON p.booking_id = b.id
+                 WHERE c.active
                  GROUP BY c.id, client.name
             )""")

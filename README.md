@@ -9,7 +9,7 @@ One custom Odoo module (`addons/ittify_kol`) holds everything. Working on it wit
 | Who | Address | What they do there |
 | --- | --- | --- |
 | Brands | `/brand` | Set the budget, describe the product, see the plan, pay, follow the posts, open the report |
-| Creators | `/my/kol` | Accept or decline offers, add post links, send insight screenshots, see payments. English, Malay, Chinese |
+| Creators | `/join`, `/my/kol` | Join by themselves, set their prices, accept or decline offers, add post links, send insight screenshots, see payments. English, Malay, Chinese |
 | Staff | `/app` | Schedule board, campaigns, creators, review desk, payouts, settings. Ctrl or Cmd + K jumps anywhere |
 
 Everyone signs in at the same page and lands in the right place. Odoo's own back office stays at `/odoo`, for administrators only.
@@ -17,7 +17,7 @@ Everyone signs in at the same page and lands in the right place. Odoo's own back
 ## How a campaign bought online runs
 
 1. **Brief.** Product, who it's for, goal, platforms, dates, budget (from RM 1,000, set in Settings).
-2. **Plan.** Claude reads the brief and picks niches and languages. The roster is scored against it, and the budget is filled with the best value creators, up to 12. Only roster creators with an email, an account with views and a usual rate can be picked. The brand can remove people, change the budget or start over.
+2. **Plan.** Claude reads the brief and picks niches and languages. The roster is scored against it, and the budget is filled with the best value creators, up to 12. Only roster creators with an email, an account with views and a usual rate can be picked. The brand can remove people, change the budget or dates, or start over. If nobody fits, the brief waits: it is tried again every hour, and the brand gets an email when its plan is ready.
 3. **Pay.** Stripe Checkout, card or FPX. Confirmed on return and by Stripe's signed webhook.
 4. **Offers.** Each creator has 48 hours to answer in their portal. A no goes to the next best fit, or back to the brand as a refund.
 5. **Posts.** The campaign starts on its date even if someone hasn't answered: open offers are closed and refunded.
@@ -26,6 +26,14 @@ Everyone signs in at the same page and lands in the right place. Odoo's own back
 8. **Payouts.** A Campaign manager downloads the Excel for finance, then marks the payments as paid. Creators get an email.
 
 Clients who brief the team directly go through the same system from **New campaign** in the staff app. There, staff rank the roster, set fees and send a shortlist link, and the client approves.
+
+## How creators get in
+
+They sign up at `/join` with their profile links, usual views and price, in English, Malay or Chinese, and get a login at once. They wait under **New creators to check** until staff say yes. Then brands can book them and they get an email. Staff can also add creators one by one, from profile links, or from a CSV.
+
+## Try it without keys or creators
+
+**Practice** on the staff home page runs one campaign from brief to report with sample creators. Switch between what the brand, the creator and the team see, and press Next to move it along. No money moves, nobody is emailed, and nothing shows up in real lists, totals or payouts.
 
 ## Staff app
 

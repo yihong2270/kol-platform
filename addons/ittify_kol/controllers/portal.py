@@ -68,9 +68,11 @@ class KolPortal(CustomerPortal):
 
     def _kol_booking(self, booking_id):
         partner = self._kol_partner()
-        if not partner:
-            return None
         booking = request.env["kol.booking"].sudo().browse(booking_id)
+        if not partner:  # staff can stand in for a sample creator in a practice campaign, never for a real one
+            staff = request.env.user.has_group("ittify_kol.group_kol_staff")
+            return booking.with_context(active_test=False, kol_practice=True) if staff and booking.exists() \
+                and booking.campaign_id.is_practice and booking.state in VISIBLE_STATES else None
         if not booking.exists() or booking.partner_id != partner or booking.state not in VISIBLE_STATES:
             return None
         return booking
@@ -93,7 +95,9 @@ class KolPortal(CustomerPortal):
             return format_date(env, date, date_format=pattern)
 
         active = env["res.lang"].sudo().search([("code", "in", [code for code, _label in LANGUAGES])]).mapped("code")
+        practice = values["campaign"] if values.get("campaign") and values["campaign"].is_practice else False
         values.update(
+            practice=practice, practice_view="creator",
             tab=tab,
             money=money,
             day=day,
@@ -149,7 +153,7 @@ class KolPortal(CustomerPortal):
                         "due": campaign.end_date, "days": (campaign.end_date - today).days if campaign.end_date else 99,
                         "urgency": "normal", "note": False,
                     })
-        if bookings and not partner.kol_details_received:
+        if (bookings or partner.kol_application == "new") and not partner.kol_details_received:
             todos.append({
                 "kind": "details", "booking": False, "url": "/my/kol/me#payment",
                 "title": _("Add your payment details"), "cta": _("Add payment details"),
@@ -239,13 +243,14 @@ class KolPortal(CustomerPortal):
                 return request.redirect("/my/kol/me?message=" + quote(_("Payment details saved.")))
         bank = partner.bank_ids[:1]
         return self._kol_render("ittify_kol.portal_me", "me", {
-            "partner": partner,
+            "partner": partner, "accounts": partner.with_context(active_test=False).kol_account_ids,
             "errors": errors,
             "form": {k: v for k, v in post.items() if k in ("email", "phone", "bank_name", "acc_holder")} if errors else {},
             "bank": bank,
             "bank_tail": (bank.acc_number or "")[-4:],
             "banks": MALAYSIAN_BANKS,
             "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env)),
+            "symbol": request.env.company.currency_id.symbol,
         })
 
     @http.route("/my/kol/lang/<string:code>", type="http", auth="user")
@@ -335,6 +340,8 @@ class KolPortal(CustomerPortal):
             return request.redirect(f"/my/kol/booking/{booking.id}?message=" + quote(
                 _("You're booked. Post between the campaign dates, then paste your link here.")))
         booking.action_kol_decline((reason or "")[:200])
+        if booking.campaign_id.is_practice:
+            return request.redirect(f"/brand/c/{booking.campaign_id.id}")
         return request.redirect("/my/kol?message=" + quote(_("Offer declined. Thanks for letting us know.")))
 
     @http.route("/my/kol/booking/<int:booking_id>/post", type="http", auth="user", methods=["POST"])
@@ -352,7 +359,7 @@ class KolPortal(CustomerPortal):
         if booking.post_ids.filtered(lambda p: p.url == url):
             return request.redirect(back + "?error=" + quote(_("You already added this link.")) + "#post")
         formats = dict(request.env["kol.post"]._fields["content_format"].selection)
-        request.env["kol.post"].sudo().create({
+        booking.env["kol.post"].create({
             "booking_id": booking.id, "url": url, "platform": platform,
             "content_format": content_format if content_format in formats else DEFAULT_FORMAT[platform],
             "posted_on": fields.Date.context_today(booking.partner_id),
@@ -384,13 +391,14 @@ class KolPortal(CustomerPortal):
                 return fail(_("Use PNG or JPEG screenshots, or an MP4 recording, under 15 MB each."))
             payloads.append((upload.filename, upload.mimetype, data))
         # Create without the automatic AI read, attach the files, then queue the read.
-        submission = request.env["kol.submission"].sudo().with_context(kol_no_autoread=True).create({
+        submission = booking.env["kol.submission"].with_context(kol_no_autoread=True).create({
             "booking_id": booking.id, "post_id": post.id, "consent_at": fields.Datetime.now()})
         attachments = request.env["ir.attachment"].sudo().create([{
             "name": name, "datas": base64.b64encode(data), "mimetype": mimetype,
             "res_model": "kol.submission", "res_id": submission.id,
         } for name, mimetype, data in payloads])
         submission.attachment_ids = [(6, 0, attachments.ids)]
-        submission.with_delay(priority=5, description="Read insight screenshots")._read_with_ai()
+        if not booking.campaign_id.is_practice:
+            submission.with_delay(priority=5, description="Read insight screenshots")._read_with_ai()
         return request.redirect(back + "?message=" + quote(
             _("Screenshots received. We'll tell you here if anything is unclear.")) + "#insights")

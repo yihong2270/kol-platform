@@ -33,7 +33,7 @@ class ResPartner(models.Model):
     kol_platforms = fields.Char("Platforms", compute="_compute_kol_reach", store=True)
     kol_best_median_views = fields.Integer("Median views (best account)", compute="_compute_kol_reach", store=True)
 
-    @api.depends("kol_account_ids.followers", "kol_account_ids.platform", "kol_account_ids.median_views")
+    @api.depends("kol_account_ids.followers", "kol_account_ids.platform", "kol_account_ids.median_views", "kol_account_ids.active")
     def _compute_kol_reach(self):
         labels = dict(self.env["kol.account"]._fields["platform"].selection)
         for partner in self:

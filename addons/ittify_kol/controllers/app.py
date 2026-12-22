@@ -29,6 +29,7 @@ QUEUE_LINKS = {
     "briefs": "/app/campaigns?stage=draft", "with_client": "/app/campaigns?stage=proposed",
     "running": "/app/campaigns?stage=running", "to_report": "/app/campaigns?stage=insights", "review": "/app/review",
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
+    "applications": "/app/creators?flag=applied", "no_creators": "/app/campaigns?stage=draft&kind=self",
     "pay_soon": "/app/payouts", "to_pay": "/app/payouts",
 }
 BOOKING_LABELS = {
@@ -76,7 +77,8 @@ class StaffApp(http.Controller):
             return format_date(env, date, date_format=pattern or ("d MMM" if date.year == today.year else "d MMM y"))
 
         values.update(
-            tab=tab, page_title=title, money=money, day=day, compact=compact, today=today, user=user,
+            practice=values["c"] if values.get("c") and values["c"]._name == "kol.campaign" and values["c"].is_practice else False,
+            practice_view="team", tab=tab, page_title=title, money=money, day=day, compact=compact, today=today, user=user,
             is_manager=user.has_group(MANAGER), is_admin=user.has_group(ADMIN),
             flash=request.params.get("message"), flash_error=request.params.get("error"),
             review_waiting=env["kol.submission"].search_count([("state", "=", "review")]),
@@ -100,10 +102,12 @@ class StaffApp(http.Controller):
         return self._go(url, message=message if isinstance(message, str) else _("Saved."))
 
     def _campaign(self, campaign_id):
-        return request.env["kol.campaign"].browse(campaign_id).exists()
+        campaign = request.env["kol.campaign"].browse(campaign_id).exists()
+        return campaign._practice() if campaign.is_practice else campaign
 
     def _creator(self, partner_id):
-        partner = request.env["res.partner"].browse(partner_id).exists()
+        # With accounts the creator added themselves, which stay archived until someone has checked them.
+        partner = request.env["res.partner"].browse(partner_id).exists().with_context(active_test=False)
         return partner if partner.is_kol else partner.browse()
 
     def _choices(self):
@@ -364,7 +368,7 @@ class StaffApp(http.Controller):
                 raise UserError(_("That isn't a post link from Instagram, TikTok, YouTube, Facebook or XiaoHongShu."))
             if booking.post_ids.filtered(lambda p: p.url == url.strip()):
                 raise UserError(_("This link is already on the campaign."))
-            request.env["kol.post"].create({"booking_id": booking.id, "platform": platform, "url": url.strip(),
+            booking.env["kol.post"].create({"booking_id": booking.id, "platform": platform, "url": url.strip(),
                                             "content_format": DEFAULT_FORMAT[platform]})
             return _("Post added for %s.", booking.partner_id.name)
         return self._run(f"/app/c/{campaign.id}#posts", add)
@@ -422,7 +426,7 @@ class StaffApp(http.Controller):
         if flag:
             Partner = request.env["res.partner"]
             domains = {"niches": [("kol_niche_pending", "=", True)], "details": [("kol_details_received", "=", False)],
-                       "errors": [("kol_account_ids.last_error", "!=", False)]}
+                       "errors": [("kol_account_ids.last_error", "!=", False)], "applied": [("kol_application", "=", "new")]}
             keep = set(Partner.search([("is_kol", "=", True)] + domains.get(flag, [])).ids)
             rows = [r for r in rows if r["id"] in keep]
         open_campaigns = request.env["kol.campaign"].search(
@@ -518,7 +522,7 @@ class StaffApp(http.Controller):
         ]
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
             "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready,
-            "bookable": all(ok for _label, ok in ready), "bank": partner.bank_ids[:1] if manager else False, **self._choices()})
+            "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
     @http.route("/app/k/<int:partner_id>/save", type="http", auth="user", methods=["POST"])
     @guard()
@@ -600,6 +604,9 @@ class StaffApp(http.Controller):
             if action == "dismiss_niches":
                 partner.action_kol_dismiss_niches()
                 return _("Suggestion dismissed.")
+            if action == "decline":
+                partner.action_kol_decline_application()
+                return _("Declined. They can still sign in, but brands won't see them.")
             if action == "to_roster":
                 partner.action_kol_to_roster()
                 return _("%s is on the roster.", partner.name)
