@@ -17,16 +17,19 @@ class Tracking(StaffApp):
 
     @http.route("/app/tracking", type="http", auth="user")
     @guard()
-    def tracking(self, platform="", sort="followers", flagged="", q="", verify="", **kw):
+    def tracking(self, platform="", sort="followers", flagged="", q="", verify="", show="", **kw):
         names = self._choices()["platform_names"]
         platform, sort = platform if platform in names else "", sort if sort in SORTS else "followers"
-        accounts, trends, total = request.env["kol.account"]._board(platform, sort, bool(flagged), q.strip()[:60], verify=bool(verify))
+        shown = min(max(int(roster_csv.number(show)) or 40, 40), 2000)
+        accounts, trends, total = request.env["kol.account"]._board(platform, sort, bool(flagged), q.strip()[:60], limit=shown, verify=bool(verify))
+        columns = [("followers", _("Followers"), "followers"), ("growth", _("30 days"), "growth_30d"), ("views", _("Views"), "median_views"), ("likes", _("Likes"), "avg_likes"), ("comments", _("Comments"), "avg_comments"),
+                   ("shares", _("Shares"), "avg_shares"), ("saves", _("Saves"), "avg_saves"), ("engagement", _("Engagement"), "engagement_rate"), ("last", _("Last post"), "last_post_at")]
+        columns = [c for c in columns if c[0] in ("followers", sort) or any(accounts.mapped(c[2]))]  # a column nobody has a number for is left out
         count = {p: n for p, n in request.env["kol.account"]._read_group([("partner_id.active", "=", True)], ["platform"], ["__count"])}
         return self._render("ittify_kol.app_tracking", "creators", _("Tracking"), {
             "accounts": accounts, "trends": trends, "total": total, "platform": platform, "sort": sort, "flagged": flagged, "q": q,
             "count": count, "verify": verify, "asking": request.env["kol.account"].search_count([("verify_asked", "=", True)]), "flags": request.env["kol.account"].search_count([("partner_id.active", "=", True), ("flag", "!=", False)]),
-            "sorts": [("followers", _("Followers")), ("growth", _("30 days")), ("views", _("Views")), ("likes", _("Likes")), ("comments", _("Comments")),
-                      ("shares", _("Shares")), ("saves", _("Saves")), ("engagement", _("Engagement")), ("last", _("Last post"))], **self._choices()})
+            "sorts": [c[:2] for c in columns], "known": {c[0] for c in columns}, "more": self._more(shown + 100) if total > shown else "", **self._choices()})
 
     @http.route("/app/tracking.xlsx", type="http", auth="user")
     @guard()

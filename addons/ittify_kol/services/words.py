@@ -55,3 +55,14 @@ def picture(product, topics=()):
     points = {n: sum(bool(re.search(rf"\b{re.escape(w)}\b" if w.isascii() else re.escape(w), said)) for w in words.split()) for n, words in PICTURES.items()}
     best = max(points, key=lambda n: points[n])
     return best if points[best] else next((TOPICS[t] for t in topics if t in TOPICS), 4)
+
+
+# Drawings that go together, for a pile of a campaign's posts.
+SETS = ((1, 6, 9, 5, 8, 10, 4, 7), (2, 11, 3, 10, 7, 4), (12, 3, 10, 4, 7, 11), (10, 4, 3, 7, 12))
+
+
+def pile(first, count):
+    """`count` drawings for a campaign's posts, its own picture first and nothing out of place: no durian for a serum."""
+    kin = next((s for s in SETS if first in s), SETS[-1])
+    row = [first] + [n for n in kin if n != first]
+    return [row[i % len(row)] for i in range(count)]

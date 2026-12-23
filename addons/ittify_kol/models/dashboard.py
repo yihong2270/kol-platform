@@ -69,8 +69,9 @@ class KolDashboard(models.AbstractModel):
             return {"left": round(left(first), 2), "width": round(max(left(end) - left(first), 0.8), 2)}
 
         rows = []
+        unpaid = [("is_self_serve", "=", True), ("state", "=", "draft")]  # a brand's plan it hasn't paid for is nobody's work yet
         campaigns = self.env["kol.campaign"].search(
-            [("is_own", "=", False), ("state", "!=", "done"), ("start_date", "!=", False), ("start_date", "<", last)], order="start_date, id")
+            [("is_own", "=", False), ("state", "!=", "done"), ("start_date", "!=", False), ("start_date", "<", last), "!", "&", *unpaid], order="start_date, id")
         for campaign in campaigns:
             end, results = campaign.end_date or campaign.start_date, campaign._results_by()
             insights_end = max(results or end, end) + timedelta(days=1)
@@ -92,7 +93,7 @@ class KolDashboard(models.AbstractModel):
         marks = [{"label": format_date(self.env, start + timedelta(days=7 * i), date_format="d MMM"),
                   "left": round(100.0 * i / weeks, 2), "now": False} for i in range(weeks)]
         marks[(today - start).days // 7] = {"label": _("Today"), "left": now, "now": True}  # takes the place of its own week
-        return {"weeks": marks, "today": now, "rows": rows[:limit], "more": max(0, len(rows) - limit)}
+        return {"weeks": marks, "today": now, "rows": rows[:limit], "more": max(0, len(rows) - limit), "unpaid": self.env["kol.campaign"].search_count([("is_own", "=", False), *unpaid])}
 
     def _board_labels(self, campaign):
         """What each bar says: counts of creators, so the board can be read without opening anything."""
@@ -164,19 +165,24 @@ class KolDashboard(models.AbstractModel):
         horizon = today + timedelta(days=days)
         rows = []
 
-        def add(day, title, where, model, res_id, kind):
+        def add(day, title, where, model, res_id, kind, many=0):
             rows.append({
                 "date": format_date(self.env, day, date_format="EEE d MMM"), "sort": fields.Date.to_string(day),
-                "days": (day - today).days, "title": title, "where": where, "model": model, "id": res_id, "kind": kind})
+                "days": (day - today).days, "title": title, "where": where, "model": model, "id": res_id, "kind": kind, "many": many})
+
+        def by_day(bookings, field, kind, one, several):
+            """The same thing from several creators on one day is one line."""
+            for day, group in bookings.grouped(field).items():
+                people = group.partner_id
+                add(day, one(people.name) if len(people) == 1 else several(len(people)), group._job_name() if len(group) == 1 else ", ".join(list(dict.fromkeys(group.campaign_id.mapped("name")))[:3]),
+                    "kol.booking", group[:1].id, kind, len(people) if len(people) > 1 else 0)
 
         Booking = self.env["kol.booking"]
-        for booking in Booking.search([("is_own", "=", False), ("state", "=", "insights_due"), ("insights_due_date", "<=", horizon)]):
-            add(booking.insights_due_date, _("Insights from %s", booking.partner_id.name), booking._job_name(),
-                "kol.booking", booking.id, "insights")
+        by_day(Booking.search([("is_own", "=", False), ("state", "=", "insights_due"), ("insights_due_date", "<=", horizon)]), "insights_due_date", "insights",
+               lambda name: _("Insights from %s", name), lambda n: _("Insights from %s creators", n))
         if self.env.user.has_group("ittify_kol.group_kol_manager"):
-            for booking in Booking.search([("state", "=", "billed"), ("payment_due_date", "<=", horizon)]):
-                add(booking.payment_due_date, _("Pay %s", booking.partner_id.name), booking._job_name(),
-                    "kol.booking", booking.id, "payment")
+            by_day(Booking.search([("state", "=", "billed"), ("payment_due_date", "<=", horizon)]), "payment_due_date", "payment",
+                   lambda name: _("Pay %s", name), lambda n: _("Pay %s creators", n))
         Campaign = self.env["kol.campaign"]
         for campaign in Campaign.search([("is_own", "=", False), ("state", "=", "running"), ("end_date", "<=", horizon)]):
             add(campaign.end_date, _("Campaign ends"), campaign.name, "kol.campaign", campaign.id, "end")

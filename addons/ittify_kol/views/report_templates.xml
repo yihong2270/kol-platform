@@ -11,32 +11,23 @@
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
     <body class="kp kr">
-        <header class="kr-top">
-            <img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/>
-            <span>Campaign report<t t-if="not is_final">, live</t></span>
-            <button type="button" class="kr-print" data-print="1">Save as PDF</button>
-        </header>
-        <main class="kr-main">
+        <header class="kr-cover"><div class="kr-in">
+            <div class="kr-top"><img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/><span>Campaign report<t t-if="not is_final">, live</t></span><button type="button" class="kr-print" data-print="1">Save as PDF</button></div>
             <p class="kr-client" t-out="campaign.client_id.commercial_partner_id.name"/>
             <h1 t-out="campaign.name"/>
             <p class="kr-dates" t-out="dates"/>
-
-            <p class="kr-headline" t-if="post_count">
-                <t t-out="creator_count"/> <t t-if="creator_count == 1">creator</t><t t-else="">creators</t> made
-                <t t-out="post_count"/> <t t-if="post_count == 1">post</t><t t-else="">posts</t>.
-                Together they were watched <t t-out="views_text"/> times<t t-if="target and is_final">, <t t-out="target_percent"/>% of the target</t>.
-            </p>
-            <p class="kr-headline" t-else="">No posts are live yet. This page fills in as creators publish.</p>
+            <p class="kr-big" t-if="post_count and views"><b t-out="views_text"/> views</p>
+            <p class="kr-headline" t-if="post_count"><t t-out="creator_count"/><t t-if="to_come"> of <t t-out="creator_count + to_come"/></t> <t t-if="creator_count + to_come == 1">creator</t><t t-else="">creators</t>, <t t-out="post_count"/> <t t-if="post_count == 1">post</t><t t-else="">posts</t><t t-if="to_come"> so far</t><t t-if="target and is_final">. <t t-out="target_percent"/>% of the target</t>.</p>
+            <p class="kr-headline" t-else="">No posts are up yet. This page fills in as creators publish.</p>
+            <div t-if="pile" t-attf-class="kr-pile#{' is-few' if len(pile) &lt; 4 else ''}" aria-hidden="true"><img t-foreach="pile" t-as="n" t-attf-src="/ittify_kol/static/img/art/post-#{n}.svg?v=#{static_v}" alt="" width="90" height="160"/></div>
+        </div></header>
+        <main class="kr-main">
             <p class="kr-note" t-if="campaign.report_note" t-out="campaign.report_note"/>
-
             <dl class="kr-figures" t-if="post_count">
                 <div t-foreach="figures" t-as="figure">
                     <dt t-out="figure[0]"/>
                     <dd><t t-out="figure[1]"/><small t-out="figure[2]"/></dd>
                 </div>
-            </dl>
-            <dl class="kr-costs" t-if="costs and post_count">
-                <div t-foreach="costs" t-as="cost"><dt t-out="cost[0]"/><dd t-out="cost[1]"/></div>
             </dl>
 
             <section t-if="stages">
@@ -88,17 +79,14 @@
                 <h2>Posts</h2>
                 <div class="kr-table" tabindex="0" role="region" aria-label="Posts">
                     <table>
-                        <thead><tr><th>Post</th><th>Creator</th><th>Date</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th><th class="n">Saves</th></tr></thead>
+                        <thead><tr><th>Post</th><th>Creator</th><th>Date</th><th class="n">Views</th><th t-foreach="numbers" t-as="x" class="n" t-out="x[0]"/></tr></thead>
                         <tbody>
                             <tr t-foreach="posts" t-as="post">
                                 <td><a t-att-href="post['url']" target="_blank" rel="noopener"><span t-attf-class="kp-plat is-#{post['code']}" t-out="post['platform']"/> <t t-out="post['format']"/></a></td>
                                 <td><t t-out="post['creator']"/><small t-if="stages and post['stage']" t-out="post['stage']"/></td>
                                 <td class="kr-day" t-out="post['date']"/>
                                 <td class="n"><b t-out="post['views']"/></td>
-                                <td class="n" t-out="post['likes']"/>
-                                <td class="n" t-out="post['comments']"/>
-                                <td class="n" t-out="post['shares']"/>
-                                <td class="n" t-out="post['saves']"/>
+                                <td t-foreach="numbers" t-as="x" class="n" t-out="post[x[1]]"/>
                             </tr>
                         </tbody>
                     </table>
@@ -108,9 +96,8 @@
             <p t-if="more" class="kr-dates">and <t t-out="more"/> more.</p>
 
             <footer class="kr-foot">
-                <p>Views, likes, comments, shares and saves are the public counts on each post, last read on <t t-out="updated"/>.
-                   Reach and Story numbers come from each creator's own insights, checked by <t t-out="company.name"/>.</p>
-                <p t-if="stages">Stages are compared at the same age: every post is counted the same number of days after it went up.</p>
+                <p>Public counts, last read on <t t-out="updated"/>. Reach and Story numbers come from each creator's own insights, checked by <t t-out="company.name"/>.</p>
+                <p t-if="stages">Stages are compared at the same age.</p>
                 <p>Prepared by <t t-if="campaign.user_id and not campaign.is_self_serve and campaign.user_id.id &gt; 2"><t t-out="campaign.user_id.name"/>, </t><t t-out="company.name"/>. Reference <t t-out="campaign.code"/>.</p>
             </footer>
         </main>

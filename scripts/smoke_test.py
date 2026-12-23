@@ -74,22 +74,23 @@ def drawing(page):
 
 
 class Calm(html.parser.HTMLParser):
-    """What a page asks of a person before they open anything: its questions, and its main (lime) buttons. A form in steps is counted step by step."""
+    """What a page asks of a person before they open anything: its questions, its main (lime) buttons, and the words it explains itself with
+    (paragraphs, not the rows of a list). A form in steps is counted step by step."""
     VOID = {"area", "br", "hr", "img", "input", "link", "meta", "col", "source", "path"}
 
     def __init__(self, text):
         super().__init__()
-        self.open, self.asks, self.main, self.step, self.label = [], {0: set()}, set(), 0, None
+        self.open, self.asks, self.main, self.step, self.label, self.help, self.words = [], {0: set()}, set(), 0, None, 0, 0
         self.feed(text)
 
     def handle_starttag(self, tag, pairs):
         a = dict(pairs)
         kind = a.get("class") or ""
-        shut = tag == "details" and "open" not in a or tag in ("noscript", "script", "style", "header", "footer") or "kj-trap" in kind or a.get("hidden") is not None or a.get("aria-hidden") == "true"
+        shut = tag == "details" and "open" not in a or tag in ("head", "noscript", "script", "style", "footer") or tag == "header" and "ka-side" not in kind or "kj-trap" in kind or a.get("hidden") is not None or a.get("aria-hidden") == "true"
         if "st-part" in kind.split():
             self.step += 1
             self.asks[self.step] = set()
-        folded = any(s and "summary" not in [t for t, _s in self.open[i + 1:]] for i, (_t, s) in enumerate(self.open)) and not (tag == "summary" and self.open and self.open[-1][0] == "details" and not any(s for _t, s in self.open[:-1]))
+        folded = self.folded() and not (tag == "summary" and self.open and self.open[-1][0] == "details" and not any(s for _t, s in self.open[:-1]))
         if not folded and not shut:
             if tag in ("input", "select", "textarea") and a.get("name") and a.get("type") not in ("hidden", "submit") and a.get("tabindex") != "-1" and "readonly" not in a:
                 self.asks[self.step].add(re.sub(r"\d+", "", a["name"]))
@@ -107,16 +108,24 @@ class Calm(html.parser.HTMLParser):
             self.main.add(re.sub(r"\d+|\s+", " ", self.label).strip())
             self.label = None
 
+    def folded(self):
+        return any(s and "summary" not in [t for t, _s in self.open[i + 1:]] for i, (_t, s) in enumerate(self.open))
+
     def handle_data(self, data):
         if self.label is not None:
             self.label += data
+        if data.strip() and not self.folded():
+            tags, count = [t for t, _s in self.open], len(data.split())
+            self.words += count
+            self.help += count if "p" in tags and not {"table", "ul"} & set(tags) else 0
 
 
-def calm(name, page, fields=7):
-    """The rule in CLAUDE.md: one main button, and no more than about seven things to fill in at a time."""
+def calm(name, page, fields=7, help=60, words=0):
+    """The rule in CLAUDE.md: one main button, no more than about seven things to fill in at a time, and few words. `words` is the most a whole page may say."""
     seen = Calm(page.text)
     most = max(map(len, seen.asks.values()))
-    check(f"{name}: one main button, {most} to fill in", len(seen.main) <= 1 and most <= fields, "" if len(seen.main) <= 1 and most <= fields else f"{seen.main} {seen.asks}")
+    fine = len(seen.main) <= 1 and most <= fields and seen.help <= help and (not words or seen.words <= words)
+    check(f"{name}: one main button, {most} to fill in, {seen.help} words of help, {seen.words} in all", fine, "" if fine else f"{seen.main} {seen.asks}")
 
 
 def main():
@@ -127,6 +136,18 @@ def main():
     base, stamp = args.url.rstrip("/"), str(int(time.time()))
     staff, manager, admin = (Person(base, args.db, getattr(args, n)) for n in ("staff", "manager", "admin"))
     kol = Person(base, args.db, args.kol, "creator")
+
+    print("The look")
+    visitor = Person(base, args.db)
+    page = visitor.get("/brand")
+    styles = [visitor.get(html.unescape(link)).text for link in re.findall(r'<link[^>]+href="([^"]+\.css[^"]*)"', page.text)]
+    check("the stylesheet is whole", styles and all("css error" not in s.lower() for s in styles) and any(".kb-tab" in s and ".ia-loaf" in s for s in styles), f"{len(styles)} sheets")
+    pictures = set(re.findall(r'/ittify_kol/static/img/art/[a-z0-9-]+\.svg', page.text))
+    check("its pictures are there", len(pictures) > 8 and all(visitor.get(p).status_code == 200 for p in pictures), f"{len(pictures)} pictures")
+    calm("the landing page", page, words=170)
+    for name, path, words in (("choosing a door", "/login", 30), ("the brands' door", "/brand/login", 40), ("the creators' door", "/creator/login", 40), ("the team's door", "/team/login", 30),
+                              ("signing up", "/brand/signup?product=Glow+Serum&budget=5000", 60), ("bringing a list", "/brand/signup?then=creators", 50), ("joining, all three steps", "/join", 190)):
+        calm(name, visitor.get(path), words=words)
 
     print("Where each login lands")
     check("staff", staff.landing.startswith("/app"), staff.landing)
@@ -344,7 +365,7 @@ def main():
 
     print("One thing at a time")
     for name, who, path in (("the brief", boss, "/brand/new"), ("a campaign with their own creators", boss, "/brand/own/new"), ("that campaign", boss, f"/brand/c/{own}"), ("their creators", boss, "/brand/creators"),
-                            ("one of them", boss, f"/brand/creators/{kumar}"), ("their company", boss, "/brand/company"), ("password and security", boss, "/account"), ("joining as a creator", Person(base, args.db), "/join"),
+                            ("one of them", boss, f"/brand/creators/{kumar}"), ("their company", boss, "/brand/company"), ("password and security", boss, "/account"),
                             ("a creator's home", kol, "/my/kol"), ("their profile", kol, "/my/kol/me"), ("a job", girl, f"/my/kol/booking/{job}"), ("the team's home", staff, "/app"), ("the settings", admin, "/app/settings"),
                             ("adding creators", staff, "/app/creators/add"), ("a campaign by hand", staff, "/app/campaigns/new")):
         calm(name, who.get(path))

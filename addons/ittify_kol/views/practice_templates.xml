@@ -15,7 +15,7 @@
     <template id="app_practice" name="Staff app: practice">
         <t t-call="ittify_kol.app_shell">
             <h1 class="ia-title">Run a practice campaign</h1>
-            <p class="ia-lede">Take one campaign from brief to report with sample creators. You see what the brand, the creator and your team see at each step. It stays out of your lists, totals and payouts.</p>
+            <p class="ia-lede">From brief to report with sample creators. No money, no emails.</p>
             <form method="post" class="ia-form pr-start">
                 <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                 <div class="ia-grid2"><div class="kp-field"><label for="product">Product</label><input id="product" name="product" type="text" value="Glow Serum 30ml" maxlength="80"/></div>
@@ -26,7 +26,7 @@
             <section class="ia-block" t-if="mine"><h2 class="ia-h2">Your practice campaigns</h2>
                 <table class="ia-table"><tbody><tr t-foreach="mine" t-as="m"><td><a t-attf-href="/brand/c/#{m.id}"><strong t-out="m.name"/></a><small><t t-out="day(m.create_date)"/></small></td><td t-out="stage_labels.get(m.state)"/><td class="n" t-out="money(m.budget)"/>
                     <td class="ia-acts"><form method="post" t-attf-action="/app/practice/#{m.id}/end"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="is-quiet">Delete</button></form></td></tr></tbody></table>
-                <p class="ia-quiet">They delete themselves after 14 days.</p></section>
+            </section>
         </t>
     </template>
 </odoo>

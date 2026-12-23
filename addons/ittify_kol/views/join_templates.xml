@@ -53,7 +53,7 @@
     </template>
     <template id="join_page" name="Join: page">
         <t t-call="ittify_kol.door_shell">
-            <t t-set="page_title">For creators</t><t t-set="kind">creator</t><t t-set="form_class">kb is-long</t>
+            <t t-set="page_title">For creators</t><t t-set="kind" t-value="'creator'"/><t t-set="form_class" t-value="'kb is-long'"/>
             <t t-set="page_about">Join InstaKOL as a creator in Malaysia. Set your price, get offers from brands and get paid.</t>
             <t t-set="card_title">Get paid to post</t><t t-set="card_text">You set the price. Offers come to your phone.</t><t t-set="card_img" t-value="'share_join.png'"/>
             <t t-set="side_title">Get paid to post</t><t t-set="side_text">You set the price.</t>
@@ -94,7 +94,7 @@
     </template>
     <template id="invited" name="Invitation: page">
         <t t-call="ittify_kol.door_shell">
-            <t t-set="page_title">Invitation</t><t t-set="kind">creator</t><t t-set="form_class">kb is-long</t>
+            <t t-set="page_title">Invitation</t><t t-set="kind" t-value="'creator'"/><t t-set="form_class" t-value="'kb is-long'"/>
             <t t-set="card_title"><t t-if="company_name"><t t-out="company_name"/> wants to work with you</t><t t-else="">Get paid to post</t></t><t t-set="card_text">See the invitation and join InstaKOL. It's free for creators.</t><t t-set="card_img" t-value="'share_join.png'"/>
             <t t-if="way == 'gone'"><t t-set="side_title">This invitation doesn't work any more</t></t>
             <t t-else=""><t t-set="side_title"><t t-out="company_name"/> wants to work with you</t>

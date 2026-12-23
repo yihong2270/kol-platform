@@ -31,7 +31,7 @@
 
     <template id="door_choose" name="Doors: which one">
         <t t-call="ittify_kol.door_shell">
-            <t t-set="page_title">Sign in</t><t t-set="side_title">Sign in</t><t t-set="form_class">is-long</t>
+            <t t-set="page_title">Sign in</t><t t-set="side_title">Sign in</t><t t-set="form_class" t-value="'is-long'"/>
             <nav class="ka-doors" aria-label="Sign in">
                 <a t-attf-href="/brand/login#{carry}" class="is-brand"><img t-attf-src="/ittify_kol/static/img/art/box.svg?v=#{static_v}" alt="" width="200" height="240"/><strong>I'm a brand</strong></a>
                 <a t-attf-href="/creator/login#{carry}" class="is-creator"><img t-attf-src="/ittify_kol/static/img/art/person-mei.svg?v=#{static_v}" alt="" width="200" height="240"/><strong>I'm a creator</strong></a>
@@ -189,6 +189,6 @@
     </template>
 
     <template id="too_fast" name="InstaKOL: slow down">
-        <t t-call="ittify_kol.oops"><t t-set="oops_title">Slow down a moment</t><t t-set="oops_text">Wait a few minutes, then try again.</t><t t-set="oops_nine">nine-loaf</t></t>
+        <t t-call="ittify_kol.oops"><t t-set="oops_title">Slow down a moment</t><t t-set="oops_text">Wait a few minutes, then try again.</t><t t-set="oops_nine" t-value="'nine-loaf'"/></t>
     </template>
 </odoo>

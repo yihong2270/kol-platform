@@ -107,7 +107,7 @@
             <t t-set="page_title">Home</t>
             <t t-set="first" t-value="todos[0] if todos else None"/>
             <h1 class="kp-hello">Hi <t t-out="(partner.name or '').split(' ')[0]"/>.</h1>
-            <p class="kp-lede" t-if="todos and partner.kol_application == 'new' and not open_jobs">We're checking your accounts. This is for in the meantime.</p>
+            <p class="kp-lede" t-if="todos and partner.kol_application == 'new' and not open_jobs">We're checking your accounts. Do this in the meantime.</p>
             <p class="kp-lede" t-elif="len(todos) == 1">One thing needs you.</p>
             <p class="kp-lede" t-elif="todos"><t t-out="len(todos)"/> things need you.</p>
             <div t-else="" class="kp-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/>

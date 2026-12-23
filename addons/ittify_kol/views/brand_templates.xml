@@ -145,7 +145,7 @@
     <!-- ============================================================ sign-up -->
     <template id="brand_signup" name="Brand channel: sign-up">
         <t t-call="ittify_kol.door_shell">
-            <t t-set="page_title">Create your account</t><t t-set="kind">brand</t><t t-set="form_class">kb</t>
+            <t t-set="page_title">Create your account</t><t t-set="kind" t-value="'brand'"/><t t-set="form_class" t-value="'kb'"/>
             <t t-set="side_title"><t t-if="form.get('product')">One step to your plan</t><t t-elif="form.get('then') == 'creators'">Bring your creators</t><t t-else="">Create your account</t></t>
             <t t-set="picture"><t t-if="form.get('product')" t-call="ittify_kol.landing_pile"/><div t-elif="form.get('then') == 'creators'" class="ka-list"><img t-attf-src="/ittify_kol/static/img/art/sheet.svg?v=#{static_v}" alt="" width="460" height="298"/></div><t t-else="" t-call="ittify_kol.nine_watching"/></t>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>

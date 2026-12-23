@@ -8,6 +8,7 @@ ACTIVE_BOOKING = ("approved", "posted", "insights_due", "insights_ok", "billed",
 KEEP = 600  # creators remembered for a brief; the rest scored too low to be picked
 # What each sort goes by, worked out in the database for everyone and not just the page.
 ORDER = {
+    "newest": "SELECT id, id FROM res_partner WHERE id = ANY(%s)",
     "followers": "SELECT id, kol_total_followers FROM res_partner WHERE id = ANY(%s)",
     "views": "SELECT id, kol_best_median_views FROM res_partner WHERE id = ANY(%s)",
     "engagement": "SELECT partner_id, MAX(engagement_rate) FROM kol_account WHERE active AND partner_id = ANY(%s) GROUP BY partner_id",
@@ -94,7 +95,7 @@ class KolExplore(models.AbstractModel):
         campaign = self.env["kol.campaign"].browse(campaign_id).exists() if campaign_id else self.env["kol.campaign"]
         cache = (campaign.match_cache or {}) if campaign else {}
         ids = self.env["res.partner"].search(domain).ids
-        sort = filters.get("sort") or ("fit" if campaign else "followers")
+        sort = filters.get("sort") or ("fit" if campaign else "newest" if filters.get("stage") == "prospect" or filters.get("flag") == "applied" else "followers")
         self.env.flush_all()
         self.env.cr.execute(ORDER.get(sort, ORDER["followers"]), (ids,))
         weight = dict(self.env.cr.fetchall())

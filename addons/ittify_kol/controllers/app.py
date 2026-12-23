@@ -150,6 +150,8 @@ class StaffApp(http.Controller):
                 row["url"] = f"/app/c/{row['id']}"
             elif row["kind"] == "payment":
                 row["url"] = "/app/payouts"
+            elif row["many"]:
+                row["url"] = "/app/queue/insights_due"
             else:
                 row["url"] = f"/app/c/{request.env['kol.booking'].browse(row['id']).campaign_id.id}#sheet"
         data["peak"] = max([m["fees"] + m["margin"] for m in data["months"]] + [1])
@@ -238,8 +240,9 @@ class StaffApp(http.Controller):
             domain.append(("state", "=", stage))
         elif stage != "all":
             stage = "open"
-            domain.append(("state", "!=", "done"))
-        tabs = [("open", _("Open"), sum(n for s, n in counts.items() if s != "done"))]
+            unpaid = [("is_self_serve", "=", True), ("state", "=", "draft")]  # a brand's plan it hasn't paid for: under Brief, not in the way here
+            domain += [("state", "!=", "done")] + ([] if q else ["!", "&", *unpaid])
+        tabs = [("open", _("Open"), Campaign.search_count(base + [("state", "!=", "done"), "!", "&", ("is_self_serve", "=", True), ("state", "=", "draft")]))]
         tabs += [(state, label, counts.get(state, 0)) for state, label in STAGE_LABELS.items()]
         return self._render("ittify_kol.app_campaigns", "campaigns", _("Campaigns"), {
             "campaigns": Campaign.search(domain, limit=200), "tabs": tabs, "stage": stage, "q": q, "kind": kind})
@@ -308,6 +311,7 @@ class StaffApp(http.Controller):
         return self._render("ittify_kol.app_campaign", "campaigns", campaign.name, {
             "c": campaign, "bookings": bookings, "packs": packs, "live": live, "steps": steps, "status": self._status, "staged": staged and not campaign._one_stage(), "one": campaign._one_stage(),
             "board": campaign._board(live=campaign.state != "draft"), "drafts": campaign.booking_ids.draft_ids.sorted("id", reverse=True), "draft_names": dict(request.env["kol.draft"]._fields["state"].selection),
+            "post_numbers": [(label, field) for label, field in ((_("Views"), "views"), (_("Likes"), "likes"), (_("Comments"), "comments"), (_("Shares"), "shares"), (_("Saves"), "saves"), (_("Reach"), "reach")) if any(campaign.post_ids.mapped(field))],
             "extra": campaign._extra(), "payments": campaign.sudo().payment_ids.filtered(lambda p: p.state == "paid"),
             "pitches": campaign.pitch_ids.filtered(lambda p: p.state != "withdrawn"), "b_markup": request.env["kol.booking"]._with_markup,
             "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection), "ship_names": dict(SHIP), "deliveries": DELIVERY,
@@ -521,12 +525,12 @@ class StaffApp(http.Controller):
         if chosen and not chosen.match_cache and chosen.state in ("draft", "proposed"):
             chosen._rank_roster(explain=False)
             chosen._explain_soon()
-        shown = min(max(int(roster_csv.number(show)) or 120, 120), 2000)
+        shown = min(max(int(roster_csv.number(show)) or 40, 40), 2000)
         result = request.env["kol.explore"].search_kols({**filters, "flag": flag}, chosen.id if chosen else None, limit=shown)
         open_campaigns = request.env["kol.campaign"].search(
             [("state", "in", ("draft", "proposed")), ("is_self_serve", "=", False)], limit=50)
         return self._render("ittify_kol.app_creators", "creators", _("Creators"), {
-            "rows": result["rows"], "total": result["total"], "more": self._more(shown + 200) if result["total"] > shown else "",
+            "rows": result["rows"], "total": result["total"], "more": self._more(shown + 100) if result["total"] > shown else "",
             "reading": bool(chosen and chosen.explain_asked and chosen.explain_asked > fields.Datetime.now() - timedelta(minutes=3)
                             and not any(r["reason"] for r in result["rows"])), "f": filters, "flag": flag, "campaign": chosen,
             "open_campaigns": open_campaigns, "roster_total": request.env["res.partner"].search_count([("is_kol", "=", True)]),
@@ -773,10 +777,11 @@ class StaffApp(http.Controller):
         due = Booking.search([("state", "=", "billed"), ("payout_id", "=", False)]).sorted(lambda b: (b.payment_due_date or fields.Date.today(), b.id))
         paid = Booking.search([("state", "=", "paid"), ("is_own", "=", False)], order="paid_on desc, id desc", limit=100)
         runs = Run.search([("state", "!=", "cancelled")], limit=60)
+        stuck = due.filtered(lambda b: b._payout_block())
         return self._render("ittify_kol.app_payouts", "payouts", _("Payouts"), {
-            "due": due, "paid": paid, "runs": runs, "open_runs": len(runs.filtered(lambda r: r.state in ("ready", "approved"))), "show": show if show in ("paid", "runs") else "due",
+            "due": due, "ready": due - stuck, "stuck": stuck, "paid": paid, "runs": runs, "open_runs": len(runs.filtered(lambda r: r.state in ("ready", "approved"))), "show": show if show in ("paid", "runs") else "due",
             "months": [(f"{m:%Y-%m}", format_date(request.env, m, date_format="MMMM y")) for m in (fields.Date.context_today(Booking).replace(day=1) - relativedelta(months=i) for i in range(12))],
-            "due_total": sum(due.mapped("agreed_fee")), "soon": fields.Date.context_today(Booking) + timedelta(days=7), "run_states": dict(Run._fields["state"].selection)})
+            "due_total": sum((due - stuck).mapped("agreed_fee")), "soon": fields.Date.context_today(Booking) + timedelta(days=7), "run_states": dict(Run._fields["state"].selection)})
 
     @http.route("/app/payouts/do", type="http", auth="user", methods=["POST"])
     @guard(MANAGER)

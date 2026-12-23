@@ -5,7 +5,7 @@ from odoo.http import request
 from odoo.tools import format_date
 
 from ..models.guard import visitor
-from ..services import makes
+from ..services import makes, words
 from .excel import client_safe
 from .portal import compact
 
@@ -136,34 +136,31 @@ class KolClientReport(http.Controller):
                 "engagements": compact(creator_eng) if creator_eng else "0", "rate": rate(creator_eng, creator_views),
             })
         stages = self._stages(campaign, bookings, rate)
+        numbers = [(label, f) for label, f in (("Likes", "likes"), ("Comments", "comments"), ("Shares", "shares"), ("Saves", "saves")) if any(posts.mapped(f))]  # a column with nothing in it is left out
         last = max(posts.filtered("last_tracked").mapped("last_tracked"), default=False)
         cost, paid_for = campaign.total_client, campaign._counted().post_ids  # a company's own creators on a campaign it bought cost it something else
-        cost_views, cost_eng = sum(paid_for.mapped("views")), sum(paid_for.mapped("engagements"))
+        cost_views = sum(paid_for.mapped("views"))
         return request.render("ittify_kol.client_report", {
             "campaign": campaign,
             "company": env.company.sudo(),
             "dates": " to ".join(format_date(env, d, date_format="d MMM y") for d in (campaign.start_date, campaign.end_date) if d),
             "is_final": campaign.state in ("reporting", "done"),
-            "creator_count": len(bookings.partner_id), "post_count": len(posts), "stages": stages,
+            "creator_count": len(posts.partner_id), "to_come": len(bookings.partner_id - posts.partner_id) if campaign.state == "running" else 0, "post_count": len(posts), "stages": stages, "numbers": numbers,
+            "pile": words.pile(campaign._picture(), min(len(posts), 9)),
             "views": views, "views_text": f"{views:,}", "target": campaign.target_views,
             "target_percent": round(100.0 * views / campaign.target_views) if campaign.target_views else 0,
             "figures": [f for f in (
-                ("Views", compact(views), "public counts, Stories from insights" if posts.filtered(lambda p: p.content_format == "story") else "public counts"),
-                ("Reach", compact(reach), "accounts reached, from creators' insights") if reach else None,
+                ("Reach", compact(reach), "accounts, from creators' insights") if reach else None,
                 ("Engagements", compact(engagements), "likes, comments, shares, saves"),
-                ("Engagement rate", rate(engagements, views), "engagements per view"),
+                ("Engagement rate", rate(engagements, views), "for each view"),
+                ("Cost per view", money(cost / cost_views, 3), money(cost) + " in all") if campaign.report_show_cost and cost and cost_views else None,
             ) if f],
-            "costs": [
-                ("Campaign cost", money(cost)),
-                ("Cost per view", money(cost / cost_views, 3) if cost_views else "n/a"),
-                ("Cost per engagement", money(cost / cost_eng, 2) if cost_eng else "n/a"),
-            ] if campaign.report_show_cost and cost else [],
-            "platforms": platforms, "creators": creators,
+            "platforms": platforms, "creators": [c for c in creators if c["posts"]],
             "posts": [{
                 "url": p.url, "creator": p.partner_id.name, "platform": labels.get(p.platform), "code": p.platform,
                 "format": p._kind(), "stage": p.booking_id.stage_id.name or "",
                 "date": format_date(env, p.posted_on, date_format="d MMM") if p.posted_on else "",
-                "views": compact(p.views) if p.views else "-", **{f: compact(p[f]) if p[f] or p.content_format != "story" else "-" for f in ("likes", "comments", "shares", "saves")},
+                "views": compact(p.views) if p.views else "-", **{f: compact(p[f]) if p[f] else "-" for _label, f in numbers},
             } for p in posts[:MOST_POSTS]], "more": max(0, len(posts) - MOST_POSTS),
             "updated": format_date(env, (last or fields.Datetime.now()).date(), date_format="d MMM y"),
         }, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, max-age=300"})
