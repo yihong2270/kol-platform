@@ -462,6 +462,14 @@ shaped._lay_out("launch", shaped.start_date, shaped.end_date)
 shaped._plan_now()
 check("a ready-made launch takes a bigger name when there's money for one", star in shaped.booking_ids.partner_id and shaped.total_client > 9_000, (shaped.booking_ids.partner_id.mapped("name"), shaped.total_client))
 
+usual, over = shaped._typical_prices(), []
+for shaped.budget in (2_500, 5_000, 9_000, 14_000, 40_000):
+    for shape in ("launch", "same", "waves", "day"):
+        first = shaped._shape(shape, shaped.start_date, shaped.end_date)
+        cost = sum(usual.get(s["make"], usual["any"])[r["size"]][0] * s["qty"] * r["n"] for r in first["rows"] for s in first["stages"] if s["row"] == r["id"])
+        over += [(shaped.budget, shape, cost)] if cost > shaped.budget or min(r["n"] for r in first["rows"]) < 1 else []
+check("a ready-made calendar costs no more than the budget, with someone in every group", not over, over)
+
 print("Stopping early")
 stop = draw(rows=[("m", "Main", 2, "mid")], stages=[("m", "Teaser", "story", 1, 5, 6), ("m", "Launch", "tiktok", 1, 12, 14), ("m", "Last call", "story", 1, 24, 25)])
 pay(stop)

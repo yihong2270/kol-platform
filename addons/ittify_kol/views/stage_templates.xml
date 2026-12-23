@@ -74,8 +74,8 @@
                     <div class="kp-field"><label t-attf-for="s#{k}a">Results asked, days after each post</label><input t-attf-id="s#{k}a" type="number" min="1" max="30" t-attf-name="s_#{k}_after" t-att-value="s['after']"/></div><div class="kp-field"><label t-attf-for="s#{k}d">Days to send them</label><input t-attf-id="s#{k}d" type="number" min="1" max="7" t-attf-name="s_#{k}_send" t-att-value="s['send']"/></div></div>
                 <div class="kp-field"><label t-attf-for="s#{k}w">What to say in this stage (optional)</label><textarea t-attf-id="s#{k}w" rows="2" maxlength="600" t-attf-name="s_#{k}_words"><t t-out="s.get('words') or ''"/></textarea></div>
                 <label class="kp-check"><input type="checkbox" t-attf-name="s_#{k}_draft" value="1" t-att-checked="s.get('draft') or None"/><span>Show me a draft before it goes up</span></label>
-                <p class="kc-acts"><button class="ia-text is-bad" name="do" t-attf-value="cut:#{k}">Take out this stage</button></p></div>
-            <p class="kc-acts"><button class="ia-text" name="do" t-attf-value="add:#{key}">Add a stage for them</button><button class="ia-text is-bad" name="do" t-attf-value="cutrow:#{key}">Take out this group</button></p></fieldset>
+                <p class="kc-acts"><button class="ia-text is-quiet" name="do" t-attf-value="cut:#{k}">Take out this stage</button></p></div>
+            <p class="kc-acts"><button class="ia-text" name="do" t-attf-value="add:#{key}">Add a stage for them</button><button class="ia-text is-quiet" name="do" t-attf-value="cutrow:#{key}">Take out this group</button></p></fieldset>
         <p class="kc-acts"><button class="ia-text" name="do" value="row">Add a group of creators</button></p>
     </template>
 

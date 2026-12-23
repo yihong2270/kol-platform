@@ -1,4 +1,5 @@
 """The campaign calendar: the first drawing from a shape, reading back what a brand dragged or typed, and drawing it as bars."""
+import itertools
 import json
 from datetime import timedelta
 
@@ -53,7 +54,29 @@ class KolCampaignLayout(models.Model):
                 ready = today + timedelta(days=self._lead_days() + makes.MADE + makes.LOOK + makes.FIX)
                 stages.append({"id": f"s{len(stages)}", "row": f"r{order}", "name": title, "make": make, "qty": qty if make == "story" else 1, "from": fields.Date.to_string(begins), "to": fields.Date.to_string(ends),
                                "after": max(1, min(after, makes.MAKES[make][4])) if after else makes.MAKES[make][3], "send": 3, "draft": sees and (shape == "once" or begins >= ready), "words": words})
+        self._fit_counts(drawn, stages)
         return {"rows": drawn, "stages": stages}
+
+    def _fit_counts(self, rows, stages):
+        """Fewer creators in a ready-made calendar when the budget doesn't reach, so the first thing a brand sees is what it can buy, not how far over it
+        is. Every group keeps its share as well as it can, and small creators come in when that keeps more than half of the people."""
+        budget, typical = self.budget or 0, self._typical_prices()
+        mine = [row for row in rows if row["n"] and not row["own"]]
+
+        def each(row, size):
+            return sum((typical.get(s["make"]) or typical["any"]).get(size, [0])[0] * s["qty"] for s in stages if s["row"] == row["id"])
+        if not budget or not mine or sum(each(row, row["size"]) * row["n"] for row in mine) <= budget:
+            return
+        found = []
+        for small in (False, True):
+            costs = [each(row, "small" if small else row["size"]) for row in mine]
+            for counts in itertools.product(*(range(1, row["n"] + 1) for row in mine)):
+                share, cost = min(n / row["n"] for n, row in zip(counts, mine)), sum(n * price for n, price in zip(counts, costs))
+                if cost <= budget:
+                    found.append(((min(share, 0.5), not small, share, cost), small, counts))  # half of every group is enough to keep the size it was drawn with
+        _score, small, counts = max(found) if found else (None, True, [1] * len(mine))
+        for row, n in zip(mine, counts):
+            row.update(n=n, size="small" if small else row["size"])
 
     def _lay_out(self, shape, start, end, after=0, draft=False, links=None):
         """Put the first calendar on a campaign."""

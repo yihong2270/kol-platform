@@ -151,6 +151,7 @@ body:has(.kb-paybar.is-wide) .kb-foot { padding-bottom: 72px; } @media (max-widt
 // A long form in parts. With the script one part shows at a time; without it they are all there, each under its own heading.
 .st-part { display: flex; flex-direction: column; gap: 22px; & + .st-part { margin-top: 44px; border-top: 1px solid $line; padding-top: 30px; } }
 .kb .st-part > .kb-h { margin: 0; } .kb .st-part > .kb-h:focus { outline: none; } .kb .st-part > .kb-h + .kp-hint { margin-top: -14px; }
+form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 .st-next, .st-back { display: none; }
 .is-stepping {
     .st-part { display: none; &.is-on { display: flex; margin-top: 0; border-top: 0; padding-top: 0; } > .kb-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); & + .kp-hint { margin-top: 0; } } }  // its name stands above it already

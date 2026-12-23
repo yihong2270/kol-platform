@@ -91,6 +91,7 @@ def main():
         def scan(what, text):
             nonlocal checked
             checked += 1
+            text = re.sub(r"\b[A-Z]{2,4}\d{4}-\d+", "", text)  # campaign number 1000 isn't a fee of 1000
             if WORDS.search(text):
                 problems.append(f"{campaign['name']}: {what} contains the word '{WORDS.search(text).group(0)}'")
             for figure in secret:

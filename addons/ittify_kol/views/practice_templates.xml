@@ -25,7 +25,7 @@
             </form>
             <section class="ia-block" t-if="mine"><h2 class="ia-h2">Your practice campaigns</h2>
                 <table class="ia-table"><tbody><tr t-foreach="mine" t-as="m"><td><a t-attf-href="/brand/c/#{m.id}"><strong t-out="m.name"/></a><small><t t-out="day(m.create_date)"/></small></td><td t-out="stage_labels.get(m.state)"/><td class="n" t-out="money(m.budget)"/>
-                    <td class="ia-acts"><form method="post" t-attf-action="/app/practice/#{m.id}/end"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="is-bad">Delete</button></form></td></tr></tbody></table>
+                    <td class="ia-acts"><form method="post" t-attf-action="/app/practice/#{m.id}/end"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="is-quiet">Delete</button></form></td></tr></tbody></table>
                 <p class="ia-quiet">They delete themselves after 14 days.</p></section>
         </t>
     </template>
