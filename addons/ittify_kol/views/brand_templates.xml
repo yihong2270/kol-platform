@@ -423,15 +423,15 @@
                     <t t-else=""><h2><t t-if="[c for c in creators if c['state'] == 'offered']">Offers are out</t><t t-else="">Everyone has answered</t></h2><p>First posts on <t t-out="day(campaign.start_date, 'EEEE d MMMM')"/>.</p></t></div>
                     <img t-attf-src="/ittify_kol/static/img/art/nine-pounce.svg?v=#{static_v}" alt="" width="516" height="372"/></section>
                 <p t-if="campaign.cancelled_on" class="kb-told">Cancelled on <t t-out="day(campaign.cancelled_on, 'd MMMM y')"/>. <t t-if="campaign.booking_ids.post_ids">Creators who had already posted are still paid, and you still get their results.</t><t t-else="">Everything you paid goes back the way it came. Banks can take a few working days.</t></p>
+                <t t-call="ittify_kol.brand_drafts"/>
+                <t t-call="ittify_kol.brand_parcels"/>
+                <t t-call="ittify_kol.brand_extra"/>
                 <div class="kb-now"><dl class="kb-figures">
                     <div><dt>Paid</dt><dd t-out="money(campaign.amount_paid)"/></div>
                     <div t-if="campaign.amount_refunded"><dt><t t-if="coming_back">Going back to you</t><t t-else="">Refunded</t></dt><dd t-out="money(campaign.amount_refunded)"/></div>
                     <div><dt>Creators booked</dt><dd><t t-out="len([c for c in creators if c['revealed']])"/><small t-if="[c for c in creators if not c['revealed']]"> of <t t-out="len(creators)"/></small></dd></div>
                     <div t-if="(campaign.total_views or est_views) and not (over and not needs_you)"><dt><t t-if="campaign.total_views">Views so far</t><t t-else="">Expected views</t></dt><dd t-out="compact(campaign.total_views) if campaign.total_views else est_views"/></div>
                 </dl><a t-if="report and not (over and not needs_you)" t-attf-class="kp-btn #{'kp-btn-quiet' if needs_you else 'kp-btn-hot'}" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a></div>
-                <t t-call="ittify_kol.brand_drafts"/>
-                <t t-call="ittify_kol.brand_parcels"/>
-                <t t-call="ittify_kol.brand_extra"/>
                 <t t-call="ittify_kol.brand_stages"/>
                 <t t-call="ittify_kol.brand_drafts_done"/>
                 <t t-if="creators"><h2 class="kb-h">Your creators</h2>

@@ -134,7 +134,7 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 .kb .kb-tab {
     width: 100%; border-collapse: collapse; margin-top: 14px; font-variant-numeric: tabular-nums;
     th { padding: 0 0 9px 18px; border-bottom: 1.5px solid $ink; text-align: left; vertical-align: bottom; font: 500 14px/1.25 $text; color: $muted; &:first-child { padding-left: 0; } }
-    td { padding: 12px 0 12px 18px; border-bottom: 1px solid $line; vertical-align: middle; &:first-child { padding-left: 0; } }
+    tbody tr { border-bottom: 1px solid $line; } td { padding: 12px 0 12px 18px; vertical-align: middle; &:first-child { padding-left: 0; } }  // the line belongs to the row: a cell of its own height would break it
     .is-num { text-align: right; white-space: nowrap; } .is-nil { color: $bar-booked; } .is-x { width: 1%; padding-left: 10px; }
     td.is-num { font-weight: 500; } .kb-cost b { font: 700 18px/1.2 $display; } small { display: block; font-size: 14px; font-weight: 400; color: $muted; }
 }
