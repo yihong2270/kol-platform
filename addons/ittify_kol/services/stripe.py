@@ -86,13 +86,17 @@ EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeede
 
 
 def check(env, address):
-    """For the connection test: which account mode the key is for, and whether Stripe will tell us about payments."""
-    mode = "live" if _request(env, "GET", "/v1/balance").get("livemode") else "TEST MODE"
+    """For the connection test: whether the key takes real money, and whether Stripe will tell us about payments."""
+    live = _request(env, "GET", "/v1/balance").get("livemode")
     ours = [h for h in _request(env, "GET", "/v1/webhook_endpoints?limit=100").get("data") or [] if (h.get("url") or "").rstrip("/") == address]
     if not ours:
-        return f"{mode}, but no webhook points to {address}"
+        return "part", f"The key is right, but Stripe can't tell us about payments yet: add a webhook to {address}"
     missing = [e for e in EVENTS if not any("*" in h.get("enabled_events", []) or e in h.get("enabled_events", []) for h in ours if h.get("status") == "enabled")]
-    return f"{mode}, webhook " + (f"is missing {', '.join(missing)}" if missing else "hears everything it needs")
+    if missing:
+        return "part", f"The key is right, but the webhook doesn't send {', '.join(missing)}."
+    if not live:
+        return "part", "It works, with a test key: no real money moves. Put in the live key before you open."
+    return "ok", "It takes real money, and the webhook sends everything we need."
 
 
 def verify_webhook(env, payload, header, tolerance=300):

@@ -1,20 +1,19 @@
 import base64
 import hashlib
 import io
+import json
 import logging
 import os
 import shutil
 import subprocess
 from collections import Counter
-from datetime import datetime
-
-import requests
+from datetime import datetime, timedelta
 
 from odoo import _, api, fields, models, tools
 from odoo.tools.convert import convert_file
 from odoo.tools.misc import exec_pg_environ, file_path, find_pg_tool
 
-from ..services import config, platforms, stripe, vault
+from ..services import checks, config, vault
 from .reference import TIMEZONE
 
 _logger = logging.getLogger(__name__)
@@ -205,85 +204,48 @@ class KolSetup(models.AbstractModel):
         _logger.info("InstaKOL setup: Malay and Chinese reloaded.")
         return True
 
-    # ------------------------------------------------------------ integration checks
+    # ------------------------------------------------------------ do the outside services really work?
 
     @api.model
     def _check_integrations(self):
-        """Try each outside service with one cheap call. Returns [(name, state, detail)]; never logs a key."""
-        env = self.env
-        results = []
-
-        def run(name, needed, call):
-            if not all(config.get(env, key) for key in needed):
-                results.append((name, "missing", "no key set"))
-                return
-            try:
-                results.append((name, "ok", call()))
-            except Exception as exc:  # noqa: BLE001 - report every failure, whatever its type
-                results.append((name, "failed", str(exc)[:300]))
-
-        def claude():
-            model = config.get(env, "anthropic_model")
-            resp = requests.get(f"https://api.anthropic.com/v1/models/{model}", timeout=20, headers={
-                "x-api-key": config.get(env, "anthropic_api_key"),
-                "anthropic-version": config.get(env, "anthropic_version")})
-            if resp.status_code != 200:
-                raise ValueError(f"HTTP {resp.status_code}: {resp.text[:200]}")
-            return f"model {model} available"
-
-        def youtube():
-            payload = platforms._youtube(env, "channels", {"part": "statistics", "forHandle": "@YouTube"})
-            return f"channel lookup returned {len(payload.get('items', []))} result"
-
-        def instagram():
-            data = platforms._instagram(env, "instagram", limit=1)
-            return f"business discovery works, followers field {'present' if data.get('followers_count') else 'absent'}"
-
-        def tikhub():
-            notes = []
-            payload = platforms._tikhub(env, "tiktok_profile", "tiktok")
-            followers = platforms._profile(payload)["followers"]
-            notes.append(f"TikTok profile: followers {'found' if followers else 'NOT found, keys ' + _keys(payload)}")
-            for platform in ("tiktok", "instagram", "xhs"):
-                found = platforms.search_talent(env, platform, "beauty malaysia")
-                notes.append(f"{platform} search: {len(found)} people")
-            return "; ".join(notes)
-
-        def whatsapp():
-            version = config.get(env, "whatsapp_graph_version")
-            resp = requests.get(
-                f"https://graph.facebook.com/{version}/{config.get(env, 'whatsapp_phone_number_id')}",
-                params={"fields": "verified_name,quality_rating"}, timeout=20,
-                headers={"Authorization": f"Bearer {config.get(env, 'whatsapp_token')}"})
-            if resp.status_code != 200:
-                raise ValueError(f"HTTP {resp.status_code}: {resp.text[:200]}")
-            return f"sender verified as {resp.json().get('verified_name', 'unknown')}"
-
-        def brevo():
-            key = env["ir.mail_server"]._brevo_key()
-            resp = requests.get("https://api.brevo.com/v3/account", headers={"api-key": key}, timeout=20)
-            if resp.status_code != 200:
-                raise ValueError(f"HTTP {resp.status_code}: {resp.text[:200]}")
-            sender = env["ir.mail_server"]._brevo_sender()
-            return f"account ok, sending as {sender or 'NO SENDER SET (set EMAIL_FROM)'}"
-
-        if env["ir.mail_server"]._brevo_key():
-            try:
-                results.append(("Email (Brevo API)", "ok", brevo()))
-            except Exception as exc:  # noqa: BLE001
-                results.append(("Email (Brevo API)", "failed", str(exc)[:300]))
-        else:
-            results.append(("Email (Brevo API)", "missing", "no key set"))
-        address = (env["ir.config_parameter"].sudo().get_param("web.base.url") or "").rstrip("/") + "/brand/stripe/webhook"
-        run("Stripe", ["stripe_secret_key"], lambda: stripe.check(env, address))
-        run("Claude API", ["anthropic_api_key"], claude)
-        run("YouTube Data API", ["youtube_api_key"], youtube)
-        run("Instagram (Meta)", ["meta_access_token", "meta_ig_user_id"], instagram)
-        run("TikHub (TikTok, XHS)", ["tikhub_api_key"], tikhub)
-        run("WhatsApp Cloud API", ["whatsapp_token", "whatsapp_phone_number_id"], whatsapp)
-        for name, state, detail in results:
-            _logger.info("InstaKOL check: %s: %s (%s)", name, state.upper(), detail)
+        """Use every connected service once (services/checks.py) and keep what came back for the settings page."""
+        results = checks.run(self.env)
+        self.env["ir.config_parameter"].sudo().set_param("ittify_kol.connection_check", json.dumps({"at": fields.Datetime.to_string(fields.Datetime.now()), "results": results}))
         return results
+
+    @api.model
+    def _ask_check(self):
+        """It takes a minute, so a background job does it. That also shows whether background jobs run at all."""
+        self.env["ir.config_parameter"].sudo().set_param("ittify_kol.connection_check_asked", fields.Datetime.to_string(fields.Datetime.now()))
+        self.with_delay(priority=1, description="Test connections")._check_integrations()
+
+    @api.model
+    def _check_new_keys(self):
+        """On every start: a key that was added or changed since the last time is tried out by itself, in the background."""
+        params = self.env["ir.config_parameter"].sudo()
+        names = sorted({name for service in checks.SERVICES for name in service.needs})
+        mark = hashlib.sha256("|".join([*(str(config.get(self.env, name) or "") for name in names), str(self.env["ir.mail_server"].sudo()._brevo_key() or "")]).encode()).hexdigest()[:16]
+        if mark == params.get_param("ittify_kol.connection_keys"):
+            return False
+        params.set_param("ittify_kol.connection_keys", mark)
+        if any(service.key in checks.TESTS and checks.added(self.env, service) for service in checks.SERVICES):
+            self._ask_check()
+        return True
+
+    @api.model
+    def _last_check(self):
+        """{"at", "found": {service: [(state, words)]}, "running", "stuck"}"""
+        params = self.env["ir.config_parameter"].sudo()
+        try:
+            kept = json.loads(params.get_param("ittify_kol.connection_check") or "{}")
+        except ValueError:
+            kept = {}
+        at, asked = (fields.Datetime.to_datetime(value) or False for value in (kept.get("at"), params.get_param("ittify_kol.connection_check_asked")))
+        waiting, found = bool(asked and (not at or at < asked)), {}
+        for service, state, words in kept.get("results") or []:
+            found.setdefault(service, []).append((state, words))
+        patience = fields.Datetime.now() - timedelta(minutes=4)
+        return {"at": at, "found": found, "running": waiting and asked >= patience, "stuck": waiting and asked < patience}
 
     # ------------------------------------------------------------ backups
 
@@ -383,13 +345,6 @@ def _on_plate(data, colour, max_width=900, pad=0.14):
     return out.getvalue()
 
 
-def _keys(payload, depth=2):
-    """Top-level shape of an API response, for diagnosing a renamed endpoint. Keys only, no values."""
-    if not isinstance(payload, dict) or depth == 0:
-        return type(payload).__name__
-    return "{" + ", ".join(f"{k}: {_keys(v, depth - 1)}" for k, v in list(payload.items())[:12]) + "}"
-
-
 class ResConfigSettingsChecks(models.TransientModel):
     _inherit = "res.config.settings"
 
@@ -397,9 +352,9 @@ class ResConfigSettingsChecks(models.TransientModel):
 
     def action_kol_test_connections(self):
         results = self.env["kol.setup"].sudo()._check_integrations()
-        icons = {"ok": "✓", "missing": "–", "failed": "✗"}
-        lines = [f"{icons[state]} {name}: {detail}" for name, state, detail in results]
-        failed = any(state == "failed" for _name, state, _detail in results)
+        names = {service.key: service.name for service in checks.SERVICES}
+        lines = [f"{names[key]}. {words}" for key, _state, words in results] or [_("No keys are set yet.")]
+        failed = any(state == "failed" for _key, state, _words in results)
         return {
             "type": "ir.actions.client",
             "tag": "display_notification",

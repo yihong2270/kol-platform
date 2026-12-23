@@ -374,7 +374,7 @@ class KolPostStage(models.Model):
         if not post or booking.state not in ("posted", "insights_due"):
             return
         if not booking.campaign_id.is_practice:
-            post._track()
+            post._track(exact=True)
         post._keep_day()
         if booking.state == "posted":
             booking.state = "insights_due"

@@ -137,14 +137,15 @@ class KolPost(models.Model):
             self.write({"url": found["url"], "platform": found["platform"], "content_format": found["kind"], "external_id": found["id"] or False})
             self._look(found["who"] if found["platform"] != "xhs" else "", found["who"] if found["platform"] == "xhs" else "")
 
-    def _track(self):
+    def _track(self, exact=False):
+        """Read the public numbers. `exact` asks for the count of this moment, on the days that end up in a report or next to a screenshot."""
         self.ensure_one()
         self = self.sudo()
         if self.content_format == "story" or self.platform == "facebook":
             return False  # Stories and Facebook come from KOL screenshots only
         try:
             self._open_link()
-            data = platforms.fetch_post(self.env, self)
+            data = platforms.fetch_post(self.env, self, exact)
         except platforms.PlatformError as exc:
             self.write({"last_error": str(exc)[:250], "last_tracked": fields.Datetime.now()})
             return False
@@ -172,7 +173,7 @@ class KolPost(models.Model):
             tracked_today = post.last_tracked and fields.Datetime.context_timestamp(self, post.last_tracked).date() == today
             if not tracked_today and (running or age in SNAPSHOT_DAYS):
                 post.with_delay(priority=20, identity_key=identity_exact,
-                                description=f"Track post {post.url}")._track()
+                                description=f"Track post {post.url}")._track(exact=age in SNAPSHOT_DAYS)
 
 
 class KolBookingPosts(models.Model):

@@ -88,7 +88,7 @@ They sign up at `/join`, or through a company's invitation, with their profile l
 | Tracking, Find new creators | Under Creators: every account's numbers side by side, odd ones flagged, and a search of TikTok, Instagram, YouTube and XiaoHongShu for people not on file |
 | Payouts | Campaign managers only: payment runs, approval, Excel for finance, mark as paid, and a sales file per month for the books |
 | Security | Administrators only: what is protected, the log, blocked visitors, reset someone's two-step sign-in |
-| Settings | Administrators only: which keys are set and whether they work, your company's name and how to reach you, what TikHub and Claude were used for this month, selling rules, team, backups |
+| Settings | Administrators only: which services are connected and whether they really work, your company's name and how to reach you, what TikHub and Claude were used for this month, selling rules, team, backups |
 
 | | Campaign staff | Campaign manager | Administrator |
 | --- | --- | --- | --- |
@@ -149,7 +149,7 @@ Creator fees, margins and markups stay inside the staff app.
    - Optional: `ODOO_WORKERS` (pages, default 3), `QUEUE_WORKERS` (jobs at once, default 3), `ODOO_PROXY=0` to run one Odoo process without Caddy.
    - The volume belongs to root, so Railway needs `RAILWAY_RUN_UID=0`. The start script hands it to the `odoo` user and stops being root before anything else runs.
 
-How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `InstaKOL check: ...`), then start three programs: Caddy on `$PORT`, Odoo's worker processes that only answer people, and a second Odoo that does everything in the background (jobs, timed work, email). A slow answer from Claude or TikHub holds up a thread there, never somebody's page. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
+How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password), then start three programs: Caddy on `$PORT`, Odoo's worker processes that only answer people, and a second Odoo that does everything in the background (jobs, timed work, email). A slow answer from Claude or TikHub holds up a thread there, never somebody's page. When a key was added or changed, that second Odoo tries it out by itself and Settings shows the result. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
 
 **Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. **Settings** in the staff app shows the last one, with **Back up now** and **Download the latest**. A second copy is made just before every update (the newest 3, in `/var/lib/odoo/before-update`). All of these sit on Railway, so download one now and then, or move the Railway workspace to the Pro plan and switch on its own volume backups. When the volume is almost full, administrators see it on Home and in the morning email. When nothing more fits, creators can only send drafts as links.
 
@@ -160,17 +160,17 @@ The staff home page shows an administrator what is still missing before you open
 1. Sign in as `admin` with the `ODOO_ADMIN_PASSWORD` variable. It asks you to set up two-step sign-in with an authenticator app: do that, and save the backup codes.
 2. **Creators > Add creators**: download the template, fill it from your sheet, load it. Loading the same people twice updates them. Until there are creators with accounts, views and rates, brands get no plan.
 3. **Settings > Team**: add people and send each their invite link.
-4. Add the API keys as Railway variables, then **Settings > Test connections**. In **Settings > Your company**, fill in the name, registration number and how to reach you: it goes on every page, the terms and receipts.
+4. Add the API keys as Railway variables and redeploy. **Settings > Connections** then shows whether each one really works: it is used once, the way the daily work does it (a profile, its latest posts, one post by itself, a search, a test screenshot), and says what came back, so you can hold it against the app on your phone. **Test connections** does it again. In **Settings > Your company**, fill in the name, registration number and how to reach you: it goes on every page, the terms and receipts.
 5. Read `/brand/terms` with a lawyer before taking the first payment. It describes what the system does, in plain words. It is a draft, not legal advice.
 
 ## Accounts you need
 
 | Service | Used for | Setup |
 | --- | --- | --- |
-| Anthropic Console | Claude API (`claude-haiku-5-5`): reads screenshots, tags niches, explains matches | API key |
+| Anthropic Console | Claude API (`claude-haiku-5-5`): reads screenshots, tags niches, explains matches | API key. Claude thinks before it answers and that counts towards the length limit, so keep `MAX_TOKENS` in `services/ai.py` roomy: only what is used is paid for. |
 | Meta for Developers | Instagram Business Discovery | Business app, InstaKOL's own Instagram professional account, long-lived token. Advanced Access may need App Review. |
 | Google Cloud | YouTube Data API v3 | API key |
-| TikHub | TikTok, XHS and Instagram public numbers, and finding new creators | API key. The endpoints in `services/config.py` come from TikHub's published API description; **Settings > Test connections** reports whether the answers have the expected fields. |
+| TikHub | TikTok, XHS and Instagram public numbers, and finding new creators | API key. The endpoints in `services/config.py` come from TikHub's published API description. Instagram's cheap count (V2) can be days old, so on the days that end up in a report, and when a screenshot comes in, the exact one (V3) is read too. |
 | TikTok for Developers | Creators sign in with TikTok | An app with Login Kit and the scopes `user.info.basic`, `user.info.profile`, `user.info.stats`, `video.list`. Redirect address: `https://<domain>/my/kol/connect/tiktok/back`. Needs TikTok's app review. `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` |
 | Meta for Developers | Creators sign in with Instagram | An app with "Instagram API with Instagram Login" and `instagram_business_basic`, `instagram_business_manage_insights`. Redirect: `.../my/kol/connect/instagram/back`. Needs App Review. `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET` |
 | Google Cloud | Creators sign in with YouTube | An OAuth web client with `youtube.readonly`. Redirect: `.../my/kol/connect/youtube/back`. Needs Google's verification. `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` |
@@ -191,6 +191,7 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/money_test.py`: 30 checks of every way money moves, against a stand-in for Stripe: plans changed behind an open payment page, paying twice, lost answers, four creators saying no at once, one creator replacing one, refunds turned down, no-shows and cancelling.
 - `scripts/plan_test.py`: plans against every possible plan (300 cases: never under 95% of the best one, 100% on average), a roster of 4,000, and briefs in English, Malay and Chinese without Claude.
 - `scripts/pick_test.py`: who a plan picks and at what price: Story prices, two accounts, XiaoHongShu, someone who asks for less than usual.
+- `scripts/reader_test.py`: the right numbers out of answers laid out like the real ones from TikTok, Instagram, XiaoHongShu and Claude: a creator's own totals next to a post's, hidden likes, a post that was taken down, no credit left, long scroll captures, an answer that was cut off.
 - `scripts/stage_test.py`: campaigns with stages, day by day from the first drawing to the last payment: every group filled inside the budget, one offer for all of it, drafts, results on each post's own day, a stage moved, taken out or added after paying, replacements, no-shows, cancelling halfway, a company's own creators, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
 - Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The public pages score 100 in Lighthouse.
@@ -202,4 +203,4 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/check_client_privacy.py`: no fee, margin or early creator name in any brand, client or creator page, or in the Excel.
 - Every page on a laptop and a phone, in a browser, with no errors.
 
-Not tested, because the keys aren't set yet: real Stripe payments and disputes, Claude, Meta, YouTube, TikHub, creators signing in with TikTok, Instagram and Google, WhatsApp and email delivery.
+Not tested against the real services, because the keys aren't set yet: real Stripe payments and disputes, Claude, Meta, YouTube, TikHub, creators signing in with TikTok, Instagram and Google, WhatsApp and email delivery.

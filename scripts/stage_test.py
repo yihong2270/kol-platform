@@ -467,7 +467,8 @@ for shaped.budget in (2_500, 5_000, 9_000, 14_000, 40_000):
     for shape in ("launch", "same", "waves", "day"):
         first = shaped._shape(shape, shaped.start_date, shaped.end_date)
         cost = sum(usual.get(s["make"], usual["any"])[r["size"]][0] * s["qty"] * r["n"] for r in first["rows"] for s in first["stages"] if s["row"] == r["id"])
-        over += [(shaped.budget, shape, cost)] if cost > shaped.budget or min(r["n"] for r in first["rows"]) < 1 else []
+        least = all((r["n"], r["size"]) == (1, "small") for r in first["rows"])  # nobody costs less than one small creator in each group
+        over += [(shaped.budget, shape, cost)] if (cost > shaped.budget and not least) or min(r["n"] for r in first["rows"]) < 1 else []
 check("a ready-made calendar costs no more than the budget, with someone in every group", not over, over)
 
 print("Stopping early")

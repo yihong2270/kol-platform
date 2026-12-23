@@ -6,6 +6,7 @@ Facebook has no public-numbers source here: Facebook figures come from KOL scree
 import logging
 import re
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 import requests
 
@@ -44,7 +45,7 @@ def _find_number(data, keys):
         if isinstance(item, dict):
             for key in keys:
                 if key in item:
-                    value = _to_int(item[key])
+                    value = _count(item[key])
                     if value is not None:
                         return value
             stack.extend(item.values())
@@ -106,11 +107,57 @@ def _to_int(value):
     return None
 
 
+def _count(value):
+    """How many: 1234, "1.2万" or {"count": 1234}. Below zero means the platform is hiding it."""
+    number = _to_int(value.get("count") if isinstance(value, dict) else value)
+    return number if number is not None and number >= 0 else None
+
+
 def _metrics(views=None, likes=None, comments=None, shares=None, saves=None):
     return {"views": views, "likes": likes, "comments": comments, "shares": shares, "saves": saves}
 
 
+# What the platforms call the numbers of a post.
+COUNTS = {
+    "views": ("playCount", "play_count", "ig_play_count", "view_count", "viewCount", "views_count", "video_view_count"),
+    "likes": ("diggCount", "digg_count", "liked_count", "likedCount", "like_count", "likes", "edge_media_preview_like"),
+    "comments": ("commentCount", "comment_count", "comments_count", "edge_media_to_comment"),
+    "shares": ("shareCount", "share_count", "shared_count", "sharedCount", "reshare_count"),
+    "saves": ("collectCount", "collect_count", "collected_count", "collectedCount", "save_count"),
+}
+# What sits next to a post in the same answer without being the post. Some of it has numbers under the same names.
+NOT_THE_POST = re.compile(r"^(author|user|owner|creator|music|sound|challenge|related|recommend|suggest)|comments$", re.I)
+
+
+def _counts(data):
+    """The numbers of one post, all from the one place that has the most of them, nearest to the top.
+    Never one from here and one from there: TikTok puts the creator's own totals (authorStats.diggCount) right before the post's (stats.diggCount)."""
+    best, most, stack = _metrics(), 0, [data]
+    while stack:
+        item = stack.pop(0)
+        if isinstance(item, dict):
+            here = {name: next((n for n in (_count(item[k]) for k in keys if k in item) if n is not None), None) for name, keys in COUNTS.items()}
+            found = sum(n is not None for n in here.values())
+            if found > most:
+                best, most = here, found
+            stack.extend(v for k, v in item.items() if not NOT_THE_POST.search(str(k)))
+        elif isinstance(item, list):
+            stack.extend(item)
+    if _find(data, ("like_and_view_counts_disabled",), bool):  # Instagram then gives a made-up small number
+        best["likes"] = None
+    return best
+
+
+def _numbers(data):
+    """The same for a post someone gave us the link of. Nothing at all means it's gone, and staff should hear that."""
+    found = _counts(data)
+    if all(n is None for n in found.values()):
+        raise PlatformError("No numbers came back for this post. It may have been taken down or made private.")
+    return found
+
+
 def engagement_rate(posts, followers):
+    posts = [p for p in posts or [] if p.get("likes") is not None]  # hidden likes aren't zero likes
     if not posts or not followers:
         return 0.0
     totals = [sum(p.get(k) or 0 for k in ("likes", "comments", "shares", "saves")) for p in posts]
@@ -148,8 +195,7 @@ def _instagram(env, username, limit=15):
 def instagram_account(env, account):
     if not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")) and config.get(env, "tikhub_api_key"):
         handle = account.handle.lstrip("@")
-        profile = _tikhub(env, "instagram_profile", handle)
-        return {**_profile(profile), "posts": _tikhub_posts(_tikhub(env, "instagram_posts", handle), "instagram", handle)}
+        return {**_profile(_tikhub(env, "instagram_profile", handle)), "posts": _tikhub_posts(_tikhub(env, "instagram_posts", handle), "instagram", handle)}
     data = _instagram(env, account.handle.lstrip("@"))
     posts = []
     for media in (data.get("media") or {}).get("data", []):
@@ -163,10 +209,16 @@ def instagram_account(env, account):
     return {"followers": data.get("followers_count"), "posts_count": data.get("media_count"), "posts": posts}
 
 
-def instagram_post(env, post):
+def instagram_post(env, post, exact=False):
     if not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")) and config.get(env, "tikhub_api_key"):
-        payload = _tikhub(env, "instagram_post", post.url)
-        return {"url": post.url, **_tikhub_post_metrics(payload), **_byline(payload)}
+        payload, code = _tikhub(env, "instagram_post", post.url), _instagram_shortcode(post.url)
+        found = _numbers(payload)
+        if exact and code:
+            try:  # costs four times as much, so only when the number is about to be compared with a screenshot
+                found.update({k: n for k, n in _counts(_tikhub(env, "instagram_now", code)).items() if n is not None})
+            except PlatformError as exc:
+                _logger.info("Instagram's exact count didn't come: %s", exc)
+        return {"url": post.url, **found, **_byline(payload)}
     if not post.account_id:
         raise PlatformError("Instagram: this creator has no Instagram account on file.")
     data = instagram_account(env, post.account_id)
@@ -242,7 +294,7 @@ def youtube_account(env, account):
     }
 
 
-def youtube_post(env, post):
+def youtube_post(env, post, exact=False):
     match = re.search(r"(?:v=|youtu\.be/|shorts/|live/)([A-Za-z0-9_-]{11})", post.url or "")
     if not match:
         raise PlatformError("YouTube: could not find a video ID in the link.")
@@ -255,7 +307,7 @@ def youtube_post(env, post):
 # ---------------------------------------------------------------- TikHub (TikTok, XHS)
 
 def _tikhub(env, what, value, **extra):
-    """Call one TikHub endpoint. `what` names it in services/config.py, for example tiktok_profile."""
+    """Call one TikHub endpoint. `what` names it in services/config.py, for example tiktok_profile. Returns what the platform said, without TikHub's own wrapping."""
     key = config.get(env, "tikhub_api_key")
     if not key:
         raise PlatformError("TikHub is not connected yet, so TikTok and XiaoHongShu numbers don't update by themselves.")
@@ -272,24 +324,21 @@ def _tikhub(env, what, value, **extra):
     except ValueError as exc:
         raise PlatformError(f"TikHub: unreadable response ({resp.status_code}).", retry=True) from exc
     if resp.status_code != 200:
-        raise PlatformError(f"TikHub {resp.status_code}: {str(payload)[:300]}", retry=resp.status_code in (402, 408, 429) or resp.status_code >= 500)
-    return payload
-
-
-def _tikhub_post_metrics(payload):
-    return _metrics(
-        views=_find_number(payload, ["playCount", "play_count", "ig_play_count", "view_count", "viewCount", "views_count", "video_view_count"]),
-        likes=_find_number(payload, ["diggCount", "digg_count", "liked_count", "likedCount", "like_count", "likes"]),
-        comments=_find_number(payload, ["commentCount", "comment_count", "comments_count"]),
-        shares=_find_number(payload, ["shareCount", "share_count", "shared_count", "sharedCount", "reshare_count"]),
-        saves=_find_number(payload, ["collectCount", "collect_count", "collected_count", "collectedCount", "save_count"]),
-    )
+        why = _find(payload, ("message", "detail", "msg")) or str(payload)
+        raise PlatformError(f"TikHub {resp.status_code}: {why[:250]}", retry=resp.status_code in (402, 408, 429) or resp.status_code >= 500)
+    found = payload.get("data") if isinstance(payload, dict) and "data" in payload else payload
+    if not found:
+        raise PlatformError("TikHub answered, but with nothing in it.", retry=True)
+    return found
 
 
 def _profile(payload):
+    followers = _find_number(payload, ["followerCount", "follower_count", "fans", "fansCount", "followers_count", "followers", "edge_followed_by"])
+    if followers is None:
+        raise PlatformError("No profile came back. The handle may have changed, or the account is gone.")
     return {
-        "followers": _find_number(payload, ["followerCount", "follower_count", "fans", "fansCount", "followers_count", "followers"]),
-        "posts_count": _find_number(payload, ["videoCount", "video_count", "aweme_count", "media_count", "note_count", "ndiscovery", "notes"]),
+        "followers": followers,
+        "posts_count": _find_number(payload, ["videoCount", "video_count", "aweme_count", "media_count", "note_count", "ndiscovery", "notes", "edge_owner_to_timeline_media"]),
         "total_likes": _find_number(payload, ["heartCount", "heart_count", "total_favorited", "liked_and_collected", "liked"]),
     }
 
@@ -297,6 +346,16 @@ def _profile(payload):
 POST_LINK = {"tiktok": "https://www.tiktok.com/@{who}/video/{id}", "instagram": "https://www.instagram.com/p/{id}/",
              "xhs": "https://www.xiaohongshu.com/explore/{id}"}
 POST_ID = {"tiktok": ("aweme_id", "id"), "instagram": ("code", "shortcode"), "xhs": ("note_id", "id")}
+WORDS = {"tiktok": ("desc",), "xhs": ("display_title", "title", "desc")}
+# The bio by its own name on each platform: TikTok's answer also has a "desc", which is the text it shares the profile with.
+BIO = {"tiktok": ("signature",), "instagram": ("biography",), "xhs": ("desc", "desc_text", "signature")}
+
+
+def _caption(row, platform):
+    if platform != "instagram":
+        return _find(row, WORDS[platform]) or ""
+    caption = _find(row, ("caption",), (dict, str)) or ""
+    return (caption.get("text") or "") if isinstance(caption, dict) else caption
 
 
 def _tikhub_posts(payload, platform, who, limit=20):
@@ -307,9 +366,8 @@ def _tikhub_posts(payload, platform, who, limit=20):
         when = _find_number(row, ["create_time", "createTime", "taken_at", "time", "timestamp"])
         if when and when > 10 ** 11:
             when //= 1000
-        text = _find(row, ("desc", "text", "display_title", "title", "caption")) or ""
-        posts.append({"external_id": str(ident), "url": POST_LINK[platform].format(who=who, id=ident), "caption": text,
-                      "posted_at": _stamp(when) if when else None, **_tikhub_post_metrics(row)})
+        posts.append({"external_id": str(ident), "url": POST_LINK[platform].format(who=who, id=ident), "caption": _caption(row, platform),
+                      "posted_at": _stamp(when) if when else None, **_counts(row)})
     return posts
 
 
@@ -319,12 +377,12 @@ def tiktok_account(env, account):
     return {**_profile(profile), "posts": _tikhub_posts(_tikhub(env, "tiktok_posts", handle, count=20, sort_type=0), "tiktok", handle)}
 
 
-def tiktok_post(env, post):
+def tiktok_post(env, post, exact=False):
     match = re.search(r"/(?:video|photo)/(\d+)", post.url or "")
     if not match:
         raise PlatformError("TikTok: could not find a video ID in the link. Use the full tiktok.com link.")
     payload = _tikhub(env, "tiktok_post", match.group(1))
-    return {"external_id": match.group(1), "url": post.url, **_tikhub_post_metrics(payload), **_byline(payload), "who_id": ""}
+    return {"external_id": match.group(1), "url": post.url, **_numbers(payload), **_byline(payload), "who_id": ""}
 
 
 def xhs_account(env, account):
@@ -332,14 +390,17 @@ def xhs_account(env, account):
     return {**_profile(_tikhub(env, "xhs_profile", who)), "posts": _tikhub_posts(_tikhub(env, "xhs_posts", who), "xhs", who)}
 
 
-def xhs_post(env, post):
+def xhs_post(env, post, exact=False):
     match = re.search(r"(?:explore|discovery/item|item)/([0-9a-f]{24})", post.url or "")
     if not match:
         raise PlatformError("XHS: could not find a note ID. Use the full xiaohongshu.com link.")
-    payload = _tikhub(env, "xhs_post", match.group(1))
-    if _tikhub_post_metrics(payload)["likes"] is None:  # picture notes and video notes have separate addresses
+    try:  # picture notes and video notes have separate addresses
+        payload = _tikhub(env, "xhs_post", match.group(1))
+        found = _numbers(payload)
+    except PlatformError:
         payload = _tikhub(env, "xhs_video", match.group(1))
-    return {"external_id": match.group(1), "url": post.url, **_tikhub_post_metrics(payload), **_byline(payload), "who": ""}
+        found = _numbers(payload)
+    return {"external_id": match.group(1), "url": post.url, **found, **_byline(payload), "who": ""}
 
 
 # ---------------------------------------------------------------- finding new talent
@@ -362,7 +423,7 @@ def _search_tikhub(env, platform, words):
         external = handle if platform == "xhs" else _find(row, ("sec_uid", "secUid", "pk", "id"), (str, int))
         found.append(_found(platform, handle, external, _find(row, ("nickname", "full_name", "name")),
                             _find_number(row, ["follower_count", "followerCount", "fans", "followers"]),
-                            _find(row, ("signature", "biography", "desc", "bio")), _find(row, ("is_verified", "verified"), bool)))
+                            _find(row, BIO[platform]), _find(row, ("is_verified", "verified"), bool)))
     return found
 
 
@@ -380,10 +441,17 @@ def _search_youtube(env, words):
     return found
 
 
-def can_search(env, platform):
+def can_read(env, platform):
+    """Whether this platform's numbers can come in at all: its key is there."""
     if platform == "youtube":
         return bool(config.get(env, "youtube_api_key"))
+    if platform == "instagram" and config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id"):
+        return True
     return platform in ("tiktok", "instagram", "xhs") and bool(config.get(env, "tikhub_api_key"))
+
+
+def can_search(env, platform):
+    return can_read(env, platform) and bool(platform == "youtube" or config.get(env, "tikhub_api_key"))  # Meta has no search
 
 
 def search_talent(env, platform, words):
@@ -420,11 +488,12 @@ def fetch_account(env, account):
     return fetcher(env, account)
 
 
-def fetch_post(env, post):
+def fetch_post(env, post, exact=False):
+    """`exact` when a day-old count won't do, because it's about to be held against a creator's screenshot."""
     fetcher = POST_FETCHERS.get(post.platform)
     if not fetcher:
         raise PlatformError(f"{post.platform}: no public source; use KOL screenshots.")
-    return fetcher(env, post)
+    return fetcher(env, post, exact)
 
 
 def fetch_bio(env, account):
@@ -443,7 +512,54 @@ def fetch_bio(env, account):
     if account.platform not in ("tiktok", "instagram", "xhs"):
         raise PlatformError("Facebook pages can't be read automatically.")
     who = (account.external_id or handle) if account.platform == "xhs" else handle
-    return _find(_tikhub(env, f"{account.platform}_profile", who), ("signature", "biography", "desc", "bio", "desc_text")) or ""
+    return _find(_tikhub(env, f"{account.platform}_profile", who), BIO[account.platform]) or ""
+
+
+# ---------------------------------------------------------------- does it really work?
+
+TRY = {"instagram": "instagram", "tiktok": "tiktok", "youtube": "YouTube"}  # big public accounts of the platforms themselves
+
+
+def _short(number):
+    for size, letter in ((10 ** 9, "B"), (10 ** 6, "M"), (10 ** 3, "K")):
+        if (number or 0) >= size:
+            return f"{number / size:.1f}".rstrip("0").rstrip(".") + letter
+    return str(number or 0)
+
+
+def probe(env, platform):
+    """Do once what the jobs do every day: a search, a profile with its latest posts, and one post by itself.
+    Returns ("ok" or "part", what came back in words). Part means something we count on wasn't in the answer."""
+    people = search_talent(env, platform, "beauty malaysia") if can_search(env, platform) else None
+    if platform in TRY:
+        person = SimpleNamespace(platform=platform, handle=TRY[platform], external_id="")
+    elif people:  # XiaoHongShu goes by numbers, not names: try the biggest one the search found
+        person = SimpleNamespace(platform=platform, handle=people[0]["handle"], external_id=people[0]["external_id"])
+    else:
+        raise PlatformError("a search found nobody, so there was no profile to try.")
+    found = fetch_account(env, person)
+    posts, missing = found["posts"], []
+    said = [f"{people[0]['name'] if platform == 'xhs' else '@' + person.handle} has {_short(found['followers'])} followers"]
+    if not found["followers"]:
+        missing.append("followers")
+    if not posts:
+        missing.append("posts")
+    else:
+        dates = sorted(filter(None, (parse_time(p["posted_at"]) for p in posts)))
+        said.append(f"{len(posts)} latest posts" + (f", the newest from {dates[-1]:%d %b %Y}" if dates else ""))
+        one = max(posts, key=lambda p: p["views"] or 0)
+        alone = fetch_post(env, SimpleNamespace(platform=platform, url=one["url"], account_id=person), exact=True)
+        said.append("one of them by itself: " + ", ".join(f"{_short(alone[k])} {k}" for k in ("views", "likes", "comments") if alone.get(k) is not None))
+        if not dates:
+            missing.append("when a post went up")
+        if platform != "xhs" and not (one["views"] and alone["views"]):  # XiaoHongShu shows views to nobody but the creator
+            missing.append("views")
+        missing += [k for k in ("likes", "comments") if alone.get(k) is None]
+    if people is not None:
+        said.append(f"a search found {len(people)}")
+        if not people:
+            missing.append("people in a search")
+    return ("part" if missing else "ok"), ". ".join(s[:1].upper() + s[1:] for s in said) + "." + (f" Not in the answer: {', '.join(missing)}." if missing else "")
 
 
 def parse_time(value):

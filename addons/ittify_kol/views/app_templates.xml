@@ -8,6 +8,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
         <meta name="theme-color" content="#1A1918"/>
         <title><t t-out="page_title"/> | InstaKOL</title>
+        <meta t-if="refresh" http-equiv="refresh" t-att-content="refresh"/>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
@@ -19,7 +20,7 @@
             <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
             <t t-out="0"/>
         </main>
-        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/app*"},{"not":{"href_matches":"/app*campaign=*"}},{"not":{"href_matches":"/app/settings?checks=*"}}]},"eagerness":"moderate"}]}</script>
+        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/app*"},{"not":{"href_matches":"/app*campaign=*"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
@@ -703,22 +704,31 @@
                     <div class="ia-do"><input type="text" name="bank_ref" placeholder="Bank reference (optional)" aria-label="Bank reference" maxlength="60"/><button class="kp-btn" name="action" value="paid" data-ia-confirm="Mark every payment in this run as paid?">Mark as paid</button><button class="kp-btn kp-btn-quiet" name="action" value="cancel" data-ia-confirm="Cancel this run? The payments go back to the list.">Cancel it</button></div></t></form>
         </t>
     </template>
+    <template id="app_services" name="Staff app: services and whether they work">
+        <ul class="ia-services"><li t-foreach="rows" t-as="s" t-attf-class="is-#{s['state']}"><strong t-out="s['name']"/>
+            <div><span t-out="s['use']"/><small t-foreach="s['found']" t-as="f" t-attf-class="is-#{f[0]}" t-out="f[1]"/></div>
+            <b t-if="s['on']" t-out="s['label']"/><div t-else="" class="ia-wanted"><a t-att-href="s['url']" target="_blank" rel="noopener">Get a key</a><code t-foreach="s['variables']" t-as="v" t-out="v"/></div></li></ul>
+    </template>
     <template id="app_settings" name="Staff app: settings">
         <t t-call="ittify_kol.app_shell">
             <h1 class="ia-title">Settings</h1>
-            <t t-set="off" t-value="[x for x in services if not x['on']]"/>
-            <section class="ia-block"><details class="ia-fold" t-att-open="'open' if off or results else None"><summary><h2 class="ia-h2">Connections</h2><small><t t-if="off"><t t-out="len(services) - len(off)"/> of <t t-out="len(services)"/> added</t><t t-else="">All added</t></small></summary>
-                <p class="ia-quiet">Add each key as a variable on the Railway service, then redeploy. Everything else keeps working until you do.</p>
-                <ul class="ia-services"><li t-foreach="services" t-as="s" t-attf-class="#{'is-on' if s['on'] else ''}"><strong t-out="s['name']"/><span t-out="s['use']"/><b t-if="s['on']">Key added</b><code t-else="" t-out="s['env']"/></li></ul>
-                <ul t-if="results" class="ia-results"><li t-foreach="results" t-as="r" t-attf-class="is-#{r[1]}"><strong t-out="r[0]"/> <t t-out="{'ok': 'Works', 'missing': 'No key', 'failed': 'Failed'}.get(r[1], r[1])"/>: <t t-out="r[2]"/></li></ul>
-                <div class="ia-do"><a class="kp-btn kp-btn-quiet" href="/app/settings?checks=1">Test connections</a></div></details></section>
+            <section class="ia-block" id="connections"><details class="ia-fold" t-att-open="'open' if test['running'] or test['stuck'] or any(s['state'] in ('part', 'failed') or (s['first'] and s['state'] != 'ok') for s in services) else None"><summary><h2 class="ia-h2">Connections</h2><small t-out="connected"/></summary>
+                <p class="ia-lede"><t t-out="connected"/>.</p>
+                <p class="ia-quiet">Add each key as a variable on the Odoo service in Railway and redeploy. InstaKOL then tries it out by itself: each service is used once, the way the daily work uses it.</p>
+                <p t-if="test['stuck']" class="kp-flash kp-flash-bad" role="alert">The test never finished, so background work isn't running. Restart the Odoo service in Railway.</p>
+                <t t-call="ittify_kol.app_services"><t t-set="rows" t-value="[s for s in services if s['first'] or s['state'] in ('part', 'failed')]"/></t>
+                <p t-if="reading" class="ia-quiet"><t t-out="reading"/> <a href="/app/tracking">See the numbers</a></p>
+                <form t-if="any(s['on'] for s in services)" method="post" action="/app/settings/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <p t-if="test['running']" class="ia-quiet" role="status">Testing now. It takes about a minute, and this page updates by itself.</p>
+                    <t t-else=""><button class="kp-btn" name="action" value="check">Test connections</button><span t-if="test['at']" class="ia-quiet">Last tested <t t-out="test['at']" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Kuala_Lumpur', 'format': 'd MMM, HH:mm'}"/></span></t></form>
+                <details class="ia-more"><summary>What can wait</summary><t t-call="ittify_kol.app_services"><t t-set="rows" t-value="[s for s in services if not s['first'] and s['state'] not in ('part', 'failed')]"/></t></details></details></section>
             <section class="ia-block" id="company"><details class="ia-fold"><summary><h2 class="ia-h2">Your company</h2><small><t t-out="who['legal']"/><t t-if="not (who['email'] or who['whatsapp'])">. No way to reach you yet</t></small></summary><p class="ia-quiet">Shown at the bottom of every page, in the terms and on receipts. Replies to our emails go to this address.</p>
                 <form method="post" action="/app/settings/do" class="ia-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="hidden" name="action" value="company"/>
                     <div class="ia-grid4"><div class="kp-field"><label for="c-legal">Company name</label><input id="c-legal" name="legal" type="text" maxlength="120" t-att-value="who['legal']"/></div><div class="kp-field"><label for="c-reg">Registration number</label><input id="c-reg" name="reg" type="text" maxlength="60" t-att-value="who['reg']"/></div><div class="kp-field"><label for="c-email">Email for brands and creators</label><input id="c-email" name="email" type="email" maxlength="120" t-att-value="who['email']"/></div><div class="kp-field"><label for="c-wa">WhatsApp</label><input id="c-wa" name="whatsapp" type="tel" maxlength="30" placeholder="012 345 6789" t-att-value="who['whatsapp']"/></div></div>
                     <div class="ia-grid2"><div class="kp-field"><label for="c-addr">Address</label><input id="c-addr" name="address" type="text" maxlength="300" t-att-value="who['address']"/></div><div class="kp-field"><label for="c-sst">SST number, if registered</label><input id="c-sst" name="sst" type="text" maxlength="40" t-att-value="who['sst']"/></div></div>
                     <label class="kp-check"><input type="checkbox" name="team_mail" value="1" t-att-checked="team_mail or None"/><span>Email the team each working morning with what's waiting</span></label>
                     <div class="ia-do"><button class="kp-btn">Save</button></div></form></details></section>
-            <section class="ia-block"><details class="ia-fold"><summary><h2 class="ia-h2">Used this month</h2><small><t t-out="'{:,}'.format(used.get('tikhub', (0, 0))[0])"/> number lookups, <t t-out="'{:,}'.format(used.get('claude', (0, 0))[0])"/> questions to Claude</small></summary>
+            <section class="ia-block"><details class="ia-fold"><summary><h2 class="ia-h2">Used this month</h2><small>Number lookups: <t t-out="'{:,}'.format(used.get('tikhub', (0, 0))[0])"/>. Questions to Claude: <t t-out="'{:,}'.format(used.get('claude', (0, 0))[0])"/></small></summary>
                 <dl class="ia-facts"><div><dt>Creator numbers</dt><dd><t t-out="'{:,}'.format(used.get('tikhub', (0, 0))[0])"/> of <t t-out="'{:,}'.format(cap)"/> TikHub lookups. It stops there, so the bill can't run away.</dd></div><div><dt>Claude</dt><dd><t t-out="'{:,}'.format(used.get('claude', (0, 0))[0])"/> requests, <t t-out="compact(used.get('claude', (0, 0))[1])"/> tokens</dd></div></dl></details></section>
             <section class="ia-block"><details class="ia-fold"><summary><h2 class="ia-h2">Selling rules</h2><small><t t-out="rules['default_markup']"/>% markup, budgets from RM <t t-out="rules['min_budget']"/></small></summary>
                 <form method="post" action="/app/settings/do" class="ia-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="hidden" name="action" value="rules"/>

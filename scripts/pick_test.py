@@ -68,5 +68,16 @@ c._plan_now()
 check("without Claude, a serum is beauty", c.niche_ids == niches["Beauty"] and c.niches_by == "words", c.niche_ids.mapped("name"))
 c = plan(8000, objective="engagement")
 check("a plan for people talking builds too", len(c.booking_ids) > 1)
+
+# The numbers of people who were added before there was a key
+params, account = env["ir.config_parameter"].sudo(), video.kol_account_ids
+keep = params.get_param("ittify_kol.tikhub_api_key")
+params.set_param("ittify_kol.tikhub_api_key", False)
+account._track()
+check("without a key it says so", "is not connected yet" in (account.last_error or "") or bool(__import__("os").environ.get("TIKHUB_API_KEY")), account.last_error)
+check("and isn't tried every hour", account not in account._due_for_tracking(5000))
+params.set_param("ittify_kol.tikhub_api_key", "test")
+check("the hour after the key is added, they're first in line", account in account._due_for_tracking(5000))
+params.set_param("ittify_kol.tikhub_api_key", keep or False)
 env.cr.rollback()
 print("All good" if not bad else f"{len(bad)} went wrong: {bad}")

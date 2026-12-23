@@ -68,9 +68,10 @@ class KolAccount(models.Model):
         self.search([("partner_id", "not in", list(live | active)), ("tier", "!=", "rest")]).write({"tier": "rest"})
 
     def _due_for_tracking(self, limit):
-        now = fields.Datetime.now()
-        due = self.search([  # the service was down or busy: tomorrow again, not next month
-            ("misses", ">", 0), ("misses", "<=", 4), ("platform", "!=", "facebook"), ("last_tracked", "<", now - timedelta(hours=20))], limit=limit)
+        now, ready = fields.Datetime.now(), [p for p in ("instagram", "tiktok", "youtube", "xhs") if platforms.can_read(self.env, p)]
+        due = self.search([("platform", "in", ready), ("last_error", "like", "is not connected yet")], limit=limit)  # its key was added since: now, not next month
+        due |= self.search([  # the service was down or busy: tomorrow again, not next month
+            ("misses", ">", 0), ("misses", "<=", 4), ("platform", "!=", "facebook"), ("last_tracked", "<", now - timedelta(hours=20))], limit=limit - len(due) or 1)
         for tier, days in TIER_DAYS.items():
             if len(due) >= limit:
                 break

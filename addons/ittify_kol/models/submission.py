@@ -111,6 +111,9 @@ class KolSubmission(models.Model):
             audience_json=json.dumps(result.get("audience"), ensure_ascii=False) if result.get("audience") else False,
         )
         self.write(values)
+        post = self.post_id
+        if not self.campaign_id.is_practice and (not post.last_tracked or post.last_tracked < fields.Datetime.now() - timedelta(hours=1)):
+            post._track(exact=True)  # yesterday's public number next to today's screenshot would look like a difference
         problems = self._run_checks(result)
         if problems:
             self.write({"state": "review", "check_notes": "\n".join(problems)})

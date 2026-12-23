@@ -135,11 +135,11 @@ class KolPostOfficial(models.Model):
 
     official = fields.Boolean("Official numbers", readonly=True, help="Read from the platform with the creator's own sign-in, reach included.")
 
-    def _track(self):
+    def _track(self, exact=False):
         """Creators who signed in with Instagram don't need to send screenshots: their reach comes from Instagram itself."""
         self.ensure_one()
         self = self.sudo()
-        done = super()._track()
+        done = super()._track(exact)
         account = self.account_id
         if self.platform != "instagram" or not account:
             return done

@@ -18,7 +18,7 @@ from odoo.tools import format_date
 
 from ..models.life import DELIVERY, SHIP
 from ..models.queue import QUEUES
-from ..services import config, dates, links, notes, roster_csv, usage
+from ..services import checks, config, dates, links, notes, roster_csv, usage
 from ..services.messaging import normalise_phone
 from .brand import EMAIL, ints
 from .portal import compact
@@ -159,17 +159,17 @@ class StaffApp(http.Controller):
     def _opening(self):
         """What has to be in place before brands and creators can really use this. The list goes away once it's all done."""
         env, who = request.env, config.contact(request.env)
-
-        def on(*keys):
-            return all(config.get(env, k) for k in keys)
         base = env["ir.config_parameter"].sudo().get_param("web.base.url") or ""
-        ready = len(env["kol.campaign"].sudo()._bookable())
-        connect = {"url": "/app/settings", "go": _("How to connect it")}
+        ready, tested = len(env["kol.campaign"].sudo()._bookable()), env["kol.setup"].sudo()._last_check()["found"]
+        names = {"stripe": _("Payments"), "brevo": _("Email"), "tikhub": _("Creator numbers")}
+
+        def service(s):
+            wrong = [words for state, words in tested.get(s.key, []) if state != "ok"] if checks.added(env, s) else []
+            said = wrong[0] if wrong else s.use
+            return {"name": names.get(s.key, s.name), "why": f"{s.name}. {said}" if s.key in names else said,
+                    "done": checks.added(env, s) and not wrong, "url": "/app/settings#connections", "go": _("Have a look") if wrong else _("How to connect it")}
         return [
-            {"name": _("Email"), "why": _("Offers, reminders and receipts go out through Brevo."), "done": env["res.users"]._kol_mail_on(), **connect},
-            {"name": _("Payments"), "why": _("Brands pay through Stripe."), "done": on("stripe_secret_key", "stripe_webhook_secret"), **connect},
-            {"name": _("Claude"), "why": _("Reads briefs and screenshots and explains each match."), "done": on("anthropic_api_key"), **connect},
-            {"name": _("Creator numbers"), "why": _("Followers, views and likes come in through TikHub."), "done": on("tikhub_api_key"), **connect},
+            *(service(s) for s in checks.SERVICES if s.first),
             {"name": _("Ways to reach you"), "why": _("An email or WhatsApp number that brands and creators can write to."), "done": bool(who["email"] or who["whatsapp"]), "url": "/app/settings#company", "go": _("Fill it in")},
             {"name": _("Creators to sell"), "why": _("%s can be booked now. Aim for 30, so most briefs find a match.", ready), "done": ready >= 30, "url": "/app/creators/add", "go": _("Add creators")},
             {"name": _("Your own web address"), "why": _("The site still runs on a Railway address."), "done": bool(base) and "railway.app" not in base and "localhost" not in base, "url": "", "go": ""},
@@ -825,28 +825,14 @@ class StaffApp(http.Controller):
 
     @http.route("/app/settings", type="http", auth="user")
     @guard(ADMIN)
-    def settings(self, checks=None, **kw):
+    def settings(self, **kw):
         env = request.env
-        keys = [
-            ("Stripe", _("Brands pay online"), ("stripe_secret_key", "stripe_webhook_secret"), "STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET"),
-            ("Claude", _("Reads briefs and screenshots, tags niches, explains matches"), ("anthropic_api_key",), "ANTHROPIC_API_KEY"),
-            ("Instagram", _("Public Instagram numbers"), ("meta_access_token", "meta_ig_user_id"), "META_ACCESS_TOKEN, META_IG_USER_ID"),
-            ("YouTube", _("Public YouTube numbers"), ("youtube_api_key",), "YOUTUBE_API_KEY"),
-            ("TikHub", _("TikTok, XiaoHongShu and Instagram numbers, and finding new creators"), ("tikhub_api_key",), "TIKHUB_API_KEY"),
-            ("TikTok sign-in", _("Creators prove their TikTok is theirs"), ("tiktok_client_key", "tiktok_client_secret"), "TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET"),
-            ("Instagram sign-in", _("Creators prove their Instagram is theirs, and their reach comes in by itself"), ("instagram_app_id", "instagram_app_secret"), "INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET"),
-            ("YouTube sign-in", _("Creators prove their channel is theirs"), ("google_client_id", "google_client_secret"), "GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET"),
-            ("Turnstile", _("Keeps bots off the sign-in and sign-up forms"), ("turnstile_site_key", "turnstile_secret_key"), "TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY"),
-            ("WhatsApp", _("Reminders to creators"), ("whatsapp_token", "whatsapp_phone_number_id"), "WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID"),
-        ]
-        services = [{"name": n, "use": use, "on": all(config.get(env, k) for k in needed), "env": names}
-                    for n, use, needed, names in keys]
-        services.insert(1, {"name": "Brevo", "use": _("Email: offers, reminders, reports"),
-                            "on": bool(env["ir.mail_server"].sudo()._brevo_key()), "env": "BREVO_API_KEY, EMAIL_FROM"})
-        results = env["kol.setup"].sudo()._check_integrations() if checks else []
+        test = env["kol.setup"].sudo()._last_check()
+        services = [self._connection(s, test) for s in checks.SERVICES]
         team = env["res.users"].with_context(active_test=False).search([("groups_id", "in", env.ref(STAFF).id)])
         return self._render("ittify_kol.app_settings", "settings", _("Settings"), {
-            "services": services, "results": results, "team": team,
+            "services": services, "connected": self._connected(services, test), "test": test, "refresh": f"4; url=/app/settings?look={int(datetime.now().timestamp())}#connections" if test["running"] else False,  # a new address each time: to the same one with a # it would only jump
+            "reading": self._reading() if any(s["on"] for s in services if s["key"] in ("tikhub", "youtube", "meta")) else "", "team": team,
             "invites": {u.id: u.partner_id._get_signup_url_for_action(url="/app")[u.partner_id.id]
                         for u in team if not u.login_date and u.partner_id.signup_type},
             "manager_group": MANAGER, "admin_group": ADMIN,
@@ -854,10 +840,44 @@ class StaffApp(http.Controller):
             "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup"), "disk": env["kol.setup"].sudo()._storage()})
 
+    def _connection(self, service, test):
+        """One line of Settings, Connections. A key that is filled in is "Not tested yet" until something really came back."""
+        on = checks.added(request.env, service)
+        found = test["found"].get(service.key, []) if on else []
+        states = {state for state, _words in found}
+        state = "off" if not on else "new" if not states else "ok" if states == {"ok"} else "failed" if states == {"failed"} else "part"
+        label = {"off": "", "new": _("Not tested yet") if service.key in checks.TESTS else _("Added"), "ok": _("Works"), "part": _("Works in part"), "failed": _("Doesn't work")}[state]
+        return {"key": service.key, "name": service.name, "use": service.use, "on": on, "state": state, "label": label, "found": found,
+                "variables": service.variables.split(", "), "url": service.url, "first": service.first}
+
+    def _connected(self, services, test):
+        """The whole of it in one line."""
+        first, wrong = [s for s in services if s["first"]], [s["name"] for s in services if s["state"] in ("part", "failed")]
+        off = [s for s in first if not s["on"]]
+        if off:
+            return _("%(left)s of %(all)s still to add before you open", left=len(off), all=len(first))
+        if wrong:
+            return _("%s needs a look", ", ".join(wrong)) if len(wrong) == 1 else _("%s need a look", ", ".join(wrong))
+        if any(s["state"] == "new" for s in first):
+            return _("All added, not tested yet")
+        return _("All working when last tested")
+
+    def _reading(self):
+        """Whether numbers really keep coming in by themselves."""
+        Account, day = request.env["kol.account"].sudo(), fields.Datetime.now() - timedelta(days=1)
+        read = Account.search_count([("last_tracked", ">=", day), ("last_error", "in", (False, ""))])
+        lost = Account.search_count([("last_tracked", ">=", day), ("last_error", "not in", (False, ""))])
+        if not read and not lost:
+            return _("No creator's numbers were due in the past day.")
+        return _("In the past day the numbers of %(read)s accounts came in, and %(lost)s couldn't be read.", read=f"{read:,}", lost=f"{lost:,}")
+
     @http.route("/app/settings/do", type="http", auth="user", methods=["POST"])
     @guard(ADMIN)
     def settings_do(self, action="", **post):
         env = request.env
+        if action == "check":
+            env["kol.setup"].sudo()._ask_check()
+            return request.redirect("/app/settings#connections")
 
         def act():
             if action == "rules":

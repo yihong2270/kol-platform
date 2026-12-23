@@ -33,7 +33,7 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `models/casting.py`, `models/drafts.py`, `models/changes.py` | Filling every group inside the budget; drafts; moving, removing or adding a stage after paying |
 | `controllers/stages.py`, `views/stage_templates.xml`, `static/src/portal/calendar.{js,scss}` | `/brand/c/<id>/calendar` and what a brand can do with its stages |
 | `models/campaign.py`, `booking.py`, `submission.py` | The campaign, one creator on it, one insight upload |
-| `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys. `links.py` reads any link a phone shares. `usage.py` counts paid calls |
+| `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys. `links.py` reads any link a phone shares. `usage.py` counts paid calls. `checks.py` tries every connected service for Settings, Connections |
 | `services/mix.py`, `services/words.py` | Which creators bring the most for a budget (plans, replacements and the public estimate all use it), and what a brief is about when Claude can't say |
 | `views/mail_views.xml`, `data/mail_templates.xml` | Every email: one look, then the words; and who gets which |
 | `static/src/portal/*.scss` | All styling. `portal.scss` holds the design tokens and rules. Read its header first |
@@ -110,6 +110,9 @@ More choices make people slower (Hick's law), so every page keeps to this. `scri
 - Holidays that move every year (Raya, Chinese New Year, Deepavali) are a list in `services/dates.py`: add the next year when the government publishes it.
 - `%%` in a `t-value` breaks once the page is drawn ("incomplete format"), and only when there is a number to show. Write `'%.1f' % x + '%'`.
 - An update keeps the old translation of a phrase that is nearly the same as a new one. `_setup_words` puts it right when the site starts, so locally run `_setup_all()` before looking at Malay or Chinese.
+- The platforms' answers carry other people's numbers under the same names, sometimes right before the post's own (TikTok's `authorStats`). Read a post through `_counts()` only, never one number at a time, and add the real layout to `scripts/reader_test.py`.
+- Claude thinks before it answers and that counts towards `max_tokens`: a tight limit cuts the answer off. Leave out `temperature` and `budget_tokens`; use `effort`.
+- A meta refresh to an address that ends in `#something` only jumps there when it's the page you're on. Give it a query that changes.
 - Someone whose login ran out signs in and lands on the address of the form they sent. `FORM_PAGE` in `models/guard.py` sends them to the page it was on: add new pages with forms below them.
 
 ## Test before pushing
@@ -118,6 +121,7 @@ Pushing to `main` deploys to Railway. On a local database (never the live one):
 
 ```bash
 python3 scripts/plan_test.py                             # no Odoo needed
+python3 scripts/reader_test.py                           # the same: what TikTok, Instagram, XiaoHongShu and Claude send
 odoo -d test -u ittify_kol --stop-after-init
 odoo shell -d test --no-http < scripts/pick_test.py
 odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database

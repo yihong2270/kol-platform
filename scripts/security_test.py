@@ -190,12 +190,15 @@ def main():
     scraper = new()
     scraper.get("/directory/all")
     check("the trap page blocks whoever opens it", scraper.get("/brand").status_code == 403)
-    guess = new()
-    seen = [guess.get(f"/report/{uuid.uuid4().hex}").status_code for _i in range(15)]
+    # Counting starts again every so often, and that may fall in the middle of a test: twice the limit is always enough.
+    guess, seen = new(), []
+    while len(seen) < 30 and 403 not in seen:
+        seen.append(guess.get(f"/report/{uuid.uuid4().hex}").status_code)
     check("guessing report links ends in a block", seen[0] == 404 and guess.get("/brand").status_code == 403, seen)
-    fast = new()
-    seen = [fast.get("/brand/estimate?budget=5000").status_code for _i in range(66)]
-    check("reading too fast is stopped", 429 in seen, f"after {seen.index(429) if 429 in seen else '-'}")
+    fast, seen = new(), []
+    while len(seen) < 125 and 429 not in seen:
+        seen.append(fast.get("/brand/estimate?budget=5000").status_code)
+    check("reading too fast is stopped", 429 in seen, f"not after {len(seen)}")
     login = f"victim{int(time.time())}@example.com"
     words = [said(new().sign_in("brand", login, f"guess-{i}")) for i in range(10)]
     check("password guessing is locked out", "Too many tries" in words[-1], words[-1])

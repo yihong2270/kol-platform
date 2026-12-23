@@ -165,7 +165,7 @@ def main():
         for cid in sorted(set(int(x) for x in re.findall(r"/brand/c/(\d+)", home))):
             mine = [c for c in campaigns or [] if c["id"] == cid]
             bookings, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", cid]],
-                                  fields=["proposed_rate", "agreed_fee", "margin", "client_price", "state", "partner_id"])
+                                  fields=["proposed_rate", "agreed_fee", "margin", "client_price", "state", "partner_id", "is_own"])
             pages = [brand.get(f"{base}/brand/c/{cid}{part}") for part in ("", "/calendar", "/add")]  # the calendar page also carries its numbers as data
             text = " ".join(re.sub(r"<[^>]+>", " ", page.text) for page in pages if page.status_code == 200)
             text = re.sub(r'"minimum": [\d.]+', "", text)  # the smallest budget a brand can have, which may equal a fee
@@ -176,7 +176,7 @@ def main():
                     if len(figure) >= 4 and re.search(rf"(?<![\d,.]){re.escape(figure)}(?![\d,])", text):
                         problems.append(f"Brand page for campaign {cid} shows the internal figure {figure}")
                 known = any(o["partner_id"] == b["partner_id"] and o["state"] not in ("proposed", "shortlisted", "offered", "declined", "cancelled") for o in bookings)  # said yes to another stage
-                if b["state"] in ("shortlisted", "offered", "declined") and not known and b["partner_id"][1] in text:
+                if b["state"] in ("shortlisted", "offered", "declined") and not known and not b["is_own"] and b["partner_id"][1] in text:  # its own people it knows
                     problems.append(f"Brand page for campaign {cid} names {b['partner_id'][1]} before they accepted")
             if WORDS.search(text):
                 problems.append(f"Brand page for campaign {cid} mentions '{WORDS.search(text).group(0)}'")

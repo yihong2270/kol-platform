@@ -99,7 +99,7 @@ elif [ "${ODOO_UPDATE:-1}" = "1" ]; then
   $ODOO -u ittify_kol --stop-after-init --workers=0 --max-cron-threads=0
 fi
 
-# 2. Company, theme, languages, admin password, and a check of every outside service.
+# 2. Company, theme, languages, admin password, and a try of every key that is new (a background job does that).
 #    Each step only changes something when needed, so this is safe on every boot.
 odoo shell -c /tmp/odoo.conf -d "${DB_NAME}" --no-http --workers=0 --log-level=info --log-handler=odoo:WARNING --log-handler=odoo.addons.ittify_kol:INFO <<'PY' || echo "setup step failed; continuing"
 import os
@@ -107,7 +107,7 @@ env["kol.setup"]._setup_all()
 if os.environ.get("ODOO_ADMIN_PASSWORD"):
     env["kol.setup"]._setup_admin(os.environ["ODOO_ADMIN_PASSWORD"], os.environ.get("ADMIN_RESET_TWO_STEP") == "1")
 env.cr.commit()
-env["kol.setup"]._check_integrations()
+env["kol.setup"]._check_new_keys()
 env.cr.commit()
 print("InstaKOL setup done")
 PY
