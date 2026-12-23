@@ -19,7 +19,7 @@ The three sign-in pages never open for each other's accounts. Odoo's own back of
 1. **Upload.** At `/brand/creators` a company uploads the Excel or CSV it already keeps: any layout, several sheets, headings in English, Malay or Chinese, links hidden behind words. Claude sorts the columns when its key is set; without it, built-in rules do. The company checks the result, then adds everyone. The file isn't kept.
 2. **Track.** Followers, growth, and the usual likes, comments, shares, saves and views a post on every platform, read weekly, daily during a campaign. One creator on several companies' lists is one profile, read once. Fees, contacts and notes stay with the company that typed them.
 3. **Invite.** Each creator has a private link (copy, WhatsApp or email). They set a password and are connected.
-4. **Run it together.** The company picks people, dates, a brief and a fee for each. Creators who joined get the offer in their portal. For those who haven't, the company can mark them as agreed and add their posts. Tracking, insights and the report work the same way.
+4. **Run it together.** The company picks people, dates, a brief and a fee for each, for one post or for stages on the calendar, and sends it when it's right. Creators who joined get the offer in their portal. For those who haven't, the company can mark them as agreed and add their posts. Drafts, tracking, insights and the report work the same way.
 5. **Pay.** The company pays its creators itself and ticks them off. InstaKOL takes no money and adds no markup here.
 
 **Settings > Creators a company can track** sets the most per company (300 to start with).
@@ -32,7 +32,7 @@ Creators prove an account is theirs in **Profile**, one of three ways: sign in w
 
 The server address is `https://<your domain>/mcp`. In Claude: **Settings > Connectors > Add custom connector**, paste the address, sign in to InstaKOL, say yes. It works for all three kinds of login and shows each one what its own pages show:
 
-- **Brands:** campaigns, estimates, draft plans, their creators and numbers, adding creators and posts, starting a campaign with their own creators.
+- **Brands:** campaigns with every stage, estimates, draft plans (one post each, one of the ready-made calendars, or groups and stages of their own), their creators and numbers, adding creators and posts, starting a campaign with their own creators.
 - **Team:** what needs attention, campaigns, the roster, new talent, adding prospects.
 - **Creators:** offers, open deals, their numbers.
 
@@ -40,15 +40,29 @@ Nothing can be paid, refunded or approved through it, and IC and bank details ar
 
 ## How a campaign bought online runs
 
-1. **Brief.** Product, who it's for, goal, platforms, dates, budget (from RM 1,000, set in Settings), what must be in every post and what to avoid, and how creators get the product: nothing needed, sent to them, or they visit. The brand can change or delete it until it pays.
-2. **Plan.** The brand can say what the creators should post about. Otherwise Claude reads the brief and picks niches and languages, and without Claude the words in the brief decide. The roster is scored against it. The plan is the mix of up to 12 creators that should bring the most for the money: views, or reactions when the brand wants people talking. It spends the whole budget unless the last ringgit would bring next to nothing, and someone outside the niche has to be about three times the value to get in. Only roster creators with an email, known numbers and a price for a full post can be picked; a Story price is never used for a post. The brand can remove people, change the budget or dates, or start over. The estimate on the landing page is worked out the same way, for an ordinary niche, so it matches what a brand then gets.
-3. **Pay.** Stripe Checkout, card or FPX. Confirmed on return, by Stripe's signed webhook, and by an hourly look for payments we weren't told about. A payment page always matches the plan: changing the plan closes the page, and only what was paid for gets an offer.
-4. **Offers.** Each creator has 48 hours to answer in their portal. A no goes to the next best fit, or back to the brand as a refund. The brand can cancel by itself until the first yes; after that a campaign manager can.
-5. **The product.** When it has to be sent, creators give an address with their yes, the brand sees it on the campaign page (or as Excel for a courier), adds a tracking number, and the creator says when it arrives. Addresses are forgotten six weeks after the campaign.
-6. **Posts.** The campaign starts on its date even if someone hasn't answered: open offers are closed and refunded. Any way a phone shares a link works. A post from someone else's account, or from before the campaign, is flagged and holds that payout until staff say it's fine. A creator who can't do it hands the job back.
-7. **Results.** The day the campaign ends, creators are asked for insight screenshots within 7 days. Someone who hasn't posted 3 days after the end (Settings) is closed without payment, and their share goes back to the brand. Claude reads them, checks them against the public numbers, and sends only the doubtful ones to staff.
-8. **Report.** A live page for the brand, by secret link.
-9. **Payouts.** A Campaign manager ticks who to pay and makes a payment run. A second manager approves it (with only one manager, they can approve their own, and it is logged). The Excel for finance opens only for an approved run, with a reference for every transfer. Then the run is marked as paid and creators get an email. A disputed or hand-refunded payment in Stripe holds that campaign's payouts until a manager releases them.
+1. **Brief.** Product, who it's for, goal, platforms, dates, budget (from RM 1,000, set in Settings), what must be in every post and what to avoid, and how creators get the product: nothing needed, sent to them, or they visit. And how it runs: everyone posts once, a launch in stages, the same people again and again, waves of different people, a sale day, or an empty calendar. The brand can change or delete it until it pays.
+2. **Calendar.** Anything but "everyone posts once" opens the calendar (below).
+3. **Plan.** The brand can say what the creators should post about. Otherwise Claude reads the brief and picks niches and languages, and without Claude the words in the brief decide. The roster is scored against it. Every group is filled with the mix of creators, up to 12 in all, that should bring the most for the money: views, or reactions when the brand wants people talking. Whoever is in a group can do every stage in it. The plan spends the whole budget unless the last ringgit would bring next to nothing, and someone outside the niche has to be about three times the value to get in. Only roster creators with an email, known numbers and a price for a full post can be picked. A Story price is never used for a post, and someone without a Story price is planned at 30% of their other Instagram price. The brand can remove people, change the budget or dates, or start over. The estimate on the landing page is worked out the same way, for an ordinary niche, so it matches what a brand then gets.
+4. **Pay.** Once, for all stages. Stripe Checkout, card or FPX. Confirmed on return, by Stripe's signed webhook, and by an hourly look for payments we weren't told about. A payment page always matches the plan: changing the plan closes the page, and only what was paid for gets an offer.
+5. **Offers.** One offer covers everything a creator does in the campaign, and they have 48 hours to answer it in their portal. A no goes to the next best fit, who takes every stage that's left, or back to the brand as a refund. The brand can cancel by itself until the first yes; after that a campaign manager can.
+6. **The product.** When it has to be sent, creators give an address with their yes, the brand sees it on the campaign page (or as Excel for a courier), adds a tracking number, and the creator says when it arrives. Addresses are forgotten six weeks after the campaign.
+7. **Drafts,** when the brand asked to see them. Creators send a video, pictures or a link early enough to leave three days for an answer and one for a change. One round. No answer counts as yes. A post that goes up before the brand saw it holds its payout until staff have looked. The files are deleted a month after the stage.
+8. **Posts.** The campaign starts on its first date, whoever hasn't answered yet. An offer that nobody could do in time any more is closed, and its money goes to someone else or back. Any way a phone shares a link works. A post from someone else's account, or from before the campaign, is flagged and holds that payout until staff say it's fine. Someone who hasn't posted 3 days after a stage ends (Settings) isn't paid for it, and that money goes back to the brand. A creator who can't do it hands the rest of the job back.
+9. **Results.** The brand sets the day: 1 to 30 days after each post, 1 for a Story, 7 for a short video or a note, 14 for YouTube unless it says otherwise. That day the creator is asked for a screenshot of that post's insights and has 3 days to send it, with a reminder on the last day and two days later. Claude reads it, checks it against the public numbers, and sends only the doubtful ones to staff.
+10. **Report.** A live page for the brand, by secret link, with every stage's own numbers.
+11. **Payouts.** Each stage is paid by itself, within 30 days of its results being checked. A Campaign manager ticks who to pay and makes a payment run. A second manager approves it (with only one manager, they can approve their own, and it is logged). The Excel for finance opens only for an approved run, with a reference for every transfer. Then the run is marked as paid and creators get an email. A disputed or hand-refunded payment in Stripe holds that campaign's payouts until a manager releases them.
+
+### The calendar
+
+A row is a group of creators, a block is a stage they post in. The black part is when they post, the green part after it is the wait for their results. Click a block to say what they make and how many, the dates, the day the results are due, what to say, and whether you want to see a draft. Drag it to other days or another row, stretch it, copy it, or type everything: it works with a finger, a keyboard, and without JavaScript. Stages may overlap. It says what's wrong before it saves: a stage that starts before a draft or a parcel could be ready, or someone in two groups. A company can put its own creators in a row beside the ones it buys; it pays those itself.
+
+After paying, a stage that hasn't started can:
+
+- **move** by up to a week, once everyone booked on it says yes. They have 48 hours, and one no keeps the dates.
+- **be taken out.** Its creators are told, and its money goes back to the payment it came from.
+- **get company.** One more stage, for the same people or new ones, is a payment of its own.
+
+Campaigns staff run for a client, and the ones paid for before the calendar existed, have no stages. Their creators are asked for insights once, when the campaign ends, and have 7 days.
 
 Refunds are written down first and sent by a job with a fixed key, so a retry can't send one twice. One that Stripe turns down is tried again every hour and shows up under **Refunds turned down**.
 
@@ -60,14 +74,14 @@ They sign up at `/join`, or through a company's invitation, with their profile l
 
 ## Try it without keys or creators
 
-**Practice** on the staff home page runs one campaign from brief to report with sample creators. Switch between what the brand, the creator and the team see, and press Next to move it along. No money moves, nobody is emailed, and nothing shows up in real lists, totals or payouts.
+**Practice** on the staff home page runs one campaign from brief to report with sample creators, in any of the ready-made shapes. Switch between what the brand, the creator and the team see, and press Next to move it along. No money moves, nobody is emailed, and nothing shows up in real lists, totals or payouts.
 
 ## Staff app
 
 | Page | What it is for |
 | --- | --- |
 | Home | An eight-week board of every campaign, what needs someone today, dates ahead, money this quarter |
-| Campaigns | Each one shows its run, the one next step, the creators' sheet, posts, brief, client links and history |
+| Campaigns | Each one shows its run, the one next step, the creators' sheet, its calendar and drafts, posts, brief, client links and history |
 | Brands | Every company that signed up: what they planned and paid, who still needs a hello, notes, and a new password link for someone who can't get email |
 | Creators | Search and filter the roster, rank it for a brief, add people one by one, by profile link, or by loading a CSV |
 | Review | Screenshots beside the public numbers. Correct and approve, or send back with a reason |
@@ -137,7 +151,7 @@ Creator fees, margins and markups stay inside the staff app.
 
 How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password, a check of every API key with the result written to the log as `InstaKOL check: ...`), then start three programs: Caddy on `$PORT`, Odoo's worker processes that only answer people, and a second Odoo that does everything in the background (jobs, timed work, email). A slow answer from Claude or TikHub holds up a thread there, never somebody's page. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
 
-**Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. **Settings** in the staff app shows the last one, with **Back up now** and **Download the latest**. A second copy is made just before every update (the newest 3, in `/var/lib/odoo/before-update`). All of these sit on Railway, so download one now and then, or move the Railway workspace to the Pro plan and switch on its own volume backups.
+**Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. **Settings** in the staff app shows the last one, with **Back up now** and **Download the latest**. A second copy is made just before every update (the newest 3, in `/var/lib/odoo/before-update`). All of these sit on Railway, so download one now and then, or move the Railway workspace to the Pro plan and switch on its own volume backups. When the volume is almost full, administrators see it on Home and in the morning email. When nothing more fits, creators can only send drafts as links.
 
 ## First day
 
@@ -177,10 +191,12 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/money_test.py`: 30 checks of every way money moves, against a stand-in for Stripe: plans changed behind an open payment page, paying twice, lost answers, four creators saying no at once, one creator replacing one, refunds turned down, no-shows and cancelling.
 - `scripts/plan_test.py`: plans against every possible plan (300 cases: never under 95% of the best one, 100% on average), a roster of 4,000, and briefs in English, Malay and Chinese without Claude.
 - `scripts/pick_test.py`: who a plan picks and at what price: Story prices, two accounts, XiaoHongShu, someone who asks for less than usual.
+- `scripts/stage_test.py`: campaigns with stages, day by day from the first drawing to the last payment: every group filled inside the budget, one offer for all of it, drafts, results on each post's own day, a stage moved, taken out or added after paying, replacements, no-shows, cancelling halfway, a company's own creators, and the same through a connected app.
+- Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
 - Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The public pages score 100 in Lighthouse.
 - 5,000 creators: a plan in under 2 seconds, every staff page in under a second.
 - The whole online purchase against a stand-in for Stripe: sign-up, plan, payment, signed webhook (bad and repeated signatures refused), accept, decline, expiry, replacement, refunds, start and end by date, report.
-- A company's own list, invitation, campaign, posts and app connection, in the same smoke test. Account proof and official numbers against stand-ins for TikTok, Instagram and Google.
+- The calendar with a mouse, a finger, a keyboard and no script; a company's own list, invitation, campaign, drafts, posts and app connection, in the smoke test and in a browser. Account proof and official numbers against stand-ins for TikTok, Instagram and Google.
 - `scripts/security_test.py`: the three doors, two-step sign-in, closed addresses, app sign-in, stolen codes, scrapers, guessing and lockout.
 - The MCP server with the official MCP client library.
 - `scripts/check_client_privacy.py`: no fee, margin or early creator name in any brand, client or creator page, or in the Excel.

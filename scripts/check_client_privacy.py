@@ -67,7 +67,7 @@ def main():
     def call(session, model, method, *a, **kw):
         reply = session.post(f"{base}/web/dataset/call_kw/{model}/{method}", json={"params": {
             "model": model, "method": method, "args": list(a), "kwargs": kw}}).json()
-        return reply.get("result"), (reply.get("error") or {}).get("data", {}).get("message")
+        return reply.get("result"), (reply.get("error") or {}).get("data", {}).get("message") or (reply.get("error") or {}).get("message")
 
     staff = login(args.user, args.password)
     outsider = Patient()
@@ -81,6 +81,8 @@ def main():
     for campaign in campaigns or []:
         bookings, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", campaign["id"]]],
                               fields=["proposed_rate", "agreed_fee", "margin", "client_price", "state"])
+        if _err:
+            sys.exit(f"Could not read the bookings of {campaign['name']} as staff: {_err}")
         client_prices = set().union(*(figures(b["client_price"]) for b in bookings)) | figures(campaign["total_client"])
         secret = set().union(*(figures(b["proposed_rate"]) | figures(b["agreed_fee"]) | figures(b["margin"]) for b in bookings))
         secret |= figures(campaign["total_fees"]) | figures(campaign["margin"])
@@ -135,11 +137,26 @@ def main():
             checked += 1
             if not err:
                 problems.append(f"A KOL login can read {model} {fields}")
+        jobs = set()
         for path in ("/my/kol", "/my/kol/money", "/my/kol/campaigns"):
-            text = re.sub(r"<[^>]+>", " ", kol.get(base + path).text)
+            page = kol.get(base + path).text
+            jobs |= set(re.findall(r"/my/kol/booking/(\d+)", page))
+            text = re.sub(r"<[^>]+>", " ", page)
             checked += 1
             if WORDS.search(text) or re.search(r"client price", text, re.IGNORECASE):
                 problems.append(f"KOL portal page {path} mentions margin or client price")
+        for job in sorted(jobs, key=int):  # one page holds every stage they do in that campaign
+            text = re.sub(r"<[^>]+>", " ", kol.get(f"{base}/my/kol/booking/{job}").text)
+            here, _err = call(staff, "kol.booking", "search_read", [["id", "=", int(job)]], fields=["campaign_id", "partner_id"])
+            mine, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", here[0]["campaign_id"][0]], ["partner_id", "=", here[0]["partner_id"][0]]],
+                              fields=["proposed_rate", "agreed_fee", "client_price"]) if here else ([], None)
+            theirs = set().union(*(figures(b["proposed_rate"]) | figures(b["agreed_fee"]) for b in mine), figures(sum(b["agreed_fee"] for b in mine)), figures(sum(b["proposed_rate"] for b in mine))) if mine else set()
+            checked += 1
+            for figure in set().union(*(figures(b["client_price"]) for b in mine), figures(sum(b["client_price"] for b in mine))) - theirs if mine else ():
+                if len(figure) >= 4 and re.search(rf"(?<![\d,.]){re.escape(figure)}(?![\d,])", text):
+                    problems.append(f"The creator's page for booking {job} shows what the client pays ({figure})")
+            if WORDS.search(text):
+                problems.append(f"The creator's page for booking {job} mentions '{WORDS.search(text).group(0)}'")
 
     if args.brand_user:
         brand = login(args.brand_user, args.brand_password, "brand", "/brand")
@@ -148,14 +165,17 @@ def main():
             mine = [c for c in campaigns or [] if c["id"] == cid]
             bookings, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", cid]],
                                   fields=["proposed_rate", "agreed_fee", "margin", "client_price", "state", "partner_id"])
-            text = re.sub(r"<[^>]+>", " ", brand.get(f"{base}/brand/c/{cid}").text)
-            checked += 1
+            pages = [brand.get(f"{base}/brand/c/{cid}{part}") for part in ("", "/calendar", "/add")]  # the calendar page also carries its numbers as data
+            text = " ".join(re.sub(r"<[^>]+>", " ", page.text) for page in pages if page.status_code == 200)
+            text = re.sub(r'"minimum": [\d.]+', "", text)  # the smallest budget a brand can have, which may equal a fee
+            checked += len(pages)
             prices = set().union(*(figures(b["client_price"]) for b in bookings)) if bookings else set()
             for b in bookings or []:
                 for figure in (figures(b["proposed_rate"]) | figures(b["agreed_fee"]) | figures(b["margin"])) - prices:
                     if len(figure) >= 4 and re.search(rf"(?<![\d,.]){re.escape(figure)}(?![\d,])", text):
                         problems.append(f"Brand page for campaign {cid} shows the internal figure {figure}")
-                if b["state"] in ("shortlisted", "offered", "declined") and b["partner_id"][1] in text:
+                known = any(o["partner_id"] == b["partner_id"] and o["state"] not in ("proposed", "shortlisted", "offered", "declined", "cancelled") for o in bookings)  # said yes to another stage
+                if b["state"] in ("shortlisted", "offered", "declined") and not known and b["partner_id"][1] in text:
                     problems.append(f"Brand page for campaign {cid} names {b['partner_id'][1]} before they accepted")
             if WORDS.search(text):
                 problems.append(f"Brand page for campaign {cid} mentions '{WORDS.search(text).group(0)}'")

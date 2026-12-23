@@ -173,6 +173,9 @@ def main():
     check("typed code is shown as text", bad not in r.text)
     r = kol.get("/my/kol", params={"message": bad})
     check("the same in messages", bad not in r.text)
+    for who_, path in ((anyone, "/nothing-here"), (kol, f"/my/kol/booking/{'9' * 24}"), (brand, "/brand/draft/999999/0"), (brand, f"/brand/c/{'9' * 24}/calendar")):
+        r = who_.get(path, params={"debug": "1"})
+        check(f"an error page tells nobody how it's made: {path[:32]}", r.status_code == 404 and "Page not found" in r.text and "Traceback" not in r.text and "NoneType" not in r.text, r.status_code)
 
     print("Headers")
     h = anyone.get("/brand").headers

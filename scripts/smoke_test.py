@@ -11,6 +11,7 @@ import argparse
 import datetime
 import html
 import io
+import json
 import re
 import sys
 import time
@@ -64,6 +65,11 @@ def other_brand_blocked(base, db, stamp, link):
     rival.post("/brand/signup", "/brand/signup", {"company": f"Rival {stamp}", "name": "R", "email": f"rival{stamp}@example.com", "password": f"pass-{stamp}-z", "terms": "1"})
     r = rival.get(f"/brand/creators/{link}")
     return r.url.endswith("/brand/creators") and "0777" not in r.text
+
+
+def drawing(page):
+    """What the calendar page gives its script: today, the prices, and `state`, which is the calendar as it goes back."""
+    return json.loads(re.search(r'id="kc-data">(.*?)</script>', page.text, re.S).group(1))
 
 
 def main():
@@ -122,7 +128,7 @@ def main():
     cid = re.search(r"campaign=(\d+)", r.url).group(1)
     check("created, creators ranked", "Who fits" in r.text and "Budget left" in r.text, flash(r))
     login = args.kol.split(":")[0]
-    kid = re.search(r"/app/k/(\d+)", staff.get("/app/creators", params={"filtered": 1, "q": login.split("@")[0]}).text).group(1)
+    kid = re.search(r"/app/k/(\d+)", staff.get("/app/creators", params={"filtered": 1, "q": login}).text).group(1)
     r = staff.post(f"/app/creators?campaign={cid}", "/app/creators/shortlist", [("campaign_id", cid), ("ids", kid), ("ids", imported)])
     check("shortlist", "shortlist: 2" in flash(r), flash(r))
     bids = re.findall(r'name="fee_(\d+)"', r.text)
@@ -242,7 +248,7 @@ def main():
     check("she adds her post", "saved" in flash(r), flash(r))
     page = boss.get(f"/brand/c/{own}").text
     check("the company sees it", f"/video/73{stamp}" in page and "Posted" in page)
-    kid = re.search(rf'name="action" value="agree:(\d+)"', page).group(1)
+    kid = re.search(r'name="action" value="agree:(\d+)"', page).group(1)
     r = boss.post(f"/brand/c/{own}", f"/brand/c/{own}/own", {"action": f"post:{kid}", f"url_{kid}": f"https://www.tiktok.com/@kumar{stamp}/video/74{stamp}"})
     check("and adds one for a creator who hasn't joined", "Post added" in flash(r), flash(r))
     check("staff totals and payouts leave it out", f"Own {stamp}" not in manager.get("/app/payouts").text and f"Own {stamp}" in staff.get("/app/campaigns?kind=own").text)
@@ -294,8 +300,83 @@ def main():
     check("plan made, no names in it", plan.isdigit() and "Creator A" in r.text, r.url)
     r = boss.post(f"/brand/c/{plan}/edit", f"/brand/c/{plan}/edit", brief[1:] + [("product", f"Better serum {stamp}"), ("budget", "3000"), ("must_do", "Say SPF 30")])
     check("the brief can be changed", f"Better serum {stamp}" in r.text and "Say SPF 30" in r.text, flash(r))
+    check("an address that only takes a form shows the page it's on", boss.get(f"/brand/c/{plan}/delete").url.endswith(f"/brand/c/{plan}"))
     r = boss.post(f"/brand/c/{plan}", f"/brand/c/{plan}/delete")
     check("and thrown away", f"/brand/c/{plan}" not in boss.get("/brand").text, flash(r))
+
+    print("Stages on a calendar")
+    day = lambda n: (today + datetime.timedelta(days=n)).isoformat()  # noqa: E731
+    r = boss.post("/brand/new", "/brand/new", brief + [("budget", "12000"), ("shape", "launch")])
+    plan = r.url.split("?")[0].split("/")[-2]
+    where, seen = f"/brand/c/{plan}/calendar", drawing(r)
+    check("a launch opens on its calendar", r.url.split("?")[0].endswith("/calendar") and [s["name"] for s in seen["state"]["stages"]][:2] == ["Teaser", "Launch"], r.url)
+    state = seen["state"]
+    check("with somewhere to type it when there's no script", all(f'name="s_{s["id"]}_from"' in r.text for s in state["stages"]))
+    wrong = {**state, "stages": [{**state["stages"][0], "from": day(1), "to": day(2)}]}
+    r = boss.post(where, where, {"calendar": json.dumps(wrong), "do": "save"})
+    check("a stage that starts too soon is refused, and what was drawn stays", "at the earliest" in r.text and drawing(r)["state"]["stages"][0]["from"] == day(1))
+    r = boss.post(where, where, {"calendar": "{{{", "do": "save"})
+    check("nonsense is refused", r.status_code == 200 and "kp-flash-bad" in r.text)
+    typed = [("budget", "12000")]
+    for row in state["rows"]:
+        typed += [(f"r_{row['id']}_name", row["name"]), (f"r_{row['id']}_n", str(row["n"])), (f"r_{row['id']}_size", row["size"])]
+    for s in state["stages"]:
+        typed += [(f"s_{s['id']}_{k}", str(s[f] or "")) for k, f in (("row", "row"), ("name", "name"), ("make", "make"), ("qty", "qty"), ("from", "from"), ("to", "to"), ("after", "after"), ("send", "send"), ("words", "words"))]
+    r = boss.post(where, where, typed + [("do", f"cut:{state['stages'][-1]['id']}")])
+    check("typed: taking a stage out draws it again without it", len(drawing(r)["state"]["stages"]) == len(state["stages"]) - 1)
+    r = boss.post(where, where, typed + [("do", "save")])
+    text = re.sub(r"<[^>]+>|\s+", " ", r.text)
+    check("saved, and creators are found for every group", r.url.split("?")[0].endswith(f"/brand/c/{plan}") and "Main creators" in text and "Reviewers" in text and "Creator A" in text, flash(r) or r.url)
+    for path in (where, f"/brand/c/{plan}/add"):
+        check(f"another company can't open {path.rsplit('/', 1)[-1]}", not rival.get(path).url.split("?")[0].endswith(path) and not kol.get(path).url.split("?")[0].endswith(path))
+    boss.post(f"/brand/c/{plan}", f"/brand/c/{plan}/delete")
+
+    r = boss.post("/brand/own/new", "/brand/own/new", [("product", f"Launch {stamp}"), ("description", "Open the box on camera and say what you like about it."), ("start_date", day(9)), ("end_date", day(40)),
+                  ("shape", "same"), ("pick", puteri), ("pick", kumar), (f"fee_{puteri}", "150")])
+    staged = r.url.split("?")[0].split("/")[-2]
+    where, state = f"/brand/c/{staged}/calendar", drawing(r)["state"]
+    check("with their own creators too", len(state["stages"]) == 4 and f"Launch {stamp}" not in girl.get("/my/kol").text, r.url)
+    for s in state["stages"]:
+        if s["name"] == "Teaser":
+            s.update({"from": day(0), "to": day(3), "after": 2, "qty": 1})
+        if s["name"] == "Launch":
+            s.update({"draft": True, "words": "First use, on camera."})
+    r = boss.post(where, where, {"calendar": json.dumps(state), "do": "save"})
+    check("the calendar is saved", "Calendar saved" in flash(r) and "Send it to my creators" in r.text, flash(r))
+    r = boss.post(f"/brand/c/{staged}", f"/brand/c/{staged}/go")
+    check("and sent", flash(r).startswith("Sent."), flash(r))
+    jobs = [i for i in re.findall(r"/my/kol/booking/(\d+)", girl.get("/my/kol").text) if f"Launch {stamp}" in girl.get(f"/my/kol/booking/{i}").text]
+    page = girl.get(f"/my/kol/booking/{jobs[0]}").text
+    check("she gets one offer with every stage in it", all(w in page for w in ("Teaser", "Launch", "Tutorial", "Last call", "First use, on camera.")))
+    r = girl.post(f"/my/kol/booking/{jobs[0]}", f"/my/kol/booking/{jobs[0]}/answer", {"answer": "accept"})
+    ids = sorted(set(re.findall(r'id="s(\d+)"', r.text)), key=int)
+    check("one yes books all of it", "booked" in flash(r) and len(ids) == 4, (flash(r), ids))
+    asks = re.findall(r'action="(/my/kol/booking/\d+/draft)"', r.text)
+    check("a draft is asked for one stage only", len(set(asks)) == 1, asks)
+    r = girl.s.post(base + asks[0], data={"csrf_token": Person.token(r.text), "words": f"Caption {stamp}"}, files=[("files", ("look.png", PNG, "image/png"))])
+    check("she sends it", "We tell you as soon as they answer" in flash(r), flash(r))
+    page = boss.get(f"/brand/c/{staged}").text
+    shown, answer = re.search(r'src="(/brand/draft/(\d+)/0)"', page), re.search(r'action="(/brand/c/\d+/draft/\d+)"', page)
+    check("the company sees it", bool(shown and answer) and f"Caption {stamp}" in page and boss.get(shown.group(1)).content[:4] == b"\x89PNG")
+    check("nobody else does", all(who.get(path).content[:4] != b"\x89PNG" for who in (rival, kol, Person(base, args.db)) for path in (shown.group(1), f"/my/kol/draft/{shown.group(2)}/0")))
+    r = rival.post("/brand", answer.group(1), {"answer": "yes"})
+    check("or answers it", f'action="{answer.group(1)}"' in boss.get(f"/brand/c/{staged}").text)
+    r = boss.post(f"/brand/c/{staged}", answer.group(1), {"answer": "change", "said": "Show the box first."})
+    check("one change is asked for", "has your change" in flash(r) and "Show the box first." in girl.get(f"/my/kol/booking/{jobs[0]}").text, flash(r))
+    first = re.search(r'action="/my/kol/booking/(\d+)/post"', girl.get(f"/my/kol/booking/{jobs[0]}").text).group(1)
+    r = girl.post(f"/my/kol/booking/{jobs[0]}", f"/my/kol/booking/{first}/post", {"url": f"https://www.tiktok.com/@puteri{stamp}/video/76{stamp}"})
+    check("her first post is in", "saved" in flash(r), flash(r))
+    page = boss.get(f"/brand/c/{staged}").text
+    move, late = re.search(r'action="(/brand/c/\d+/stage/\d+)"[^>]*>(?:(?!</form>).)*?name="start"[^>]*?max="([\d-]+)"', page, re.S).groups()
+    r = boss.post(f"/brand/c/{staged}", move, {"action": "move", "start": late})
+    asked = re.search(r'action="(/my/kol/booking/\d+/move)"', girl.get(f"/my/kol/booking/{jobs[0]}").text)
+    check("moving a stage asks her first", bool(asked) and "says yes" in flash(r), flash(r))
+    r = girl.post(f"/my/kol/booking/{jobs[0]}", asked.group(1), {"answer": "yes"})
+    check("and she says yes", not re.search(r"/my/kol/booking/\d+/move", r.text), flash(r))
+    r = boss.post(f"/brand/c/{staged}/add", f"/brand/c/{staged}/add", [("name", "Follow-up"), ("who", re.search(r'name="who" value="(\d+)"', boss.get(f"/brand/c/{staged}/add").text).group(1)), ("make", "any"), ("qty", "1"), ("start_date", day(45)), ("end_date", day(50))])
+    check("one more stage", "Follow-up is added" in flash(r) and "Follow-up" in girl.get("/my/kol").text, flash(r))
+    r = boss.post(f"/brand/c/{staged}", f"/brand/c/{staged}/own", {"action": "end"})
+    check("ended today: the report has the stage that ran", "/report/" in r.text, flash(r))
 
     print("Brands, for the team")
     found = re.search(rf'/app/brands/(\d+)"><strong>Own Co {stamp}', staff.get(f"/app/brands?show=new&q=Own Co {stamp}").text)
@@ -332,20 +413,25 @@ def main():
 
     print("Practice campaign")
     before = re.findall(r"<dd>(.*?)</dd>", staff.get("/app").text)
-    r = staff.post("/app/practice", "/app/practice", {"product": "Practice serum", "budget": "8000"})
-    pid = r.url.rsplit("/", 1)[-1]
-    check("plan is ready", "creators for your budget" in re.sub(r"<[^>]+>|\s+", " ", r.text).replace("  ", " "), r.url)
-    check("a creator can't open it", f"/brand/c/{pid}" not in kol.get(f"/brand/c/{pid}").url)
-    for _step in range(12):
-        page = staff.get(f"/brand/c/{pid}").text
-        if "Finished. Start another" in page:
-            break
-        r = staff.post(f"/brand/c/{pid}", f"/app/practice/{pid}/next")
-        check("step", flash(r).startswith("Done"), flash(r))
-    check("finished with a report", "Finished. Start another" in page and staff.get(re.search(r'href="(/report/[^"]+)"', page).group(1)).status_code == 200)
-    check("nothing of it in the real totals", re.findall(r"<dd>(.*?)</dd>", staff.get("/app").text) == before and "Practice serum" not in staff.get("/app/campaigns?stage=all").text)
-    staff.post("/app/practice", f"/app/practice/{pid}/end")
-    check("deleted", f"/brand/c/{pid}" not in staff.get("/app/practice").text)
+    for shape in ("once", "launch"):
+        r = staff.post("/app/practice", "/app/practice", {"product": "Practice serum", "budget": "8000", "shape": shape})
+        pid = re.search(r"/brand/c/(\d+)", r.url).group(1)
+        if shape != "once":
+            r = staff.post(f"/brand/c/{pid}/calendar", f"/brand/c/{pid}/calendar", {"calendar": json.dumps(drawing(r)["state"]), "do": "save"})
+        check(f"{shape}: the plan is ready", "creators for your budget" in re.sub(r"<[^>]+>|\s+", " ", r.text).replace("  ", " "), r.url)
+        check("a creator can't open it", f"/brand/c/{pid}" not in kol.get(f"/brand/c/{pid}").url)
+        for steps in range(40):
+            page = staff.get(f"/brand/c/{pid}").text
+            if "Finished. Start another" in page:
+                break
+            r = staff.post(f"/brand/c/{pid}", f"/app/practice/{pid}/next")
+            if not flash(r).startswith("Done"):
+                check(f"step {steps}", False, flash(r))
+        report = staff.get(re.search(r'href="(/report/[^"]+)"', page).group(1))
+        check(f"finished in {steps} steps, with a report", "Finished. Start another" in page and report.status_code == 200 and ("Stage by stage" in report.text) == (shape != "once"))
+        check("nothing of it in the real totals", re.findall(r"<dd>(.*?)</dd>", staff.get("/app").text) == before and "Practice serum" not in staff.get("/app/campaigns?stage=all").text)
+        staff.post("/app/practice", f"/app/practice/{pid}/end")
+        check("deleted", f"/brand/c/{pid}" not in staff.get("/app/practice").text)
 
     print("Settings")
     r = admin.post("/app/settings", "/app/settings/do", {"action": "team_add", "name": "Smoke Person", "email": f"smoke{stamp}@example.com", "role": "staff"})

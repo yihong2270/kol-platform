@@ -28,6 +28,10 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/report.py`, `excel.py` | Client report and shortlist by secret link; Excel for clients and finance |
 | `controllers/home.py` | Where each login lands. `/odoo` is for administrators only |
 | `models/selfserve.py` | Planning, budget estimate, payment, offers, refunds, the hourly job that runs campaigns |
+| `models/stages.py` | Groups (`kol.group`) and stages (`kol.stage`) of a campaign, results asked per post on its own day, the daytime reminders. Start here for anything about stages |
+| `models/layout.py`, `services/makes.py`, `services/dates.py` | The calendar: reading, checking, saving and drawing it; what can be made and the ready-made shapes; public holidays and sale days |
+| `models/casting.py`, `models/drafts.py`, `models/changes.py` | Filling every group inside the budget; drafts; moving, removing or adding a stage after paying |
+| `controllers/stages.py`, `views/stage_templates.xml`, `static/src/portal/calendar.{js,scss}` | `/brand/c/<id>/calendar` and what a brand can do with its stages |
 | `models/campaign.py`, `booking.py`, `submission.py` | The campaign, one creator on it, one insight upload |
 | `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys. `links.py` reads any link a phone shares. `usage.py` counts paid calls |
 | `services/mix.py`, `services/words.py` | Which creators bring the most for a budget (plans, replacements and the public estimate all use it), and what a brief is about when Claude can't say |
@@ -59,6 +63,11 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 16. Slow work (Claude, TikHub, Stripe refunds, email) runs in a job, never while a page waits.
 17. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
 18. The public estimate and the plan choose the same way. Change them together, and run `scripts/plan_test.py` and `scripts/pick_test.py`.
+19. One `kol.booking` is one creator in one stage. All of a creator's bookings on a campaign are one offer: use `_packs()` and `_mine()`, never answer, replace or hand back a single one.
+20. Staff-run campaigns, and those paid before the calendar existed, have no groups or stages. Everything has to work with `stage_id` empty.
+21. The dragged calendar and the typed one end in the same check, `_calendar_read`. What the browser says is never trusted.
+22. A draft is one round, and silence is yes. Its files are for the brand, the creator and staff only, and are deleted after a month.
+23. A refund goes back to the payment the money came from: the first one, or the one that paid for an added stage (`kol.payment`).
 
 ## Look and voice
 
@@ -82,7 +91,12 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 - Style names are shared by every page: search all the `.scss` files before using one again. `.ia-more` once hid a button on another page.
 - Records found by a public page keep the visitor's language and rights: `with_user` or `sudo()` before sending email or writing notes.
 - `.kp-next` is dark, everything else in the creator portal is light. White text belongs only inside it.
-- After changing words in the creator portal, update `i18n/ms.po` and `i18n/zh_CN.po`.
+- After changing words in the creator portal, update `i18n/ms.po` and `i18n/zh_CN.po`. The live site reloads them by itself when the files differ (`_setup_words`). A phrase is translated per page: one that moved to another template needs that template in its `#:` line.
+- `t-foreach` runs before `t-if` on the same tag, so never give such a tag a `t-else`.
+- Numbers from a form or an address go through `number()`, `ints()` (record numbers) and `as_date()` in `services/roster_csv.py`. Plain `int()` breaks on what people paste.
+- What goes wrong on our pages is drawn by `views/error_templates.xml` (`_handle_error` in `models/guard.py`), and by `odoo/Caddyfile` for files over the limit and while Odoo restarts. `?debug=1` works for administrators only.
+- Holidays that move every year (Raya, Chinese New Year, Deepavali) are a list in `services/dates.py`: add the next year when the government publishes it.
+- Someone whose login ran out signs in and lands on the address of the form they sent. `FORM_PAGE` in `models/guard.py` sends them to the page it was on: add new pages with forms below them.
 
 ## Test before pushing
 
@@ -93,6 +107,7 @@ python3 scripts/plan_test.py                             # no Odoo needed
 odoo -d test -u ittify_kol --stop-after-init
 odoo shell -d test --no-http < scripts/pick_test.py
 odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database
+odoo shell -d test --no-http < scripts/stage_test.py     # the same
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...
 python3 scripts/security_test.py --url http://localhost:8069 --db test --staff ... --admin ... --kol ... --brand ...
