@@ -67,7 +67,7 @@
         <p t-if="way == 'gone'" class="kb-sub">Ask whoever sent it for a new link, or <a href="/join">join on your own</a>.</p>
         <t t-else="">
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
-            <ul class="ws-found kj-mine"><li t-foreach="accounts" t-as="a"><strong>@<t t-out="a.handle.lstrip('@')"/></strong><span t-attf-class="kp-plat is-#{a.platform}" t-out="names.get(a.platform)"/></li></ul>
+            <ul class="ws-found kj-mine"><li t-foreach="accounts" t-as="a"><strong t-out="a._shown('@')"/><span t-attf-class="kp-plat is-#{a.platform}" t-out="names.get(a.platform)"/></li></ul>
             <form t-if="way == 'accept'" method="post" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><div><button class="kp-btn kp-btn-hot">Yes, connect us</button></div><p class="kp-hint">Signed in as <t t-out="request.env.user.login"/>.</p></form>
             <p t-elif="way == 'other'" class="kp-flash kp-flash-bad">You're signed in with a different kind of account. <a t-attf-href="/web/session/logout?redirect=/join/#{token}">Sign out</a>, then open the link again.</p>
             <t t-elif="way == 'sign_in'">

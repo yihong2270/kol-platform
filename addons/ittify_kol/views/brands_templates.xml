@@ -6,14 +6,14 @@
             <h1 class="ia-title">Brands</h1>
             <nav class="ia-tabs" aria-label="Brands"><a href="/app/brands" t-att-aria-current="None if show else 'page'">All</a><a href="/app/brands?show=new" t-att-aria-current="'page' if show == 'new' else None">Not contacted yet <b t-out="fresh"/></a></nav>
             <form method="get" class="ia-inline ia-find"><input type="hidden" name="show" t-att-value="show"/><input type="text" name="q" t-att-value="q" placeholder="Company, email or phone" aria-label="Company, email or phone"/><button class="kp-btn kp-btn-quiet">Search</button></form>
-            <div class="ia-scroll" t-if="rows"><table class="ia-table">
+            <div class="ia-scroll" t-if="rows"><table class="ia-table is-short">
                 <thead><tr><th>Company</th><th>Signed up by</th><th>Signed up</th><th class="n">Plans</th><th class="n">Bought</th><th class="n">Spent</th><th class="n">Own creators</th><th>Last here</th></tr></thead>
                 <tbody><tr t-foreach="rows" t-as="r">
                     <td><a t-attf-href="/app/brands/#{r['brand'].id}"><strong t-out="r['brand'].name"/></a><small t-if="not r['brand'].kol_brand_seen" class="ia-soon">Not contacted yet</small></td>
                     <td data-label="Signed up by"><t t-out="r['person'] or '-'"/><small t-if="r['brand'].email" t-out="r['brand'].email"/></td>
-                    <td data-label="Signed up" t-out="day(r['brand'].create_date)"/>
+                    <td data-label="Signed up" class="is-said" t-out="day(r['brand'].create_date)"/>
                     <td t-attf-class="n#{'' if r['plans'] else ' is-nil'}" data-label="Plans" t-out="r['plans'] or '-'"/><td t-attf-class="n#{'' if r['paid'] else ' is-nil'}" data-label="Bought" t-out="r['paid'] or '-'"/><td t-attf-class="n#{'' if r['spent'] else ' is-nil'}" data-label="Spent"><b t-if="r['spent']" t-out="money(r['spent'])"/><t t-else="">-</t></td>
-                    <td t-attf-class="n#{'' if r['creators'] else ' is-nil'}" data-label="Own creators" t-out="r['creators'] or '-'"/><td data-label="Last here" t-out="day(r['seen']) or 'Never signed in'"/></tr></tbody></table></div>
+                    <td t-attf-class="n#{'' if r['creators'] else ' is-nil'}" data-label="Own creators" t-out="r['creators'] or '-'"/><td t-attf-class="#{'is-said' if r['seen'] else ''}" data-label="Last here" t-out="day(r['seen']) or 'Never signed in'"/></tr></tbody></table></div>
             <p class="ia-quiet" t-if="total &gt; len(rows)">Showing the newest <t t-out="len(rows)"/> of <t t-out="total"/>. Search to find the others.</p>
             <div t-if="not rows" class="ia-empty"><h3><t t-if="q">No company matches</t><t t-elif="show == 'new'">Everyone has been contacted</t><t t-else="">No brands yet</t></h3><p><t t-if="q">Try part of the name, or the email they signed up with.</t><t t-elif="show == 'new'">New sign-ups show up here.</t><t t-else="">Companies show up here the moment they sign up at /brand.</t></p></div>
         </t>
@@ -29,10 +29,10 @@
                     <button t-attf-class="kp-btn#{' kp-btn-quiet' if b.kol_brand_seen else ''}" name="action" value="seen"><t t-if="b.kol_brand_seen">Contacted. Undo</t><t t-else="">Mark as contacted</t></button></form></div>
 
             <section class="ia-block"><h2 class="ia-h2">Campaigns</h2>
-                <div class="ia-scroll" t-if="campaigns"><table class="ia-table"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th class="n">Budget</th><th class="n">Paid</th></tr></thead><tbody>
+                <div class="ia-scroll" t-if="campaigns"><table class="ia-table is-short"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th class="n">Budget</th><th class="n">Paid</th></tr></thead><tbody>
                     <tr t-foreach="campaigns" t-as="c"><td><a t-attf-href="/app/c/#{c.id}"><strong t-out="c.name"/></a><small><t t-out="c.code"/><t t-if="c.is_own">, their own creators</t></small></td>
                         <td data-label="Status"><span t-attf-class="ia-status is-#{c.state}" t-out="'Cancelled' if c.cancelled_on else 'Plan, not paid' if c.state == 'draft' and c.is_self_serve and not c.is_own else stage_labels.get(c.state)"/></td>
-                        <td data-label="Dates"><t t-out="day(c.start_date)"/> to <t t-out="day(c.end_date)"/></td><td class="n" data-label="Budget" t-out="money(c.budget) if c.budget and not c.is_own else '-'"/><td class="n" data-label="Paid" t-out="money(c.amount_paid - c.amount_refunded) if c.amount_paid else '-'"/></tr></tbody></table></div>
+                        <td data-label="Dates"><t t-out="day(c.start_date)"/> to <t t-out="day(c.end_date)"/></td><td t-attf-class="n#{'' if c.budget and not c.is_own else ' is-nil'}" data-label="Budget" t-out="money(c.budget) if c.budget and not c.is_own else '-'"/><td t-attf-class="n#{'' if c.amount_paid else ' is-nil'}" data-label="Paid" t-out="money(c.amount_paid - c.amount_refunded) if c.amount_paid else '-'"/></tr></tbody></table></div>
                 <p t-else="" class="ia-quiet">No plan yet. A call can help them start one.</p>
                 <p t-if="row['creators']" class="ia-quiet">They also keep <t t-out="row['creators']"/> of their own creators here. That list is private to them.</p></section>
 

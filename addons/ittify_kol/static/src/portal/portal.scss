@@ -2,13 +2,15 @@
 // Standalone: no Bootstrap, no Odoo web client. Written phone-first.
 //
 //   Ink: type, bars, main buttons.
-//   Lime: the landing page, results, and the one main action on a dark ground.
-//   Coral: only for what is late or needs a person.
+//   Lime: the front page, brands' doors, results, and the one main action on a dark ground.
+//   Coral: creators' doors. Inside the app only what is late or needs a person.
 //   Paper is the ground for panels. No other colours, no gradients, no shadows.
 //   Time and money get drawn: the budget bar, the step track, the schedule board.
 //   Bars are flat, carry their own label, and have no outline, stripe or icon.
 //   Corners: panels 14, fields and buttons 10, chips and bars 6.
-//   Nine is a small portrait next to words the matching AI wrote. He isn't in the logo or on any other page.
+//   Drawings are flat and stand in for paragraphs; every campaign has its own (static/img/art, made by design/art).
+//   Nine watches where people arrive, pounces for good news, sleeps where nothing is, wears a plaster on errors. Never in the logo or on a page full of work.
+//   Where he may be and how many words a page may have: CLAUDE.md, "Look and voice" and "One thing at a time".
 
 @view-transition { navigation: auto; }
 
@@ -187,6 +189,7 @@ body.kp {
 }
 
 .kp-plat {
+    display: inline-block; max-width: 100%; overflow-wrap: anywhere;  // the mark never stays behind on the line above
     font-weight: 600;
     &::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: $muted; }
     &.is-instagram::before { background: #D62976; }
@@ -380,6 +383,7 @@ a.kp-row:hover { background: $paper; }
 // Accounts and prices on the profile page.
 .kp-account { flex-wrap: wrap; }
 .kp-account-rates { display: flex; flex-wrap: wrap; gap: 10px; label { display: flex; align-items: center; gap: 10px; font-size: 14px; color: $muted; } input { width: 104px !important; min-height: 42px !important; text-align: right; font-variant-numeric: tabular-nums; } }
+@media (max-width: 480px) { .kp-account { row-gap: 10px; .kp-row-main { flex: 1 0 100%; } } .kp-account-rates label { flex-direction: column; align-items: flex-start; gap: 4px; } }  // the name in full, its prices side by side under it
 .kp-account-save { margin-top: 14px; }
 .kp-account-add { padding: 0 16px 18px; }
 

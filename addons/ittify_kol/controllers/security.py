@@ -7,7 +7,7 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..services import turnstile, vault
-from ..services.roster_csv import ints
+from ..services.roster_csv import ints, number
 from .app import ADMIN, STAFF, StaffApp, guard
 
 
@@ -15,7 +15,7 @@ class Security(StaffApp):
 
     @http.route("/app/security", type="http", auth="user")
     @guard(ADMIN)
-    def security(self, show="", **kw):
+    def security(self, show="", rows="", **kw):
         env = request.env
         log = env["kol.security.event"].sudo()
         team = env["res.users"].search([("groups_id", "in", env.ref(STAFF).id)])
@@ -32,9 +32,9 @@ class Security(StaffApp):
             (_("Nightly backup"), bool(env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup")),
              env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup") or _("The first one runs tonight")),
         ]
-        domain = [("alert", "=", True)] if show == "alerts" else []
+        domain, seen = [("alert", "=", True)] if show == "alerts" else [], min(max(int(number(rows)) or 15, 15), 1000)
         return self._render("ittify_kol.app_security", "security", _("Security"), {
-            "checks": checks, "team": team, "events": log.search(domain, limit=80), "show": show, "blocks": log._open_blocks(),
+            "checks": checks, "team": team, "events": log.search(domain, limit=seen), "show": show, "more": f"/app/security?show={'alerts' if show == 'alerts' else ''}&rows={seen + 100}#log" if log.search_count(domain) > seen else "", "blocks": log._open_blocks(),
             "kinds": dict(log._fields["kind"].selection)})
 
     @http.route("/app/security/do", type="http", auth="user", methods=["POST"])

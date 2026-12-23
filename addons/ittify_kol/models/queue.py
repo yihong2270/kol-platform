@@ -51,7 +51,8 @@ QUEUES = {
     "pay_soon": ("kol.booking", lambda env, today: [
         ("state", "=", "billed"), ("payment_due_date", "<=", today + timedelta(days=7))],
         "KOL payments due within 7 days", "list", {"payment_list": True}),
-    "to_pay": ("kol.booking", lambda env, today: [("state", "=", "billed")],
+    "to_pay": ("kol.booking", lambda env, today: [("state", "=", "billed"), ("payout_id", "=", False), ("campaign_id.money_hold", "=", False),
+                                                  ("partner_id.kol_details_received", "=", True)],  # what is held up shows under its own reason
                "All KOL payments to send to finance", "list", {"payment_list": True}),
 }
 

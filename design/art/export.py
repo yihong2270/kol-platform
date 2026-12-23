@@ -30,12 +30,10 @@ write("box", "0 0 200 240", posts.box())
 write("paw", "0 0 300 150", posts.paw())
 write("hearts", "0 0 120 260", posts.hearts())
 write("sheet", "0 0 460 298", posts.sheet())
-# Nine, by what is going on (the "Catcha Group mascot" boards): the hello for people who arrive, the pounce for a call to action,
-# the loaf while someone waits or nothing is there yet, a plaster when something went wrong.
-write("nine-hello", N.VIEW["wave"], N.BODY + N.head("gotcha") + N.PAW)
+# Nine, by what is going on (the "Catcha Group mascot" boards): the pounce for a call to action and good news,
+# the loaf while someone waits or nothing is there yet, a plaster when something went wrong. Sitting and watching is below.
 write("nine-pounce", N.VIEW["pounce"], N.POUNCE)
 write("nine-loaf", N.VIEW["loaf"], N.LOAF)
-write("nine-happy", N.VIEW["sit"], N.BODY + N.head("gotcha"))
 write("nine-oops", N.VIEW["sit"], N.BODY + N.head("backup"))
 # On the landing page his eyes follow what the visitor does and he smiles at the button, so there he is part of the page (brand.js, landing.scss).
 eyes, smile = N.eye(138) + N.eye(262), N.arc(138) + N.arc(262)

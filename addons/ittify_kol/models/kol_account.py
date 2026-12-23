@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import timedelta
 
 from odoo.addons.queue_job.job import identity_exact
@@ -48,6 +49,14 @@ class KolAccount(models.Model):
         labels = dict(PLATFORMS)
         for account in self:
             account.display_label = f"{account.partner_id.name or ''} · {labels.get(account.platform, '')} @{account.handle or ''}"
+
+    def _shown(self, at="", instead=None):
+        """Its name the way people know it. The address of a XiaoHongShu profile only holds a long number: then the platform's name stands in for it, or `instead`."""
+        self.ensure_one()
+        name = (self.handle or "").lstrip("@")
+        if self.platform == "xhs" and re.fullmatch(r"[0-9a-f]{20,}", name):
+            return dict(PLATFORMS)["xhs"] if instead is None else instead
+        return at + name
 
     # ------------------------------------------------------------ tracking
 

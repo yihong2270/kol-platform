@@ -34,11 +34,14 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/stages.py`, `views/stage_templates.xml`, `static/src/portal/calendar.{js,scss}` | `/brand/c/<id>/calendar` and what a brand can do with its stages |
 | `models/campaign.py`, `booking.py`, `submission.py` | The campaign, one creator on it, one insight upload |
 | `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys. `links.py` reads any link a phone shares. `usage.py` counts paid calls. `checks.py` tries every connected service for Settings, Connections |
-| `services/mix.py`, `services/words.py` | Which creators bring the most for a budget (plans, replacements and the public estimate all use it), and what a brief is about when Claude can't say |
+| `services/mix.py`, `services/words.py` | Which creators bring the most for a budget (plans, replacements and the public estimate all use it). What a brief is about when Claude can't say, and which drawing stands for a product |
 | `views/mail_views.xml`, `data/mail_templates.xml` | Every email: one look, then the words; and who gets which |
+| `views/landing_templates.xml`, `static/src/portal/landing.scss` | The front page |
+| `views/door_templates.xml`, `static/src/portal/auth.scss` | `door_shell`: the one frame around signing in, signing up, `/join`, invitations and passwords. A picture on a coloured half, the form on white |
 | `static/src/portal/*.scss` | All styling. `portal.scss` holds the design tokens and rules. Read its header first |
 | `static/src/portal/{app,brand,portal}.js` | Small helpers for each part. The landing page redraws its plan card here |
-| `design/nine/` | Source of the wordmark, the app icon and Nine's portrait. Run `logo.py`, then `export.py` |
+| `design/art/` | Source of the drawings: posts, people, Nine. `python3 design/art/export.py` writes `static/img/art/`, `views/nine_templates.xml` and the two drawings inside `odoo/Caddyfile`. Never edit those by hand |
+| `design/nine/` | Source of the wordmark, the app icon, Nine's portrait and the pictures WhatsApp shows next to a link. Run `logo.py`, then `export.py` (after `design/art/export.py`) |
 | `odoo/` | Dockerfile, start script, Caddy front door. Pages and background work run in two separate Odoo processes |
 
 Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_kol.assets_portal`). There is no front-end framework and no build step. Pages must work without JavaScript.
@@ -71,17 +74,31 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 
 ## Look and voice
 
-- Ink `#1A1918`, lime `#C8F250`, coral `#FF6A4D`, paper `#F3F2EE`, white. No other colours, gradients or shadows. Coral means late or needs a person.
-- Fun but professional, never a cartoon. The fun comes from lime, big plain type and things you can move, not from drawings.
+- Ink `#1A1918`, lime `#C8F250`, coral `#FF6A4D`, paper `#F3F2EE`, white. No other colours, gradients or shadows. Inside the app coral means late or needs a person.
+- Fun but professional, never a cartoon. The fun comes from lime, big plain type, flat drawings and things you can move.
+- **A drawing instead of a paragraph.** Each part of the front page is a few words and one picture. If a picture needs explaining, change the picture.
+- Every campaign has its own drawing, picked from its product by `picture()` in `services/words.py` (`campaign._picture()`), and it's the same one on the brand's, the creator's and the team's pages and in the report. New kinds of products get a new one in `design/art/posts.py`.
+- The colour of a door says whose it is: lime for brands, coral for creators, ink for the team.
 - The logo is the word InstaKOL and nothing else. No cat, no icon next to it.
 - Bricolage Grotesque 700 for headings. Instrument Sans for everything else.
 - Time and money are drawn as bars: flat, square-ish (6px corners), each with its own label ("1 of 3 posted"). No outlines, stripes, diamonds or legends.
-- Nine, the mascot, is one 44px portrait next to words the AI wrote on a plan. Nowhere else.
 - Plain short sentences, sentence case, buttons that say what happens. No exclamation marks.
+
+**Nine, the mascot,** shows up when something happens to a person, once on a page (twice on the front page), and says nothing. The poses come from the "Catcha Group mascot" boards:
+
+| He | Where |
+| --- | --- |
+| watches (`nine_watching`) | the front page, the doors, while a plan is made. His eyes follow what you type and close for a password (`brand.js`) |
+| pounces | the front page's last call, a brand's campaign when the offers are out and when it's finished |
+| sleeps (`nine-loaf`) | an empty list, nothing to do, slow down |
+| wears a plaster (`nine-oops`) | error pages |
+| looks on, 44px | next to words the AI wrote on a plan |
+
+Never in the logo, in an email, in the client report, in a table, or on a page where someone is working through something.
 
 ## One thing at a time
 
-More choices make people slower (Hick's law), so every page keeps to this. `scripts/smoke_test.py` counts it on the pages people use most.
+More choices make people slower (Hick's law), and so do more words, so every page keeps to this. `scripts/smoke_test.py` counts both on the pages people use most.
 
 1. One main button (`kp-btn-hot`, lime) on a page, in view without scrolling. On a phone, and on the calendar, `kb-paybar` holds it at the bottom until the real one is in view.
 2. No more than about seven things to fill in or choose from at a time. A longer form goes in steps (`data-st="1"` on the form, one `<section class="st-part">` for each step); `data-st="edit"` shows the same parts as tabs. Without the script everything is on the page.
@@ -89,7 +106,12 @@ More choices make people slower (Hick's law), so every page keeps to this. `scri
 4. What has a good answer already sits in a fold (`kb-fold`, `ia-fold` for the team, `kp-folds` for creators) with that answer in its small line: "Results 7 days after each post, no draft first".
 5. Taking something away is there but quiet (`is-quiet`), never red. Coral is for late, or for something that needs a person.
 6. A button that only works once something is ticked or changed appears then (`data-ia-ticked`, `data-ia-changed`, `data-kp-changed`).
-7. On a phone a table becomes short rows (`is-short`), and cells with nothing in them go (`is-nil`).
+7. On a phone a table becomes short rows (`is-short`): what it is on the left, its numbers on the right. A date that needs its name in front gets `is-said`, and cells with nothing in them go (`is-nil`).
+8. The front page stays under 170 words, a door under 40, joining under 190 for all its steps ("The look" in the smoke test). Don't raise a limit: take something out.
+9. A line of help only where people get it wrong without it. What the heading or the button already says isn't said again.
+10. One line for each creator, however many stages they do. The stages are columns, or open under the line. A column nobody has anything in isn't there.
+11. A list shows what needs someone first, then a dozen or so, then "Show all".
+12. A reason that holds for many rows is said once, above them (`ia-group`, `tk-asleep`). What can't be used yet isn't offered.
 
 ## Traps
 
@@ -97,12 +119,15 @@ More choices make people slower (Hick's law), so every page keeps to this. `scri
 - Sass tries to compute `min()`. Write `MIN()` (browsers read it the same).
 - Text inside a shell template that starts with DOCTYPE isn't picked up for translation. Put it in a separate template.
 - `followers` clashes with Odoo's mail followers: use another label.
+- Write an account's name with `account._shown()`, not `handle`: the handle of a XiaoHongShu account can be a long number.
 - Browsers keep `/static` files for a week. In a template always add `?v=#{static_v}` to a logo, picture or script address (see `models/static_version.py`), or people keep seeing the old one.
 - Bump `THEME_VERSION` in `models/setup.py` after changing the logo or `data/mail_templates.xml`, so the live site reloads them.
 - Everyone is on Malaysian time: `TIMEZONE` in `models/reference.py`, put on every request in `models/guard.py`. Use `context_today()`, never `Date.today()`, or it is yesterday until 8 in the morning.
 - Style names are shared by every page: search all the `.scss` files before using one again. `.ia-more` once hid a button on another page.
 - Records found by a public page keep the visitor's language and rights: `with_user` or `sudo()` before sending email or writing notes.
 - `.kp-next` is dark, everything else in the creator portal is light. White text belongs only inside it.
+- One mistake in one `.scss` file and every page loses its whole stylesheet, without an error in the log. The compiler is an old libsass: no `@supports selector(...)`, no `min()`. "The look" in the smoke test catches it.
+- QWeb has no `next()`, and what is typed between the tags of a `<t t-set>` gets translated. Code words go in `t-value="'creator'"`.
 - After changing words in the creator portal, update `i18n/ms.po` and `i18n/zh_CN.po`. The live site reloads them by itself when the files differ (`_setup_words`). A phrase is translated per page: one that moved to another template needs that template in its `#:` line.
 - `t-foreach` runs before `t-if` on the same tag, so never give such a tag a `t-else`.
 - Numbers from a form or an address go through `number()`, `ints()` (record numbers) and `as_date()` in `services/roster_csv.py`. Plain `int()` breaks on what people paste.

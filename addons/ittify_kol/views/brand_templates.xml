@@ -322,7 +322,7 @@
         </table>
     </template>
     <template id="brand_job" name="Brand channel: one creator, one stage">
-        <t t-if="job['posts']"><t t-foreach="job['posts']" t-as="p"><a t-att-href="p['url']" target="_blank" rel="noopener noreferrer" t-attf-aria-label="#{c['name']}: see the post" t-out="p['views'] if p['views'] != '0' else 'See the post'"/><t t-if="not p_last"> + </t></t><t t-if="any(p['views'] != '0' for p in job['posts'])"> views</t><small t-if="job['missing']" t-out="job['label']"/></t>
+        <span t-if="job['posts']"><t t-foreach="job['posts']" t-as="p"><a t-att-href="p['url']" target="_blank" rel="noopener noreferrer" t-attf-aria-label="#{c['name']}: see the post" t-out="p['views'] if p['views'] != '0' else 'See the post'"/><t t-if="not p_last"> + </t></t><t t-if="any(p['views'] != '0' for p in job['posts'])"> views</t><small t-if="job['missing']" t-out="job['label']"/></span>
         <span t-else="" t-att-class="'is-you' if job['draft'] == 'sent' else 'is-calm'" t-out="job['label'] or 'Booked'"/>
     </template>
 

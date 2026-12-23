@@ -26,9 +26,10 @@ class Tracking(StaffApp):
                    ("shares", _("Shares"), "avg_shares"), ("saves", _("Saves"), "avg_saves"), ("engagement", _("Engagement"), "engagement_rate"), ("last", _("Last post"), "last_post_at")]
         columns = [c for c in columns if c[0] in ("followers", sort) or any(accounts.mapped(c[2]))]  # a column nobody has a number for is left out
         count = {p: n for p, n in request.env["kol.account"]._read_group([("partner_id.active", "=", True)], ["platform"], ["__count"])}
+        asleep = [names[p] for p in names if p != "facebook" and count.get(p) and p in (platform or p) and not platforms.can_read(request.env, p)]  # nothing reads these yet
         return self._render("ittify_kol.app_tracking", "creators", _("Tracking"), {
             "accounts": accounts, "trends": trends, "total": total, "platform": platform, "sort": sort, "flagged": flagged, "q": q,
-            "count": count, "verify": verify, "asking": request.env["kol.account"].search_count([("verify_asked", "=", True)]), "flags": request.env["kol.account"].search_count([("partner_id.active", "=", True), ("flag", "!=", False)]),
+            "count": count, "verify": verify, "asleep": " and ".join(filter(None, [", ".join(asleep[:-1]), asleep[-1]])) if asleep else "", "asking": request.env["kol.account"].search_count([("verify_asked", "=", True)]), "flags": request.env["kol.account"].search_count([("partner_id.active", "=", True), ("flag", "!=", False)]),
             "sorts": [c[:2] for c in columns], "known": {c[0] for c in columns}, "more": self._more(shown + 100) if total > shown else "", **self._choices()})
 
     @http.route("/app/tracking.xlsx", type="http", auth="user")

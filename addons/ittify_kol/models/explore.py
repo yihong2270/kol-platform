@@ -120,7 +120,7 @@ class KolExplore(models.AbstractModel):
             "reliability": int(partner.kol_reliability or 0),
             "niches": partner.kol_niche_ids.mapped("name"), "languages": partner.kol_language_ids.mapped("name"),
             "accounts": [{
-                "platform": a.platform, "label": labels.get(a.platform), "handle": (a.handle or "").lstrip("@"),
+                "platform": a.platform, "label": labels.get(a.platform), "handle": a._shown(),
                 "url": a.profile_url or "", "followers": compact(a.followers), "views": compact(a.median_views),
                 "er": round(a.engagement_rate or 0.0, 1), "error": bool(a.last_error),
             } for a in accounts],
@@ -155,12 +155,12 @@ class KolExplore(models.AbstractModel):
             "rates": [{"platform": labels.get(r.platform), "format": r.content_format or "", "price": self._money(r.price)}
                       for r in partner.kol_rate_ids],
             "history": [{
-                "id": pack[:1].id, "campaign": pack.campaign_id.name, "client": pack.campaign_id.client_id.commercial_partner_id.name,
+                "id": pack[:1].id, "campaign_id": pack.campaign_id.id, "campaign": pack.campaign_id.name, "client": pack.campaign_id.client_id.commercial_partner_id.name,
                 "state": states.get(pack._next_job().state), "fee": self._money(sum(b.agreed_fee or b.proposed_rate for b in pack)),
                 "views": compact(sum(pack.post_ids.mapped("views"))),
             } for pack in partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)._packs()[:8]],
             "trend": [{"date": fields.Date.to_string(s.captured_at.date()), "followers": s.followers} for s in snapshots],
-            "trend_account": f"{labels.get(main.platform)} @{(main.handle or '').lstrip('@')}" if main else "",
+            "trend_account": f"{labels.get(main.platform)} {main._shown('@', '')}".strip() if main else "",
             "posts": [{
                 "url": c.url or "", "date": fields.Date.to_string(c.posted_at.date()) if c.posted_at else "",
                 "caption": (c.caption or "")[:140], "platform": labels.get(c.platform),

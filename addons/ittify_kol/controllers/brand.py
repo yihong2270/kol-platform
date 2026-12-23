@@ -99,7 +99,7 @@ class BrandChannel(http.Controller):
             booking, booked = here[:1], here.filtered(lambda b: b.state in ACCEPTED)
             account, partner, own = booking.account_id, booking.partner_id, booking.is_own
             revealed = bool(booked) or own
-            accounts = [{"code": a.platform, "platform": labels.get(a.platform, ""), "handle": (a.handle or "").lstrip("@") if revealed else ""} for a in here.account_id]
+            accounts = [{"code": a.platform, "platform": labels.get(a.platform, ""), "handle": a._shown(instead="") if revealed else ""} for a in here.account_id]
             views = {b.account_id: b.median_views for b in here if b.median_views and b.stage_id.make != "story"}
             jobs = [{
                 "id": b.id, "stage": b.stage_id.name or "", "stage_id": b.stage_id.id, "state": b.state, "made": b.deliverables or "", "when": campaign._dates_text(b._from(), b._by()) if b.stage_id else "", "begun": bool(b.stage_id and b.stage_id._begun()),

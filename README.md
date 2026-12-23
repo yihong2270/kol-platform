@@ -187,7 +187,7 @@ Odoo Community 18 (LGPL), MuK backend theme (LGPL), OCA `queue_job` (LGPL), Cadd
 On Odoo 18 Community, on a local copy, before each push:
 
 - Clean install and upgrade, with an empty roster and with test data.
-- `scripts/smoke_test.py`: a managed campaign from brief to payout as staff, manager, administrator and creator, including roster loading, permissions and steps out of order. It also counts what the main pages ask of a person: one main button, and no more than seven things to fill in at a time.
+- `scripts/smoke_test.py`: a managed campaign from brief to payout as staff, manager, administrator and creator, including roster loading, permissions and steps out of order. It also counts what the main pages ask of a person: one main button, no more than seven things to fill in at a time, and a limit on words.
 - `scripts/money_test.py`: 30 checks of every way money moves, against a stand-in for Stripe: plans changed behind an open payment page, paying twice, lost answers, four creators saying no at once, one creator replacing one, refunds turned down, no-shows and cancelling.
 - `scripts/plan_test.py`: plans against every possible plan (300 cases: never under 95% of the best one, 100% on average), a roster of 4,000, and briefs in English, Malay and Chinese without Claude.
 - `scripts/pick_test.py`: who a plan picks and at what price: Story prices, two accounts, XiaoHongShu, someone who asks for less than usual.

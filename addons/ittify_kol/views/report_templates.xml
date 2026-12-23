@@ -62,8 +62,8 @@
                         <thead><tr><th>Creator</th><th class="kr-wide">Account</th><th class="n">Followers</th><th class="n">Posts</th><th class="n">Views</th><th class="n">Engagements</th><th class="n">Rate</th></tr></thead>
                         <tbody>
                             <tr t-foreach="creators" t-as="creator">
-                                <td><b t-out="creator['name']"/><small t-foreach="creator['accounts']" t-as="account" class="kr-thin"><t t-out="account['platform']"/> @<t t-out="account['handle']"/></small></td>
-                                <td class="kr-wide"><t t-foreach="creator['accounts']" t-as="account"><t t-if="not account_first">, </t><t t-out="account['platform']"/> @<t t-out="account['handle']"/></t></td>
+                                <td><b t-out="creator['name']"/><small t-foreach="creator['accounts']" t-as="account" class="kr-thin"><t t-out="account['platform']"/><t t-if="account['handle']"> @<t t-out="account['handle']"/></t></small></td>
+                                <td class="kr-wide"><t t-foreach="creator['accounts']" t-as="account"><t t-if="not account_first">, </t><t t-out="account['platform']"/><t t-if="account['handle']"> @<t t-out="account['handle']"/></t></t></td>
                                 <td class="n" t-out="creator['followers']"/>
                                 <td class="n" t-out="creator['posts']"/>
                                 <td class="n"><b t-out="creator['views']"/></td>
@@ -147,8 +147,8 @@
                             <tr t-foreach="row['accounts']" t-as="account">
                                 <td>
                                     <span t-attf-class="kp-plat is-#{account['code']}" t-out="account['name']"/>
-                                    <a t-if="account['url']" t-att-href="account['url']" target="_blank" rel="noopener">@<t t-out="account['handle']"/></a>
-                                    <t t-else="">@<t t-out="account['handle']"/></t>
+                                    <a t-if="account['url']" t-att-href="account['url']" target="_blank" rel="noopener"><t t-if="account['handle']">@<t t-out="account['handle']"/></t><t t-else="">Open the profile</t></a>
+                                    <t t-elif="account['handle']">@<t t-out="account['handle']"/></t>
                                 </td>
                                 <td class="n"><b t-out="account['followers']"/> followers</td>
                                 <td class="n"><t t-if="account['views']"><b t-out="account['views']"/> median views</t></td>

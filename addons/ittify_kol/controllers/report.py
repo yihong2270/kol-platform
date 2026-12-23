@@ -56,7 +56,7 @@ class KolClientReport(http.Controller):
             rows.append({
                 "name": partner.name, "location": partner.kol_location or "",
                 "approved": booking.state not in ("shortlisted", "proposed"),
-                "accounts": [{"code": a.platform, "name": labels.get(a.platform), "handle": (a.handle or "").lstrip("@"),
+                "accounts": [{"code": a.platform, "name": labels.get(a.platform), "handle": a._shown(instead=""),
                               "url": a.profile_url or "", "followers": compact(a.followers) if a.followers else "",
                               "views": compact(a.median_views) if a.median_views else "",
                               "rate": f"{a.engagement_rate:.1f}%" if a.engagement_rate else ""} for a in accounts[:3]],
@@ -130,7 +130,7 @@ class KolClientReport(http.Controller):
             creator_views, creator_eng = sum(pack.post_ids.mapped("views")), sum(pack.post_ids.mapped("engagements"))
             creators.append({
                 "name": pack.partner_id.name,
-                "accounts": [{"handle": a.handle.lstrip("@"), "platform": labels.get(a.platform, "")} for a in pack.account_id],
+                "accounts": [{"handle": a._shown(instead=""), "platform": labels.get(a.platform, "")} for a in pack.account_id],
                 "followers": compact(max(pack.account_id.mapped("followers"))) if any(pack.account_id.mapped("followers")) else "",
                 "posts": len(pack.post_ids), "views": compact(creator_views) if creator_views else "0",
                 "engagements": compact(creator_eng) if creator_eng else "0", "rate": rate(creator_eng, creator_views),

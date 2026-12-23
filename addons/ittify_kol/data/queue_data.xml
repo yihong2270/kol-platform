@@ -129,7 +129,7 @@
         <field name="is_alert" eval="True"/><field name="manager_only" eval="True"/>
     </record>
     <record id="queue_to_pay" model="kol.queue">
-        <field name="name">All payments to send</field>
+        <field name="name">Payments to send</field>
         <field name="description">Every approved fee not yet paid</field>
         <field name="key">to_pay</field><field name="section">3_close</field><field name="sequence">6</field>
         <field name="manager_only" eval="True"/>

@@ -206,6 +206,7 @@ input.ia-num { width: 130px !important; }
 .ia-stuck { margin-top: 34px; .ia-table { margin-top: 6px; } }
 .ia-fit b { font: 700 21px/1 $display; }
 .ia-soon { color: $warn; font-weight: 600; }
+.ia .ia-table .ia-group th { padding: 16px 0 10px; text-align: left; font: 600 15px/1.35 $text; color: $bad; border-bottom: 1px solid $line; }  // one reason for the rows below it
 .ia .ia-found { color: $muted; margin: 20px 0 4px; }
 .ia-stickybar {
     position: sticky; bottom: calc(#{$nav-h} + 10px + env(safe-area-inset-bottom, 0px)); z-index: 5; margin-top: 18px; padding: 10px 14px; background: $ink; color: #fff; border-radius: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-size: 14px;
@@ -225,8 +226,8 @@ input.ia-num { width: 130px !important; }
         .ia-tick { position: absolute; right: 0; top: 14px; width: auto; } .ia-acts { text-align: left !important; button:first-child { margin-left: 0; } }
     }
     .ia-sheet input { width: 100% !important; text-align: left !important; }
-    // Creators on a phone: numbers sit side by side, three to a line.
-    .ia-creators tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 10px; td:not([data-label]):not(.ia-tick), td[data-label="Accounts"] { grid-column: 1 / -1; } td[data-label="Fit"] { grid-column: 1 / -1; }
+    // Creators on a phone: numbers sit side by side, on one line.
+    .ia-creators tr { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0 8px; td:not([data-label]):not(.ia-tick), td[data-label="Accounts"] { grid-column: 1 / -1; } td[data-label="Fit"] { grid-column: 1 / -1; }
         td[data-label] { grid-template-columns: 1fr; gap: 0; align-content: start; } .ia-handles { flex-direction: row; flex-wrap: wrap; gap: 0 14px; } td[data-label="Accounts"]::before, td[data-label="Campaigns"] { display: none; } }
     .ia-check .ia-table { display: table; tbody { display: table-row-group; } thead { display: table-header-group; } tr { display: table-row; } td, tbody th { display: table-cell; border-bottom: 1px solid $line; padding: 7px 8px 7px 0; } }
 }
@@ -365,8 +366,9 @@ input.ia-num { width: 130px !important; }
     // A table that is only read: what it is on the left, its numbers on the right with their names behind them.
     .ia-table.is-short {
         tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: dense; gap: 1px 16px; align-items: baseline; } td { grid-column: 1; min-width: 0; }
-        td[data-label] { display: block; &::before { display: none; } > small { margin-top: 0; } }
-        td.n { grid-column: 2; text-align: right; font-weight: 600; &::after { content: " " attr(data-label); color: $muted; font-weight: 400; font-size: 14px; text-transform: lowercase; } } .ia-acts { grid-column: 1; &:not(:has(button, a)) { display: none; } }
+        td[data-label] { display: block; &::before { display: none; } > small { margin-top: 0; } &.is-said { color: $muted; &::before { display: inline; content: attr(data-label) " "; font-size: inherit; } } }
+        .ia-group { display: block; padding: 14px 0 10px; th { padding: 0; border: 0; } }
+        td.n { grid-column: 2; text-align: right; font-weight: 600; &::after { content: " " attr(data-label); color: $muted; font-weight: 400; font-size: 14px; text-transform: lowercase; } } .ia-acts { grid-column: 2; text-align: right !important; &:not(:has(button, a)) { display: none; } }
     }
 }
 .ia .ia-opening { margin-bottom: 30px; summary { cursor: pointer; } .ia-checks { margin-top: 14px; a { color: $ink; font-weight: 600; } } }
@@ -380,6 +382,7 @@ input.ia-num { width: 130px !important; }
 .ia .tk-flag { margin-top: 8px; color: $warn; font-weight: 600; font-size: 15px; }
 .tk-trend { margin: 18px 0 6px; svg { display: block; width: 100%; height: 84px; overflow: visible; } path { fill: none; stroke: $ink; stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; } figcaption { font-size: 13.5px; color: $muted; margin-top: 6px; } }
 .tk-posts { margin-top: 12px; td:first-child { max-width: 420px; } .tk-views { position: relative; min-width: 110px; i { position: absolute; right: 0; bottom: 6px; height: 3px; border-radius: 2px; background: $lime; max-width: calc(100% - 12px); } } }
+.ia .tk-asleep { margin: 0 0 6px; }
 .tk-bar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 20px; margin-bottom: 10px; } .tk-q input { min-height: 40px !important; width: 200px !important; }
 .tk-pick { display: flex; flex-wrap: wrap; gap: 6px; a { padding: 7px 12px; border-radius: 8px; box-shadow: inset 0 0 0 1.5px $line; text-decoration: none; font-weight: 500; font-size: 14.5px; b { font-weight: 500; color: $muted; } &:hover { box-shadow: inset 0 0 0 1.5px $ink; } } a[aria-current] { background: $ink; color: #fff; box-shadow: none; b { color: $quiet-dark; } } }
 .tk-table { thead a { text-decoration: none; color: inherit; &:hover { color: $ink; } } thead a[aria-current] { color: $ink; box-shadow: inset 0 -3px 0 $lime; } .tk-spark { width: 96px; svg { display: block; overflow: visible; } path { fill: none; stroke: $ink; stroke-width: 1.6; } } }

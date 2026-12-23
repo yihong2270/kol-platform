@@ -206,7 +206,7 @@
             <t t-set="page_title" t-value="campaign.name"/><t t-set="who" t-value="campaign.client_id.commercial_partner_id.name"/><t t-set="all_jobs" t-value="offer | jobs"/>
             <a class="kp-back" href="/my/kol/campaigns">Campaigns</a>
             <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{campaign._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="campaign.name"/>
-                <p class="kp-sub"><t t-out="who"/><t t-if="len(all_jobs.account_id) == 1">, <t t-out="platforms.get(all_jobs.account_id.platform)"/> @<t t-out="all_jobs.account_id.handle.lstrip('@')"/></t></p></div></div>
+                <p class="kp-sub"><t t-out="who"/><t t-if="len(all_jobs.account_id) == 1">, <t t-out="platforms.get(all_jobs.account_id.platform)"/> <t t-out="all_jobs.account_id._shown('@', '')"/></t></p></div></div>
             <div class="kp-deal" t-if="jobs">
                 <span class="kp-deal-fee" t-out="money(sum(jobs.mapped('agreed_fee')))"/>
                 <span class="kp-deal-for" t-if="len(jobs) == 1 and jobs.deliverables">for <t t-out="jobs._you_make()"/></span><span class="kp-deal-for" t-elif="len(jobs) &gt; 1">for <t t-out="len(jobs)"/> stages</span>
@@ -553,7 +553,7 @@
                     <div class="kp-rows">
                         <div t-foreach="accounts" t-as="account" class="kp-row kp-account">
                             <span class="kp-row-main">
-                                <strong>@<t t-out="account.handle.lstrip('@')"/></strong>
+                                <strong t-out="account._shown('@')"/>
                                 <small><span t-attf-class="kp-plat is-#{account.platform}" t-out="platforms.get(account.platform)"/><t t-if="account.followers">, <t t-out="compact(account.followers)"/> <span>followers</span></t></small>
                                 <small t-if="account.verified_by"><span class="kp-chip is-ok">Verified</span><button t-if="account.sudo().link_access" class="kp-textbtn kp-off" formaction="/my/kol/verify" name="action" t-attf-value="off:#{account.id}">Disconnect</button></small>
                                 <small t-if="not account.active or partner.kol_application == 'new' and partner.kol_stage == 'prospect'"><span class="kp-chip is-soon">Being checked</span></small>
@@ -688,7 +688,7 @@
             <dl class="kp-facts">
                 <div><dt>Post between</dt><dd><t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/></dd></div>
                 <div t-if="not staged"><dt>Platforms</dt><dd t-out="', '.join(campaign.platform_ids.mapped('name')) or '-'"/></div>
-                <div t-if="account and not staged"><dt>Your account</dt><dd><t t-out="platforms.get(account.platform)"/> @<t t-out="account.handle.lstrip('@')"/></dd></div>
+                <div t-if="account and not staged"><dt>Your account</dt><dd><t t-out="platforms.get(account.platform)"/> <t t-out="account._shown('@', '')"/></dd></div>
                 <div t-if="staged and len(parts) == 1"><dt>What you'd make</dt><dd><t t-call="ittify_kol.deal_work"><t t-set="part" t-value="parts[0]"/></t></dd></div>
                 <div t-if="campaign.product_url"><dt>Product page</dt><dd><a t-att-href="campaign.product_url if (campaign.product_url or '').startswith('http') else None" target="_blank" rel="noopener noreferrer nofollow">Open it</a></dd></div>
             </dl>
@@ -723,7 +723,7 @@
     <template id="portal_numbers" name="KOL portal: my numbers">
         <details t-if="stories" id="numbers"><summary>Your numbers</summary>
             <article t-foreach="stories" t-as="story" class="kp-story"><t t-set="a" t-value="story['account']"/>
-                <h3><span t-attf-class="kp-plat is-#{a.platform}" t-out="platforms.get(a.platform)"/> @<t t-out="a.handle.lstrip('@')"/></h3>
+                <h3><span t-attf-class="kp-plat is-#{a.platform}" t-out="platforms.get(a.platform)"/> <t t-out="a._shown('@', '')"/></h3>
                 <dl><div><dt>Followers</dt><dd t-out="compact(a.followers)"/></div><div t-if="a.growth_30d"><dt>30 days</dt><dd><t t-out="'%+.1f' % a.growth_30d"/>%</dd></div><div t-if="a.median_views"><dt>Views a post</dt><dd t-out="compact(a.median_views)"/></div>
                     <div t-if="a.avg_likes"><dt>Likes</dt><dd t-out="compact(a.avg_likes)"/></div><div t-if="a.avg_comments"><dt>Comments</dt><dd t-out="compact(a.avg_comments)"/></div><div t-if="a.avg_shares"><dt>Shares</dt><dd t-out="compact(a.avg_shares)"/></div><div t-if="a.avg_saves"><dt>Saves</dt><dd t-out="compact(a.avg_saves)"/></div></dl>
                 <svg t-if="story['trend']" viewBox="0 0 640 96" preserveAspectRatio="none" aria-hidden="true"><path t-att-d="story['trend']"/></svg>
