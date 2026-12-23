@@ -30,15 +30,8 @@ _logger = logging.getLogger(__name__)
 LINKISH = re.compile(r"https?:|www\.|://|\.(com|my|net|org|io|xyz|top|shop)\b/?", re.I)  # a name with a link in it is spam
 EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 BRAND_STAGES = ("Plan", "Creators confirm", "Live", "Results")
-# Shown on the landing page, marked "Example plan", until the roster can answer for itself. Client prices, not fees.
-EXAMPLE_CREATORS = [
-    ("TikTok, 1 video", "Beauty, Kuala Lumpur", 68_000, 2_210), ("Instagram, 1 Reel", "Lifestyle, Penang", 31_000, 1_170),
-    ("TikTok, 1 video", "Skincare, Johor Bahru", 26_000, 910), ("Facebook, 1 post", "Food, Melaka", 18_000, 650),
-    ("TikTok, 1 video", "Family, Kota Kinabalu", 64_000, 2_340), ("XiaoHongShu, 1 note", "Beauty, Kuala Lumpur", 52_000, 2_600),
-    ("TikTok, 1 video", "Fitness, Kuala Lumpur", 150_000, 6_500), ("Instagram, 1 Reel", "Fashion, Kuala Lumpur", 88_000, 4_550),
-    ("YouTube, 1 video", "Beauty, Petaling Jaya", 120_000, 6_500), ("TikTok, 1 video", "Comedy, Shah Alam", 210_000, 11_700),
-    ("YouTube, 1 video", "Tech, Cyberjaya", 180_000, 10_400),
-]
+# Until there are creators to sell, the landing page shows what posts like these usually do and says "For example": (views, client price).
+EXAMPLE_CREATORS = [(68_000, 2_210), (31_000, 1_170), (26_000, 910), (18_000, 650), (64_000, 2_340), (52_000, 2_600), (150_000, 6_500), (88_000, 4_550), (120_000, 6_500), (210_000, 11_700), (180_000, 10_400)]
 PLATFORM_NAMES = {"instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube", "facebook": "Facebook", "xhs": "XiaoHongShu"}
 
 
@@ -148,58 +141,34 @@ class BrandChannel(http.Controller):
 
     # ------------------------------------------------------------ public: landing, sign-up
 
-    def _landing_offer(self, stage, budget):
-        """What the landing page's plan card says for a budget. brand.js redraws it the same way as the budget moves."""
-        symbol, rows, views, spent = stage["symbol"], [], 0, 0
+    @staticmethod
+    def _landing_range():
+        """The smallest and the biggest budget the slider goes to."""
+        low = float(config.get(request.env, "min_budget") or 0) or 1000.0
+        return low, max(50_000.0, low * 20)
+
+    @staticmethod
+    def _landing_curve(stage):
+        """How many creators and views each budget buys. Until there are creators to sell, the examples: each budget takes what still fits."""
         if stage["open"]:
-            hit = next((point for point in reversed(stage["curve"]) if point["budget"] <= budget), None) or {"mix": [], "views": 0, "spent": 0}
-            for code in sorted(set(hit["mix"]), key=lambda c: -hit["mix"].count(c)):
-                count = hit["mix"].count(code)
-                rows.append({"key": str(count), "size": count, "title": PLATFORM_NAMES.get(code, code),
-                             "sub": f"{count} creators" if count > 1 else "1 creator", "views": "", "price": ""})
-            views, spent, creators = hit["views"], hit["spent"], len(hit["mix"])
-            said = f"{symbol} {spent:,.0f} of {symbol} {budget:,.0f}"
-        else:
-            for person in stage["example"]:
-                if spent + person["price"] <= budget:
-                    spent, views = spent + person["price"], views + person["views"]
-                    rows.append({"key": chr(65 + len(rows)), "size": person["price"], "title": person["title"], "sub": person["sub"],
-                                 "views": f"{compact(person['views'])} views", "price": f"{symbol} {person['price']:,.0f}"})
-            creators, said = len(rows), f"{symbol} {spent:,.0f} of {symbol} {budget:,.0f}"
-        return {"open": stage["open"], "caption": "Your budget buys about" if stage["open"] else "Example plan", "rows": rows, "creators": creators,
-                "views": compact(views), "spent": said, "cpv": f"{symbol} {spent / views:.3f}" if views else "0"}
+            return [{k: point[k] for k in ("budget", "creators", "views")} for point in stage["curve"]]
+        curve = []
+        for budget in range(500, 50_001, 100):
+            people = views = spent = 0
+            for seen, price in EXAMPLE_CREATORS:
+                if spent + price <= budget:
+                    people, views, spent = people + 1, views + seen, spent + price
+            if people and (not curve or curve[-1]["views"] < views):
+                curve.append({"budget": budget, "creators": people, "views": views})
+        return curve
 
-    def _landing_calendar(self):
-        """The example calendar: real dates, counted from today."""
-        env = request.env
-        today = fields.Date.context_today(env.user)
-        hours = int(config.get(env, "offer_hours") or 48)
-        first = today + timedelta(days=max(3, -(-hours // 24) + 1))
-        last = first + timedelta(days=13)
-        results = last + timedelta(days=7)
-        report = results + timedelta(days=1)
-        days = 35.0
-
-        def label(day):
-            return format_date(env, day, date_format="d MMM")
-
-        def row(name, text, kind, start, end, when, inside=True):
-            return {"name": name, "text": text, "kind": kind, "when": when, "inside": inside,
-                    "left": round(100 * (start - today).days / days, 2), "width": round(100 * (end - start).days / days, 2)}
-
-        return {"weeks": [{"left": 20 * i, "label": label(today + timedelta(days=7 * i))} for i in range(5)], "rows": [
-            row("Creators say yes", f"Each one gets your offer and has {hours} hours to answer.", "ask", today, first, f"{label(today)} to {label(first - timedelta(days=1))}", False),
-            row("Posts go live", "Every link shows up on your page with its views.", "live", first, last + timedelta(days=1), f"{label(first)} to {label(last)}"),
-            row("Results come in", "Creators send the numbers only they can see. We check them.", "tail", last + timedelta(days=1), report, f"{label(last + timedelta(days=1))} to {label(results)}"),
-            row("Report", "Views, reach, engagement and cost per view.", "end", report, report + timedelta(days=1), label(report), False),
-        ]}
-
-    def _landing_stages(self):
-        """An example launch in stages, drawn like a real one."""
-        start = fields.Date.context_today(request.env.user) + timedelta(days=6)
-        return request.env["kol.campaign"].sudo()._draw([{"name": name, "note": f"{count} creators", "stages": [
-            {"name": title, "make": liked[0], "qty": qty, "from": start + timedelta(days=first), "to": start + timedelta(days=last), "after": makes.MAKES[liked[0]][3], "send": 3, "tally": {}}
-            for title, first, last, liked, qty, _draft, _words in posts]} for name, count, _size, posts in makes.SHAPES["launch"][1]], least=20)
+    @staticmethod
+    def _landing_offer(curve, budget, is_open):
+        """What the pile shows for a budget. brand.js reads the curve the same way as the budget moves."""
+        hit = next((point for point in reversed(curve) if point["budget"] <= budget), None)
+        shown, people = hit or (curve or [{"creators": 1, "views": 0}])[0], hit["creators"] if hit else 1
+        return {"about": _("A bit more, and you get") if not hit else _("About") if is_open else _("For example"), "creators": people, "views": compact(shown["views"]) if shown["views"] else "",
+                "size": "is-many" if people > 5 else ""}
 
     @http.route("/brand", type="http", auth="public", website=True, sitemap=True)
     def brand_home(self, **kw):
@@ -209,19 +178,14 @@ class BrandChannel(http.Controller):
                 pass  # a shared link can carry a product and budget; staff can look with ?preview=1
             elif request.env.user._is_internal():
                 return request.redirect("/app")
-            low = float(config.get(request.env, "min_budget") or 0) or 1000.0
-            high = max(50_000.0, low * 20)
+            low, high = self._landing_range()
             budget = self._budget(kw.get("budget"))
             stage = request.env["kol.campaign"].sudo()._brand_curve(low, high)
-            stage = {**stage, "low": low, "high": high, "names": PLATFORM_NAMES, "symbol": request.env.company.currency_id.symbol,
-                     "example": [{"title": t, "sub": s, "views": v, "price": p} for t, s, v, p in EXAMPLE_CREATORS]}
-            ticks = [t for t in (1000, 2000, 5000, 10_000, 20_000, 50_000, 100_000, 200_000) if low <= t <= high]
+            curve, symbol = self._landing_curve(stage), request.env.company.currency_id.symbol
             at = max(0.0, min(1.0, math.log(budget / low) / math.log(high / low)))
             return self._render("ittify_kol.brand_landing", {
-                "product": (kw.get("product") or "")[:120], "budget": budget, "at": round(at, 4),
-                "offer": self._landing_offer(stage, budget), "calendar": self._landing_calendar(), "board": self._landing_stages(),
-                "stage_json": Markup(json.dumps(stage).replace("<", "\\u003c")),
-                "ticks": [(f"{t // 1000}k", round(math.log(t / low) / math.log(high / low), 4)) for t in ticks]})
+                "product": (kw.get("product") or "")[:120], "budget": budget, "at": round(at, 4), "offer": self._landing_offer(curve, budget, stage["open"]),
+                "stage_json": Markup(json.dumps({"low": low, "high": high, "symbol": symbol, "open": stage["open"], "curve": curve}).replace("<", "\\u003c"))})
         campaigns = request.env["kol.campaign"].sudo().search(
             [("is_self_serve", "=", True), ("client_id.commercial_partner_id", "=", brand.id)], order="id desc")
         needs = {c.id: self._needs(c) for c in campaigns}
@@ -308,8 +272,10 @@ class BrandChannel(http.Controller):
                 if post.get("then") == "creators":
                     return request.redirect("/brand/creators")
                 return request.redirect("/brand/new" + ("?" + urlencode(carry) if carry else ""))
+        budget = self._budget(post.get("budget"))
+        stage = request.env["kol.campaign"].sudo()._brand_curve(*self._landing_range()) if post.get("product") else None
         return self._render("ittify_kol.brand_signup", {
-            "errors": errors, "form": post, "budget": self._budget(post["budget"]) if post.get("budget") else 0,
+            "errors": errors, "form": post, "product": (post.get("product") or "")[:60], "offer": self._landing_offer(self._landing_curve(stage), budget, stage["open"]) if stage else None,
             "turnstile": turnstile.site_key(request.env)})
 
     # ------------------------------------------------------------ the brief

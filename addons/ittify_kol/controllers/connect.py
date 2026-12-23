@@ -85,7 +85,7 @@ class Invitation(http.Controller):
         env = request.env
         link = env["kol.brand.creator"].sudo().search([("token", "=", token)], limit=1) if len(token) >= 20 else None
         values = {"page_class": "is-join", "languages": active.items(), "current_lang": lang, "token": token, "errors": [], "form": post, "link": link,
-                  "names": PLATFORM_NAMES, "turnstile": "", "way": "gone"}
+                  "names": PLATFORM_NAMES, "turnstile": "", "way": "gone", "symbol": env.company.currency_id.symbol}
         if not link:
             log._hit("badlink", address(), 10, 3600)
             return request.render("ittify_kol.invited", values, status=404)

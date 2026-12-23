@@ -14,14 +14,17 @@
     <body class="kp ka">
         <t t-call="ittify_kol.auth_side"/>
         <main id="main" class="ka-form"><t t-out="0"/></main>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
 
     <template id="auth_side" name="Sign-in side panel">
+        <t t-set="path" t-value="request.httprequest.path"/>
         <header class="ka-side">
             <a class="ka-logo" href="/"><img t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/></a>
-            <div class="ka-say"><h1>Creator campaigns, start to finish</h1></div>
+            <div class="ka-say"><h1><t t-if="path.endswith('/totp')">Two-step code</t><t t-elif="path.endswith('/reset_password')">Choose a password</t><t t-elif="path.endswith('/signup')">Set up your login</t><t t-else="">Sign in</t></h1></div>
+            <div class="ka-scene" aria-hidden="true"><t t-call="ittify_kol.nine_watching"/></div>
         </header>
     </template>
 
@@ -32,7 +35,7 @@
     </template>
 
     <template id="login_instakol" inherit_id="web.login" name="InstaKOL sign-in" priority="99">
-        <xpath expr="//owl-component" position="replace"><h2>Sign in</h2></xpath>
+        <xpath expr="//owl-component" position="replace"/>
         <xpath expr="//form" position="attributes">
             <attribute name="t-attf-class">oe_login_form</attribute>
         </xpath>
@@ -44,19 +47,17 @@
     </template>
 
     <template id="reset_instakol" inherit_id="auth_signup.reset_password" name="InstaKOL reset password">
-        <xpath expr="//form" position="before"><h2 t-if="not message"><t t-if="token">Choose a password</t><t t-else="">Reset your password</t></h2></xpath>
         <xpath expr="//button[@type='submit']" position="replace">
             <button type="submit" class="btn btn-primary"><t t-if="token">Save password and sign in</t><t t-else="">Email me a link</t></button>
         </xpath>
     </template>
 
     <template id="signup_instakol" inherit_id="auth_signup.signup" name="InstaKOL set password">
-        <xpath expr="//form" position="before"><h2 t-if="not message">Set up your login</h2></xpath>
         <xpath expr="//button[@type='submit']" position="replace"><button type="submit" class="btn btn-primary">Save and sign in</button></xpath>
     </template>
 
     <template id="totp_instakol" inherit_id="auth_totp.auth_totp_form" name="InstaKOL two-step code">
-        <xpath expr="//h5" position="replace"><h2>Two-step code</h2></xpath>
+        <xpath expr="//h5" position="replace"/>
         <xpath expr="//div[hasclass('text-muted')]" position="replace"><p class="ka-hint">Type the six-digit code from your authenticator app, or one of your backup codes.</p></xpath>
     </template>
 

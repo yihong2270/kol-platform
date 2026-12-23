@@ -21,11 +21,11 @@ from ..services.roster_csv import ints
 from .home import InstaKolHome, home_for
 
 DOORS = {
-    "brand": {"path": "/brand/login", "title": "Brand sign-in", "side": "Your plans, live campaigns, receipts and reports",
+    "brand": {"path": "/brand/login", "title": "Brand sign-in",
               "new": ("New to InstaKOL?", "/brand", "See what your budget buys")},
-    "creator": {"path": "/creator/login", "title": "Creator sign-in", "side": "Deals to apply for, your offers, your numbers and your money",
+    "creator": {"path": "/creator/login", "title": "Creator sign-in",
                 "new": ("Not on InstaKOL yet?", "/join", "Join as a creator")},
-    "team": {"path": "/team/login", "title": "Team sign-in", "side": "For InstaKOL staff. You need your phone for the second step", "new": None},
+    "team": {"path": "/team/login", "title": "Team sign-in", "new": None},
 }
 
 
@@ -58,7 +58,7 @@ class Doors(InstaKolHome):
         go = inside(redirect) if shared(redirect) else ""
         if request.session.uid:
             return request.redirect(go or home_for(request.session.uid))
-        return request.render("ittify_kol.door_choose", {"doors": DOORS, "carry": f"?{urlencode({'redirect': go})}" if go else ""})
+        return request.render("ittify_kol.door_choose", {"carry": f"?{urlencode({'redirect': go})}" if go else ""})
 
     @http.route()
     def web_login(self, redirect=None, **kw):

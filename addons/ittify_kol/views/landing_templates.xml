@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- The landing page. One thing to do: a product, a budget, Get my plan. Everything else is a picture with a few words.
+         The pile next to the form is what the budget buys: the big post holds up the visitor's own product, one small post for every other creator. -->
+    <template id="landing_pile" name="Brand channel: what a budget buys">
+        <t t-set="art" t-value="'/ittify_kol/static/img/art/'"/>
+        <div t-attf-class="lp-pile #{offer['size']}" data-lp="pile" t-att-data-art="art" t-att-data-v="static_v">
+            <div class="lp-big"><img t-attf-src="#{art}holding.svg?v=#{static_v}" alt="" width="200" height="356"/><b data-lp="name" aria-hidden="true" t-out="product or 'Glow Serum 30ml'"/><t t-call="ittify_kol.nine_watching"/></div>
+            <div class="lp-side">
+                <p class="lp-buys" aria-live="polite"><small data-lp="about" t-out="offer['about']"/> <span><b data-lp="creators" t-out="offer['creators']"/> <span data-lp="people" t-out="'creator' if offer['creators'] == 1 else 'creators'"/></span> <span t-att-hidden="None if offer['views'] else 'hidden'"><b data-lp="views" t-out="offer['views']"/> views</span></p>
+                <div class="lp-small" data-lp="small" aria-hidden="true"><img t-foreach="range(1, offer['creators'])" t-as="i" t-attf-src="#{art}post-#{(i - 1) % 12 + 1}.svg?v=#{static_v}" t-attf-style="--i:#{i}" alt="" width="90" height="160"/></div>
+            </div>
+        </div>
+    </template>
+
+    <template id="brand_landing" name="Brand channel: landing">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Buy a creator campaign online</t>
+            <t t-set="page_about">Tell InstaKOL your product and budget. See the creators and the price, pay online, and get posts, results and a report.</t>
+            <t t-set="page_class">is-land</t>
+            <t t-set="art" t-value="'/ittify_kol/static/img/art/'"/>
+            <t t-set="page_hero">
+                <section class="lp-hero"><div class="kb-wide lp-top">
+                    <form action="/brand/start" method="get" class="lp-ask" data-lp-ask="1">
+                        <script type="application/json" t-out="stage_json"/>
+                        <h1 class="lp-line">
+                            <label for="ask-product">I have a product,</label>
+                            <input id="ask-product" name="product" type="text" required="required" maxlength="120" placeholder="Glow Serum 30ml" autocomplete="off" t-att-value="product"/>
+                            <span><label for="ask-budget">and a budget,</label> <span class="lp-money"><t t-out="symbol"/> <input id="ask-budget" name="budget" type="text" inputmode="numeric" required="required" autocomplete="off" t-att-value="'{:,.0f}'.format(budget)"/></span></span>
+                        </h1>
+                        <div class="lp-slide" t-attf-style="--p: #{at}"><input type="range" min="0" max="1000" t-att-value="int(at * 1000)" aria-label="Budget"/></div>
+                        <div class="lp-go"><button class="kp-btn">Get my plan</button><p>Free to see.</p></div>
+                    </form>
+                    <t t-call="ittify_kol.landing_pile"/>
+                </div></section>
+            </t>
+
+            <section class="lp-posters" id="run" aria-label="How it runs">
+                <article class="lp-poster is-pick"><h2>Pick your creators.</h2><p>Every price is up front.</p>
+                    <div class="lp-crew" aria-hidden="true"><span t-foreach="[('aisyah', '1,170'), ('hafiz', '650'), ('mei', '2,210'), ('priya', '910')]" t-as="one"><img t-attf-src="#{art}person-#{one[0]}.svg?v=#{static_v}" alt="" width="200" height="240" loading="lazy"/><b t-out="symbol + ' ' + one[1]"/></span></div></article>
+                <article class="lp-poster is-post"><h2>They post.</h2><p>On the days you chose.</p>
+                    <div class="lp-phone" aria-hidden="true"><img t-attf-src="#{art}post-9.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/></div><img class="lp-hearts" t-attf-src="#{art}hearts.svg?v=#{static_v}" alt="" width="120" height="260" loading="lazy"/></article>
+                <article class="lp-poster is-count"><h2>You see what it did.</h2><p>Views, reach, cost per view.</p>
+                    <div class="lp-bars" aria-hidden="true"><i t-foreach="(22, 38, 31, 52, 60, 78, 100)" t-as="high" t-attf-style="--h:#{high}%"/></div></article>
+                <article class="lp-poster is-launch"><h2>Or run a whole launch.</h2><p>Drag the stages. We book the people.</p>
+                    <div class="lp-gantt" aria-hidden="true"><i style="--x:0%;--w:22%">Teaser</i><i style="--x:19%;--w:36%" class="is-held">Launch<img t-attf-src="#{art}paw.svg?v=#{static_v}" alt="" width="300" height="150" loading="lazy"/></i><i style="--x:34%;--w:44%">Reviews</i><i style="--w:26%" class="is-last">Last call</i></div></article>
+            </section>
+
+            <section class="lp-own" id="own">
+                <div><h2 class="lp-h">Already have creators?</h2><p class="lp-under">Bring your Excel. We keep the numbers fresh.</p><a class="kp-btn" href="/brand/signup?then=creators">Upload my list</a></div>
+                <div class="lp-list"><img t-attf-src="#{art}sheet.svg?v=#{static_v}" alt="" width="460" height="298" loading="lazy"/></div>
+            </section>
+
+            <section class="lp-faq" id="questions" aria-label="Questions">
+                <details name="faq"><summary>What if a creator says no?</summary><p>The money goes to the next best creator. If nobody fits, it goes back to you.</p></details>
+                <details name="faq"><summary>Are the numbers real?</summary><p>Views and likes come from the platforms. Reach comes from the creator's own insights, checked against them.</p></details>
+                <details name="faq"><summary>What does the price cover?</summary><p>The creator, the checks and the report. No subscription.</p></details>
+                <details name="faq"><summary>How do I pay?</summary><p>By card or FPX, through Stripe, once you like the plan.</p></details>
+            </section>
+            <t t-set="page_end">
+                <section class="lp-end"><div class="kb-wide"><h2><span>Your product.</span> <span>Their audience.</span></h2><a class="kp-btn" href="#ask-product">Get my plan</a><img t-attf-src="#{art}nine-pounce.svg?v=#{static_v}" alt="" width="516" height="372" loading="lazy"/></div></section>
+            </t>
+        </t>
+    </template>
+</odoo>

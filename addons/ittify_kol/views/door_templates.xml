@@ -1,25 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Three separate sign-in pages, two-step sign-in, everyone's security page. -->
+<!-- Where people arrive: three separate sign-in pages, passwords, two-step sign-in, everyone's security page. Joining and signing up share the shell.
+     One field of colour with a picture in it, one short form. Lime is the brands' door, coral the creators', ink the team's. -->
 <odoo>
     <template id="door_shell" name="Doors: shell">&lt;!DOCTYPE html&gt;
 <html t-att-lang="(request.env.lang or 'en_US').replace('_', '-')">
     <head>
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-        <meta name="theme-color" t-att-content="'#1A1918' if kind == 'team' else '#C8F250'"/>
-        <meta name="robots" content="noindex"/>
+        <meta name="theme-color" t-att-content="{'team': '#1A1918', 'creator': '#FF6A4D'}.get(kind, '#C8F250')"/>
+        <t t-if="page_about"><meta name="description" t-att-content="page_about"/></t><meta t-else="" name="robots" content="noindex"/>
         <title><t t-out="page_title"/> | InstaKOL</title>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
+        <link rel="apple-touch-icon" t-attf-href="/ittify_kol/static/img/apple-touch-icon.png?v=#{static_v}"/>
+        <t t-if="card_title" t-call="ittify_kol.share_card"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script t-if="turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>
     </head>
     <body t-attf-class="kp ka is-#{kind or 'none'}">
-        <header class="ka-side">
+        <header t-attf-class="ka-side #{'has-picture' if picture else ''}">
             <a class="ka-logo" href="/"><img t-attf-src="/ittify_kol/static/img/#{'logo_light.svg' if kind == 'team' else 'logo.svg'}?v=#{static_v}" alt="InstaKOL"/></a>
             <div class="ka-say"><h1 t-out="side_title"/><p t-if="side_text" t-out="side_text"/></div>
-            <p class="ka-new" t-if="door and door['new']"><t t-out="door['new'][0]"/> <a t-att-href="door['new'][1]" t-out="door['new'][2]"/></p>
+            <div class="ka-scene" aria-hidden="true"><t t-if="picture" t-out="picture"/><t t-else="" t-call="ittify_kol.nine_watching"/></div>
         </header>
-        <main id="main" class="ka-form"><t t-out="0"/></main>
+        <main id="main" t-attf-class="ka-form #{form_class or ''}"><t t-out="0"/></main>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
@@ -27,11 +31,10 @@
 
     <template id="door_choose" name="Doors: which one">
         <t t-call="ittify_kol.door_shell">
-            <t t-set="page_title">Sign in</t><t t-set="side_title">Creator campaigns, start to finish</t>
-            <h2>Sign in</h2>
-            <nav class="ka-doors">
-                <a t-attf-href="/brand/login#{carry}"><strong>I'm a brand</strong><small t-out="doors['brand']['side']"/></a>
-                <a t-attf-href="/creator/login#{carry}"><strong>I'm a creator</strong><small t-out="doors['creator']['side']"/></a>
+            <t t-set="page_title">Sign in</t><t t-set="side_title">Sign in</t><t t-set="form_class">is-long</t>
+            <nav class="ka-doors" aria-label="Sign in">
+                <a t-attf-href="/brand/login#{carry}" class="is-brand"><img t-attf-src="/ittify_kol/static/img/art/box.svg?v=#{static_v}" alt="" width="200" height="240"/><strong>I'm a brand</strong></a>
+                <a t-attf-href="/creator/login#{carry}" class="is-creator"><img t-attf-src="/ittify_kol/static/img/art/person-mei.svg?v=#{static_v}" alt="" width="200" height="240"/><strong>I'm a creator</strong></a>
             </nav>
             <p class="ka-hint">Work at InstaKOL? <a t-attf-href="/team/login#{carry}">Team sign-in</a></p>
         </t>
@@ -39,8 +42,7 @@
 
     <template id="door" name="Doors: sign in">
         <t t-call="ittify_kol.door_shell">
-            <t t-set="page_title" t-value="door['title']"/><t t-set="side_title" t-value="door['title']"/><t t-set="side_text" t-value="door['side']"/>
-            <h2>Sign in</h2>
+            <t t-set="page_title" t-value="door['title']"/><t t-set="side_title" t-value="door['title']"/>
             <p t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
             <p t-elif="again" class="alert alert-success" role="status">You were signed out to keep the account safe. Sign in again to carry on.</p>
             <form method="post" t-att-action="door['path']">
@@ -50,27 +52,26 @@
                 <t t-call="ittify_kol.human_check"/>
                 <button type="submit" class="btn-primary">Sign in</button>
             </form>
+            <p t-if="door['new']" class="ka-hint ka-new"><t t-out="door['new'][0]"/> <a t-att-href="door['new'][1]" t-out="door['new'][2]"/></p>
         </t>
     </template>
 
     <template id="door_forgot" name="Doors: forgot password">
         <t t-call="ittify_kol.door_shell">
-            <t t-set="page_title">Forgot password</t><t t-set="side_title">Get back in</t>
+            <t t-set="page_title">Forgot password</t><t t-set="side_title">Forgot your password?</t>
             <a class="kp-back" href="/login">Back to sign in</a>
-            <h2>Forgot your password?</h2>
             <t t-if="not mail">
-                <p class="ka-hint">We can't email a link right now. Write to us from the address you signed up with, and we'll send you one.</p>
+                <p class="ka-hint">We can't email a link right now. Write to us from the address you signed up with.</p>
                 <p class="ka-reach"><t t-call="ittify_kol.reach_us"/></p>
             </t>
             <t t-elif="done">
                 <p class="alert alert-success" role="status">If <b t-out="login"/> has an account, a link is on its way. It works for four hours.</p>
-                <p class="ka-hint">Nothing after a few minutes? Look in your spam folder, or try another address you may have used.</p>
+                <p class="ka-hint">Nothing there? Look in your spam folder.</p>
                 <p><a href="/web/reset_password">Try another email</a></p>
             </t>
             <form t-else="" method="post" action="/web/reset_password">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <p t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
-                <p class="ka-hint">Type your email and we'll send a link to choose a new one.</p>
                 <div class="mb-3"><label for="f-login">Email</label><input id="f-login" name="login" type="email" autocapitalize="none" autocomplete="username" required="required" maxlength="120" t-att-value="login"/></div>
                 <t t-call="ittify_kol.human_check"/>
                 <button type="submit" class="btn-primary">Email me a link</button>
@@ -93,7 +94,7 @@
             <t t-elif="state == 'old'"><h2>This link doesn't work any more</h2><p class="ka-hint">It's older than three days, or the address changed since.</p><a class="kp-btn" t-att-href="'/account/email' if me else '/login'"><t t-if="me">Get a new one</t><t t-else="">Sign in</t></a></t>
             <t t-else="">
                 <h2><t t-if="state == 'sent'">Look in your inbox</t><t t-else="">Confirm your email</t></h2>
-                <p class="ka-hint">We sent a link to <b t-out="who"/>. Open it within three days. Nothing there? Look in your spam folder.</p>
+                <p class="ka-hint">We sent a link to <b t-out="who"/>. Nothing there? Look in your spam folder.</p>
                 <form method="post" action="/account/email"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="mb-3"><label for="e-mail">Wrong address, or want it again?</label><input id="e-mail" name="email" type="email" autocapitalize="none" autocomplete="email" required="required" maxlength="120" t-att-value="who"/></div>
                     <button type="submit" class="btn-primary">Send the link again</button></form>
@@ -112,7 +113,7 @@
     <template id="two_step" name="Doors: two-step set-up">
         <t t-call="ittify_kol.door_shell">
             <t t-set="page_title">Two-step sign-in</t><t t-set="kind" t-value="user._kol_door()"/>
-            <t t-set="side_title">Two-step sign-in</t><t t-set="side_text">A password alone can be stolen. With this, nobody gets in without your phone.</t>
+            <t t-set="side_title">Two-step sign-in</t><t t-set="side_text">Nobody gets in without your phone.</t>
             <t t-if="codes">
                 <h2>Save these backup codes</h2>
                 <p class="ka-hint">Each one signs you in once if you lose your phone. They aren't shown again.</p>
@@ -120,9 +121,8 @@
                 <a class="kp-btn" t-att-href="home">I've saved them</a>
             </t>
             <t t-else="">
-                <h2><t t-if="needed">One more step</t><t t-else="">Set up two-step sign-in</t></h2>
                 <p t-if="error" class="alert alert-danger" role="alert" t-out="error"/>
-                <p class="ka-hint">Scan this with Google Authenticator, 1Password or any authenticator app, then type the six digits it shows.</p>
+                <p class="ka-hint">Scan this with an authenticator app, like Google Authenticator. Then type its six digits.</p>
                 <img class="ka-qr" t-attf-src="data:image/png;base64,#{qr}" alt="QR code for your authenticator app" width="190" height="190"/>
                 <p class="ka-hint">Can't scan? Type this key: <b class="ka-key" t-out="secret"/></p>
                 <form method="post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
@@ -189,6 +189,6 @@
     </template>
 
     <template id="too_fast" name="InstaKOL: slow down">
-        <t t-call="ittify_kol.oops"><t t-set="oops_title">Slow down a moment</t><t t-set="oops_text">That was a lot of requests in a short time. Wait a few minutes, then try again.</t></t>
+        <t t-call="ittify_kol.oops"><t t-set="oops_title">Slow down a moment</t><t t-set="oops_text">Wait a few minutes, then try again.</t><t t-set="oops_nine">nine-loaf</t></t>
     </template>
 </odoo>

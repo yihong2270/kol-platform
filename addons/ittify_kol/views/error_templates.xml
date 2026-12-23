@@ -13,6 +13,7 @@
     </head>
     <body class="kp ko">
         <main>
+            <img class="ko-nine" t-attf-src="/ittify_kol/static/img/art/#{oops_nine or 'nine-oops'}.svg?v=#{static_v}" alt="" width="312" height="362"/>
             <h1 t-out="oops_title"/>
             <p t-out="oops_text"/>
             <a class="kp-btn" href="/">Back to InstaKOL</a>
@@ -24,19 +25,19 @@
 
     <template id="oops_404" inherit_id="http_routing.404" name="InstaKOL error 404">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
-            <t t-call="ittify_kol.oops"><t t-set="oops_title">Page not found</t><t t-set="oops_text">It may have moved, or the link is missing a piece.</t></t>
+            <t t-call="ittify_kol.oops"><t t-set="oops_title">Page not found</t><t t-set="oops_text">The link may be missing a piece.</t></t>
         </xpath>
     </template>
 
     <template id="oops_403" inherit_id="http_routing.403" name="InstaKOL error 403">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
-            <t t-call="ittify_kol.oops"><t t-set="oops_title">You can’t open this page</t><t t-set="oops_text">Your login doesn’t have access to it. Sign in with another account if you have one.</t></t>
+            <t t-call="ittify_kol.oops"><t t-set="oops_title">You can’t open this page</t><t t-set="oops_text">Your login doesn’t reach this far.</t></t>
         </xpath>
     </template>
 
     <template id="oops_400" inherit_id="http_routing.400" name="InstaKOL error 400">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
-            <t t-call="ittify_kol.oops"><t t-set="oops_title">That didn’t go through</t><t t-set="oops_text">Go back and try again. If you left the page open for a long time, reload it first.</t></t>
+            <t t-call="ittify_kol.oops"><t t-set="oops_title">That didn’t go through</t><t t-set="oops_text">Go back, reload the page and try again.</t></t>
         </xpath>
     </template>
 
@@ -53,6 +54,7 @@
                         @font-face { font-family: "Instrument Sans"; src: url("/ittify_kol/static/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 400 700; }
                         body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #C8F250; color: #1A1918; font: 19px/1.5 "Instrument Sans", system-ui, sans-serif; }
                         main { max-width: 720px; padding: 32px 24px 60px; text-align: center; }
+                        img { display: block; width: 190px; height: auto; margin: 0 auto 30px; }
                         h1 { margin: 0; font: 700 clamp(36px, 5vw, 60px)/1.05 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -0.028em; }
                         p { margin: 16px 0 28px; }
                         a { display: inline-block; padding: 21px 30px; border-radius: 10px; background: #1A1918; color: #fff; font-size: 16px; font-weight: 600; line-height: 1; text-decoration: none; }
@@ -62,8 +64,9 @@
                 </head>
                 <body>
                     <main>
+                        <img src="/ittify_kol/static/img/art/nine-oops.svg" alt="" width="312" height="362"/>
                         <h1>Something broke</h1>
-                        <p>It’s on our side and it has been logged. Try again in a minute.</p>
+                        <p>It’s on our side. Try again in a minute.</p>
                         <a href="/">Back to InstaKOL</a>
                         <pre t-if="debug and traceback" t-out="traceback"/>
                     </main>
@@ -74,7 +77,7 @@
 
     <template id="oops_http_error" inherit_id="http_routing.http_error" name="InstaKOL error http_error">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
-            <t t-call="ittify_kol.oops"><t t-set="oops_title">Something broke</t><t t-set="oops_text">It’s on our side and it has been logged. Try again in a minute.</t></t>
+            <t t-call="ittify_kol.oops"><t t-set="oops_title">Something broke</t><t t-set="oops_text">It’s on our side. Try again in a minute.</t></t>
         </xpath>
     </template>
 </odoo>

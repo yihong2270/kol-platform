@@ -31,9 +31,6 @@
                 <t t-elif="practice"><a href="/app/practice">Back to the staff app</a></t>
                 <t t-else="">
                     <a t-if="page_class == 'is-join'" href="/brand" class="is-wide">For brands</a>
-                    <a t-if="page_class == 'is-land'" href="#run" class="is-wide">How it runs</a>
-                    <a t-if="page_class == 'is-land'" href="#own" class="is-wide">Your own creators</a>
-                    <a t-if="page_class == 'is-land'" href="#questions" class="is-wide">Questions</a>
                     <a t-if="page_class != 'is-join'" href="/join" class="is-wide">For creators</a>
                     <a href="/brand/login">Sign in</a>
                 </t>
@@ -87,101 +84,6 @@
     </template>
 
     <!-- ============================================================ landing (signed out) -->
-    <template id="brand_landing" name="Brand channel: landing">
-        <t t-call="ittify_kol.brand_shell">
-            <t t-set="page_title">Buy a creator campaign online</t>
-            <t t-set="page_about">Tell InstaKOL your product and budget. See the creators and the price, pay online, and get posts, results and a report.</t>
-            <t t-set="page_class">is-land</t>
-            <t t-set="page_hero">
-                <section class="lp-hero"><div class="kb-wide lp-top">
-                    <form action="/brand/start" method="get" class="lp-ask" data-lp-ask="1">
-                        <script type="application/json" t-out="stage_json"/>
-                        <h1 class="lp-line">
-                            <label for="ask-product">I have a product,</label>
-                            <input id="ask-product" name="product" type="text" required="required" maxlength="120" placeholder="Glow Serum 30ml" autocomplete="off" t-att-value="product"/>
-                            <span><label for="ask-budget">and a budget,</label> <span class="lp-money"><t t-out="symbol"/> <input id="ask-budget" name="budget" type="text" inputmode="numeric" required="required" autocomplete="off" t-att-value="'{:,.0f}'.format(budget)"/></span></span>
-                        </h1>
-                        <div class="lp-slide" t-attf-style="--p: #{at}">
-                            <input type="range" min="0" max="1000" t-att-value="int(at * 1000)" aria-label="Budget"/>
-                            <div class="lp-ticks" aria-hidden="true"><span t-foreach="ticks" t-as="tick" t-attf-style="--t: #{tick[1]}" t-out="tick[0]"/></div>
-                        </div>
-                        <div class="lp-go"><button class="kp-btn">Get my plan</button><p>Free to see. You pay only when you like the plan.</p></div>
-                    </form>
-                    <section t-attf-class="lp-plan#{' is-open' if offer['open'] else ''}" aria-live="polite" aria-label="What the budget buys">
-                        <header><h2 data-lp="caption" t-out="offer['caption']"/><p data-lp="spent" t-out="offer['spent']"/></header>
-                        <div class="kb-share" data-lp="share" aria-hidden="true"><i t-foreach="offer['rows']" t-as="row" t-attf-style="flex-grow:#{row['size']}" t-out="row['key']"/></div>
-                        <ul data-lp="rows">
-                            <li t-foreach="offer['rows'][:4]" t-as="row"><b t-out="row['key']"/><span><strong t-out="row['title']"/><small t-out="row['sub']"/></span><em t-out="row['views']"/><strong t-out="row['price']"/></li>
-                        </ul>
-                        <p class="lp-more" data-lp="more" t-out="'and %s more' % (len(offer['rows']) - 4) if len(offer['rows']) &gt; 4 else ''"/>
-                        <dl>
-                            <div><dt>Creators</dt><dd data-lp="creators" t-out="offer['creators']"/></div>
-                            <div><dt>Expected views</dt><dd data-lp="views" t-out="offer['views']"/></div>
-                            <div><dt>Cost per view</dt><dd data-lp="cpv" t-out="offer['cpv']"/></div>
-                        </dl>
-                    </section>
-                </div></section>
-            </t>
-
-            <section class="lp-sec" id="run">
-                <div class="lp-intro"><h2 class="lp-h">Pay today and this is your calendar</h2><p class="lp-under">Two weeks of posting, as an example. You pick the dates.</p></div>
-                <div class="lp-cal">
-                    <div class="lp-cal-head" aria-hidden="true"><span t-foreach="calendar['weeks']" t-as="w" t-attf-style="left:#{w['left']}%" t-out="w['label']"/></div>
-                    <ol>
-                        <li t-foreach="calendar['rows']" t-as="row">
-                            <div><h3 t-out="row['name']"/><p t-out="row['text']"/></div>
-                            <span class="lp-cal-lane"><i t-attf-class="is-#{row['kind']}" t-attf-style="left:#{row['left']}%;width:#{row['width']}%"><t t-if="row['inside']" t-out="row['when']"/></i><em t-if="not row['inside']" t-attf-style="left:#{row['left'] + row['width']}%" t-out="row['when']"/></span>
-                        </li>
-                    </ol>
-                </div>
-            </section>
-
-            <section class="lp-sec" id="stages">
-                <div class="lp-intro"><h2 class="lp-h">One round of posts, or a whole launch</h2><p class="lp-under">Drag stages onto a calendar. Each has its own creators, its own dates and a day its results are due. Ask to see a draft first if you want one.</p></div>
-                <div class="kc-mine lp-stages"><t t-call="ittify_kol.calendar_board"/></div>
-            </section>
-
-            <section class="lp-sec">
-                <div class="lp-intro"><h2 class="lp-h">Then you get a report you can forward</h2><p class="lp-under">One page, by private link, with an Excel behind it. It fills in while posts are still going up.</p></div>
-                <div class="lp-report" role="img" aria-label="Example report: views, reach, engagement and cost per view, with views by creator">
-                    <header><strong>Glow Serum 30ml</strong><span>Example report</span></header>
-                    <dl><div><dt>Views</dt><dd>154K<small>8% over plan</small></dd></div><div><dt>Reach</dt><dd>115K<small>from creators' insights</small></dd></div><div><dt>Engagement</dt><dd>5.8%<small>8,930 likes, comments, shares, saves</small></dd></div><div><dt>Cost per view</dt><dd>RM 0.032<small>RM 4,940 spent</small></dd></div></dl>
-                    <ul>
-                        <li><span>Creator A, TikTok</span><i style="--v:100%"/><b>72K</b></li>
-                        <li><span>Creator B, Instagram</span><i style="--v:57%"/><b>41K</b></li>
-                        <li><span>Creator C, TikTok</span><i style="--v:39%"/><b>28K</b></li>
-                        <li><span>Creator D, Facebook</span><i style="--v:18%"/><b>13K</b></li>
-                    </ul>
-                </div>
-            </section>
-
-            <section class="lp-sec lp-own" id="own">
-                <div><h2 class="lp-h">Already work with creators?</h2><p class="lp-under">Upload the Excel you track them in, however messy. We keep everyone's numbers fresh, you invite them by link, and run your campaigns together here.</p>
-                    <p class="lp-own-go"><a class="kp-btn" href="/brand/signup?then=creators">Upload my list</a></p></div>
-                <div class="lp-own-board" role="img" aria-label="Example: your creators with followers, likes and comments a post, kept up to date">
-                    <header><strong>Your creators</strong><span>Example list</span></header>
-                    <table><thead><tr><th>Creator</th><th>Followers</th><th>Likes</th><th>Comments</th><th>30 days</th></tr></thead>
-                        <tbody><tr><td>Mira<small>TikTok</small></td><td>120K</td><td>5.1K</td><td>289</td><td>+8.8%</td></tr><tr><td>Jason<small>Instagram</small></td><td>88K</td><td>2.4K</td><td>61</td><td>+1.2%</td></tr><tr><td>Siti<small>XiaoHongShu</small></td><td>12K</td><td>304</td><td>12</td><td>+4.0%</td></tr></tbody></table></div>
-            </section>
-
-            <section class="lp-sec lp-ask-us" id="questions">
-                <h2 class="lp-h">Questions</h2>
-                <div class="lp-faq">
-                    <details name="faq" open="open"><summary>What if a creator says no?</summary><p>The money goes to the next best creator who fits. If nobody does, it goes back to the card or bank you paid with.</p></details>
-                    <details name="faq"><summary>Who are the creators?</summary><p>People on our roster in Malaysia who post on Instagram, TikTok, YouTube, Facebook and XiaoHongShu. You see their followers, typical views, engagement and price first, and their names once they accept.</p></details>
-                    <details name="faq"><summary>What does the price cover?</summary><p>The creator, the offer, the checks and the report. One price per creator, no subscription.</p></details>
-                    <details name="faq"><summary>Are the numbers real?</summary><p>Views, likes and comments are read from the platforms. Reach comes from the creator's own insights page and is checked against them.</p></details>
-                    <details name="faq"><summary>Can I tell creators what to say?</summary><p>Your brief goes to every creator. They say it in their own way, because that's what their audience follows. If you want to see a post before it goes up, ask for drafts: you get three days to say yes or ask for one change.</p></details>
-                    <details name="faq"><summary>Can I run campaigns with my own creators?</summary><p>Yes. Upload your list and invite them. You agree the fee and pay them yourself; we send the brief, collect and track the posts, and write the report.</p></details>
-                    <details name="faq"><summary>How do I pay?</summary><p>Online, by card or FPX, through Stripe.</p></details>
-                </div>
-            </section>
-            <t t-set="page_end">
-                <section class="lp-end"><div class="kb-wide"><h2>Your product. Their audience.</h2><a class="kp-btn kp-btn-hot" href="#ask-product">Get my plan</a></div></section>
-            </t>
-        </t>
-    </template>
-
     <template id="brand_terms" name="Brand channel: terms and privacy">
         <t t-call="ittify_kol.brand_shell">
             <t t-set="page_title">Terms and privacy</t>
@@ -243,35 +145,23 @@
 
     <!-- ============================================================ sign-up -->
     <template id="brand_signup" name="Brand channel: sign-up">
-        <t t-call="ittify_kol.brand_shell">
-            <t t-set="page_title">Create your account</t>
-            <div class="kb-two">
-                <div>
-                    <h1 class="kb-title"><t t-if="form.get('product')">One step to your plan</t><t t-else="">Create your brand account</t></h1>
-                    <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
-                    <form class="kp-form" method="post" action="/brand/signup">
-                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                        <input type="hidden" name="product" t-att-value="form.get('product') or ''"/><input type="hidden" name="budget" t-att-value="form.get('budget') or ''"/><input type="hidden" name="then" t-att-value="form.get('then') or ''"/>
-                        <div class="kp-field"><label for="b-company">Company or brand</label><input id="b-company" name="company" type="text" required="required" autocomplete="organization" t-att-value="form.get('company')"/></div>
-                        <div class="kp-pair">
-                            <div class="kp-field"><label for="b-name">Your name</label><input id="b-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
-                            <div class="kp-field"><label for="b-phone">Phone (optional)</label><input id="b-phone" name="phone" type="tel" autocomplete="tel" t-att-value="form.get('phone')"/></div>
-                        </div>
-                        <div class="kp-field"><label for="b-email">Work email</label><input id="b-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
-                        <div class="kp-field"><label for="b-pass">Password (10 characters or more)</label><input id="b-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
-                        <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
-                        <t t-call="ittify_kol.human_check"/>
-                        <div><button class="kp-btn kp-btn-hot" type="submit">Create account</button></div>
-                        <p class="kp-hint">Have one already? <a href="/brand/login">Sign in</a></p>
-                    </form>
-                </div>
-                <aside class="kb-carry">
-                    <h2>What happens next</h2>
-                    <dl t-if="form.get('product')"><div><dt>Product</dt><dd t-out="form['product'][:120]"/></div><div t-if="budget"><dt>Budget</dt><dd t-out="money(budget)"/></div></dl>
-                    <ol t-if="form.get('then') == 'creators'"><li>Upload the list you keep, in any layout.</li><li>Check what we read, then we start tracking everyone on it.</li><li>Invite the ones you want and run campaigns together.</li></ol>
-                    <ol t-else=""><li>Tell us who the product is for and when posts should go up.</li><li>See your creators, with followers, typical views and price.</li><li>Pay if you like it. Nothing is charged before that.</li></ol>
-                </aside>
-            </div>
+        <t t-call="ittify_kol.door_shell">
+            <t t-set="page_title">Create your account</t><t t-set="kind">brand</t><t t-set="form_class">kb</t>
+            <t t-set="side_title"><t t-if="form.get('product')">One step to your plan</t><t t-elif="form.get('then') == 'creators'">Bring your creators</t><t t-else="">Create your account</t></t>
+            <t t-set="picture"><t t-if="form.get('product')" t-call="ittify_kol.landing_pile"/><div t-elif="form.get('then') == 'creators'" class="ka-list"><img t-attf-src="/ittify_kol/static/img/art/sheet.svg?v=#{static_v}" alt="" width="460" height="298"/></div><t t-else="" t-call="ittify_kol.nine_watching"/></t>
+            <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
+            <form class="kp-form" method="post" action="/brand/signup">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <input type="hidden" name="product" t-att-value="form.get('product') or ''"/><input type="hidden" name="budget" t-att-value="form.get('budget') or ''"/><input type="hidden" name="then" t-att-value="form.get('then') or ''"/>
+                <div class="kp-field"><label for="b-company">Company or brand</label><input id="b-company" name="company" type="text" required="required" autocomplete="organization" t-att-value="form.get('company')"/></div>
+                <div class="kp-field"><label for="b-name">Your name</label><input id="b-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
+                <div class="kp-field"><label for="b-email">Work email</label><input id="b-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
+                <div class="kp-field"><label for="b-pass">Password (10 characters or more)</label><input id="b-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
+                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                <t t-call="ittify_kol.human_check"/>
+                <button class="btn-primary" type="submit">Create account</button>
+                <p class="ka-hint ka-new">Have one already? <a href="/brand/login">Sign in</a></p>
+            </form>
         </t>
     </template>
 

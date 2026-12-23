@@ -10,95 +10,97 @@
         </div>
     </template>
 
+    <!-- What it is, without a word of explanation: an offer with a price, a yes and a no, and money that came in. -->
+    <template id="join_offer" name="Join: an offer on a phone">
+        <div class="ka-offer"><img class="ka-who" t-attf-src="/ittify_kol/static/img/art/person-mei.svg?v=#{static_v}" alt="" width="200" height="240"/>
+            <div class="ka-phone"><t t-call="ittify_kol.nine_watching"/>
+                <div class="ka-card is-new"><small>New offer</small><b t-out="offer_from or 'Glow Serum 30ml'"/><strong t-if="not offer_from"><t t-out="symbol"/> 1,200</strong><span><i>Accept</i><i>Decline</i></span></div>
+                <div class="ka-card"><small>Paid</small><b><t t-out="symbol"/> 950</b></div></div></div>
+    </template>
+
     <template id="join_body" name="Join: the form">
         <div class="kj-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="/join?lang=#{language[0]}" t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/></div>
-        <div class="kb-two">
-            <div>
-                <h1 class="kb-title">Get paid to post</h1>
-                <p class="kb-sub">Set your price once. Brands book you, and offers come to your phone.</p>
-                <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
-                <form method="post" t-attf-action="/join?lang=#{current_lang}" t-att-data-st="None if errors else '1'">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <div class="kj-trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"/></div>
-                    <section class="st-part"><h2 class="kb-h">Your account</h2>
-                        <t t-set="must" t-value="True"/>
-                        <t t-set="i" t-value="1"/><t t-call="ittify_kol.join_account"/>
-                        <details class="kj-more" t-att-open="'open' if form.get('link_2') or form.get('link_3') else None"><summary>Add another account</summary>
-                            <t t-foreach="[2, 3]" t-as="i"><t t-call="ittify_kol.join_account"/></t></details>
-                    </section>
-                    <section class="st-part"><h2 class="kb-h">About you</h2>
-                        <div class="kp-pair">
-                            <div class="kp-field"><label for="j-name">Name brands will see</label><input id="j-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
-                            <div class="kp-field"><label for="j-loc">City</label><input id="j-loc" name="location" type="text" autocomplete="address-level2" placeholder="Kuala Lumpur" t-att-value="form.get('location')"/></div>
-                        </div>
-                        <fieldset><legend>What do you post about?</legend><div class="ia-chips"><label t-foreach="niches" t-as="n"><input type="checkbox" name="niche" t-att-value="n.id" t-att-checked="n.id in niche_ids or None"/><span t-out="n.name"/></label></div></fieldset>
-                        <fieldset><legend>Which languages do you post in?</legend><div class="ia-chips"><label t-foreach="talk" t-as="l"><input type="checkbox" name="language" t-att-value="l.id" t-att-checked="l.id in talk_ids or None"/><span t-out="l.name"/></label></div></fieldset>
-                    </section>
-                    <section class="st-part"><h2 class="kb-h">Your login</h2>
-                        <div class="kp-pair">
-                            <div class="kp-field"><label for="j-email">Email</label><input id="j-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
-                            <div class="kp-field"><label for="j-phone">WhatsApp number</label><input id="j-phone" name="phone" type="tel" required="required" autocomplete="tel" t-att-value="form.get('phone')"/></div>
-                        </div>
-                        <div class="kp-field"><label for="j-pass">Password (10 characters or more)</label><input id="j-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
-                        <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to offer me campaigns, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
-                        <t t-call="ittify_kol.human_check"/>
-                    </section>
-                    <div class="ws-do"><button class="kp-btn kp-btn-hot" type="submit"><span class="st-next">Next</span><span class="st-last">Join</span></button><button type="button" class="ia-text st-back">Back</button></div>
-                    <p class="kp-hint">Have a login already? <a href="/creator/login">Sign in</a></p>
-                </form>
-            </div>
-            <aside class="kb-carry">
-                <h2>How it works</h2>
-                <ol><li>We check your accounts and email you when you're in.</li><li>A brand books you. You see the brief, the dates, your fee and the pay date, then say yes or no.</li><li>Post, then paste the link.</li><li>A few days after each post, send a screenshot of its insights.</li><li>We pay your bank account.</li></ol>
-            </aside>
-        </div>
+        <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
+        <form method="post" t-attf-action="/join?lang=#{current_lang}" t-att-data-st="None if errors else '1'">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <div class="kj-trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"/></div>
+            <section class="st-part"><h2 class="kb-h">Your account</h2>
+                <t t-set="must" t-value="True"/>
+                <t t-set="i" t-value="1"/><t t-call="ittify_kol.join_account"/>
+                <details class="kj-more" t-att-open="'open' if form.get('link_2') or form.get('link_3') else None"><summary>Add another account</summary>
+                    <t t-foreach="[2, 3]" t-as="i"><t t-call="ittify_kol.join_account"/></t></details>
+            </section>
+            <section class="st-part"><h2 class="kb-h">About you</h2>
+                <div class="kp-pair">
+                    <div class="kp-field"><label for="j-name">Name brands will see</label><input id="j-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
+                    <div class="kp-field"><label for="j-loc">City</label><input id="j-loc" name="location" type="text" autocomplete="address-level2" placeholder="Kuala Lumpur" t-att-value="form.get('location')"/></div>
+                </div>
+                <fieldset><legend>What do you post about?</legend><div class="ia-chips"><label t-foreach="niches" t-as="n"><input type="checkbox" name="niche" t-att-value="n.id" t-att-checked="n.id in niche_ids or None"/><span t-out="n.name"/></label></div></fieldset>
+                <fieldset><legend>Which languages do you post in?</legend><div class="ia-chips"><label t-foreach="talk" t-as="l"><input type="checkbox" name="language" t-att-value="l.id" t-att-checked="l.id in talk_ids or None"/><span t-out="l.name"/></label></div></fieldset>
+            </section>
+            <section class="st-part"><h2 class="kb-h">Your login</h2>
+                <div class="kp-pair">
+                    <div class="kp-field"><label for="j-email">Email</label><input id="j-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
+                    <div class="kp-field"><label for="j-phone">WhatsApp number</label><input id="j-phone" name="phone" type="tel" required="required" autocomplete="tel" t-att-value="form.get('phone')"/></div>
+                </div>
+                <div class="kp-field"><label for="j-pass">Password (10 characters or more)</label><input id="j-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
+                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to offer me campaigns, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                <t t-call="ittify_kol.human_check"/>
+            </section>
+            <div class="ws-do"><button class="kp-btn kp-btn-hot" type="submit"><span class="st-next">Next</span><span class="st-last">Join</span></button><button type="button" class="ia-text st-back">Back</button></div>
+            <p class="kp-hint">Have a login already? <a href="/creator/login">Sign in</a></p>
+        </form>
     </template>
     <template id="join_page" name="Join: page">
-        <t t-call="ittify_kol.brand_shell">
-            <t t-set="page_title">For creators</t>
+        <t t-call="ittify_kol.door_shell">
+            <t t-set="page_title">For creators</t><t t-set="kind">creator</t><t t-set="form_class">kb is-long</t>
             <t t-set="page_about">Join InstaKOL as a creator in Malaysia. Set your price, get offers from brands and get paid.</t>
-            <t t-set="card_title">Get paid to post</t><t t-set="card_text">Set your price once. Brands book you, and offers come to your phone.</t><t t-set="card_img" t-value="'share_join.png'"/>
+            <t t-set="card_title">Get paid to post</t><t t-set="card_text">You set the price. Offers come to your phone.</t><t t-set="card_img" t-value="'share_join.png'"/>
+            <t t-set="side_title">Get paid to post</t><t t-set="side_text">You set the price.</t>
+            <t t-set="picture"><t t-call="ittify_kol.join_offer"/></t>
             <t t-call="ittify_kol.join_body"/>
         </t>
     </template>
     <!-- ============================================================ an invitation from a company -->
     <template id="invited_body" name="Invitation: words">
         <div class="kj-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="/join/#{token}?lang=#{language[0]}" t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/></div>
-        <t t-if="way == 'gone'"><h1 class="kb-title">This invitation doesn't work any more</h1><p class="kb-sub">Ask whoever sent it for a new link, or <a href="/join">join on your own</a>.</p></t>
-        <div t-else="" class="kb-two">
-            <div>
-                <h1 class="kb-title"><t t-out="company_name"/> wants to work with you</h1>
-                <p class="kb-sub">Say yes, and their briefs, your posts and your results are all in one place.</p>
-                <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
-                <ul class="ws-found kj-mine"><li t-foreach="accounts" t-as="a"><strong>@<t t-out="a.handle.lstrip('@')"/></strong><span t-attf-class="kp-plat is-#{a.platform}" t-out="names.get(a.platform)"/></li></ul>
-                <form t-if="way == 'accept'" method="post" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><div><button class="kp-btn kp-btn-hot">Yes, connect us</button></div><p class="kp-hint">Signed in as <t t-out="request.env.user.login"/>.</p></form>
-                <p t-elif="way == 'other'" class="kp-flash kp-flash-bad">You're signed in with a different kind of account. <a t-attf-href="/web/session/logout?redirect=/join/#{token}">Sign out</a>, then open the link again.</p>
-                <t t-elif="way == 'sign_in'">
-                    <p t-if="sent" class="kp-flash">We've emailed you a link to set your password. Then open this invitation again.</p>
-                    <p>You already have a profile with us.</p>
-                    <p class="kj-go"><a class="kp-btn kp-btn-hot" t-att-href="login_url">Sign in and accept</a></p>
-                    <form t-if="not has_login and not sent" method="post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><p class="kp-hint">Never signed in before? <button class="kp-textbtn" name="action" value="send">Email me a link to set my password</button></p></form>
-                </t>
-                <form t-else="" class="kp-form" method="post" t-attf-action="/join/#{token}?lang=#{current_lang}">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <div class="kj-trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"/></div>
-                    <div class="kp-field"><label for="i-name">Name brands will see</label><input id="i-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name') or link.name"/></div>
-                    <div class="kp-pair">
-                        <div class="kp-field"><label for="i-email">Email</label><input id="i-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
-                        <div class="kp-field"><label for="i-phone">WhatsApp number</label><input id="i-phone" name="phone" type="tel" required="required" autocomplete="tel" t-att-value="form.get('phone')"/></div>
-                    </div>
-                    <div class="kp-field"><label for="i-pass">Password (10 characters or more)</label><input id="i-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
-                    <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to run campaigns with me, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
-                    <t t-call="ittify_kol.human_check"/>
-                    <div><button class="kp-btn kp-btn-hot" type="submit">Join and connect</button></div>
-                    <p class="kp-hint">Have a login already? <a t-att-href="login_url">Sign in and accept</a></p>
-                </form>
-            </div>
-            <aside class="kb-carry"><t t-if="campaign"><h2>Waiting for you</h2><p class="kp-hint"><b t-out="campaign.name"/>. You see the brief, the dates and the fee once you're in.</p></t><t t-else=""><h2>What you get</h2></t>
-                <ol><li>Every brief, date and fee in writing, before you say yes.</li><li>Your numbers from every platform in one profile.</li><li>Other brands can find you too, at the price you set.</li></ol></aside>
-        </div>
+        <p t-if="way == 'gone'" class="kb-sub">Ask whoever sent it for a new link, or <a href="/join">join on your own</a>.</p>
+        <t t-else="">
+            <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
+            <ul class="ws-found kj-mine"><li t-foreach="accounts" t-as="a"><strong>@<t t-out="a.handle.lstrip('@')"/></strong><span t-attf-class="kp-plat is-#{a.platform}" t-out="names.get(a.platform)"/></li></ul>
+            <form t-if="way == 'accept'" method="post" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><div><button class="kp-btn kp-btn-hot">Yes, connect us</button></div><p class="kp-hint">Signed in as <t t-out="request.env.user.login"/>.</p></form>
+            <p t-elif="way == 'other'" class="kp-flash kp-flash-bad">You're signed in with a different kind of account. <a t-attf-href="/web/session/logout?redirect=/join/#{token}">Sign out</a>, then open the link again.</p>
+            <t t-elif="way == 'sign_in'">
+                <p t-if="sent" class="kp-flash">We've emailed you a link to set your password. Then open this invitation again.</p>
+                <p>You already have a profile with us.</p>
+                <p class="kj-go"><a class="kp-btn kp-btn-hot" t-att-href="login_url">Sign in and accept</a></p>
+                <form t-if="not has_login and not sent" method="post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><p class="kp-hint">Never signed in before? <button class="kp-textbtn" name="action" value="send">Email me a link to set my password</button></p></form>
+            </t>
+            <form t-else="" class="kp-form" method="post" t-attf-action="/join/#{token}?lang=#{current_lang}">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <div class="kj-trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"/></div>
+                <div class="kp-field"><label for="i-name">Name brands will see</label><input id="i-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name') or link.name"/></div>
+                <div class="kp-pair">
+                    <div class="kp-field"><label for="i-email">Email</label><input id="i-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
+                    <div class="kp-field"><label for="i-phone">WhatsApp number</label><input id="i-phone" name="phone" type="tel" required="required" autocomplete="tel" t-att-value="form.get('phone')"/></div>
+                </div>
+                <div class="kp-field"><label for="i-pass">Password (10 characters or more)</label><input id="i-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
+                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to run campaigns with me, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                <t t-call="ittify_kol.human_check"/>
+                <div><button class="kp-btn kp-btn-hot" type="submit">Join and connect</button></div>
+                <p class="kp-hint">Have a login already? <a t-att-href="login_url">Sign in and accept</a></p>
+            </form>
+        </t>
     </template>
     <template id="invited" name="Invitation: page">
-        <t t-call="ittify_kol.brand_shell"><t t-set="page_title">Invitation</t><t t-set="card_title"><t t-if="company_name"><t t-out="company_name"/> wants to work with you</t><t t-else="">Get paid to post</t></t><t t-set="card_text">See the invitation and join InstaKOL. It's free for creators.</t><t t-set="card_img" t-value="'share_join.png'"/><t t-call="ittify_kol.invited_body"/></t>
+        <t t-call="ittify_kol.door_shell">
+            <t t-set="page_title">Invitation</t><t t-set="kind">creator</t><t t-set="form_class">kb is-long</t>
+            <t t-set="card_title"><t t-if="company_name"><t t-out="company_name"/> wants to work with you</t><t t-else="">Get paid to post</t></t><t t-set="card_text">See the invitation and join InstaKOL. It's free for creators.</t><t t-set="card_img" t-value="'share_join.png'"/>
+            <t t-if="way == 'gone'"><t t-set="side_title">This invitation doesn't work any more</t></t>
+            <t t-else=""><t t-set="side_title"><t t-out="company_name"/> wants to work with you</t>
+                <t t-set="side_text"><t t-if="campaign"><b t-out="campaign.name"/> is waiting for you.</t><t t-else="">Every date and fee in writing.</t></t>
+                <t t-set="offer_from" t-value="company_name"/><t t-set="picture"><t t-call="ittify_kol.join_offer"/></t></t>
+            <t t-call="ittify_kol.invited_body"/>
+        </t>
     </template>
 </odoo>

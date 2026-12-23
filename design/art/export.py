@@ -1,0 +1,64 @@
+"""Writes the pictures the pages use to static/img/art/. Run it after changing people.py, posts.py or Nine's parts:
+
+    python3 design/art/export.py
+"""
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE), str(HERE.parent / "nine")]
+import nine_parts as N  # noqa: E402
+import people  # noqa: E402
+import posts  # noqa: E402
+
+OUT = HERE.parents[1] / "addons/ittify_kol/static/img/art"
+
+
+def write(name, view, body):
+    (OUT / f"{name}.svg").write_text(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view}">{body}</svg>')
+
+
+OUT.mkdir(parents=True, exist_ok=True)
+for old in OUT.glob("*.svg"):
+    old.unlink()
+for i, draw in enumerate(posts.POSTS, 1):
+    write(f"post-{i}", "0 0 90 160", draw())
+for name, draw in people.PEOPLE.items():
+    write(f"person-{name}", "0 0 200 240", draw())
+write("holding", "0 0 200 356", posts.holding())
+write("box", "0 0 200 240", posts.box())
+write("paw", "0 0 300 150", posts.paw())
+write("hearts", "0 0 120 260", posts.hearts())
+write("sheet", "0 0 460 298", posts.sheet())
+# Nine, by what is going on (the "Catcha Group mascot" boards): the hello for people who arrive, the pounce for a call to action,
+# the loaf while someone waits or nothing is there yet, a plaster when something went wrong.
+write("nine-hello", N.VIEW["wave"], N.BODY + N.head("gotcha") + N.PAW)
+write("nine-pounce", N.VIEW["pounce"], N.POUNCE)
+write("nine-loaf", N.VIEW["loaf"], N.LOAF)
+write("nine-happy", N.VIEW["sit"], N.BODY + N.head("gotcha"))
+write("nine-oops", N.VIEW["sit"], N.BODY + N.head("backup"))
+# On the landing page his eyes follow what the visitor does and he smiles at the button, so there he is part of the page (brand.js, landing.scss).
+eyes, smile = N.eye(138) + N.eye(262), N.arc(138) + N.arc(262)
+LIVE = (N.BODY + N.EARS + N.SKULL + f'<g class="n-awake">{eyes}{N.MOUTH["curious"]}</g><g class="n-glad">{smile}{N.MOUTH["gotcha"]}</g>' + N.CHEEKS)
+(HERE.parents[1] / "addons/ittify_kol/views/nine_templates.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
+<!-- Written by design/art/export.py. Change the artwork there. -->
+<odoo>
+    <template id="nine_watching" name="Nine, watching">
+        <svg class="nine" viewBox="{N.VIEW["sit"]}" aria-hidden="true" focusable="false" data-nine="1">{LIVE}</svg>
+    </template>
+</odoo>
+''')
+# Caddy answers by itself while Odoo starts again, so its pages can't ask for a picture: they carry it inside.
+import re  # noqa: E402
+
+CADDY = HERE.parents[1] / "odoo/Caddyfile"
+INSIDE = {"oops": (N.VIEW["sit"], N.BODY + N.head("backup"), "width:190px"), "loaf": (N.VIEW["loaf"], N.LOAF, "width:300px")}
+
+
+def inside(found):
+    view, body, wide = INSIDE[found[1]]
+    return f'<svg data-nine="{found[1]}" viewBox="{view}" aria-hidden="true" style="display:block;{wide};max-width:80%;margin:0 auto 26px">{body}</svg>'
+
+
+CADDY.write_text(re.sub(r'<svg data-nine="(\w+)".*?</svg>', inside, CADDY.read_text(), flags=re.S))
+print(len(list(OUT.glob("*.svg"))), "pictures,", sum(f.stat().st_size for f in OUT.glob("*.svg")) // 1024, "KB")

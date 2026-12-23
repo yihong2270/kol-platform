@@ -14,7 +14,7 @@ _STATIC = Path(__file__).resolve().parents[1] / "static"
 
 def _version():
     digest = hashlib.sha1()
-    for path in sorted([*(_STATIC / "img").glob("*"), *(_STATIC / "src/portal").glob("*.js")]):
+    for path in sorted([*(_STATIC / "img").glob("**/*.*"), *(_STATIC / "src/portal").glob("*.js")]):
         digest.update(path.name.encode() + path.read_bytes())
     return digest.hexdigest()[:8]
 

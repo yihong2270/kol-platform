@@ -1,13 +1,47 @@
-// Sign in, set or reset a password, two-step code. 
+// Where people arrive: sign in, set a password, sign up, join. One field of colour with a picture in it, one short form.
+// Lime is the brands' door, coral the creators', ink the team's, where only Nine's eyes show.
 
 body.ka { padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; background: #fff; }
 .ka-side {
-    background: $lime; color: $ink; padding: 22px 24px 0; display: flex; flex-direction: column; overflow: hidden; position: relative;
-    a { color: $ink; }
+    --nine: 128px;
+    background: $lime; color: $ink; padding: 20px 24px 0; min-height: 188px; display: flex; flex-direction: column; overflow: hidden; position: relative;
+    a { color: $ink; } &.has-picture { min-height: 214px; }
 }
-.ka-logo img { height: 26px; width: auto; display: block; }
-.ka .ka-say { padding: 20px 0 26px; h1 { font: 700 28px/1.08 $display; letter-spacing: -0.028em; max-width: 13em; text-wrap: balance; } dl { display: none; } }
-.ka .ka-new { display: none; }
+.ka.is-creator .ka-side { background: $coral; } .ka.is-team .ka-side { background: $ink; color: #fff; a { color: #fff; } }
+.ka-logo { align-self: flex-start; img { height: 26px; width: auto; display: block; } }
+.ka .ka-say { position: relative; z-index: 1; padding: 26px 0 24px; max-width: calc(100% - var(--nine) - 6px); h1 { font: 700 30px/1.04 $display; letter-spacing: -0.03em; text-wrap: balance; overflow-wrap: break-word; } p { margin-top: 8px; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; } }
+.ka-scene { position: absolute; right: 14px; bottom: -1px; > .nine { display: block; width: var(--nine); height: auto; margin-bottom: -1.2%; } }
+.nine.is-shy { .n-awake { display: none; } .n-glad { display: block; } }  // he doesn't look at passwords
+@media (min-width: 900px) {
+    body.ka { grid-template: 1fr / 1fr 1fr; }
+    .ka-side, .ka-side.has-picture { --nine: clamp(270px, MIN(29vw, 50svh), 460px); height: 100vh; height: 100dvh; min-height: 560px; position: sticky; top: 0; padding: 40px 48px 0; }
+    .ka-logo img { height: 30px; }
+    .ka .ka-say { padding: clamp(36px, 8vh, 84px) 0 0; max-width: none; h1 { font-size: clamp(44px, 5.1vw, 80px); line-height: .98; letter-spacing: -.04em; max-width: 9em; } p { margin-top: 18px; font-size: 20px; max-width: 24em; } }
+    .ka-scene { right: 48px; } .ka-side:not(.has-picture) .ka-scene { right: 7%; }
+}
+
+// The pile from the landing page: what they typed came along.
+.ka-scene .lp-pile { --big: 70px; --gap: 5px; margin-bottom: 14px; .lp-side { flex: none; } .lp-buys { display: none; } .lp-small img:nth-child(n + 3) { display: none; } @media (min-width: 900px) { --big: clamp(130px, MIN(14vw, 20.5svh), 230px); --gap: 12px; margin-bottom: 48px; .lp-buys { display: block; } .lp-small img:nth-child(n + 3) { display: block; } } }
+.ka-side.has-picture:has(.lp-pile) { @media (max-width: 899px) { --nine: 118px; .ka-scene { right: 24px; } } @media (min-width: 900px) { .ka-scene { left: 48px; right: 48px; } } }
+.ka-list { width: 178px; img { display: block; width: 100%; height: auto; margin-bottom: -2px; } @media (min-width: 900px) { width: clamp(380px, 40vw, 620px); } }
+.ka-side.has-picture:has(.ka-list) { --nine: 172px; @media (min-width: 900px) { .ka-scene { left: 48px; right: 0; } } }
+
+// An offer on a phone, a creator next to it, Nine on top of it.
+.ka-offer { display: flex; align-items: flex-end; .ka-who { display: none; } }
+.ka-phone {
+    position: relative; width: 150px; height: 128px; padding: 7px 7px 0; border-radius: 20px 20px 0 0; background: #fff; display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.2;
+    > .nine { position: absolute; right: 14px; bottom: calc(100% - 2px); width: 62px; height: auto; }
+}
+.ka-card {
+    padding: 9px 10px; border-radius: 13px; background: $paper; color: $ink; small { display: block; font-size: .92em; color: $muted; } b { display: block; margin-top: 2px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } strong { display: block; margin-top: 3px; font: 700 1.9em/1 $display; letter-spacing: -.03em; }
+    span { display: flex; gap: 5px; margin-top: 8px; } i { flex: 1; padding: 6px 4px; border-radius: 6px; background: $ink; color: #fff; font: 600 .95em/1.1 $text; text-align: center; & + i { flex: none; padding-inline: 8px; background: none; color: $muted; } }
+}
+@media (min-width: 900px) {
+    .ka-offer { .ka-who { display: block; width: clamp(210px, 22vw, 340px); height: auto; margin-right: -5%; } }
+    .ka-phone { width: clamp(236px, 21vw, 310px); height: clamp(290px, 39svh, 372px); padding: 12px 12px 0; gap: 10px; border-radius: 34px 34px 0 0; font-size: clamp(15px, 1.25vw, 18px); > .nine { right: 26px; width: clamp(110px, 10vw, 150px); } }
+    .ka-card { padding: 17px 18px 18px; border-radius: 23px; span { margin-top: 16px; gap: 8px; } i { padding: 12px 8px; border-radius: 10px; & + i { padding-inline: 14px; } } }
+}
+
 .ka-form {
     padding: 34px 24px 48px; width: 100%; max-width: 480px; margin: 0 auto;
     h2 { font: 700 38px/1.02 $display; letter-spacing: -0.028em; margin-bottom: 26px; }
@@ -18,7 +52,7 @@ body.ka { padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid
         width: 100%; min-height: 54px; padding: 0 16px; border: 1.5px solid $line; border-radius: 10px; font: 400 16px/1.2 $text; color: $ink; background: #fff;
         &:focus { outline: none; border-color: $ink; box-shadow: 0 0 0 3px $lime; }
     }
-    input[type="email"], input[type="text"] { min-height: 54px; }
+    input[type="email"], input[type="text"], input[type="tel"] { min-height: 54px; }
     input[readonly] { background: $paper; color: $muted; }
     .btn-primary { width: 100%; min-height: 54px; border: 0; border-radius: 10px; background: $ink; color: #fff; font: 600 17px/1 $text; cursor: pointer; margin-top: 8px; transition: background .18s, color .18s; &:hover { background: $lime; color: $ink; } }
     .btn-link { display: inline-block; border: 0; background: none; padding: 10px 0; font: 600 15px/1.2 $text; color: $ink; cursor: pointer; }
@@ -26,26 +60,20 @@ body.ka { padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid
     .oe_login_buttons { margin-top: 6px; a { color: $ink; font-weight: 600; font-size: 15px; } }
     .text-muted { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; label { margin: 0; font-weight: 400; } input { width: 20px; height: 20px; accent-color: $ink; } }
     .alert { padding: 13px 18px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; } .alert-danger { background: $bad-bg; color: $bad; } .alert-success { background: $ok-bg; color: $ok; }
-    .field-login label, .field-name label { justify-content: flex-start; }
+    .field-login label, .field-name label, .kp-check { justify-content: flex-start; }
+    .kp-form { gap: 18px; margin-top: 0; } .kp-field label { margin: 0; } .kp-check { font-weight: 400; margin: 0; a { font-size: inherit; color: $ink; } }
 }
 .ka .ka-hint { color: $muted; margin-bottom: 18px; b { color: $ink; overflow-wrap: anywhere; } }
 // Odoo asks for the name again when someone sets a password. It is read-only there, so it only gets in the way.
 .ka .oe_reset_password_form, .ka .oe_signup_form { .field-name { display: none; } }
 .ka .ka-reach { display: grid; gap: 10px; justify-items: start; font-weight: 600; a { color: $ink; } }
-@media (min-width: 900px) {
-    body.ka { grid-template: 1fr / 1fr 1fr; }
-    .ka-side { padding: 40px 48px 0; }
-    .ka-logo img { height: 30px; }
-    .ka .ka-say { padding: 0; margin: auto 0; h1 { font-size: clamp(38px, 4vw, 58px); } dl { display: block; margin-top: 36px; max-width: 460px; > div { display: grid; grid-template-columns: 130px 1fr; gap: 16px; padding: 13px 0; border-top: 1px solid rgba($ink, .22); } dt { font-weight: 600; } } }
-    .ka .ka-new { display: block; padding-bottom: 36px; font-size: 15px; a { font-weight: 600; } }
-    .ka-form { align-self: center; padding: 48px; max-width: 520px; }
-}
+.ka .ka-new { margin: 22px 0 0; a { color: $ink; font-weight: 600; } }
+.ka-form.is-long { max-width: 560px; } .ka-form .kj-lang { margin: 0 0 22px -9px; } .ka-form .kj-mine { margin: 0 0 24px; }
+@media (min-width: 900px) { .ka-form { align-self: center; padding: 48px; max-width: 520px; &.is-long { max-width: 640px; } } }
 
-// The team's door is dark, so nobody mistakes it for theirs.
-.ka.is-team .ka-side { background: $ink; color: #fff; a { color: #fff; } }
-.ka .ka-say p { margin-top: 14px; font-size: 18px; line-height: 1.4; max-width: 24em; @media (max-width: 899px) { margin-top: 6px; font-size: 16px; } }
 .ka-form form .btn-link { display: block; } .ka-form section + section { margin-top: 44px; } .ka-form section h2 { font-size: 26px; margin-bottom: 14px; }
-.ka-doors a { display: block; padding: 20px 22px; border: 1.5px solid $line; border-radius: 14px; text-decoration: none; color: $ink; strong { display: block; font: 700 21px/1.2 $display; } small { display: block; margin-top: 5px; color: $muted; font-size: 15px; } &:hover { border-color: $ink; } & + a { margin-top: 12px; } }
+.ka-doors { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ka-doors a { display: flex; flex-direction: column; justify-content: space-between; gap: 18px; padding-top: 22px; border-radius: 14px; overflow: hidden; background: $lime; color: $ink; text-decoration: none; &.is-creator { background: $coral; } strong { order: -1; padding: 0 20px; font: 700 clamp(21px, 2vw, 27px)/1.05 $display; letter-spacing: -.025em; } img { display: block; width: 82%; height: auto; margin: 0 auto; transition: transform .22s cubic-bezier(.2, .8, .3, 1.2); } &:hover img { transform: translateY(-7px) scale(1.03); transform-origin: bottom; } }
 .ka-doors + .ka-hint { margin-top: 24px !important; a { color: $ink; font-weight: 600; } }
 .ka-qr { display: block; margin: 0 0 18px -6px; image-rendering: pixelated; } .ka-key { font-variant-numeric: tabular-nums; color: $ink; overflow-wrap: anywhere; }
 .ka .ka-codes { list-style: none; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 28px; margin-bottom: 28px; li { padding: 10px 0; border-bottom: 1px solid $line; font: 600 19px/1.2 $text; font-variant-numeric: tabular-nums; letter-spacing: .04em; } }
@@ -54,7 +82,8 @@ body.ka { padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid
 
 // Error pages.
 body.ko { padding: 0; min-height: 100vh; background: $lime; display: grid; place-items: center; }
-.ko main { padding: 32px 24px 60px; text-align: center; max-width: 720px; h1 { font: 700 clamp(36px, 5vw, 60px)/1.05 $display; letter-spacing: -0.028em; margin-top: 26px; } p { font-size: 19px; margin-top: 16px; } .kp-btn { width: auto; min-height: 58px; padding: 0 30px; margin-top: 28px; &:hover { background: #fff; } } pre { margin-top: 30px; text-align: left; font-size: 12px; overflow: auto; max-height: 300px; background: #fff; padding: 16px; border-radius: 10px; } }
+.ko main { padding: 32px 24px 60px; text-align: center; max-width: 720px; h1 { font: 700 clamp(38px, 5.4vw, 68px)/1.02 $display; letter-spacing: -0.035em; } p { font-size: 19px; margin-top: 14px; } .kp-btn { width: auto; min-height: 58px; padding: 0 30px; margin-top: 28px; &:hover { background: #fff; color: $ink; } } pre { margin-top: 30px; text-align: left; font-size: 12px; overflow: auto; max-height: 300px; background: #fff; padding: 16px; border-radius: 10px; } }
+.ko-nine { display: block; width: auto; height: clamp(170px, 27svh, 250px); margin: 0 auto 30px; }
 .ka-copy { display: flex; gap: 8px; margin: 12px 0; input { flex: 1; min-width: 0; font-size: 14px !important; } .kp-btn { width: auto; } }
 .ka section + .kb-fold { margin-top: 28px; }
 .ka-more { margin-top: 14px; summary { cursor: pointer; font-weight: 600; } form { margin-top: 12px; } .kp-check { margin: 10px 0 14px; } }
