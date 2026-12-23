@@ -113,24 +113,32 @@
             <t t-set="page_title">Campaign with your creators</t><t t-set="tab">creators</t><t t-set="wait_lines" t-value="'[&quot;Making your campaign&quot;, &quot;Nearly there&quot;]'"/>
             <a class="kp-back" href="/brand/creators">Creators</a>
             <h1 class="kb-title">Campaign with your own creators</h1>
-            <p class="kb-sub">You agree the fee with them and pay them yourself. We send the brief, collect the posts, track them and write the report.</p>
+            <p class="kb-sub">You pay them yourself. We send the brief, track the posts and write the report.</p>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
             <div t-if="not everyone" class="ia-empty kb-first"><h3>Your list is empty</h3><p>Add your creators first, then start a campaign with them.</p><a class="kp-btn" href="/brand/creators">Upload my list</a></div>
-            <form t-else="" method="post" action="/brand/own/new" class="kp-form ws-own" data-kb-wait="1"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                <div class="kp-field"><label for="o-product">Campaign or product</label><input id="o-product" name="product" type="text" required="required" maxlength="120" placeholder="Raya gift box" t-att-value="form.get('product')"/></div>
-                <div class="kp-field"><label for="o-desc">Brief</label><textarea id="o-desc" name="description" rows="5" required="required" minlength="20" placeholder="What it is, who it's for, and what you'd like creators to show."><t t-out="form.get('description') or ''"/></textarea></div>
-                <div class="kp-field"><label for="o-url">Product link (optional)</label><input id="o-url" name="product_url" type="text" inputmode="url" autocomplete="off" placeholder="shopee.com.my/your-product" t-att-value="form.get('product_url')"/></div>
-                <t t-call="ittify_kol.brief_extra"/>
-                <div class="kp-pair"><div class="kp-field"><label for="n-start">First post from</label><input id="n-start" name="start_date" type="date" required="required" t-att-value="form.get('start_date')"/></div><div class="kp-field"><label for="n-end">Last post by</label><input id="n-end" name="end_date" type="date" required="required" t-att-min="today" t-att-value="form.get('end_date')"/></div></div>
-                <t t-call="ittify_kol.brief_shapes"/>
-                <div class="kb-once"><div class="kp-pair"><div class="kp-field"><label for="o-what">Each creator makes</label><input id="o-what" name="deliverables" type="text" maxlength="120" placeholder="1 TikTok video" t-att-value="form.get('deliverables')"/></div><div class="kp-field"><label for="o-posts">Posts each</label><input id="o-posts" name="posts" type="number" min="1" max="20" t-att-value="form.get('posts') or 1"/></div></div>
-                    <div class="kp-field"><label for="o-after">Ask for their results</label><div class="kb-after"><input id="o-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after') or 7"/><span>days after each post</span></div></div>
-                    <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. I have three days to say yes or ask for one change, and no answer means yes. Only creators who've joined can send one.</span></label></div>
-                <fieldset><legend>Who's on it? <small class="kb-staged">Type the fee for one post. You can change it stage by stage before you send it.</small></legend>
-                    <div class="ws-pick"><label t-foreach="everyone" t-as="l"><input type="checkbox" name="pick" t-att-value="l.id" t-att-checked="l.id in picked or None"/>
-                        <span><strong t-out="l.name"/><small><t t-foreach="l.with_context(active_test=False).account_ids[:3]" t-as="a"><span t-attf-class="kp-plat is-#{a.platform}" t-out="a.handle.lstrip('@')"/></t></small></span>
-                        <small t-out="link_states[l.state]"/><span class="ws-fee"><t t-out="symbol"/> <input type="text" inputmode="numeric" t-attf-name="fee_#{l.id}" t-att-value="form.get('fee_%s' % l.id) or ('{:,.0f}'.format(l.fee) if l.fee else '')" t-attf-aria-label="Fee for #{l.name}" placeholder="Fee"/></span></label></div></fieldset>
-                <div class="ws-do"><button class="kp-btn kp-btn-hot" type="submit"><span class="kb-once">Make the campaign</span><span class="kb-staged">Next: the calendar</span></button><p class="kb-once">Creators who've joined get the offer straight away. The rest get it when they accept your invitation.</p><p class="kb-staged">Nothing is sent yet. You draw the calendar and check the fees first.</p></div>
+            <form t-else="" method="post" action="/brand/own/new" class="ws-own" data-kb-wait="1" t-att-data-st="None if errors else '1'"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <section class="st-part"><h2 class="kb-h">The brief</h2>
+                    <div class="kp-field"><label for="o-product">What are you promoting?</label><input id="o-product" name="product" type="text" required="required" maxlength="120" placeholder="Raya gift box" t-att-value="form.get('product')"/></div>
+                    <div class="kp-field"><label for="o-desc">What should creators show and say?</label><textarea id="o-desc" name="description" rows="4" required="required" minlength="20" placeholder="Open the box on camera and say who you'd give it to."><t t-out="form.get('description') or ''"/></textarea></div>
+                    <t t-call="ittify_kol.brief_get"/>
+                    <t t-call="ittify_kol.brief_rules"/>
+                </section>
+                <section class="st-part"><h2 class="kb-h">The posts</h2>
+                    <t t-call="ittify_kol.brief_shapes"/>
+                    <div class="kp-pair"><div class="kp-field"><label for="n-start">First post from</label><input id="n-start" name="start_date" type="date" required="required" t-att-value="form.get('start_date')"/></div><div class="kp-field"><label for="n-end">Last post by</label><input id="n-end" name="end_date" type="date" required="required" t-att-min="today" t-att-value="form.get('end_date')"/></div></div>
+                    <div class="kp-pair kb-once"><div class="kp-field"><label for="o-what">Each creator makes</label><input id="o-what" name="deliverables" type="text" maxlength="120" placeholder="1 TikTok video" t-att-value="form.get('deliverables')"/></div><div class="kp-field"><label for="o-posts">Posts each</label><input id="o-posts" name="posts" type="number" min="1" max="20" t-att-value="form.get('posts') or 1"/></div></div>
+                    <details class="kb-fold kb-once" t-att-open="'open' if form.get('draft') or str(form.get('after') or 7) != '7' else None"><summary>Results and drafts<small>Results 7 days after each post, no draft first</small></summary>
+                        <div class="kp-field"><label for="o-after">Ask for their results</label><div class="kb-after"><input id="o-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after') or 7"/><span>days after each post</span></div></div>
+                        <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. I have three days to answer, and no answer means yes. Only creators who've joined can send one.</span></label></details>
+                </section>
+                <section class="st-part"><h2 class="kb-h">Who's on it</h2>
+                    <fieldset data-st-need="1"><legend>Tick who does it, and check the fee<span class="kb-staged"> for one post</span></legend>
+                        <div class="ws-pick"><label t-foreach="everyone" t-as="l"><input type="checkbox" name="pick" t-att-value="l.id" t-att-checked="l.id in picked or None"/>
+                            <span><strong t-out="l.name"/><small><t t-foreach="l.with_context(active_test=False).account_ids[:3]" t-as="a"><span t-attf-class="kp-plat is-#{a.platform}" t-out="a.handle.lstrip('@')"/></t></small></span>
+                            <small t-out="link_states[l.state]"/><span class="ws-fee"><t t-out="symbol"/> <input type="text" inputmode="numeric" t-attf-name="fee_#{l.id}" t-att-value="form.get('fee_%s' % l.id) or ('{:,.0f}'.format(l.fee) if l.fee else '')" t-attf-aria-label="Fee for #{l.name}" placeholder="Fee"/></span></label></div><p class="st-need" role="alert">Tick at least one creator.</p></fieldset>
+                </section>
+                <div class="ws-do"><button class="kp-btn kp-btn-hot" type="submit"><span class="st-next">Next</span><span class="st-last"><span class="kb-once">Make the campaign</span><span class="kb-staged">Next: my calendar</span></span></button><button type="button" class="ia-text st-back">Back</button>
+                    <p class="st-last"><span class="kb-once">Creators who've joined get the offer straight away. The rest get it when they accept your invitation.</span><span class="kb-staged">Nothing is sent yet. You draw the calendar and check the fees first.</span></p></div>
             </form>
             <t t-call="ittify_kol.brand_wait"/>
         </t>
@@ -144,18 +152,19 @@
             <p class="kb-sub"><t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM y')"/>, with your own creators.</p>
             <ol class="kb-stages"><li t-foreach="stages" t-as="s" t-att-class="'is-done' if s_index &lt; stage else ('is-now' if s_index == stage else '')" t-out="s"/></ol>
 
+            <div t-att-class="'kb-two is-plan' if draft else None"><div>
             <t t-if="draft">
-                <section t-if="board" class="kc-mine"><div class="kb-mine-head"><h2 class="kb-h">Your calendar</h2><a class="ia-text" t-attf-href="/brand/c/#{campaign.id}/calendar">Change it</a></div><t t-call="ittify_kol.calendar_board"/></section>
+                <section t-if="board" class="kc-mine"><div class="kb-mine-head"><h2 class="kb-h">Your calendar</h2><a class="ia-text" t-attf-href="/brand/c/#{campaign.id}/calendar">Change it</a></div><t t-call="ittify_kol.calendar_shown"/></section>
                 <h2 class="kb-h">Who does what, and for how much</h2>
                 <p class="kp-hint">You pay them yourself. Creators see their own fee, nobody else's.</p>
             </t>
             <t t-else="">
-                <dl class="kb-figures"><div><dt>Posted</dt><dd><t t-out="posted"/><small> of <t t-out="len(live)"/></small></dd></div><div><dt>Views so far</dt><dd t-out="compact(views) if views else '0'"/></div><div><dt>Fees</dt><dd t-out="money(fees)"/></div><div t-if="paid"><dt>Paid by you</dt><dd t-out="money(paid)"/></div></dl>
-                <p t-if="report" class="kb-report"><a class="kp-btn kp-btn-hot" t-att-href="report" target="_blank">Open the report</a></p>
+                <t t-set="waiting" t-value="[d for d in drafts if d['open']]"/>
+                <div class="kb-now"><dl class="kb-figures"><div><dt>Posted</dt><dd><t t-out="posted"/><small> of <t t-out="len(live)"/></small></dd></div><div><dt>Views so far</dt><dd t-out="compact(views) if views else '0'"/></div><div><dt>Fees</dt><dd t-out="money(fees)"/></div><div t-if="paid"><dt>Paid by you</dt><dd t-out="money(paid)"/></div></dl>
+                    <a t-if="report" t-attf-class="kp-btn #{'kp-btn-quiet' if waiting else 'kp-btn-hot'}" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a></div>
                 <t t-call="ittify_kol.brand_drafts"/>
-                <section t-if="board and not one" class="kc-mine"><h2 class="kb-h">Your calendar</h2><t t-call="ittify_kol.calendar_board"/></section>
-                <t t-call="ittify_kol.brand_stages"/>
                 <p t-if="uninvited" class="kp-flash kp-flash-warn"><t t-out="len(uninvited)"/> <t t-out="'creator hasn\'t' if len(uninvited) == 1 else 'creators haven\'t'"/> joined yet. Send them their link so they get your brief, or add their posts yourself.</p>
+                <t t-call="ittify_kol.brand_stages"/>
                 <h2 class="kb-h">Creators</h2>
             </t>
             <form method="post" t-attf-action="/brand/c/#{campaign.id}/own" id="own"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-default" name="action" value="save" tabindex="-1" aria-hidden="true">Save</button>
@@ -179,20 +188,22 @@
                     <div t-if="r['may_agree'] or r['may_drop']" class="ws-act">
                         <a t-if="r['wait'] and r['link'] and not r['joined'] and not draft" class="ia-text" t-attf-href="/brand/creators/#{r['link'].id}">Get their link</a>
                         <button t-if="r['may_agree']" class="ia-text" name="action" t-attf-value="agree:#{r['id']}">They said yes already</button>
-                        <button t-if="r['may_drop']" class="ia-text is-bad" name="action" t-attf-value="drop:#{r['id']}" t-attf-data-ia-confirm="Take #{r['name']} off this campaign?">Take off</button></div></li></ul>
+                        <button t-if="r['may_drop']" class="ia-text is-quiet" name="action" t-attf-value="drop:#{r['id']}" t-attf-data-ia-confirm="Take #{r['name']} off this campaign?">Take off</button></div></li></ul>
                 <div class="ws-do" t-if="open_fees"><button class="kp-btn kp-btn-quiet" name="action" value="save">Save the fees</button><span class="kp-hint"><t t-out="money(fees)"/> in all.</span></div>
                 <div class="ws-do" t-if="campaign.state == 'running'"><button class="ia-text" name="action" value="end" data-ia-confirm="End the campaign now? Creators are asked for their results.">End the campaign now</button></div>
             </form>
-            <t t-if="draft">
-                <form method="post" t-attf-action="/brand/c/#{campaign.id}/go" class="ws-send"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <div><h2>Ready?</h2><p>Creators who've joined get the offer now, with every stage in it. The rest get it when they accept your invitation.</p></div>
-                    <button class="kp-btn kp-btn-hot" t-att-disabled="None if rows else 'disabled'">Send it to my creators</button></form>
-            </t>
-            <details t-if="editable and more" class="kp-help"><summary>Add more creators</summary><form method="post" t-attf-action="/brand/c/#{campaign.id}/own"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            </div>
+            <aside t-if="draft" id="pay" class="kb-buy"><h2 t-out="money(fees)"/>
+                <dl><div><dt>Creators</dt><dd t-out="len(live)"/></div><div t-if="[r for r in live if not r['joined']]"><dt>Not joined yet</dt><dd t-out="len([r for r in live if not r['joined']])"/></div></dl>
+                <form method="post" t-attf-action="/brand/c/#{campaign.id}/go"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn kp-btn-hot" t-att-disabled="None if rows else 'disabled'">Send it to my creators</button></form>
+                <p>You pay them yourself, so nothing is charged here. Creators who've joined get the offer now, the rest when they accept your invitation.</p></aside>
+            <div>
+            <div class="kb-more"><details t-if="editable and more" class="kb-fold"><summary>Add more creators<small><t t-out="len(more)"/> on your list aren't on this</small></summary><form method="post" t-attf-action="/brand/c/#{campaign.id}/own"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <div t-if="len(groups) &gt; 1" class="kp-field ws-to"><label for="own-to">To which group?</label><select id="own-to" name="group"><option t-foreach="groups" t-as="g" t-att-value="g.id" t-out="g.name"/></select></div>
                 <div class="ws-pick"><label t-foreach="more" t-as="l"><input type="checkbox" name="pick" t-att-value="l.id"/><span><strong t-out="l.name"/></span></label></div><div class="ws-do"><button class="kp-btn" name="action" value="add">Add them</button></div></form></details>
-            <section class="kb-mine"><h2 class="kb-h">The brief</h2><t t-call="ittify_kol.brief_view"/>
-                <form t-if="draft" method="post" t-attf-action="/brand/c/#{campaign.id}/delete"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-bad" data-ia-confirm="Delete this campaign and its brief?">Delete this campaign</button></form></section>
+            <details class="kb-fold"><summary>The brief<small>What creators read before they say yes</small></summary><t t-call="ittify_kol.brief_view"/></details>
+                <form t-if="draft" class="kb-end" method="post" t-attf-action="/brand/c/#{campaign.id}/delete"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" data-ia-confirm="Delete this campaign and its brief?">Delete this campaign</button></form></div></div></div>
+            <a t-if="draft and rows" class="kb-paybar" href="#pay"><span><b t-out="money(fees)"/><small><t t-out="len(live)"/> <t t-out="'creator' if len(live) == 1 else 'creators'"/></small></span><i>Send it</i></a>
         </t>
     </template>
 

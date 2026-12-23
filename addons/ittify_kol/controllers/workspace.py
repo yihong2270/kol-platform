@@ -325,7 +325,7 @@ class Workspace(BrandChannel):
         return self._render("ittify_kol.brand_own", {
             "campaign": campaign, "delivery": dict(DELIVERY).get(campaign.delivery), "rows": rows, "stage": 0 if draft else 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3,
             "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")), "draft": draft, "one": campaign._one_stage(), "board": campaign._board(live=not draft), "drafts": [] if draft else self._drafts(campaign),
-            "stage_rows": [] if draft else self._stage_rows(campaign), "extra": None, "may_add": campaign._may_add(), "groups": campaign.group_ids.filtered("is_own"),
+            "stage_rows": [] if draft else self._stage_rows(campaign), "plan_rows": self._plan_rows(campaign) if draft else [], "extra": None, "may_add": campaign._may_add(), "groups": campaign.group_ids.filtered("is_own"),
             "report": report, "fees": sum(r["fee"] for r in live), "paid": sum(r["paid"] for r in live), "posted": len([r for r in live if r["posted"]]), "live": live,
             "views": sum(r["views"] for r in live), "uninvited": [r for r in live if r["wait"] and not r["joined"]],
             "open_fees": (draft or campaign.state in ("approved", "running")) and any(not j["b"].fee_locked and j["b"].state in ("proposed", "offered") for r in live for j in r["jobs"]),

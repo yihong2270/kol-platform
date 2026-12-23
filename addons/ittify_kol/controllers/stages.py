@@ -39,7 +39,8 @@ class BrandStages(BrandChannel):
 
         def shape(key):
             natural = timedelta(days=max((s[2] for row in makes.SHAPES[key][1] for s in row[3]), default=7))
-            return campaign._shape(key, start, start + (max(natural, asked) if natural.days > 1 else natural), links=campaign.group_ids.link_ids if campaign.is_own else None)
+            window = natural if natural.days < 2 else asked if campaign.designing else max(natural, asked)  # the dates of the brief, until a plan with one post is split up later
+            return campaign._shape(key, start, start + window, links=campaign.group_ids.link_ids if campaign.is_own else None)
         links = env["kol.brand.creator"].sudo().search([("brand_id", "=", brand.id)], order="name", limit=400) if not campaign.is_practice else env["kol.brand.creator"].sudo().browse()
         people, wanted = [], set(campaign.platform_ids.mapped("code"))
         for link in links:

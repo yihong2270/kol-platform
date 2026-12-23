@@ -58,7 +58,7 @@
         </div></footer>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
-        <script t-if="brand" defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
+        <script t-if="brand or practice" defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
@@ -286,10 +286,11 @@
             <ul t-if="campaigns" class="kb-camps">
                 <li t-foreach="campaigns" t-as="c"><a t-attf-href="/brand/c/#{c.id}">
                     <span class="kb-camps-name"><strong t-out="c.name"/><small><t t-if="c.is_own">Your creators, </t><t t-out="day(c.start_date, 'd MMM')"/> to <t t-out="day(c.end_date, 'd MMM y')"/></small></span>
-                    <t t-set="at" t-value="stage(c)"/>
-                    <span class="kb-camps-at"><span class="kp-track"><i t-foreach="range(4)" t-as="i" t-att-class="'is-done' if i &lt; at else ('is-now' if i == at else '')"/></span>
-                        <small><t t-if="c.state == 'draft' and c.designing">Calendar to finish</t><t t-elif="c.state == 'draft' and c.is_own">Ready to send</t><t t-elif="c.state == 'draft' and c.plan_waiting">Looking for creators</t><t t-elif="c.state == 'draft'">Plan ready to review</t><t t-elif="c.state == 'approved'">Creators are answering</t><t t-elif="c.state == 'running'">Posts are going up</t><t t-elif="c.state == 'insights'">Results coming in</t><t t-else="">Report ready</t></small></span>
-                    <span class="kb-camps-sum"><b t-out="money(c.amount_paid or c.total_client)"/><small t-if="c.total_views"><t t-out="compact(c.total_views)"/> views</small></span>
+                    <t t-set="at" t-value="stage(c)"/><t t-set="need" t-value="needs[c.id]"/>
+                    <span class="kb-camps-at" t-if="need"><span t-attf-class="kb-you#{' is-soon' if need[1] else ''}" t-out="need[0]"/></span>
+                    <span class="kb-camps-at" t-else=""><span class="kp-track"><i t-foreach="range(4)" t-as="i" t-att-class="'is-done' if i &lt; at else ('is-now' if i == at else '')"/></span>
+                        <small><t t-if="c.state == 'draft' and c.plan_waiting">Looking for creators</t><t t-elif="c.state == 'draft'">Making your plan</t><t t-elif="c.state == 'approved'">Creators are answering</t><t t-elif="c.state == 'running'">Posts are going up</t><t t-elif="c.state == 'insights'">Results coming in</t><t t-else="">Report ready</t></small></span>
+                    <span class="kb-camps-sum"><b t-out="money(c.amount_paid or c.total_client or c.budget)"/><small t-if="not (c.amount_paid or c.total_client) and c.budget">budget</small><small t-if="c.total_views"><t t-out="compact(c.total_views)"/> views</small></span>
                 </a></li>
             </ul>
         </t>
@@ -303,43 +304,53 @@
             <a t-if="edit" class="kp-back" t-attf-href="/brand/c/#{edit.id}" t-out="edit.name"/>
             <h1 class="kb-title"><t t-if="edit">Change the brief</t><t t-else="">New campaign</t></h1>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
-            <form class="kb-two kb-brief" method="post" t-att-action="'/brand/c/%s/edit' % edit.id if edit else '/brand/new'" data-kb-ask="1" data-kb-wait="1">
+            <form class="kb-two kb-brief" method="post" t-att-action="'/brand/c/%s/edit' % edit.id if edit else '/brand/new'" data-kb-ask="1" data-kb-wait="1" t-att-data-st="None if errors or edit else '1'">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                <div class="kp-form">
-                    <div class="kp-field"><label for="n-product">Product</label><input id="n-product" name="product" type="text" required="required" maxlength="120" placeholder="Glow Serum 30ml" t-att-value="form.get('product')"/></div>
-                    <div class="kp-field"><label for="n-desc">What is it, and who is it for?</label>
-                        <textarea id="n-desc" name="description" rows="5" required="required" minlength="30" placeholder="A vitamin C serum for women 20 to 35 with dull skin. Halal certified, sold on Shopee and in Watsons. We want people to try it before Raya."><t t-out="form.get('description') or ''"/></textarea>
-                        <small>The AI picks creators from this, and creators read it before they accept.</small></div>
-                    <div class="kp-field"><label for="n-url">Product or shop link (optional)</label><input id="n-url" name="product_url" type="text" inputmode="url" autocomplete="off" placeholder="shopee.com.my/your-product" t-att-value="form.get('product_url')"/></div>
-                    <t t-call="ittify_kol.brief_extra"/>
-                    <fieldset><legend>What matters most?</legend>
-                        <label t-foreach="objectives" t-as="o" class="kb-radio"><input type="radio" name="objective" t-att-value="o[0]" t-att-checked="(form.get('objective') or 'awareness') == o[0] or None"/><span t-out="o[1]"/></label></fieldset>
-                    <fieldset t-if="plain"><legend>Where should they post?</legend><div class="ia-chips">
-                        <label t-foreach="platforms" t-as="p"><input type="checkbox" name="platform" t-att-value="p.id" t-att-data-code="p.code" t-att-checked="p.id in picked_platforms or None"/><span t-out="p.name"/></label></div></fieldset>
-                    <fieldset><legend>What do they usually post about? <small>Leave empty and the AI decides<t t-if="edit and edit.niche_ids and edit.niches_by != 'brand'">. Last time: <t t-out="', '.join(edit.niche_ids.mapped('name'))"/></t>.</small></legend><div class="ia-chips">
-                        <label t-foreach="niches" t-as="n"><input type="checkbox" name="niche" t-att-value="n.id" t-att-checked="n.id in picked_niches or None"/><span t-out="n.name"/></label></div></fieldset>
-                    <fieldset><legend>In which language? <small>Leave empty and the AI decides.</small></legend><div class="ia-chips">
-                        <label t-foreach="languages" t-as="l"><input type="checkbox" name="language" t-att-value="l.id" t-att-checked="l.id in picked_languages or None"/><span t-out="l.name"/></label></div></fieldset>
-                    <t t-if="not edit" t-call="ittify_kol.brief_shapes"/>
-                    <t t-if="plain"><div class="kp-pair">
-                        <div class="kp-field"><label for="n-start">First post from</label><input id="n-start" name="start_date" type="date" required="required" t-att-min="earliest" t-att-value="form.get('start_date')"/></div>
-                        <div class="kp-field"><label for="n-end">Last post by</label><input id="n-end" name="end_date" type="date" required="required" t-att-min="earliest" t-att-value="form.get('end_date')"/></div>
-                    </div>
-                    <div class="kb-once"><div class="kp-field"><label for="n-after">Ask for their results</label><div class="kb-after"><input id="n-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after') or 7"/><span>days after each post</span></div>
-                            <small>Seven suits short videos. Choose 14 if you want YouTube. Creators then have three days to send them.</small></div>
-                        <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. I have three days to say yes or ask for one change, and no answer means yes. The first post can go up a week later.</span></label></div></t>
-                    <p t-else="" class="kp-hint">The dates, the platforms and who does what are <a t-attf-href="/brand/c/#{edit.id}/calendar">on your calendar</a>.</p>
-                    <div class="kp-pair">
-                        <div class="kp-field"><label for="n-loc">Where are your customers? (optional)</label><input id="n-loc" name="location" type="text" placeholder="Klang Valley" t-att-value="form.get('location')"/></div>
-                        <div class="kp-field"><label for="n-avoid">Competitors to avoid (optional)</label><input id="n-avoid" name="avoid" type="text" placeholder="Brand A, Brand B" t-att-value="form.get('avoid')"/></div>
-                    </div>
-                    <label class="kp-check"><input type="checkbox" name="open_deal" value="1" t-att-checked="None if (errors or edit) and not form.get('open_deal') else 'checked'"/><span>Let creators ask for this too. They see the product, the brief and your brand name, never the budget.</span></label>
+                <div>
+                    <section class="st-part"><h2 class="kb-h">The product</h2>
+                        <div class="kp-field"><label for="n-product">What are you promoting?</label><input id="n-product" name="product" type="text" required="required" maxlength="120" placeholder="Glow Serum 30ml" t-att-value="form.get('product')"/></div>
+                        <div class="kp-field"><label for="n-desc">What is it, and who is it for?</label>
+                            <textarea id="n-desc" name="description" rows="4" required="required" minlength="30" placeholder="A vitamin C serum for women 20 to 35 with dull skin. Halal certified, sold on Shopee and in Watsons."><t t-out="form.get('description') or ''"/></textarea>
+                            <small>Creators read this before they say yes.</small></div>
+                        <t t-call="ittify_kol.brief_get"/>
+                        <t t-call="ittify_kol.brief_rules"/>
+                    </section>
+                    <section class="st-part"><h2 class="kb-h">The posts</h2>
+                        <fieldset t-if="plain" data-st-need="1"><legend>Where should they post?</legend><div class="ia-chips">
+                            <label t-foreach="platforms" t-as="p"><input type="checkbox" name="platform" t-att-value="p.id" t-att-data-code="p.code" t-att-checked="p.id in picked_platforms or None"/><span t-out="p.name"/></label></div><p class="st-need" role="alert">Choose at least one.</p></fieldset>
+                        <t t-if="not edit" t-call="ittify_kol.brief_shapes"/>
+                        <t t-if="plain"><div class="kp-pair">
+                            <div class="kp-field"><label for="n-start">First post from</label><input id="n-start" name="start_date" type="date" required="required" t-att-min="earliest" t-att-value="form.get('start_date')"/></div>
+                            <div class="kp-field"><label for="n-end">Last post by</label><input id="n-end" name="end_date" type="date" required="required" t-att-min="earliest" t-att-value="form.get('end_date')"/></div>
+                        </div>
+                        <details class="kb-fold kb-once" t-att-open="'open' if form.get('draft') or str(form.get('after') or 7) != '7' else None"><summary>Results and drafts<small>Results 7 days after each post, no draft first</small></summary>
+                            <div class="kp-field"><label for="n-after">Ask for their results</label><div class="kb-after"><input id="n-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after') or 7"/><span>days after each post</span></div>
+                                <small>Seven suits short videos, 14 suits YouTube.</small></div>
+                            <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. I have three days to answer, and no answer means yes. The first post can go up a week later.</span></label></details></t>
+                        <p t-else="" class="kp-hint">The dates, the platforms and who does what are <a t-attf-href="/brand/c/#{edit.id}/calendar">on your calendar</a>.</p>
+                    </section>
+                    <section class="st-part"><h2 class="kb-h">The creators</h2>
+                        <p class="kp-hint">All optional. What you leave empty, the AI decides from your product.</p>
+                        <fieldset><legend>What matters most?</legend>
+                            <label t-foreach="objectives" t-as="o" class="kb-radio"><input type="radio" name="objective" t-att-value="o[0]" t-att-checked="(form.get('objective') or 'awareness') == o[0] or None"/><span t-out="o[1]"/></label></fieldset>
+                        <fieldset><legend>In which language?</legend><div class="ia-chips">
+                            <label t-foreach="languages" t-as="l"><input type="checkbox" name="language" t-att-value="l.id" t-att-checked="l.id in picked_languages or None"/><span t-out="l.name"/></label></div></fieldset>
+                        <details class="kb-fold" t-att-open="'open' if picked_niches or form.get('location') or form.get('avoid') or (errors or edit) and not form.get('open_deal') else None"><summary>More about who posts<small>Topics, where your customers are, brands to avoid</small></summary>
+                            <fieldset><legend>What do they usually post about?<t t-if="edit and edit.niche_ids and edit.niches_by != 'brand'"> <small>Last time: <t t-out="', '.join(edit.niche_ids.mapped('name'))"/>.</small></t></legend><div class="ia-chips">
+                                <label t-foreach="niches" t-as="n"><input type="checkbox" name="niche" t-att-value="n.id" t-att-checked="n.id in picked_niches or None"/><span t-out="n.name"/></label></div></fieldset>
+                            <div class="kp-pair">
+                                <div class="kp-field"><label for="n-loc">Where are your customers?</label><input id="n-loc" name="location" type="text" placeholder="Klang Valley" t-att-value="form.get('location')"/></div>
+                                <div class="kp-field"><label for="n-avoid">Competitors to avoid</label><input id="n-avoid" name="avoid" type="text" placeholder="Brand A, Brand B" t-att-value="form.get('avoid')"/></div>
+                            </div>
+                            <label class="kp-check"><input type="checkbox" name="open_deal" value="1" t-att-checked="None if (errors or edit) and not form.get('open_deal') else 'checked'"/><span>Let creators ask for this too. They see the product, the brief and your brand name, never the budget.</span></label></details>
+                    </section>
                 </div>
                 <aside class="kb-buy">
                     <label for="n-budget">Your budget</label>
                     <div class="kb-buy-budget"><span t-out="symbol"/><input id="n-budget" name="budget" type="text" inputmode="numeric" required="required" autocomplete="off" t-att-value="'{:,.0f}'.format(budget)" data-kb-budget="1" t-att-data-min="'%.0f' % min_budget"/></div>
                     <t t-call="ittify_kol.brand_estimate_bar"/>
-                    <button class="kp-btn kp-btn-hot" type="submit"><t t-if="edit and edit.designing">Save and go to the calendar</t><t t-elif="edit">Save and build the plan again</t><t t-else="">Next</t></button>
+                    <button class="kp-btn kp-btn-hot" type="submit"><t t-if="edit and edit.designing">Save and go to the calendar</t><t t-elif="edit">Save and build the plan again</t><t t-else=""><span class="st-next">Next</span><span class="st-last"><span class="kb-once">Show my plan</span><span class="kb-staged">Next: my calendar</span></span></t></button>
+                    <button t-if="not edit" type="button" class="ia-text st-back">Back</button>
                     <p><t t-if="edit and not edit.designing">Creators are picked again to fit the new brief.</t><t t-else="">Nothing is charged yet. You see the creators and prices first.</t></p>
                 </aside>
             </form>
@@ -347,23 +358,27 @@
         </t>
     </template>
 
-    <!-- How it runs: the shapes to start from. "Everyone posts once" needs no calendar, the others go to it next. -->
+    <!-- How it runs: once, or in stages. Stages go to the calendar next, where the ready-made shapes are. -->
     <template id="brief_shapes" name="Brief: choose a shape">
-        <fieldset class="kb-run"><legend>How should it run? <small>You can change every part of it on the calendar.</small></legend>
+        <fieldset class="kb-run"><legend>How should it run?</legend>
             <div class="kb-shapes"><label t-foreach="shapes" t-as="c"><input type="radio" name="shape" t-att-value="c['key']" t-att-checked="drawn == c['key'] or None"/><span class="kb-shape">
                 <span class="kb-shape-draw" aria-hidden="true"><span t-foreach="c['rows']" t-as="line"><i t-foreach="line" t-as="b" t-attf-style="left:#{b[0]}%;width:#{b[1]}%"/></span></span><strong t-out="c['name']"/><small t-out="c['about']"/></span></label></div></fieldset>
     </template>
 
-    <!-- The part every brief shares, bought or with a company's own creators. -->
-    <template id="brief_extra" name="Brief: what creators do and how they get the product">
-        <div class="kp-field"><label for="n-must">What must be in every post? (optional)</label>
-            <textarea id="n-must" name="must_do" rows="3" maxlength="1500" placeholder="Tag @lumi.my and use #GlowWithLumi. Show the texture on skin. Say it's in Watsons."><t t-out="form.get('must_do') or ''"/></textarea></div>
-        <div class="kp-field"><label for="n-not">Anything to avoid? (optional)</label>
-            <textarea id="n-not" name="must_not" rows="2" maxlength="1000" placeholder="No medical claims. No other skincare brands in the shot."><t t-out="form.get('must_not') or ''"/></textarea></div>
-        <fieldset class="kb-get"><legend>How do creators get the product?</legend>
-            <label t-foreach="deliveries" t-as="d" class="kb-radio"><input type="radio" name="delivery" t-att-value="d[0]" t-att-checked="(form.get('delivery') or 'none') == d[0] or None"/><span t-out="d[1]"/></label>
+    <!-- The parts every brief shares, bought or with a company's own creators. -->
+    <template id="brief_get" name="Brief: how creators get the product">
+        <fieldset class="kb-get"><legend>Do creators need the product?</legend><div class="ia-chips">
+            <label t-foreach="deliveries" t-as="d"><input type="radio" name="delivery" t-att-value="d[0]" t-att-checked="(form.get('delivery') or 'none') == d[0] or None"/><span t-out="d[1]"/></label></div>
             <div class="kp-field kb-get-note"><label for="n-get">Where and when, or what's in the parcel</label><textarea id="n-get" name="delivery_note" rows="2" maxlength="1000" placeholder="Lumi, Lot 12, Pavilion KL. Any day before 10 January, ask for Farah."><t t-out="form.get('delivery_note') or ''"/></textarea>
-                <small>For a parcel, creators give their address when they say yes and you get it on your campaign page. Allow a week before the first post.</small></div></fieldset>
+                <small class="kb-get-ship">Creators give their address when they say yes. Allow a week before the first post.</small></div></fieldset>
+    </template>
+    <template id="brief_rules" name="Brief: rules for the posts">
+        <details class="kb-fold" t-att-open="'open' if form.get('must_do') or form.get('must_not') or form.get('product_url') else None"><summary>Rules for their posts<small>Tags, a link, things to avoid. Optional</small></summary>
+            <div class="kp-field"><label for="n-must">What must be in every post?</label>
+                <textarea id="n-must" name="must_do" rows="2" maxlength="1500" placeholder="Tag @lumi.my and use #GlowWithLumi. Say it's in Watsons."><t t-out="form.get('must_do') or ''"/></textarea></div>
+            <div class="kp-field"><label for="n-not">Anything to avoid?</label>
+                <textarea id="n-not" name="must_not" rows="2" maxlength="1000" placeholder="No medical claims. No other skincare brands in the shot."><t t-out="form.get('must_not') or ''"/></textarea></div>
+            <div class="kp-field"><label for="n-url">Product or shop link</label><input id="n-url" name="product_url" type="text" inputmode="url" autocomplete="off" placeholder="shopee.com.my/your-product" t-att-value="form.get('product_url')"/></div></details>
     </template>
 
     <template id="brand_planning" name="Brand channel: the plan is being built">
@@ -392,7 +407,7 @@
     </template>
 
     <template id="brand_people" name="Brand channel: one row for each creator">
-        <ul class="kb-people">
+        <ul t-attf-class="kb-people#{'' if campaign.state == 'draft' else ' is-booked'}">
             <li t-foreach="people" t-as="c"><t t-set="alone" t-value="len(c['jobs']) == 1"/><t t-set="first" t-value="c['jobs'][0]"/>
                 <span class="kb-letter" t-out="c['letter'] if not c['own'] else (c['name'] or ' ')[:1]"/>
                 <div class="kb-person">
@@ -400,27 +415,32 @@
                         <t t-if="campaign.state != 'draft'"><span t-if="c['state'] == 'offered'" class="kp-chip is-soon">Waiting for an answer</span><span t-elif="c['state'] == 'proposed'" class="kp-chip">Not joined yet</span><span t-elif="alone" t-attf-class="kp-chip #{'is-soon' if first['draft'] in ('sent', 'change', 'none') else 'is-ok'}" t-out="first['label'] or 'Booked'"/><span t-else="" class="kp-chip is-ok">Booked</span></t><span t-if="c['verified']" class="ws-true" title="The creator proved this account is theirs">Verified</span></h3>
                     <p class="kb-person-what"><t t-foreach="c['accounts']" t-as="a"><span t-attf-class="kp-plat is-#{a['code']}" t-out="a['platform']"/><t t-if="a['handle']"> @<t t-out="a['handle']"/></t><t t-if="not a_last">, </t></t><t t-if="alone and not groups and c['deliverables']">, <t t-out="c['deliverables']"/></t><t t-if="c['location']">, <t t-out="c['location']"/></t></p>
                     <p t-if="c['why']" class="kb-person-why" t-out="c['why']"/>
-                    <p class="kb-person-tags" t-if="c['niches'] or c['languages']" t-out="', '.join(c['niches'] + c['languages'])"/>
-                    <t t-set="ship" t-value="c['ship']"/><t t-if="ship" t-call="ittify_kol.brand_parcel"><t t-set="action" t-attf-value="/brand/c/#{campaign.id}/ship/#{ship['id']}"/></t>
+                    <p class="kb-person-tags" t-if="campaign.state == 'draft' and (c['niches'] or c['languages'])" t-out="', '.join(c['niches'] + c['languages'])"/>
+                    <t t-set="ship" t-value="c['ship']"/><div t-if="ship and ship['state'] != 'to_send'" class="kb-parcel"><t t-call="ittify_kol.parcel_state"/></div>
                     <ul t-if="campaign.state != 'draft' and not alone and c['revealed']" class="kc-jobs"><li t-foreach="c['jobs']" t-as="job" t-attf-class="#{'is-out' if job['state'] == 'declined' else ''}"><b t-out="job['stage']"/><span><t t-out="job['label']"/><t t-foreach="job['posts']" t-as="p"> <a t-att-href="p['url']" target="_blank" rel="noopener noreferrer"><t t-if="p['views'] != '0'"><t t-out="p['views']"/> views</t><t t-else="">See the post</t></a></t></span></li></ul>
                     <ul t-elif="c['posts']" class="kb-person-posts"><li t-foreach="c['posts']" t-as="p"><a t-att-href="p['url']" target="_blank" rel="noopener noreferrer">See the post</a> <b t-out="p['views']"/> views<t t-if="not p['story']">, <b t-out="p['likes']"/> likes</t></li></ul>
                 </div>
-                <dl><div t-if="c['followers']"><dt>Followers</dt><dd t-out="c['followers']"/></div><div t-if="c['views']"><dt>Typical views</dt><dd t-out="c['views']"/></div><div t-if="c['er']"><dt>Engagement</dt><dd t-out="c['er']"/></div></dl>
+                <dl t-if="campaign.state == 'draft'"><div t-if="c['followers']"><dt>Followers</dt><dd t-out="c['followers']"/></div><div t-if="c['views']"><dt>Typical views</dt><dd t-out="c['views']"/></div><div t-if="c['er']"><dt>Engagement</dt><dd t-out="c['er']"/></div></dl>
                 <div class="kb-person-price"><b t-out="money(c['price'])"/><small t-if="c['own']">you pay them</small>
-                    <form t-if="campaign.state == 'draft' and not c['own']" method="post" t-attf-action="/brand/c/#{campaign.id}/remove/#{c['id']}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-bad" t-attf-aria-label="Remove #{c['name']}">Remove</button></form></div>
+                    <form t-if="campaign.state == 'draft' and not c['own']" method="post" t-attf-action="/brand/c/#{campaign.id}/remove/#{c['id']}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" t-attf-aria-label="Remove #{c['name']}">Remove</button></form></div>
             </li>
         </ul>
     </template>
 
-    <template id="brand_parcel" name="Brand channel: sending the product to one creator">
-        <div class="kb-parcel">
+    <!-- What to send, before anything else on the page. Once it's on its way it's only a line with that creator. -->
+    <template id="brand_parcels" name="Brand channel: products to send">
+        <section t-if="parcels" id="parcels" class="kc-drafts"><h2 class="kb-h"><t t-out="len(parcels)"/> <t t-out="'parcel' if len(parcels) == 1 else 'parcels'"/> to send</h2>
+            <p class="kb-sub">Creators can't start without it. <a t-attf-href="/brand/c/#{campaign.id}/addresses.xlsx">Download the addresses for your courier</a></p>
+            <ul class="kb-parcels"><li t-foreach="parcels" t-as="c"><t t-set="ship" t-value="c['ship']"/>
+                <div><h3 t-out="c['name']"/><address><t t-out="ship['to']"/><t t-if="ship['phone']"><br/><t t-out="ship['phone']"/></t></address></div>
+                <form t-if="ship['open']" method="post" t-attf-action="/brand/c/#{campaign.id}/ship/#{ship['id']}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input name="courier" type="text" placeholder="Courier" t-attf-aria-label="Courier for #{c['name']}" maxlength="60"/><input name="ref" type="text" placeholder="Tracking number" t-attf-aria-label="Tracking number for #{c['name']}" maxlength="60"/><button class="kp-btn">Mark as sent</button></form></li></ul></section>
+    </template>
+
+    <template id="parcel_state" name="Brand channel: where one parcel is">
             <p t-if="ship['state'] == 'ask'">Waiting for their delivery address.</p>
-            <t t-elif="ship['state'] == 'to_send'"><strong>Send the product to</strong><address><t t-out="ship['to']"/><t t-if="ship['phone']"><br/><t t-out="ship['phone']"/></t></address></t>
             <p t-elif="ship['state'] == 'sent'">Sent <t t-out="day(ship['sent'], 'd MMM')"/><t t-if="ship['with'] or ship['ref']"> with <t t-out="ship['with'] or 'a courier'"/> <t t-out="ship['ref']"/></t>.</p>
             <p t-else="">They got it on <t t-out="day(ship['got'], 'd MMM')"/>.</p>
-            <form t-if="ship['open'] and ship['state'] == 'to_send'" method="post" t-att-action="action"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                <input name="courier" type="text" placeholder="Courier" aria-label="Courier" maxlength="60"/><input name="ref" type="text" placeholder="Tracking number" aria-label="Tracking number" maxlength="60"/><button class="kp-btn kp-btn-quiet">Mark as sent</button></form>
-        </div>
     </template>
 
     <!-- The brief as it was sent: the brand can always read back what creators see. -->
@@ -444,27 +464,17 @@
             <p class="kb-sub"><t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM y')"/>. <t t-out="objective"/>.</p>
             <ol class="kb-stages"><li t-foreach="stages" t-as="s" t-att-class="'is-done' if s_index &lt; stage else ('is-now' if s_index == stage else '')" t-out="s"/></ol>
 
-            <!-- the plan, before payment -->
-            <section t-if="campaign.state == 'draft' and board and not one" class="kc-mine"><div class="kb-mine-head"><h2 class="kb-h">Your calendar</h2><a class="ia-text" t-attf-href="/brand/c/#{campaign.id}/calendar">Change it</a></div><t t-call="ittify_kol.calendar_board"/></section>
+            <!-- the plan, before payment: who does it, what it costs, and everything that can change folded below -->
             <div t-if="campaign.state == 'draft'" class="kb-two is-plan">
                 <div>
                     <div class="kb-says" t-if="campaign.plan_summary"><img t-attf-src="/ittify_kol/static/img/nine-head-curious.svg?v=#{static_v}" alt="" width="44" height="38"/><p class="kb-say" t-out="campaign.plan_summary"/></div>
-                    <p t-if="one" class="kc-once">Everyone posts <t t-out="one._says().split(' ', 1)[0] if one.qty &gt; 1 else 'once'"/><t t-if="one.qty &gt; 1"> times</t> between <b t-out="day(one.start_date, 'EEE d MMM')"/> and <b t-out="day(one.end_date, 'EEE d MMM')"/><t t-if="one.draft">, and you see a draft first</t>. We ask for their results <t t-out="one.after_days"/> <t t-out="'day' if one.after_days == 1 else 'days'"/> after each post. <a t-attf-href="/brand/c/#{campaign.id}/calendar">Split it into stages</a></p>
+                    <p t-if="one" class="kc-once">Everyone posts <t t-out="one._says().split(' ', 1)[0] if one.qty &gt; 1 else 'once'"/><t t-if="one.qty &gt; 1"> times</t> between <b t-out="day(one.start_date, 'EEE d MMM')"/> and <b t-out="day(one.end_date, 'EEE d MMM')"/><t t-if="one.draft">, and you see a draft first</t>. <a t-attf-href="/brand/c/#{campaign.id}/calendar">Split it into stages</a></p>
+                    <section t-elif="board" class="kc-mine"><div class="kb-mine-head"><h2 class="kb-h">Your calendar</h2><a class="ia-text" t-attf-href="/brand/c/#{campaign.id}/calendar">Change it</a></div><t t-call="ittify_kol.calendar_shown"/></section>
                     <h2 class="kb-h"><t t-if="bought"><t t-out="len(bought)"/> <t t-out="'creator' if len(bought) == 1 else 'creators'"/> for your budget</t><t t-elif="creators">Your creators</t><t t-else="">We're finding creators for this</t></h2>
                     <div t-if="not creators" class="ia-empty"><p>Nobody on our roster fits this brief and budget yet. We keep looking as creators join, and email <b t-out="campaign.client_id.email or 'you'"/> when your plan is ready. Nothing is charged until you pay.</p><p>A bigger budget usually finds someone sooner.</p></div>
                     <form t-if="late and creators" method="post" t-attf-action="/brand/c/#{campaign.id}/later" class="kp-flash kp-flash-bad"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><t t-if="one">Your first post date is too close now for creators to be ready.</t><t t-else=""><t t-out="late[0][0]"/> starts too soon now for creators to be ready.</t> The earliest is <t t-out="day(late[0][1], 'EEE d MMM')"/>. <button class="ia-text">Move everything later</button></form>
                     <p t-elif="too_soon and creators" class="kp-flash kp-flash-bad">Your first post date is too close for creators to answer in time. Choose new dates below, then pay.</p>
                     <t t-call="ittify_kol.brand_creator_rows"/>
-                    <form method="post" t-attf-action="/brand/c/#{campaign.id}/refill" class="kb-refill" data-kb-wait="1">
-                        <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                        <div><label for="r-budget">Budget (<t t-out="symbol"/>)</label><input id="r-budget" name="budget" type="text" inputmode="numeric" t-att-value="'{:,.0f}'.format(campaign.budget)"/></div>
-                        <t t-if="one or not campaign.group_ids"><div><label for="r-start">First post from</label><input id="r-start" name="start_date" type="date" t-att-min="earliest" t-att-value="campaign.start_date"/></div>
-                        <div><label for="r-end">Last post by</label><input id="r-end" name="end_date" type="date" t-att-min="earliest" t-att-value="campaign.end_date"/></div></t>
-                        <p><button class="kp-btn kp-btn-quiet" type="submit">Update the plan</button><button class="ia-text" type="submit" name="rebuild" value="1">Start the plan over</button></p>
-                    </form>
-                    <section t-if="not practice" class="kb-mine"><div class="kb-mine-head"><h2 class="kb-h">Your brief</h2><a class="ia-text" t-attf-href="/brand/c/#{campaign.id}/edit">Change it</a></div>
-                        <t t-call="ittify_kol.brief_view"/>
-                        <form method="post" t-attf-action="/brand/c/#{campaign.id}/delete"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-bad" data-ia-confirm="Delete this plan and its brief?">Delete this plan</button></form></section>
                     <section t-if="asked" id="asked" class="kb-asked"><h2 class="kb-h"><t t-out="len(asked)"/> <t t-out="'creator' if len(asked) == 1 else 'creators'"/> asked for this</h2>
                         <p class="kb-sub">They read your brief and want to do it. You get their name once they're booked.</p>
                         <ul class="kb-people"><li t-foreach="asked" t-as="p"><span class="kb-letter" t-out="p_index + 1"/><div class="kb-person"><h3>Creator who asked</h3><p class="kb-person-what"><span t-attf-class="kp-plat is-#{p['code']}" t-out="p['platform']"/><t t-if="p['part']"> for <t t-out="p['part']"/></t><t t-if="p['location']">, <t t-out="p['location']"/></t></p><p class="kb-person-tags" t-if="p['tags']" t-out="p['tags']"/></div>
@@ -474,41 +484,57 @@
                 <aside id="pay" class="kb-buy" t-if="bought">
                     <h2 t-out="money(total)"/>
                     <dl><div t-if="est_views"><dt>Expected views</dt><dd t-out="est_views"/></div><div t-if="cpv"><dt>Cost per view</dt><dd t-out="money(cpv, 3)"/></div><div t-if="budget_left &gt; 0"><dt>Budget not used</dt><dd t-out="money(budget_left)"/></div></dl>
-                    <p t-if="stories">Stories aren't counted in the expected views: nobody outside can see how many people watch them.</p>
-                    <p t-if="budget_left &gt; campaign.budget * 0.25 and not one">To use the rest, ask for more creators or add a stage <a t-attf-href="/brand/c/#{campaign.id}/calendar">on your calendar</a>.</p>
-                    <p t-if="unseen">Views and their cost leave out <t t-out="' and '.join(c['name'] for c in unseen) if len(unseen) &lt; 3 else '%s creators' % len(unseen)"/>, because <t t-if="all(c['code'] == 'xhs' for c in unseen)">XiaoHongShu doesn't show views</t><t t-else="">their usual views aren't known yet</t>.</p>
                     <form method="post" t-attf-action="/brand/c/#{campaign.id}/pay">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required"/><span>I agree to the <a href="/brand/terms" target="_blank">campaign terms</a>.</span></label>
                         <button class="kp-btn kp-btn-hot" type="submit" t-att-disabled="None if stripe_on else 'disabled'">Pay and send the offers</button>
                     </form>
-                    <p t-if="stripe_on">Card or FPX<t t-if="not one and campaign.stage_ids">, once for every stage</t>. Creators have <t t-out="offer_hours"/> hours to accept. If one says no, the money goes to the next best fit or back to you.</p>
+                    <p t-if="stripe_on">Card or FPX<t t-if="not one and campaign.stage_ids">, once for every stage</t>. Creators have <t t-out="offer_hours"/> hours to answer. If one says no, the money goes to the next best fit or back to you.</p>
                     <p t-else="">Online payment opens soon. Your plan is saved.</p>
+                    <t t-set="hidden" t-value="[w for w in ['Stories' if stories else '', 'XiaoHongShu' if any(c['code'] == 'xhs' for c in unseen) else ''] if w]"/><t t-set="unknown" t-value="[c for c in unseen if c['code'] != 'xhs']"/>
+                    <p t-if="hidden"><t t-out="' and '.join(hidden)"/> <t t-out="'aren\'t' if len(hidden) == 2 or stories else 'isn\'t'"/> in the views: only the creator can see those numbers.</p>
+                    <p t-if="unknown">Usual views aren't known yet for <t t-out="' and '.join(c['name'] for c in unknown) if len(unknown) &lt; 3 else '%s creators' % len(unknown)"/>.</p>
+                    <p t-if="budget_left &gt; campaign.budget * 0.25 and not one">To use the rest, ask for more creators or add a stage <a t-attf-href="/brand/c/#{campaign.id}/calendar">on your calendar</a>.</p>
                 </aside>
+                <div class="kb-more">
+                    <details class="kb-fold" id="change" t-att-open="'open' if too_soon and not late or not creators else None"><summary>Change the budget<t t-if="one or not campaign.group_ids"> or the dates</t><small><t t-out="money(campaign.budget)"/><t t-if="one or not campaign.group_ids">, <t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM')"/></t></small></summary>
+                        <form method="post" t-attf-action="/brand/c/#{campaign.id}/refill" class="kb-refill" data-kb-wait="1">
+                            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <div><label for="r-budget">Budget (<t t-out="symbol"/>)</label><input id="r-budget" name="budget" type="text" inputmode="numeric" t-att-value="'{:,.0f}'.format(campaign.budget)"/></div>
+                            <t t-if="one or not campaign.group_ids"><div><label for="r-start">First post from</label><input id="r-start" name="start_date" type="date" t-att-min="earliest" t-att-value="campaign.start_date"/></div>
+                            <div><label for="r-end">Last post by</label><input id="r-end" name="end_date" type="date" t-att-min="earliest" t-att-value="campaign.end_date"/></div></t>
+                            <p><button class="kp-btn kp-btn-quiet" type="submit">Update the plan</button><button class="ia-text" type="submit" name="rebuild" value="1">Pick everyone again</button></p>
+                        </form></details>
+                    <details t-if="not practice" class="kb-fold"><summary>Your brief<small>What creators read before they say yes</small></summary>
+                        <t t-call="ittify_kol.brief_view"/>
+                        <p class="kb-brief-do"><a class="kp-btn kp-btn-quiet" t-attf-href="/brand/c/#{campaign.id}/edit">Change the brief</a></p></details>
+                    <form t-if="not practice" class="kb-end" method="post" t-attf-action="/brand/c/#{campaign.id}/delete"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" data-ia-confirm="Delete this plan and its brief?">Delete this plan</button></form>
+                </div>
             </div>
+            <a t-if="campaign.state == 'draft' and bought" class="kb-paybar" href="#pay"><span><b t-out="money(total)"/><small><t t-out="len(bought)"/> <t t-out="'creator' if len(bought) == 1 else 'creators'"/></small></span><i>Pay</i></a>
             <t t-if="campaign.state == 'draft'" t-call="ittify_kol.brand_wait"/>
 
             <!-- after payment -->
             <t t-else="">
-                <dl class="kb-figures">
+                <t t-set="waiting" t-value="[d for d in drafts if d['open']]"/><t t-set="needs_you" t-value="waiting or parcels or extra"/>
+                <div class="kb-now"><dl class="kb-figures">
                     <div><dt>Paid</dt><dd t-out="money(campaign.amount_paid)"/></div>
                     <div t-if="campaign.amount_refunded"><dt><t t-if="coming_back">Going back to you</t><t t-else="">Refunded</t></dt><dd t-out="money(campaign.amount_refunded)"/></div>
                     <div><dt>Creators booked</dt><dd><t t-out="len([c for c in creators if c['revealed']])"/><small t-if="[c for c in creators if not c['revealed']]"> of <t t-out="len(creators)"/></small></dd></div>
                     <div t-if="campaign.total_views or est_views"><dt><t t-if="campaign.total_views">Views so far</t><t t-else="">Expected views</t></dt><dd t-out="compact(campaign.total_views) if campaign.total_views else est_views"/></div>
-                </dl>
-                <p class="kb-told"><t t-if="campaign.cancelled_on">Cancelled on <t t-out="day(campaign.cancelled_on, 'd MMMM y')"/>. <t t-if="campaign.booking_ids.post_ids">Creators who had already posted are still paid, and you still get their results.</t><t t-else="">Everything you paid goes back the way it came. Banks can take a few working days.</t></t><t t-elif="campaign.state == 'approved' and not [c for c in creators if c['state'] == 'offered']">Everyone has answered. Posts start on <t t-out="day(campaign.start_date, 'EEEE d MMMM')"/>.</t><t t-elif="campaign.state == 'approved'">Creators are answering. Posts start on <t t-out="day(campaign.start_date, 'EEEE d MMMM')"/>.</t><t t-elif="campaign.state == 'running'">Posts are going up until <t t-out="day(campaign.end_date, 'EEEE d MMMM')"/>.</t><t t-elif="campaign.state == 'insights'">Posting is over. Creators are sending in their results.</t><t t-else="">Your campaign is finished.</t></p>
-                <p t-if="report" class="kb-report"><a class="kp-btn kp-btn-hot" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a></p>
+                </dl><a t-if="report" t-attf-class="kp-btn #{'kp-btn-quiet' if needs_you else 'kp-btn-hot'}" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a></div>
+                <p t-if="not needs_you" class="kb-told"><t t-if="campaign.cancelled_on">Cancelled on <t t-out="day(campaign.cancelled_on, 'd MMMM y')"/>. <t t-if="campaign.booking_ids.post_ids">Creators who had already posted are still paid, and you still get their results.</t><t t-else="">Everything you paid goes back the way it came. Banks can take a few working days.</t></t><t t-elif="campaign.state == 'approved' and not [c for c in creators if c['state'] == 'offered']">Everyone has answered. Posts start on <t t-out="day(campaign.start_date, 'EEEE d MMMM')"/>.</t><t t-elif="campaign.state == 'approved'">Creators are answering. Posts start on <t t-out="day(campaign.start_date, 'EEEE d MMMM')"/>.</t><t t-elif="campaign.state == 'running'">Posts are going up until <t t-out="day(campaign.end_date, 'EEEE d MMMM')"/>.</t><t t-elif="campaign.state == 'insights'">Posting is over. Creators are sending in their results.</t><t t-else="">Your campaign is finished.</t></p>
                 <t t-call="ittify_kol.brand_drafts"/>
-                <p t-if="parcels" class="kp-flash kb-send"><b><t t-out="len(parcels)"/> <t t-out="'parcel' if len(parcels) == 1 else 'parcels'"/> to send.</b> The addresses are with each creator below. <a t-attf-href="/brand/c/#{campaign.id}/addresses.xlsx">Download them for your courier</a></p>
-                <section t-if="board" class="kc-mine"><h2 class="kb-h">Your calendar</h2><t t-call="ittify_kol.calendar_board"/></section>
+                <t t-call="ittify_kol.brand_parcels"/>
+                <t t-call="ittify_kol.brand_extra"/>
                 <t t-call="ittify_kol.brand_stages"/>
                 <t t-if="creators"><h2 class="kb-h">Your creators</h2>
                 <t t-call="ittify_kol.brand_creator_rows"/></t>
                 <t t-set="missed" t-value="[c for c in declined if c['ended'] == 'missed']"/><t t-set="said_no" t-value="len(declined) - len(missed)"/>
                 <p t-if="said_no" class="kp-hint"><t t-out="said_no"/> <t t-out="'creator' if said_no == 1 else 'creators'"/> couldn't take it. Their share went to a replacement or back to you.</p>
                 <p t-if="missed" class="kp-hint"><t t-out="len(missed)"/> <t t-out="'creator' if len(missed) == 1 else 'creators'"/> didn't post in time. Their share went back to you.</p>
-                <section t-if="not practice" class="kb-mine"><details><summary><h2 class="kb-h">Your brief</h2></summary><t t-call="ittify_kol.brief_view"/></details>
-                    <form t-if="may_cancel" method="post" t-attf-action="/brand/c/#{campaign.id}/cancel"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-bad" data-ia-confirm="Cancel the campaign? The offers are withdrawn and your money goes back.">Cancel the campaign and get my money back</button></form>
+                <section t-if="not practice" class="kb-more"><details class="kb-fold"><summary>Your brief<small>What creators read before they said yes</small></summary><t t-call="ittify_kol.brief_view"/></details>
+                    <form t-if="may_cancel" class="kb-end" method="post" t-attf-action="/brand/c/#{campaign.id}/cancel"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" data-ia-confirm="Cancel the campaign? The offers are withdrawn and your money goes back.">Cancel the campaign and get my money back</button></form>
                     <p t-elif="campaign.state in ('approved', 'running') and (contact['email'] or contact['whatsapp'])" class="kp-hint">Something wrong, or need to stop? <t t-call="ittify_kol.reach_us"/></p></section>
             </t>
         </t>

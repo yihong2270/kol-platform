@@ -224,7 +224,26 @@ class BrandChannel(http.Controller):
                 "ticks": [(f"{t // 1000}k", round(math.log(t / low) / math.log(high / low), 4)) for t in ticks]})
         campaigns = request.env["kol.campaign"].sudo().search(
             [("is_self_serve", "=", True), ("client_id.commercial_partner_id", "=", brand.id)], order="id desc")
-        return self._render("ittify_kol.brand_home", {"campaigns": campaigns, "stage": self._stage})
+        needs = {c.id: self._needs(c) for c in campaigns}
+        return self._render("ittify_kol.brand_home", {"campaigns": campaigns.sorted(lambda c: not needs[c.id]), "stage": self._stage, "needs": needs})
+
+    @staticmethod
+    def _needs(campaign):
+        """What this campaign waits for from the brand, as (words, is it late soon). None while it runs by itself."""
+        if campaign.state == "draft":
+            if campaign.designing:
+                return _("Finish your calendar"), False
+            if campaign.is_own:
+                return _("Ready to send"), False
+            return None if campaign.plan_waiting or not campaign._plan_ready() else (_("Review and pay"), False)
+        going = campaign.booking_ids.filtered(lambda b: b.state in ("approved", "posted"))
+        drafts = going.draft_ids.filtered(lambda d: d.state == "sent" and d.booking_id.state == "approved")
+        if drafts:
+            return (_("1 draft to answer") if len(drafts) == 1 else _("%s drafts to answer", len(drafts))), True
+        parcels = going.filtered(lambda b: b.ship_state == "to_send").partner_id if campaign.delivery == "ship" else []
+        if parcels:
+            return (_("1 parcel to send") if len(parcels) == 1 else _("%s parcels to send", len(parcels))), True
+        return (_("Pay for your new stage"), False) if campaign._extra() else None
 
     @http.route("/brand/estimate", type="http", auth="public", sitemap=False)
     def brand_estimate(self, budget="", platforms="", **kw):
@@ -365,13 +384,11 @@ class BrandChannel(http.Controller):
 
     @staticmethod
     def _shape_cards():
-        """The shapes as small pictures: rows of bars, in hundredths."""
+        """The one question a brief asks about time, as two small pictures: rows of bars, in hundredths. The other shapes are on the calendar, for whoever needs one."""
         cards = []
-        for key, (name, rows) in makes.SHAPES.items():
-            rows = rows or [("", 0, "", [("", 0, 12, (), 1, False, "")])]
-            length = max((stage[2] + 1 for row in rows for stage in row[3]), default=1)
-            about = {"once": _("One post each, between two dates."), "launch": _("A teaser, the launch and a last call, with reviews in between."), "same": _("The same people from teaser to last call."),
-                     "waves": _("A new group of creators every week."), "day": _("One big name and a crowd, all at once."), "blank": _("Draw it yourself.")}[key]
+        for key, name, about in (("once", _("Everyone posts once"), _("One post each, between two dates.")), ("launch", _("In stages"), _("A teaser, a launch, reviews. You draw it on a calendar next."))):
+            rows = makes.SHAPES[key][1] or [("", 0, "", [("", 0, 12, (), 1, False, "")])]
+            length = max(stage[2] + 1 for row in rows for stage in row[3])
             cards.append({"key": key, "name": name, "about": about, "rows": [[(round(100 * s[1] / length), max(8, round(100 * (s[2] + 1 - s[1]) / length))) for s in row[3]] for row in rows]})
         return cards
 
@@ -514,7 +531,7 @@ class BrandChannel(http.Controller):
         return self._render("ittify_kol.brand_campaign", {
             "groups": [g for g in groups if g["creators"] or g["missing"]] if len(campaign.group_ids) > 1 else [], "board": campaign._board(live=not draft), "one": campaign._one_stage(),
             "stories": bool(campaign.booking_ids.filtered(lambda b: b.stage_id.make == "story" and b.state == "shortlisted")),
-            "late": [(s.name, day) for s, day in campaign._too_soon()] if draft else [], "drafts": self._drafts(campaign), "stage_rows": [] if draft else self._stage_rows(campaign),
+            "late": [(s.name, day) for s, day in campaign._too_soon()] if draft else [], "drafts": self._drafts(campaign), "stage_rows": [] if draft else self._stage_rows(campaign), "plan_rows": self._plan_rows(campaign) if draft else [],
             "extra": {"stages": extra, "creators": len(campaign.booking_ids.filtered(lambda b: b.stage_id in extra).partner_id), "total": sum(campaign.booking_ids.filtered(lambda b: b.stage_id in extra).mapped("client_price"))} if extra else None,
             "may_add": campaign._may_add(), "bought": bought,
             "campaign": campaign, "creators": plan, "declined": [c for c in creators if c["state"] == "declined"],
@@ -534,6 +551,12 @@ class BrandChannel(http.Controller):
         rows = [{"d": d, "files": d._files(), "name": d.partner_id.name, "stage": d.booking_id.stage_id.name if len(campaign.stage_ids) > 1 else "", "make": d.booking_id.deliverables or "",
                  "open": d.state == "sent" and d.booking_id.state == "approved", "last": d == d.booking_id.draft_ids.sorted("id")[-1:]} for d in found]
         return sorted([r for r in rows if r["last"] and (r["open"] or not r["d"].booking_id.post_ids)], key=lambda r: (not r["open"], r["d"].answer_by, r["d"].id))
+
+    @staticmethod
+    def _plan_rows(campaign):
+        """The calendar in words, for a screen too narrow to draw it."""
+        return [{"name": s.name, "when": campaign._dates_text(s.start_date, s.end_date), "who": s.group_id.name, "made": makes.says(s.make, s.qty), "many": (s.group_id.wanted or len(s._here().partner_id)) != 1}
+                for s in campaign.stage_ids.filtered(lambda s: not s.removed_on).sorted(lambda s: (s.start_date, s.id))]
 
     def _stage_rows(self, campaign):
         """Every stage once it's paid: how far it is, and what can still change."""

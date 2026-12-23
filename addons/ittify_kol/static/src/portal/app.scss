@@ -180,7 +180,7 @@ input.ia-num { width: 130px !important; }
     button, a { border: 0; background: none; padding: 6px 0; margin-left: 14px; font: 600 14px/1 $text; color: $ink; cursor: pointer; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &:hover { background: $lime; } &.is-bad { color: $bad; text-decoration-color: transparent; &:hover { background: $bad-bg; } } }
 }
 .ia-acts { text-align: right !important; white-space: nowrap; }
-.ia-text { border: 0; padding: 0; background: none; font: 600 14px/1 $text; cursor: pointer; color: $ink; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &.is-bad { color: $bad; text-decoration-color: transparent; } }
+.ia-text { border: 0; padding: 0; background: none; font: 600 14px/1 $text; cursor: pointer; color: $ink; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &.is-bad { color: $bad; text-decoration-color: transparent; } &.is-quiet { font-weight: 500; color: $muted; text-decoration-color: transparent; &:hover, &:focus-visible { color: $bad; text-decoration-color: currentColor; text-decoration-thickness: 1.5px; } } }  // is-quiet: takes something away, so it's there but doesn't ask to be pressed
 .ia-stage, .ia-status { font-weight: 600; font-size: 14px; white-space: nowrap; &::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; background: #A8A299; } }
 .ia-stage {
     &.is-draft::before, &.is-proposed::before { background: $bar-booked; } &.is-running::before { background: $leaf; }

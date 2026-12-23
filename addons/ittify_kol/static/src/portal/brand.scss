@@ -132,10 +132,45 @@ body.is-land {
 
 // ------------------------------------------------------------ two columns: work left, money right
 
-.kb-two { display: grid; gap: 34px 56px; margin-top: 8px; > * { min-width: 0; } }
-@media (min-width: 960px) { .kb-two { grid-template-columns: minmax(0, 1fr) 350px; align-items: start; } .kb-buy, .kb-carry { position: sticky; top: 24px; } .kb-two.is-plan { margin-top: 0; } }
+.kb-two { display: grid; gap: 34px 56px; margin-top: 8px; &.is-plan { margin-top: 26px; } > * { min-width: 0; } }
+@media (min-width: 960px) { .kb-two { grid-template-columns: minmax(0, 1fr) 350px; align-items: start; } .kb-buy, .kb-carry { position: sticky; top: 24px; } }
+// The plan: who, then what it costs, then what can change. On a wide screen the cost stands beside both.
+.kb-two.is-plan { > div { min-width: 0; } > div:first-child > .kc-once:first-child, > div:first-child > .kb-h:first-child, > div:first-child > .kc-mine:first-child { margin-top: 0; } }
+@media (min-width: 960px) { .kb-two.is-plan { grid-template-rows: auto 1fr; gap: 0 56px; > .kb-buy { grid-column: 2; grid-row: 1 / 3; margin-top: 0; } > .kb-says:first-child { margin-top: 0; } } }
+.kb .kb-buy form > .kp-btn:first-of-type { margin-top: 20px; }
+.kb-more { margin-top: 44px; .is-plan > & { margin-top: 34px; } .kb-fold + .kb-fold { margin-top: 0; } }
+.kb .kb-end { margin-top: 24px; } .kb .kb-brief-do { margin-top: 20px; }
+// The price and the way on, at the bottom of the screen until the real button is in view. `is-wide`: on a laptop too.
+.kb-paybar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; padding: 11px MAX(24px, calc((100% - 1192px) / 2)) calc(11px + env(safe-area-inset-bottom, 0px)); border: 0; background: $ink; color: #fff; text-align: left; text-decoration: none; cursor: pointer; transition: transform .2s; &.is-away { transform: translateY(110%); visibility: hidden; }
+    b { display: block; color: #fff; font: 700 23px/1.15 $display; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } small { font: 400 14px/1.4 $text; color: $quiet-dark; } i { flex: 0 1 auto; min-width: 150px; padding: 14px 24px; border-radius: 10px; background: $lime; color: $ink; font: 600 17px/1.2 $text; text-align: center; } &:hover i { background: #fff; }
+}
+body:has(.kb-paybar.is-wide) .kb-foot { padding-bottom: 72px; } @media (max-width: 959px) { body:has(.kb-paybar) .kb-foot { padding-bottom: 72px; } } @media (min-width: 960px) { .kb-paybar:not(.is-wide) { display: none; } }
 .kb .kp-form { gap: 20px; margin-top: 22px; }
-.kb-brief .kp-form { margin-top: 14px; }
+
+// A long form in parts. With the script one part shows at a time; without it they are all there, each under its own heading.
+.st-part { display: flex; flex-direction: column; gap: 22px; & + .st-part { margin-top: 44px; border-top: 1px solid $line; padding-top: 30px; } }
+.kb .st-part > .kb-h { margin: 0; } .kb .st-part > .kb-h:focus { outline: none; } .kb .st-part > .kb-h + .kp-hint { margin-top: -14px; }
+.st-next, .st-back { display: none; }
+.is-stepping {
+    .st-part { display: none; &.is-on { display: flex; margin-top: 0; border-top: 0; padding-top: 0; } > .kb-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); & + .kp-hint { margin-top: 0; } } }  // its name stands above it already
+    &:not(.is-last) { .st-next { display: inline; } .st-last { display: none; } }
+    &:not(.is-first) .st-back { display: inline-block; }
+    &.ws-own .st-nav, &:not(.kb-two) .st-nav { margin-bottom: 30px; }
+}
+.kb .st-nav { margin: 14px 0 0; max-width: 560px; grid-column: 1 / -1; button { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: $line; text-decoration-thickness: 2px; text-underline-offset: 4px; &:hover { text-decoration-color: $ink; } } }
+.kb .st-need { display: none; margin-top: 9px; font-size: 15px; font-weight: 600; color: $bad; } .is-missing .st-need { display: block; }
+
+// What has a good answer already is folded, and says which.
+.kb-fold {
+    border-top: 1px solid $line; border-bottom: 1px solid $line; & + .kb-fold { border-top: 0; margin-top: -22px; }
+    > summary {
+        list-style: none; position: relative; cursor: pointer; padding: 15px 34px 15px 0; font-weight: 600; &::-webkit-details-marker { display: none; } small { display: block; font-size: 14.5px; font-weight: 400; color: $muted; }
+        &::after { content: ""; position: absolute; right: 6px; top: 50%; width: 9px; height: 9px; margin-top: -7px; border-right: 2px solid $ink; border-bottom: 2px solid $ink; transform: rotate(45deg); transition: transform .2s; } &:hover { text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; small { text-decoration: none; } }
+    }
+    &[open] { padding-bottom: 22px; > summary { small { display: none; } &::after { transform: translateY(5px) rotate(225deg); } } }
+    > *:not(summary) + * { margin-top: 20px; }
+}
 .kb-radio { display: flex; gap: 11px; align-items: center; padding: 6px 0; font-weight: 400 !important; input { width: 20px; height: 20px; accent-color: $ink; margin: 0; } }
 .kb .ia-chips label { font-weight: 500; span { padding: 10px 16px; font-size: 15px; } }
 .kb .kb-carry {
@@ -149,7 +184,7 @@ body.is-land {
     dl { margin-top: 14px; > div { display: flex; justify-content: space-between; padding: 9px 0; border-top: 1px solid rgba(#fff, .16); } dt { color: $quiet-dark; } dd { font-weight: 600; font-variant-numeric: tabular-nums; } }
     .kp-btn { width: 100%; min-height: 54px; margin-top: 20px; font-size: 17px; } > p { margin-top: 14px; font-size: 14px; color: $quiet-dark; }
     .kp-check { margin-top: 16px; color: #fff; a { color: #fff; } input { accent-color: $lime; } }
-    .kp-btn-hot:hover { background: #fff; color: $ink; }
+    .kp-btn-hot:hover { background: #fff; color: $ink; } .st-back { margin-top: 16px; color: #fff; }
 }
 .kb .kb-buy > p a { color: #fff; font-weight: 600; }
 .kb .kb-buy-budget { display: flex; align-items: baseline; gap: 8px; border-bottom: 3px solid $lime; margin-top: 4px; font: 700 48px/1.15 $display; letter-spacing: -0.028em; input { border: 0; background: none; color: $lime; font: inherit; letter-spacing: inherit; padding: 0; min-height: 0; border-radius: 0; font-variant-numeric: tabular-nums; &:focus { box-shadow: none; } } }
@@ -161,6 +196,7 @@ body.is-land {
     margin-top: 24px; border-top: 1.5px solid $ink;
     a { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 8px 32px; align-items: center; padding: 18px 0; border-bottom: 1px solid $line; text-decoration: none; &:hover strong { text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 4px; text-underline-offset: 3px; } }
     strong { display: block; font: 700 20px/1.25 $display; letter-spacing: -0.015em; } small { color: $muted; } .kp-track { margin: 0 0 6px; }
+    .kb-you { display: inline-block; padding: 7px 13px; border-radius: 6px; background: $lime; color: $ink; font-weight: 600; font-size: 15px; &.is-soon { background: $coral; } }
 }
 .kb-camps-sum { text-align: right; b { display: block; font: 600 19px/1.3 $display; font-variant-numeric: tabular-nums; } }
 @media (max-width: 700px) { .kb .kb-camps a { grid-template-columns: 1fr auto; } .kb-camps-at { grid-column: 1 / -1; order: 3; } }
@@ -171,7 +207,8 @@ body.is-land {
     .is-done { color: $ink; &::before, &::after { background: $ink; } } .is-now { color: $ink; font-weight: 600; &::after { background: $leaf; } }
 }
 .kb .kb-say { font: 400 18px/1.5 $text; max-width: 36em; margin-top: 26px; }
-.kb .kb-told { margin-top: 26px; padding: 16px 20px; background: $paper; border-radius: 10px; font-size: 17px; }
+.kb .kb-told { margin-top: 26px; padding: 18px 22px; background: $paper; border-radius: 12px; font-size: 17px; }
+.kb-now { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 40px; margin-top: 26px; .kb-figures { margin-top: 0 !important; } }
 .kb-says { display: flex; gap: 14px; align-items: flex-start; margin-top: 26px; img { width: 44px; height: 44px; flex: none; padding: 5px; border-radius: 50%; background: $lime; object-fit: contain; } .kb-say { margin: 0 !important; } }
 .kb .kb-report { margin-top: 18px; }
 .kb-share {
@@ -186,6 +223,7 @@ body.is-land {
 }
 .kb-letter { width: 32px; height: 32px; border-radius: 8px; background: $paper; font: 600 15px/32px $text; text-align: center; }
 .kb .kb-person-what { font-size: 15px; } .kb .kb-person-why { margin-top: 6px; color: $ink; max-width: 52ch; font-size: 15px; } .kb .kb-person-tags { margin-top: 4px; font-size: 14px; color: $muted; } .kb-person-posts li { font-size: 14px; margin-top: 6px; }
+.kb .kb-people.is-booked > li { grid-template-columns: 34px minmax(0, 1fr) auto; .kb-person { grid-column: 2 / -1; grid-row: 1; } .kb-person-price { grid-column: 3; grid-row: 1; justify-self: end; } h3 { padding-right: 100px; } }  // the price stands beside the name, everything below it has the whole width
 .kb-person-price { text-align: right; b { display: block; font: 700 19px/1.3 $display; font-variant-numeric: tabular-nums; } .ia-text { padding: 8px 0; } }
 @media (max-width: 760px) { .kb .kb-people > li { grid-template-columns: 34px minmax(0, 1fr) auto; dl { grid-column: 2 / -1; grid-row: 2; text-align: left; } } }
 .kb .kb-refill {
@@ -215,9 +253,10 @@ body.is-land {
 .kb .kb-mine { margin-top: 54px; padding-top: 6px; border-top: 1px solid $line; max-width: 760px; summary { cursor: pointer; .kb-h { display: inline-block; margin-top: 18px; } } > form { margin-top: 18px; } }
 .kb .kb-mine-head { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; }
 .kb .kb-briefing { margin-top: 14px; > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 20px; padding: 11px 0; border-bottom: 1px solid $line; } dt { color: $muted; font-size: 15px; } .is-lines { white-space: pre-line; } @media (max-width: 560px) { > div { grid-template-columns: 1fr; } } }
+.kb .kb-parcels { > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; } address { margin-top: 3px; font-style: normal; white-space: pre-line; color: $muted; } form { margin: 0; gap: 8px; } input { flex: 1 1 130px; } .kp-btn { flex: none; } @media (max-width: 700px) { > li { grid-template-columns: 1fr; } } }
 .kb .kb-parcel { margin-top: 12px; padding: 14px 16px; background: $paper; border-radius: 10px; font-size: 15px; max-width: 560px; address { font-style: normal; white-space: pre-line; margin-top: 2px; } form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } input { flex: 1 1 130px; min-height: 42px; font-size: 15px; background: #fff; } }
 .kb .kb-send { margin-top: 26px; }
-.kb .kb-get { .kb-get-note { margin-top: 14px; } &:has(input[value="none"]:checked) .kb-get-note { display: none; } }
+.kb .kb-get { .kb-get-note { margin-top: 14px; } &:has(input[value="none"]:checked) .kb-get-note, &:not(:has(input[value="ship"]:checked)) .kb-get-ship { display: none; } }
 
 // ------------------------------------------------------------ a company's own creators
 
@@ -240,7 +279,7 @@ body.is-land {
 .ws-skipped { padding: 10px 0 0 16px; list-style: disc !important; color: $muted; font-size: 14.5px; }
 .ws-invite { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; input { flex: 1 1 100%; font-size: 14px !important; } .kp-btn { flex: 1; } }
 .kb-carry .kp-hint { margin-top: 6px; }
-.kb .ws-own { max-width: 760px; }
+.kb .ws-own { max-width: 760px; .ws-do { margin-top: 30px; } }
 .kb .ws-pick { border-top: 1px solid $line; max-height: 460px; overflow: auto; label { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 4px 16px; align-items: center; padding: 10px 2px; border-bottom: 1px solid $line; cursor: pointer; font-weight: 400; } input[type="checkbox"] { width: 20px; height: 20px; accent-color: $ink; margin: 0; } strong { display: block; } small { color: $muted; .kp-plat { margin-right: 12px; } } .ws-fee { white-space: nowrap; color: $muted; input { width: 100px; min-height: 42px; text-align: right; } } @media (max-width: 560px) { label { grid-template-columns: 22px minmax(0, 1fr) auto; > small { display: none; } .ws-fee input { width: 78px; } } } }
 .kb .ws-rows { margin-top: 12px; border-top: 1.5px solid $ink;
     > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 30px; padding: 18px 0; border-bottom: 1px solid $line; &.is-out { opacity: .55; } }

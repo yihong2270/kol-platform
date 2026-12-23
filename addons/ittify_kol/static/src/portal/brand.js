@@ -130,6 +130,73 @@
         paint(typed() || 5000);
     });
 
+    // On a phone the price and the way to pay stay in view, until the real button is.
+    document.querySelectorAll(".kb-paybar").forEach((bar) => {
+        const pay = document.querySelector(bar.dataset.for || bar.getAttribute("href"));
+        if (pay && window.IntersectionObserver) { new IntersectionObserver(([it]) => bar.classList.toggle("is-away", it.isIntersecting), { threshold: .15 }).observe(pay); }
+    });
+
+    // A long form, one part at a time. Without this script every part is on the page at once, each under its own heading.
+    document.querySelectorAll("form[data-st]").forEach((form) => {
+        const parts = Array.from(form.querySelectorAll(".st-part")), last = parts.length - 1, nav = document.createElement("ol");
+        let now = 0;
+        nav.className = "kb-stages st-nav";
+        form.prepend(nav);
+        form.noValidate = true;  // a field of a part that isn't shown would stop the form without saying why
+
+        const show = (i, moved) => {
+            now = i;
+            form.classList.toggle("is-first", !i);
+            form.classList.toggle("is-last", i === last);
+            parts.forEach((part, k) => part.classList.toggle("is-on", k === i));
+            nav.replaceChildren(...parts.map((part, k) => {
+                const li = document.createElement("li"), name = part.querySelector("h2").textContent;
+                li.className = k < i ? "is-done" : k === i ? "is-now" : "";
+                if (k === i) { li.setAttribute("aria-current", "step"); }
+                if (k >= i) { li.textContent = name; return li; }
+                const back = document.createElement("button");
+                back.type = "button"; back.textContent = name; back.addEventListener("click", () => go(k));
+                li.append(back);
+                return li;
+            }));
+            if (moved) {
+                const title = parts[i].querySelector("h2");
+                title.tabIndex = -1; title.focus({ preventScroll: true });
+                if (form.getBoundingClientRect().top < 0) { form.scrollIntoView({ block: "start" }); }
+            }
+        };
+        const go = (i) => { history.pushState({ st: i }, ""); show(i, true); };
+
+        /** What still has to be filled in on this part, and pointed at. */
+        const stuck = (part) => {
+            const need = Array.from(part.querySelectorAll("[data-st-need]")).find((box) => !box.querySelector(":checked"));
+            const field = Array.from(form.elements).find((f) => (part.contains(f) || !f.closest(".st-part")) && f.willValidate && !f.checkValidity());
+            part.querySelectorAll("[data-st-need]").forEach((box) => box.classList.toggle("is-missing", box === need));
+            if (field && !(need && need.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)) {
+                const fold = field.closest("details"); if (fold) { fold.open = true; }
+                field.reportValidity();
+                return true;
+            }
+            if (need) { need.scrollIntoView({ block: "center" }); need.querySelector("input").focus({ preventScroll: true }); }
+            return Boolean(need);
+        };
+        form.addEventListener("submit", (ev) => {
+            const hold = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+            if (stuck(parts[now])) { hold(); return; }
+            if (now < last) { hold(); go(now + 1); return; }
+            const missed = parts.findIndex((part) => Array.from(form.elements).some((f) => part.contains(f) && f.willValidate && !f.checkValidity()) || Array.from(part.querySelectorAll("[data-st-need]")).some((box) => !box.querySelector(":checked")));
+            if (missed >= 0) { hold(); go(missed); stuck(parts[missed]); }
+        }, true);
+        form.addEventListener("change", (ev) => { const box = ev.target.closest("[data-st-need].is-missing"); if (box) { box.classList.remove("is-missing"); } });
+        const back = form.querySelector(".st-back");
+        if (back) { back.addEventListener("click", () => go(now - 1)); }
+        addEventListener("popstate", (ev) => { if (ev.state && Number.isInteger(ev.state.st)) { show(Math.min(ev.state.st, last), true); } });
+        const from = history.state && Number.isInteger(history.state.st) ? Math.min(history.state.st, last) : 0;
+        history.replaceState({ st: from }, "");
+        form.classList.add("is-stepping");
+        show(from);
+    });
+
     // The last day can't be before the first.
     const start = document.getElementById("n-start"), end = document.getElementById("n-end");
     if (start && end) { start.addEventListener("change", () => { end.min = start.value; if (end.value && end.value < start.value) { end.value = start.value; } }); }

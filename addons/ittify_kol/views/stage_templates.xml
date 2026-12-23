@@ -22,32 +22,35 @@
             <t t-set="page_title">Design your campaign</t><t t-set="tab">home</t>
             <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}/edit" t-if="campaign.designing and not campaign.is_own and not practice">Your brief</a><a t-elif="not campaign.designing" class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/><a t-else="" class="kp-back" href="/brand">Campaigns</a>
             <h1 class="kb-title">Design your campaign</h1>
-            <p class="kb-sub kc-lead">Each row is a group of creators. Each black block is a stage they post in, and the green part after it is the wait for their results. <span id="kc-how" hidden="hidden">Drag a block to move it, pull an edge to stretch it, or drop it on another row to have different people do it.</span></p>
+            <p class="kb-sub kc-lead">Creators post on the black days. The green days are the wait for their results. <span id="kc-how" hidden="hidden">Drag a block to move it, or pull its edge.</span></p>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
             <form method="post" t-attf-action="/brand/c/#{campaign.id}/calendar" id="kc" class="kc" autocomplete="off">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="calendar" value=""/>
                 <button class="ia-default" name="do" value="save" tabindex="-1" aria-hidden="true">Save</button>
-                <div class="kc-shapes kc-needs"><span>Start from</span><button t-foreach="shapes" t-as="s" type="button" t-att-data-shape="s[0]" t-out="s[1]"/><button type="button" class="ia-text" id="kc-undo" data-do="undo" disabled="disabled">Undo</button></div>
+                <t t-set="shape_row"><button t-foreach="shapes" t-as="s" type="button" t-att-data-shape="s[0]" t-out="s[1]"/></t>
+                <div t-if="campaign.designing" class="kc-shapes is-first kc-needs"><span>Start from</span><t t-out="shape_row"/></div>
                 <div class="kc-board kc-needs"><div class="kc-scroll" id="kc-scroll"><div class="kc-grid" id="kc-grid"/></div>
-                    <div class="kc-parts" id="kc-parts"><span>Drag a stage onto the calendar, or tap to add it</span></div></div>
+                    <div class="kc-parts"><button type="button" id="kc-add" class="kp-btn kp-btn-quiet" aria-expanded="false" aria-controls="kc-kinds">Add a stage</button><button type="button" class="ia-text" id="kc-undo" data-do="undo" disabled="disabled">Undo</button>
+                        <div id="kc-kinds" class="kc-kinds" hidden="hidden"><span>Tap one, or drag it onto the calendar</span></div></div></div>
                 <div class="kb-two kc-work">
                     <div>
                         <div class="kc-edit kp-form kc-needs" id="kc-edit"/>
                         <noscript><t t-call="ittify_kol.calendar_typed"/></noscript>
                     </div>
-                    <aside class="kb-buy">
+                    <aside class="kb-buy" id="pay">
                         <t t-if="not campaign.is_own"><label for="kc-budget">Your budget</label>
                             <div class="kb-buy-budget"><span t-out="symbol"/><input id="kc-budget" name="budget" type="text" inputmode="numeric" t-att-value="'{:,.0f}'.format(campaign.budget or 0)"/></div></t>
                         <div id="kc-money" aria-live="polite"/>
-                        <dl class="kc-nums" id="kc-nums"/>
                         <ul class="kc-tips" id="kc-tips" aria-live="polite"/>
                         <button class="kp-btn kp-btn-hot" name="do" value="save"><t t-if="campaign.is_own">Save the calendar</t><t t-elif="campaign.designing">Find my creators</t><t t-else="">Save and update my plan</t></button>
                         <button t-if="campaign.designing and not campaign.is_own and not practice" class="ia-text kc-later" name="do" value="later">Save it for later</button>
                         <p t-if="not campaign.is_own">These are usual prices. Next you see the creators and their exact price, and nothing is charged before you pay.</p>
                     </aside>
                 </div>
-                <details class="kc-steps kc-needs"><summary><h2 class="kb-h">Every step, with its dates</h2></summary><table class="ia-table"><thead><tr><th>When</th><th>What happens</th><th>Who</th></tr></thead><tbody id="kc-flow"/></table></details>
+                <details t-if="not campaign.designing" class="kb-fold kc-needs"><summary>Start again from a ready-made shape<small>Replaces what you drew. Undo brings it back</small></summary><div class="kc-shapes"><t t-out="shape_row"/></div></details>
+                <details class="kb-fold kc-needs"><summary>Every step, with its dates<small>Who does what, from paying to the report</small></summary><table class="ia-table"><thead><tr><th>When</th><th>What happens</th><th>Who</th></tr></thead><tbody id="kc-flow"/></table></details>
             </form>
+            <button class="kb-paybar is-wide" form="kc" name="do" value="save" data-for="#pay .kp-btn-hot"><span id="kc-foot"><b>Your calendar</b></span><i><t t-if="campaign.is_own">Save it</t><t t-elif="campaign.designing">Find my creators</t><t t-else="">Update my plan</t></i></button>
             <script type="application/json" id="kc-data" t-out="data"/>
             <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/calendar.js?v=#{static_v}"/>
         </t>
@@ -78,37 +81,57 @@
 
     <!-- ============================================================ after paying -->
     <template id="brand_drafts" name="Calendar: drafts to look at">
-        <section t-if="drafts" id="drafts" class="kc-drafts"><h2 class="kb-h"><t t-set="waiting" t-value="len([d for d in drafts if d['open']])"/><t t-if="waiting"><t t-out="waiting"/> <t t-out="'draft' if waiting == 1 else 'drafts'"/> to look at</t><t t-else="">Drafts</t></h2>
-            <ul><li t-foreach="drafts" t-as="r" t-attf-class="#{'is-open' if r['open'] else ''}"><t t-set="d" t-value="r['d']"/>
-                <div class="kc-draft-see"><t t-foreach="r['files']" t-as="f"><img t-if="f['kind'] == 'image'" t-attf-src="/brand/draft/#{d.id}/#{f['n']}" t-attf-alt="Draft by #{r['name']}" loading="lazy"/><video t-elif="f['kind'] == 'video'" controls="controls" preload="metadata" playsinline="playsinline" t-attf-src="/brand/draft/#{d.id}/#{f['n']}"/><a t-attf-href="/brand/draft/#{d.id}/#{f['n']}?download=1" t-attf-class="#{'ia-text' if f['kind'] != 'file' else 'kp-btn kp-btn-quiet'}">Download <t t-out="f['name']"/></a></t>
-                    <a t-if="d.link" t-att-href="d.link" class="kp-btn kp-btn-quiet" target="_blank" rel="noopener noreferrer nofollow">Open the draft</a></div>
-                <div><h3><t t-out="r['name']"/><small t-if="r['stage']" t-out="r['stage']"/></h3><p class="kc-hint" t-out="r['make']"/>
+        <section t-if="drafts" id="drafts" class="kc-drafts"><t t-set="open_drafts" t-value="[d['d'] for d in drafts if d['open']]"/><t t-set="by" t-value="set(d.answer_by for d in open_drafts)"/>
+            <h2 class="kb-h"><t t-if="open_drafts"><t t-out="len(open_drafts)"/> <t t-out="'draft needs' if len(open_drafts) == 1 else 'drafts need'"/> your answer</t><t t-else="">Drafts</t></h2>
+            <p t-if="open_drafts" class="kb-sub"><t t-if="len(by) == 1">Answer by <b t-out="day(open_drafts[0].answer_by, 'EEEE d MMMM')"/>. </t>No answer in time counts as yes.</p>
+            <ul><li t-foreach="drafts" t-as="r" t-attf-class="#{'is-open' if r['open'] else ''}#{' is-words' if not r['files'] else ''}"><t t-set="d" t-value="r['d']"/>
+                <div t-if="r['files']" class="kc-draft-see"><t t-foreach="r['files']" t-as="f"><img t-if="f['kind'] == 'image'" t-attf-src="/brand/draft/#{d.id}/#{f['n']}" t-attf-alt="Draft by #{r['name']}" loading="lazy"/><video t-elif="f['kind'] == 'video'" controls="controls" preload="metadata" playsinline="playsinline" t-attf-src="/brand/draft/#{d.id}/#{f['n']}"/><a t-attf-href="/brand/draft/#{d.id}/#{f['n']}?download=1" t-attf-class="#{'ia-text' if f['kind'] != 'file' else 'kp-btn kp-btn-quiet'}">Download <t t-out="f['name']"/></a></t></div>
+                <div><h3><t t-out="r['name']"/><small t-if="r['stage']" t-out="r['stage']"/></h3><p class="kc-hint"><t t-out="r['make']"/><t t-if="r['open'] and len(by) &gt; 1">. Answer by <b t-out="day(d.answer_by, 'EEE d MMM')"/></t></p>
                     <p t-if="d.words" class="kp-lines kc-said" t-out="d.words"/>
-                    <t t-if="r['open']"><p class="kc-by">Answer by <b t-out="day(d.answer_by, 'EEEE d MMM')"/>. No answer counts as yes.</p>
-                        <form method="post" t-attf-action="/brand/c/#{campaign.id}/draft/#{d.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn" name="answer" value="yes">Yes, post it</button>
-                            <details><summary>Ask for one change</summary><textarea name="said" rows="3" maxlength="1000" aria-label="What should they change?" placeholder="Show the texture on skin before you talk about the price."/><button class="kp-btn kp-btn-quiet" name="answer" value="change">Send my change</button><p class="kc-hint">You get one round, so put everything in.</p></details></form></t>
+                    <p t-if="d.link and not r['open']" class="kc-by"><a t-att-href="d.link" target="_blank" rel="noopener noreferrer nofollow">Open the draft</a></p>
+                    <form t-if="r['open']" method="post" t-attf-action="/brand/c/#{campaign.id}/draft/#{d.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><a t-if="d.link" t-att-href="d.link" class="kp-btn kp-btn-quiet" target="_blank" rel="noopener noreferrer nofollow">Open the draft</a><button class="kp-btn kp-btn-hot" name="answer" value="yes">Yes, post it</button>
+                            <details><summary>Ask for one change</summary><textarea name="said" rows="3" maxlength="1000" aria-label="What should they change?" placeholder="Show the texture on skin before you talk about the price."/><button class="kp-btn kp-btn-quiet" name="answer" value="change">Send my change</button><p class="kc-hint">You get one round, so put everything in.</p></details></form>
                     <p t-elif="d.state == 'change'" class="kc-by">You asked: <t t-out="d.said"/></p>
                     <p t-elif="d.state == 'shown'" class="kc-by">Changed the way you asked. This is the one that goes up.</p>
                     <p t-elif="d.state == 'silent'" class="kc-by">Time was up, so it counts as yes.</p><p t-else="" class="kc-by">You said yes.</p></div></li></ul></section>
     </template>
 
-    <template id="brand_stages" name="Calendar: the stages of a running campaign">
-        <section id="stages" class="kc-stages" t-if="stage_rows and (len(stage_rows) &gt; 1 or may_add or stage_rows[0]['window'] or stage_rows[0]['moving'])"><div class="kb-mine-head"><h2 class="kb-h">Stages</h2><a t-if="may_add" class="ia-text" t-attf-href="/brand/c/#{campaign.id}/add">Add a stage</a></div>
-            <ul><li t-foreach="stage_rows" t-as="r"><t t-set="s" t-value="r['s']"/>
-                <div><h3 t-out="s.name"/><p><t t-out="r['who']"/>: <t t-out="r['made']"/><t t-if="r['t']['all'] &gt; 1"> each</t>, <t t-out="r['when']"/></p></div>
-                <div class="kc-far"><div class="kc-meter" aria-hidden="true"><i class="is-in" t-if="r['in']" t-attf-style="width:#{r['in']}%"/><i class="is-up" t-if="r['part'] &gt; r['in']" t-attf-style="width:#{r['part'] - r['in']}%"/></div>
-                    <p><t t-if="not r['t']['all']">Nobody left on it</t><t t-elif="r['done']">Results are in<t t-if="r['views']">, <t t-out="compact(r['views'])"/> views</t></t><t t-elif="r['t']['posted']"><t t-out="r['t']['posted']"/> of <t t-out="r['t']['all']"/> posted<t t-if="r['t']['results']">, <t t-out="r['t']['results']"/> with results</t></t><t t-elif="r['t']['booked'] &lt; r['t']['all']"><t t-out="r['t']['booked']"/> of <t t-out="r['t']['all']"/> said yes</t><t t-elif="s._begun()">Posts to come</t><t t-else="">Starts <t t-out="day(s.start_date, 'EEE d MMM')"/></t></p></div>
-                <p t-if="r['moving']" class="kp-flash kp-flash-warn kc-moving">You asked to move it to <t t-out="r['moving']['to']"/>. <t t-out="r['moving']['yes']"/> of <t t-out="r['moving']['all']"/> said yes so far.</p>
-                <details t-elif="r['window'] or r['may_remove']" class="kc-change"><summary>Change it</summary>
-                    <form t-if="r['window']" method="post" t-attf-action="/brand/c/#{campaign.id}/stage/#{s.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                        <label t-attf-for="mv#{s.id}">Start on another day, up to a week either way</label><input t-attf-id="mv#{s.id}" type="date" name="start" required="required" t-att-min="r['window'][0]" t-att-max="r['window'][1]" t-att-value="s.start_date"/><button class="kp-btn kp-btn-quiet" name="action" value="move">Ask to move it</button>
-                        <p class="kc-hint">It moves once everyone who's booked says yes. It stays <t t-out="(s.end_date - s.start_date).days + 1"/> <t t-out="'day' if s.end_date == s.start_date else 'days'"/> long.</p></form>
-                    <form t-if="r['may_remove']" method="post" t-attf-action="/brand/c/#{campaign.id}/stage/#{s.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-bad" name="action" value="remove" t-attf-data-ia-confirm="Take out #{s.name}?#{'' if campaign.is_own else ' Its creators are told and its money goes back to you.'}">Take it out<t t-if="not campaign.is_own"> and get its money back</t></button></form></details></li></ul></section>
-
+    <!-- A stage added after paying, until it's paid too. -->
+    <template id="brand_extra" name="Calendar: a new stage to pay">
         <section t-if="extra" id="extra" class="kc-extra"><div><h2><t t-out="' and '.join(extra['stages'].mapped('name'))"/></h2>
                 <p><t t-foreach="extra['stages']" t-as="s"><t t-if="len(extra['stages']) &gt; 1"><t t-out="s.name"/>: </t><t t-out="s._says()"/> each, <t t-out="campaign._dates_text(s.start_date, s.end_date)"/>. </t><t t-out="extra['creators']"/> <t t-out="'creator' if extra['creators'] == 1 else 'creators'"/>.</p><p>Not paid yet. The offers go out once you pay.</p></div>
             <div><b t-out="money(extra['total'])"/><form method="post" t-attf-action="/brand/c/#{campaign.id}/pay-extra"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn kp-btn-hot" t-att-disabled="None if stripe_on else 'disabled'">Pay and send the offers</button></form>
-                <form t-foreach="extra['stages']" t-as="s" method="post" t-attf-action="/brand/c/#{campaign.id}/stage/#{s.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text" name="action" value="drop">Don't add <t t-out="s.name"/></button></form></div></section>
+                <form t-foreach="extra['stages']" t-as="s" method="post" t-attf-action="/brand/c/#{campaign.id}/stage/#{s.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" name="action" value="drop">Don't add <t t-out="s.name"/></button></form></div></section>
+    </template>
+
+    <!-- The calendar on a wide screen, the same as a list on a phone: a calendar that runs off the screen shows less than a list. -->
+    <template id="calendar_shown" name="Calendar: only to look at">
+        <div class="kc-wide"><t t-call="ittify_kol.calendar_board"/></div>
+        <ul class="kc-stages kc-narrow"><li t-foreach="plan_rows" t-as="r"><div><h3 t-out="r['name']"/><p><t t-out="r['when']"/>. <t t-out="r['who']"/>: <t t-out="r['made']"/><t t-if="r['many']"> each</t></p></div></li></ul>
+    </template>
+
+    <!-- How each stage is doing. A wide screen shows the calendar, a phone a list. What can still change is folded: few campaigns need it. -->
+    <template id="brand_stages" name="Calendar: the stages of a running campaign">
+        <t t-foreach="[r for r in stage_rows if r['moving']]" t-as="r"><p class="kp-flash kp-flash-warn kc-moving">You asked to move <t t-out="r['s'].name"/> to <t t-out="r['moving']['to']"/>. <t t-out="r['moving']['yes']"/> of <t t-out="r['moving']['all']"/> said yes so far.</p></t>
+        <section t-if="stage_rows and not one" class="kc-mine"><h2 class="kb-h">Stages</h2>
+            <div class="kc-wide"><t t-call="ittify_kol.calendar_board"/></div>
+            <ul class="kc-stages kc-narrow"><li t-foreach="stage_rows" t-as="r"><t t-set="s" t-value="r['s']"/>
+                <div><h3 t-out="s.name"/><p t-out="r['when']"/></div><t t-call="ittify_kol.stage_far"/></li></ul></section>
+        <t t-set="open_rows" t-value="[r for r in stage_rows if r['window'] or r['may_remove']]"/>
+        <details t-if="open_rows or may_add" id="stages" class="kb-fold kc-changes"><summary><t t-if="open_rows and may_add">Change or add a stage</t><t t-elif="may_add">Add a stage</t><t t-else="">Change a stage</t><small><t t-if="open_rows">Other dates, or take one out. </t><t t-if="may_add"><t t-if="campaign.is_own">Ask your creators for another post</t><t t-else="">One more post, with a payment of its own</t></t></small></summary>
+            <ul class="kc-stages" t-if="open_rows"><li t-foreach="open_rows" t-as="r"><t t-set="s" t-value="r['s']"/>
+                <div><h3 t-out="s.name"/><p><t t-out="r['who']"/>: <t t-out="r['made']"/><t t-if="r['t']['all'] &gt; 1"> each</t>, <t t-out="r['when']"/></p></div><t t-call="ittify_kol.stage_far"/>
+                <details class="kc-change"><summary>Change it</summary>
+                    <form t-if="r['window']" method="post" t-attf-action="/brand/c/#{campaign.id}/stage/#{s.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                        <label t-attf-for="mv#{s.id}">Start on another day, up to a week either way</label><input t-attf-id="mv#{s.id}" type="date" name="start" required="required" t-att-min="r['window'][0]" t-att-max="r['window'][1]" t-att-value="s.start_date"/><button class="kp-btn kp-btn-quiet" name="action" value="move">Ask to move it</button>
+                        <p class="kc-hint">It moves once everyone who's booked says yes. It stays <t t-out="(s.end_date - s.start_date).days + 1"/> <t t-out="'day' if s.end_date == s.start_date else 'days'"/> long.</p></form>
+                    <form t-if="r['may_remove']" method="post" t-attf-action="/brand/c/#{campaign.id}/stage/#{s.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" name="action" value="remove" t-attf-data-ia-confirm="Take out #{s.name}?#{'' if campaign.is_own else ' Its creators are told and its money goes back to you.'}">Take it out<t t-if="not campaign.is_own"> and get its money back</t></button></form></details></li></ul>
+            <p t-if="may_add"><a class="kp-btn kp-btn-quiet" t-attf-href="/brand/c/#{campaign.id}/add">Add a stage</a></p></details>
+    </template>
+
+    <template id="stage_far" name="Calendar: how far one stage is">
+        <div class="kc-far"><div class="kc-meter" aria-hidden="true"><i class="is-in" t-if="r['in']" t-attf-style="width:#{r['in']}%"/><i class="is-up" t-if="r['part'] &gt; r['in']" t-attf-style="width:#{r['part'] - r['in']}%"/></div>
+            <p><t t-if="not r['t']['all']">Nobody left on it</t><t t-elif="r['done']">Results are in<t t-if="r['views']">, <t t-out="compact(r['views'])"/> views</t></t><t t-elif="r['t']['posted']"><t t-out="r['t']['posted']"/> of <t t-out="r['t']['all']"/> posted<t t-if="r['t']['results']">, <t t-out="r['t']['results']"/> with results</t></t><t t-elif="r['t']['booked'] &lt; r['t']['all']"><t t-out="r['t']['booked']"/> of <t t-out="r['t']['all']"/> said yes</t><t t-elif="s._begun()">Posts to come</t><t t-else="">Starts <t t-out="day(s.start_date, 'EEE d MMM')"/></t></p></div>
     </template>
 
     <template id="brand_add" name="Calendar: add a stage">
