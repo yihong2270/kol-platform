@@ -66,7 +66,7 @@
     function board() {
         const box = $("kc-scroll"), grid = $("kc-grid"), side = box.clientWidth < 700 ? 118 : 190;
         N = clamp(Math.max(70, ...S.stages.map((s) => finish(s) + 21)), 70, 400);
-        W = Math.max(box.clientWidth < 700 ? 13 : 14, (box.clientWidth - side) / N);
+        W = Math.max(box.clientWidth < 700 ? 13 : 12, (box.clientWidth - side) / N);  // on a laptop a launch of two months fits without scrolling
         const top = el("div", { class: "kc-lane" }), marks = el("div", { class: "kc-under", "aria-hidden": "true" });
         for (let i = 0; i < N; i += 7) { top.append(el("span", { class: "kc-week", style: `left:${at(i)}`, text: !i ? "Today" : (N - i) * W < 46 ? "" : say(i) })); marks.append(el("i", { class: "kc-line", style: `left:${at(i)}` })); }
         let free = -99;
@@ -99,7 +99,7 @@
             rows.push(el("div", { class: "kc-row", "data-r": r.id },
                 el("button", { type: "button", class: "kc-who", "data-pick": r.id, "aria-pressed": String(pick === r.id) }, el("strong", { text: r.name }), el("small", { text: note }), r.own || !r.n ? null : el("small", { text: `about ${money(cost(r))}` })), lane));
         });
-        rows.push(el("div", { class: "kc-new", id: "kc-new" }, el("button", { type: "button", "data-new": "1", text: "Add a group of creators" })));
+        rows.push(el("div", { class: "kc-new", id: "kc-new" }, el("button", { type: "button", "data-new": "1", text: "Add a group" })));
         grid.style.cssText = `--n:${N};--w:${W < 14 ? 13 : 14}px`;
         grid.replaceChildren(marks, ...rows);
     }
