@@ -6,7 +6,7 @@
         <div class="kc-scroll" t-if="board" tabindex="0" role="region" aria-label="Campaign calendar">
             <div class="kc-grid" t-attf-style="--n:#{board['count']};--w:#{board['wide']}px">
                 <div class="kc-under" aria-hidden="true"><i t-foreach="board['named']" t-as="d" class="kc-day" t-attf-style="left:#{d['at']}%;width:#{d['width']}%"/><i t-foreach="board['weeks']" t-as="w" class="kc-line" t-attf-style="left:#{w['at']}%"/><i t-if="board['now'] is not None" class="kc-now" t-attf-style="left:#{board['now']}%"/></div>
-                <div class="kc-row kc-top" aria-hidden="true"><div class="kc-who">Who</div><div class="kc-lane"><span t-foreach="board['weeks']" t-as="w" class="kc-week" t-attf-style="left:#{w['at']}%" t-out="w['text']"/><span t-foreach="board['named']" t-as="d" class="kc-named" t-att-style="d['place']" t-out="d['text']"/><b t-if="board['now'] is not None" t-attf-class="kc-today#{' is-first' if board['now'] &lt; 4 else ''}" t-attf-style="left:#{board['now']}%">Today</b></div></div>
+                <div class="kc-row kc-top" aria-hidden="true"><div class="kc-who"/><div class="kc-lane"><span t-foreach="board['weeks']" t-as="w" class="kc-week" t-attf-style="left:#{w['at']}%" t-out="w['text']"/><span t-foreach="board['named']" t-as="d" class="kc-named" t-att-style="d['place']" t-out="d['text']"/><b t-if="board['now'] is not None" t-attf-class="kc-today#{' is-first' if board['now'] &lt; 4 else ''}" t-attf-style="left:#{board['now']}%">Today</b></div></div>
                 <div t-foreach="board['rows']" t-as="r" class="kc-row"><div class="kc-who"><strong t-out="r['name']"/><small t-out="r['note']"/></div>
                     <div class="kc-lane" t-attf-style="height:#{r['lines'] * 50 + 12}px"><t t-foreach="r['bars']" t-as="b">
                         <span class="kc-bar" role="img" t-att-aria-label="b['title']" t-att-title="b['title']" t-attf-style="left:#{b['left']}%;width:#{b['width']}%;top:#{b['line'] * 50 + 10}px"><b t-if="b['inside']" t-out="b['name']"/><span t-if="b['both']" t-out="b['made']"/><u t-if="b['done']" t-attf-style="width:#{b['done']}%"/></span>
@@ -22,7 +22,7 @@
             <t t-set="page_title">Design your campaign</t><t t-set="tab">home</t>
             <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}/edit" t-if="campaign.designing and not campaign.is_own and not practice">Your brief</a><a t-elif="not campaign.designing" class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/><a t-else="" class="kp-back" href="/brand">Campaigns</a>
             <h1 class="kb-title">Design your campaign</h1>
-            <p class="kb-sub kc-lead">Creators post on the black days. The green days are the wait for their results. <span id="kc-how" hidden="hidden">Drag a block to move it, or pull its edge.</span></p>
+            <p class="kb-sub kc-lead" id="kc-how" hidden="hidden">Drag a block to move it. Pull its edge to make it longer.</p>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
             <form method="post" t-attf-action="/brand/c/#{campaign.id}/calendar" id="kc" class="kc" autocomplete="off">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="calendar" value=""/>
@@ -44,11 +44,11 @@
                         <ul class="kc-tips" id="kc-tips" aria-live="polite"/>
                         <button class="kp-btn kp-btn-hot" name="do" value="save"><t t-if="campaign.is_own">Save the calendar</t><t t-elif="campaign.designing">Find my creators</t><t t-else="">Save and update my plan</t></button>
                         <button t-if="campaign.designing and not campaign.is_own and not practice" class="ia-text kc-later" name="do" value="later">Save it for later</button>
-                        <p t-if="not campaign.is_own">These are usual prices. Next you see the creators and their exact price, and nothing is charged before you pay.</p>
+                        <p t-if="not campaign.is_own">Usual prices. You see the exact ones before you pay.</p>
                     </aside>
                 </div>
-                <details t-if="not campaign.designing" class="kb-fold kc-needs"><summary>Start again from a ready-made shape<small>Replaces what you drew. Undo brings it back</small></summary><div class="kc-shapes"><t t-out="shape_row"/></div></details>
-                <details class="kb-fold kc-needs"><summary>Every step, with its dates<small>Who does what, from paying to the report</small></summary><table class="ia-table"><thead><tr><th>When</th><th>What happens</th><th>Who</th></tr></thead><tbody id="kc-flow"/></table></details>
+                <details t-if="not campaign.designing" class="kb-fold kc-needs"><summary>Start again from a shape</summary><div class="kc-shapes"><t t-out="shape_row"/></div></details>
+                <details class="kb-fold kc-needs"><summary>Every step, with its dates</summary><table class="ia-table"><thead><tr><th>When</th><th>What happens</th><th>Who</th></tr></thead><tbody id="kc-flow"/></table></details>
             </form>
             <button class="kb-paybar is-wide" form="kc" name="do" value="save" data-for="#pay .kp-btn-hot"><span id="kc-foot"><b>Your calendar</b></span><i><t t-if="campaign.is_own">Save it</t><t t-elif="campaign.designing">Find my creators</t><t t-else="">Update my plan</t></i></button>
             <script type="application/json" id="kc-data" t-out="data"/>
@@ -108,7 +108,7 @@
     <!-- A stage added after paying, until it's paid too. -->
     <template id="brand_extra" name="Calendar: a new stage to pay">
         <section t-if="extra" id="extra" class="kc-extra"><div><h2><t t-out="' and '.join(extra['stages'].mapped('name'))"/></h2>
-                <p><t t-foreach="extra['stages']" t-as="s"><t t-if="len(extra['stages']) &gt; 1"><t t-out="s.name"/>: </t><t t-out="s._says()"/> each, <t t-out="campaign._dates_text(s.start_date, s.end_date)"/>. </t><t t-out="extra['creators']"/> <t t-out="'creator' if extra['creators'] == 1 else 'creators'"/>.</p><p>Not paid yet. The offers go out once you pay.</p></div>
+                <p><t t-foreach="extra['stages']" t-as="s"><t t-if="len(extra['stages']) &gt; 1"><t t-out="s.name"/>: </t><t t-out="s._says()"/> each, <t t-out="campaign._dates_text(s.start_date, s.end_date)"/>. </t><t t-out="extra['creators']"/> <t t-out="'creator' if extra['creators'] == 1 else 'creators'"/>, not paid yet.</p></div>
             <div><b t-out="money(extra['total'])"/><form method="post" t-attf-action="/brand/c/#{campaign.id}/pay-extra"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn kp-btn-hot" t-att-disabled="None if stripe_on else 'disabled'">Pay and send the offers</button></form>
                 <form t-foreach="extra['stages']" t-as="s" method="post" t-attf-action="/brand/c/#{campaign.id}/stage/#{s.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" name="action" value="drop">Don't add <t t-out="s.name"/></button></form></div></section>
     </template>
@@ -127,7 +127,7 @@
             <ul class="kc-stages kc-narrow"><li t-foreach="stage_rows" t-as="r"><t t-set="s" t-value="r['s']"/>
                 <div><h3 t-out="s.name"/><p t-out="r['when']"/></div><t t-call="ittify_kol.stage_far"/></li></ul></section>
         <t t-set="open_rows" t-value="[r for r in stage_rows if r['window'] or r['may_remove']]"/>
-        <details t-if="open_rows or may_add" id="stages" class="kb-fold kc-changes"><summary><t t-if="open_rows and may_add">Change or add a stage</t><t t-elif="may_add">Add a stage</t><t t-else="">Change a stage</t><small><t t-if="open_rows">Other dates, or take one out. </t><t t-if="may_add"><t t-if="campaign.is_own">Ask your creators for another post</t><t t-else="">One more post, with a payment of its own</t></t></small></summary>
+        <details t-if="open_rows or may_add" id="stages" class="kb-fold kc-changes"><summary><t t-if="open_rows and may_add">Change or add a stage</t><t t-elif="may_add">Add a stage</t><t t-else="">Change a stage</t></summary>
             <ul class="kc-stages" t-if="open_rows"><li t-foreach="open_rows" t-as="r"><t t-set="s" t-value="r['s']"/>
                 <div><h3 t-out="s.name"/><p><t t-out="r['who']"/>: <t t-out="r['made']"/><t t-if="r['t']['all'] &gt; 1"> each</t>, <t t-out="r['when']"/></p></div><t t-call="ittify_kol.stage_far"/>
                 <details class="kc-change"><summary>Change it</summary>
@@ -148,7 +148,7 @@
             <t t-set="page_title">Add a stage</t><t t-set="tab">home</t>
             <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/>
             <h1 class="kb-title">Add a stage</h1>
-            <p class="kb-sub"><t t-if="campaign.is_own">Your creators get the offer as soon as you add it.</t><t t-else="">It's a payment of its own. You see the creators' price first, and the offers go out once it's paid.</t></p>
+            <p class="kb-sub"><t t-if="campaign.is_own">Your creators get the offer as soon as you add it.</t><t t-else="">You see the price before you pay.</t></p>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
             <form method="post" t-attf-action="/brand/c/#{campaign.id}/add" class="kp-form ws-own kc-add"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <div class="kp-field"><label for="a-name">Name of this stage</label><input id="a-name" name="name" type="text" required="required" maxlength="40" t-att-value="form.get('name') if 'name' in form else 'Follow-up'"/></div>
@@ -160,7 +160,7 @@
                             <div class="kp-field"><label for="a-budget">Spend at most (<t t-out="symbol"/>)</label><input id="a-budget" name="budget" type="text" inputmode="numeric" t-att-value="form.get('budget')"/></div></div></div></fieldset>
                 <div class="kp-pair"><div class="kp-field"><label for="a-make">Each creator makes</label><select id="a-make" name="make"><option t-foreach="makes" t-as="m" t-att-value="m[0]" t-att-selected="form.get('make') == m[0] or None" t-out="'Whatever they do best' if m[0] == 'any' else m[1]"/></select></div><div class="kp-field"><label for="a-qty">How many posts</label><input id="a-qty" name="qty" type="number" min="1" max="5" t-att-value="form.get('qty') or 1"/></div></div>
                 <div class="kp-pair"><div class="kp-field"><label for="a-start">Post from</label><input id="a-start" name="start_date" type="date" required="required" t-att-min="earliest" t-att-value="form.get('start_date') or first"/></div><div class="kp-field"><label for="a-end">Post by</label><input id="a-end" name="end_date" type="date" required="required" t-att-min="earliest" t-att-value="form.get('end_date') or until"/></div></div>
-                <details class="kb-fold" t-att-open="'open' if form.get('after') or form.get('words') or form.get('draft') else None"><summary>Results, words and drafts<small>Results 7 days after each post, your brief as it is, no draft first</small></summary>
+                <details class="kb-fold" t-att-open="'open' if form.get('after') or form.get('words') or form.get('draft') else None"><summary>Results, words and drafts<small>7 days after each post, no draft first</small></summary>
                     <div class="kp-field"><label for="a-after">Ask for their results</label><div class="kb-after"><input id="a-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after')" placeholder="7"/><span>days after each post</span></div><small>Empty: 1 for a Story, 14 for YouTube, 7 for the rest.</small></div>
                     <div class="kp-field"><label for="a-words">What to say in this stage</label><textarea id="a-words" name="words" rows="3" maxlength="600" placeholder="Leave empty to use the brief"><t t-out="form.get('words') or ''"/></textarea></div>
                     <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. You get three days to answer, and no answer means yes.</span></label></details>

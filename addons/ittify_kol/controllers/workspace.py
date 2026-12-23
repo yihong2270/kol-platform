@@ -61,10 +61,12 @@ class Workspace(BrandChannel):
         rows = Link._board(brand, q[:60], platform, tag[:40], state, sort)
         everyone = Link.search([("brand_id", "=", brand.id)])
         accounts = request.env["kol.account"].sudo().with_context(active_test=False).browse([a.id for r in rows for a in r["accounts"]])
+        fields_of = {"growth": "growth_30d", "views": "median_views", "likes": "avg_likes", "comments": "avg_comments", "shares": "avg_shares", "saves": "avg_saves", "engagement": "engagement_rate"}
+        known = [s for s in SORTS if s[0] not in fields_of or any(accounts.mapped(fields_of[s[0]]))]  # a column nobody has a number for is left out
         tags = sorted({t for link in everyone for t in link._tag_list()}, key=str.lower)[:20]
         keep = {"q": q, "platform": platform, "tag": tag, "state": state}
         return self._render("ittify_kol.brand_creators", {
-            "rows": rows, "total": len(everyone), "trends": Link._trends(accounts), "sorts": SORTS, "sort": sort, "q": q, "platform": platform, "tag": tag, "state": state,
+            "rows": rows, "total": len(everyone), "trends": Link._trends(accounts), "sorts": known, "known": {s[0] for s in known}, "sort": sort, "q": q, "platform": platform, "tag": tag, "state": state,
             "tags": tags, "link_states": LINK_STATES, "room": Link._room(brand), "limit": config.get_int(request.env, "brand_track_limit", 300),
             "sheets": request.env["kol.brand.sheet"].sudo().search([("brand_id", "=", brand.id), ("state", "=", "check")], limit=3),
             "url": lambda **change: "/brand/creators?" + urlencode({k: v for k, v in {**keep, "sort": sort, **change}.items() if v}),
@@ -289,7 +291,7 @@ class Workspace(BrandChannel):
             return _("Joined") if link and link.state == "joined" else _("Invited") if link and link.state == "invited" else _("Not invited yet")
         now = booking._draft_now() if booking.state == "approved" else ""
         if now in ("none", "sent", "change") and booking.partner_id.user_ids:
-            return {"none": _("Draft to come"), "sent": _("Draft for you to see"), "change": _("Making your change")}[now]
+            return {"none": _("Draft to come"), "sent": _("Draft to answer"), "change": _("Making your change")}[now]
         if booking.state == "approved" and booking.stage_id and booking.stage_id._begun() and not booking.post_ids:
             return _("Post to come")
         return {"offered": _("Reading your offer"), "approved": _("Agreed"), "posted": _("Posted"), "insights_due": _("Results coming in"), "insights_ok": _("Finished"),

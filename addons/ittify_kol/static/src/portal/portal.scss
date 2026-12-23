@@ -154,7 +154,7 @@ body.kp {
 // ------------------------------------------------------------ the next thing to do
 
 .kp-next {
-    clear: both; margin-top: 24px; padding: 26px 24px 24px; border-radius: 14px; background: $ink; color: #fff;
+    position: relative; clear: both; margin-top: 24px; padding: 26px 24px 24px; border-radius: 14px; background: $ink; color: #fff;
     h2 { font: 700 31px/1.04 $display; letter-spacing: -0.028em; }
     .kp-next-where { font-size: 14px; font-weight: 600; color: rgba(#fff, .7); margin-bottom: 6px; }
     .kp-next-due { margin-top: 8px; color: rgba(#fff, .86); }
@@ -198,6 +198,13 @@ body.kp {
 
 // ------------------------------------------------------------ rows
 
+// What a campaign sells, drawn: the same picture on the brand's side (services/words.py picks it).
+.kp-pic { flex: none; display: block; width: 36px; height: auto; border-radius: 6px; }
+.kp-hi { display: flex; align-items: center; gap: 16px; > div { min-width: 0; } .kp-pic { width: 50px; border-radius: 8px; } }
+.kp-next > .kp-pic { position: absolute; right: 22px; top: 24px; width: 72px; border-radius: 9px; transform: rotate(4deg); & ~ h2, & ~ .kp-next-where { margin-right: 92px; } }
+.kp .kp-next-pay { margin-top: 8px; font: 700 40px/1 $display; letter-spacing: -.03em; color: $lime; }
+// Nothing to do, or nothing here yet: Nine is asleep.
+.kp-loaf { margin-top: 26px; img { display: block; width: 210px; height: auto; } p { margin-top: 16px; font-size: 18px; max-width: 30em; } }
 .kp-rows { background: $surface; border-radius: 14px; border: 1px solid $line; overflow: hidden; }
 .kp-row {
     display: flex; align-items: center; gap: 16px; padding: 16px 18px; text-decoration: none; min-height: 64px;
@@ -351,6 +358,7 @@ a.kp-row:hover { background: $paper; }
     .kp-btn { width: auto; }
     .kp-pair { flex-direction: row; }
     .kp-next { padding: 36px 38px; h2 { font-size: 46px; letter-spacing: -0.028em; } }
+    .kp-next > .kp-pic { right: 38px; top: 36px; width: 116px; border-radius: 12px; & ~ h2, & ~ .kp-next-where { margin-right: 150px; } } .kp .kp-next-pay { font-size: 52px; } .kp-hi .kp-pic { width: 58px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -411,11 +419,12 @@ a.kp-row:hover { background: $paper; }
 
 // A job with several stages: what an offer asks for, and one fold for each stage after that.
 // An offer, as facts: the money first, then what, when, and until when to answer.
-.kp-facts {
+.kp-next .kp-facts {
     margin-top: 16px; border-top: 1px solid rgba(#fff, .22); > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 2px 14px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(#fff, .22); }
     dt { font-size: 15px; color: rgba(#fff, .7); } dd { font-weight: 600; p { font-size: 14.5px; font-weight: 400; color: rgba(#fff, .7); } } .is-big dd { font: 700 34px/1.1 $display; letter-spacing: -.025em; color: $lime; font-variant-numeric: tabular-nums; }
-    & + .kp-facts, .kp-parts + & { margin-top: 0; border-top: 0; } & + .kp-parts { margin-top: 0; border-top: 0; }
+    & + .kp-facts, & + .kp-parts { margin-top: 0; border-top: 0; }
 }
+.kp-next .kp-parts + .kp-facts { margin-top: 0; border-top: 0; }
 .kp-parts { margin-top: 14px; border-top: 1px solid rgba(#fff, .22); li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; padding: 12px 0; border-bottom: 1px solid rgba(#fff, .22); } span { grid-row: 2; font-size: 15px; color: rgba(#fff, .78); } em { font: 600 17px/1.3 $display; font-style: normal; font-variant-numeric: tabular-nums; } }
 .kp-next .kp-two-ways { flex-direction: row; flex-wrap: wrap; .kp-btn { margin-top: 6px; } .kp-btn-quiet { color: #fff; box-shadow: inset 0 0 0 1.5px rgba(#fff, .7); } }
 .kp-stage {

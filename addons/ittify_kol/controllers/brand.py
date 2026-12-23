@@ -102,7 +102,7 @@ class BrandChannel(http.Controller):
             accounts = [{"code": a.platform, "platform": labels.get(a.platform, ""), "handle": (a.handle or "").lstrip("@") if revealed else ""} for a in here.account_id]
             views = {b.account_id: b.median_views for b in here if b.median_views and b.stage_id.make != "story"}
             jobs = [{
-                "id": b.id, "stage": b.stage_id.name or "", "state": b.state, "made": b.deliverables or "", "when": campaign._dates_text(b._from(), b._by()) if b.stage_id else "", "begun": bool(b.stage_id and b.stage_id._begun()),
+                "id": b.id, "stage": b.stage_id.name or "", "stage_id": b.stage_id.id, "state": b.state, "made": b.deliverables or "", "when": campaign._dates_text(b._from(), b._by()) if b.stage_id else "", "begun": bool(b.stage_id and b.stage_id._begun()),
                 "draft": b._draft_now() if b.state == "approved" else "", "missing": b._missing(), "ended": b.ended_how or "", "label": self._job_label(b),
                 "posts": [{"url": p.url, "views": compact(p.views), "likes": compact(p.likes), "story": p.content_format == "story"} for p in b.post_ids] if revealed else []} for b in pack]
             rows.append({
@@ -113,7 +113,7 @@ class BrandChannel(http.Controller):
                 "views": compact(max(views.values())) if views else "", "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "",
                 "niches": partner.kol_niche_ids.mapped("name")[:3], "languages": partner.kol_language_ids.mapped("name"),
                 "deliverables": booking.deliverables or "", "price": sum(here.mapped("client_price")),
-                "verified": bool(here.account_id.filtered("verified_by")), "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking), "jobs": jobs,
+                "verified": bool(here.account_id.filtered("verified_by")), "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking), "jobs": jobs, "by_stage": {job["stage_id"]: job for job in jobs},
                 "posts": [p for job in jobs for p in job["posts"]], "ship": self._parcel(booking._parcel_booking()) if revealed else None, "ended": booking.ended_how or "no",
             })
         return rows
@@ -123,7 +123,7 @@ class BrandChannel(http.Controller):
         """Where one stage of one creator is, in the brand's words."""
         now = booking._draft_now() if booking.state == "approved" else ""
         if booking.state == "approved" and now in ("none", "sent", "change"):
-            return {"none": _("Draft to come"), "sent": _("Draft for you to see"), "change": _("Making your change")}[now]
+            return {"none": _("Draft to come"), "sent": _("Draft to answer"), "change": _("Making your change")}[now]
         if booking.state == "approved" and (booking.stage_id._begun() if booking.stage_id else booking.campaign_id.state == "running") and not booking.post_ids:
             return _("Post to come")
         if booking.state in ("approved", "posted") and booking.post_ids and booking._missing():
@@ -189,7 +189,14 @@ class BrandChannel(http.Controller):
         campaigns = request.env["kol.campaign"].sudo().search(
             [("is_self_serve", "=", True), ("client_id.commercial_partner_id", "=", brand.id)], order="id desc")
         needs = {c.id: self._needs(c) for c in campaigns}
-        return self._render("ittify_kol.brand_home", {"campaigns": campaigns.sorted(lambda c: not needs[c.id]), "stage": self._stage, "needs": needs})
+
+        def turn(c):
+            """What can't wait first, then what is ready to pay, what runs, what isn't finished, what is over."""
+            if needs[c.id]:
+                return 0 if needs[c.id][1] else 3 if c.designing else 1
+            return 4 if c.state in ("reporting", "done") else 2
+        campaigns = campaigns.sorted(turn)
+        return self._render("ittify_kol.brand_home", {"campaigns": campaigns if kw.get("all") or len(campaigns) < 14 else campaigns[:12], "more": len(campaigns), "stage": self._stage, "needs": needs})
 
     @staticmethod
     def _needs(campaign):

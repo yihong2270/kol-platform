@@ -146,8 +146,9 @@ class KolPortal(CustomerPortal):
                     more = stage and booking._mine().filtered(lambda b: b.state not in ("offered", "declined", "cancelled"))
                     hours = max(0, int((booking.offer_deadline - fields.Datetime.now()).total_seconds() // 3600)) if booking.offer_deadline else 48
                     title = _("One more stage: %s", stage.name) if more and len(offered) == 1 else _("More stages: %s", campaign.name) if more else _("New offer: %s", campaign.name)
-                    note = _("Answer within %s hours, or it goes to another creator.", hours) if hours <= 72 and not booking.is_own else _("Answer by %s.", self._day(partner, booking.offer_deadline))
+                    note = _("Answer within %s hours.", hours) if hours <= 72 and not booking.is_own else _("Answer by %s.", self._day(partner, booking.offer_deadline))
                     add("offer", booking, title, _("See the offer"), "offer", booking.offer_deadline, -1, "soon", note)
+                    todos[-1].update(pay=sum(offered.mapped("proposed_rate")), new=not more)
                 continue
             if booking.state == "insights_due" and not booking.post_ids:
                 last = booking._last_day()
@@ -170,7 +171,7 @@ class KolPortal(CustomerPortal):
             if draft == "none" and booking._product_here():
                 due = booking._draft_due()
                 if (due - today).days <= 7:
-                    add("draft", booking, _("Send your draft: %s", job or campaign.name), _("Send my draft"), here, due, None, "late" if due < today else "soon" if (due - today).days <= 3 else "normal", _("%s wants to see it before it goes up.", who))
+                    add("draft", booking, _("Send your draft: %s", job or campaign.name), _("Send my draft"), here, due, None, "late" if due < today else "soon" if (due - today).days <= 3 else "normal")
             elif draft == "change":
                 add("draft", booking, _("One change: %s", job or campaign.name), _("See what they asked"), here, booking._by(), None, "soon", booking.draft_ids.sorted("id")[-1:].said)
             missing = booking._missing()

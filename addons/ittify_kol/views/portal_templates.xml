@@ -89,9 +89,9 @@
     <template id="portal_booking_row" name="KOL portal: campaign row">
         <t t-set="booking" t-value="job['next']"/>
         <a class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}">
+            <img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{booking.campaign_id._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
             <span class="kp-row-main">
                 <strong t-out="booking.campaign_id.name"/>
-                <small><t t-out="booking.campaign_id.client_id.commercial_partner_id.name"/></small>
                 <t t-call="ittify_kol.portal_track"/>
                 <small class="kp-row-stage"><t t-if="len(job['all']) &gt; 1 and booking.state != 'offered'"><t t-out="booking.stage_id.name"/>: </t><t t-call="ittify_kol.portal_stage_label"/></small>
             </span>
@@ -107,17 +107,19 @@
             <t t-set="page_title">Home</t>
             <t t-set="first" t-value="todos[0] if todos else None"/>
             <h1 class="kp-hello">Hi <t t-out="(partner.name or '').split(' ')[0]"/>.</h1>
-            <p class="kp-lede" t-if="todos and partner.kol_application == 'new' and not open_jobs">Thanks for joining. We're checking your accounts. Add your payment details in the meantime.</p>
+            <p class="kp-lede" t-if="todos and partner.kol_application == 'new' and not open_jobs">We're checking your accounts. This is for in the meantime.</p>
             <p class="kp-lede" t-elif="len(todos) == 1">One thing needs you.</p>
             <p class="kp-lede" t-elif="todos"><t t-out="len(todos)"/> things need you.</p>
-            <p class="kp-lede" t-elif="open_jobs">Nothing needs you right now.</p>
-            <p class="kp-lede" t-elif="partner.kol_application == 'new'">Thanks for joining. We're checking your accounts and will email you when brands can book you.</p>
-            <p class="kp-lede" t-elif="partner.kol_application == 'declined'">We don't have campaigns that suit your accounts right now. We'll email you if that changes.</p>
-            <p class="kp-lede" t-else="">No campaigns yet. We'll email you when a brand books you.</p>
+            <div t-else="" class="kp-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/>
+                <p t-if="open_jobs">Nothing needs you right now.</p>
+                <p t-elif="partner.kol_application == 'new'">We're checking your accounts. We'll email you when brands can book you.</p>
+                <p t-elif="partner.kol_application == 'declined'">Nothing suits your accounts right now. We'll email you if that changes.</p>
+                <p t-else="">No campaigns yet. We'll email you when a brand books you.</p></div>
 
             <section t-if="first" t-attf-class="kp-next is-#{first['urgency']}">
-                <p class="kp-next-where" t-if="first['booking']" t-out="first['booking'].campaign_id.name"/>
-                <h2 t-out="first['title']"/>
+                <img t-if="first['booking']" class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{first['booking'].campaign_id._picture()}.svg?v=#{static_v}" alt="" width="90" height="160"/>
+                <t t-if="first.get('new')"><p class="kp-next-where">New offer</p><h2 t-out="first['booking'].campaign_id.name"/><p class="kp-next-pay" t-out="money(first['pay'])"/></t>
+                <t t-else=""><p class="kp-next-where" t-if="first['booking'] and first['booking'].campaign_id.name not in first['title']" t-out="first['booking'].campaign_id.name"/><h2 t-out="first['title']"/></t>
                 <p class="kp-next-due" t-if="first['kind'] == 'insights' and first['due']">
                     <t t-if="first['days'] &lt; 0">Was due <t t-out="day(first['due'])"/>. Payment waits until these are in.</t>
                     <t t-elif="first['days'] == 0">Due today.</t>
@@ -127,11 +129,7 @@
                 <p class="kp-next-due" t-elif="first['kind'] == 'draft' and first['due']">Send it by <t t-out="day(first['due'])"/>.</p>
                 <p class="kp-next-due" t-elif="first['kind'] == 'post' and first['due'] and first['booking'].stage_id">Post it by <t t-out="day(first['due'])"/>.</p>
                 <p class="kp-next-due" t-elif="first['kind'] == 'post' and first['due']">Campaign ends <t t-out="day(first['due'])"/>.</p>
-                <p class="kp-next-note" t-if="first['note']" t-out="first['note']"/>
-                <t t-if="first['booking']">
-                    <t t-set="booking" t-value="first['booking']"/>
-                    <t t-call="ittify_kol.portal_track"/>
-                </t>
+                <p class="kp-next-due" t-if="first['kind'] == 'offer'" t-out="first['note']"/><p class="kp-next-note" t-elif="first['note']" t-out="first['note']"/>
                 <a class="kp-btn kp-btn-hot" t-att-href="first['url']" t-out="first['cta']"/>
             </section>
 
@@ -142,7 +140,6 @@
                         <span class="kp-row-main">
                             <strong t-out="todo['title']"/>
                             <small t-if="todo['booking']" t-out="todo['booking'].campaign_id.name"/>
-                            <small t-elif="todo['note']" t-out="todo['note']"/>
                         </span>
                         <span class="kp-row-side">
                             <span t-if="todo['kind'] in ('insights', 'draft', 'post') and todo['due']"
@@ -154,7 +151,7 @@
 
             <a t-if="deal_count" class="kp-money kp-block" href="/my/kol/deals"><span><b t-out="deal_count"/> <t t-if="deal_count == 1">open deal for you</t><t t-else="">open deals for you</t></span></a>
 
-            <section t-if="open_jobs" class="kp-block">
+            <section t-if="open_jobs and not todos" class="kp-block">
                 <h2 class="kp-h">Your campaigns</h2>
                 <div class="kp-rows">
                     <t t-foreach="open_jobs" t-as="job">
@@ -178,9 +175,7 @@
         <t t-call="ittify_kol.portal_shell">
             <t t-set="page_title">Campaigns</t>
             <h1 class="kp-title">Campaigns</h1>
-            <p t-if="not open_jobs and not past_jobs" class="kp-empty">
-                No campaigns yet. When a brand books you, it shows up here with everything you need to do.
-            </p>
+            <div t-if="not open_jobs and not past_jobs" class="kp-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>No campaigns yet. We'll email you when a brand books you.</p></div>
             <section t-if="open_jobs" class="kp-block">
                 <h2 class="kp-h">Now</h2>
                 <div class="kp-rows">
@@ -210,10 +205,8 @@
         <t t-call="ittify_kol.portal_shell">
             <t t-set="page_title" t-value="campaign.name"/><t t-set="who" t-value="campaign.client_id.commercial_partner_id.name"/><t t-set="all_jobs" t-value="offer | jobs"/>
             <a class="kp-back" href="/my/kol/campaigns">Campaigns</a>
-            <h1 class="kp-title" t-out="campaign.name"/>
-            <p class="kp-sub">
-                <t t-out="who"/><t t-foreach="all_jobs.account_id" t-as="account">, <t t-out="platforms.get(account.platform)"/> @<t t-out="account.handle.lstrip('@')"/></t>
-            </p>
+            <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{campaign._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="campaign.name"/>
+                <p class="kp-sub"><t t-out="who"/><t t-if="len(all_jobs.account_id) == 1">, <t t-out="platforms.get(all_jobs.account_id.platform)"/> @<t t-out="all_jobs.account_id.handle.lstrip('@')"/></t></p></div></div>
             <div class="kp-deal" t-if="jobs">
                 <span class="kp-deal-fee" t-out="money(sum(jobs.mapped('agreed_fee')))"/>
                 <span class="kp-deal-for" t-if="len(jobs) == 1 and jobs.deliverables">for <t t-out="jobs._you_make()"/></span><span class="kp-deal-for" t-elif="len(jobs) &gt; 1">for <t t-out="len(jobs)"/> stages</span>
@@ -504,7 +497,7 @@
             </p>
             <p t-elif="pending"><a class="kp-btn kp-btn-quiet" href="/my/kol/me#payment">Add payment details</a></p>
 
-            <p t-if="not pending and not paid and not direct" class="kp-empty">Payments for your campaigns will show here.</p>
+            <div t-if="not pending and not paid and not direct" class="kp-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>Payments for your campaigns will show here.</p></div>
             <section t-if="pending" class="kp-block">
                 <h2 class="kp-h">On the way</h2>
                 <div class="kp-rows">
@@ -512,13 +505,14 @@
                         <span class="kp-row-main">
                             <strong t-out="booking._job_name()"/>
                             <small t-if="booking.state in ('insights_ok', 'billed') and booking.payment_due_date">By <t t-out="day(booking.payment_due_date)"/></small>
-                            <small t-elif="booking.stage_id">By <t t-out="day(booking.payment_due_date)"/>, once its insights are approved</small>
+                            <small t-elif="booking.stage_id">By <t t-out="day(booking.payment_due_date)"/></small>
                             <small t-elif="booking.state == 'insights_due'">After your insights are approved</small>
                             <small t-else="">After the campaign ends</small>
                         </span>
                         <span class="kp-row-side"><span class="kp-amount" t-out="money(booking.agreed_fee)"/></span>
                     </a>
                 </div>
+                <p t-if="pending.filtered(lambda b: b.state not in ('insights_ok', 'billed'))" class="kp-hint">Paid once your insights are approved.</p>
             </section>
             <section t-if="paid" class="kp-block">
                 <h2 class="kp-h">Paid</h2>
@@ -570,7 +564,6 @@
                             </span>
                         </div>
                     </div>
-                    <p t-if="story_on and story_guess" class="kp-hint">Brands ask for Stories too. Until you give a price for one, offers go by <t t-out="money(story_guess)"/>.</p>
                     <button t-if="partner.kol_rate_ids or story_on" class="kp-btn kp-account-save" type="submit" data-kp-changed="1">Save prices</button>
                 </form>
             </section>
@@ -578,7 +571,7 @@
             <div class="kp-folds">
                 <t t-call="ittify_kol.portal_proof"/>
                 <details id="add" t-att-open="None if accounts else 'open'">
-                    <summary>Add an account<small>Another profile you post on</small></summary>
+                    <summary>Add an account</summary>
                     <form class="kp-form kp-account-add" method="post" action="/my/kol/accounts">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <t t-set="must" t-value="True"/><t t-set="i" t-value="1"/>
@@ -587,7 +580,7 @@
                     </form>
                 </details>
                 <t t-call="ittify_kol.portal_numbers"/>
-                <details id="about"><summary>About you<small>What brands go by when they look for you</small></summary>
+                <details id="about"><summary>About you</summary>
                     <form class="kp-form" method="post" action="/my/kol/about">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <div class="kp-field"><label for="a-name">Name brands will see</label><input id="a-name" name="name" type="text" required="required" maxlength="80" t-att-value="partner.name"/></div>
@@ -599,7 +592,7 @@
                         <button class="kp-btn" type="submit">Save</button>
                     </form></details>
                 <t t-set="paid_to" t-value="partner.kol_details_received and bank"/>
-                <details id="payment" t-att-open="'open' if errors else None"><summary>Payment details<span t-if="not paid_to" class="kp-chip is-soon">To fill in</span><small t-if="paid_to">Saved. We pay to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>.</small><small t-else="">We need these once, to pay you and to meet Malaysian tax rules.</small></summary>
+                <details id="payment" t-att-open="'open' if errors else None"><summary>Payment details<span t-if="not paid_to" class="kp-chip is-soon">To fill in</span><small t-if="paid_to">Saved. We pay to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>.</small></summary>
                 <p t-if="paid_to" class="kp-hint">To change anything, fill in the form again.</p>
                 <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert">
                     <li t-foreach="errors" t-as="error" t-out="error"/>
@@ -661,13 +654,13 @@
             <t t-set="page_title">Deals</t>
             <h1 class="kp-title">Deals</h1>
             <t t-if="partner.kol_stage == 'prospect'">
-                <p class="kp-lede">Deals open once we've checked your accounts. We'll email you.</p>
+                <div class="kp-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>Deals open once we've checked your accounts. We'll email you.</p></div>
             </t>
             <t t-else="">
-                <p class="kp-lede" t-if="deals">Brands looking for creators like you. Ask for the ones you want.</p>
-                <p class="kp-empty" t-else="">No open deals for your platforms right now. New ones come in through the week.</p>
+                <div t-if="not deals" class="kp-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>No open deals for your platforms right now.</p></div>
                 <div t-if="deals" class="kp-rows kp-block">
                     <a t-foreach="deals" t-as="d" class="kp-row" t-attf-href="/my/kol/deals/#{d['c'].id}">
+                        <img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{d['c']._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
                         <span class="kp-row-main"><strong t-out="d['c'].product_name or d['c'].name"/>
                             <small><t t-out="d['c'].client_id.commercial_partner_id.name"/>, <t t-out="day(d['c'].start_date, 'd MMM')"/> to <t t-out="day(d['c'].end_date, 'd MMM')"/></small>
                             <small class="kp-row-stage"><t t-if="d['work']"><t t-foreach="d['work']" t-as="work"><t t-if="not work_first"> or </t><t t-out="work"/></t></t><t t-else="" t-out="', '.join(d['c'].platform_ids.mapped('name'))"/><t t-if="d['good']"> <span class="kp-chip is-ok">Fits you</span></t></small></span>
@@ -683,7 +676,7 @@
                         <form t-if="p.state == 'new'" method="post" action="/my/kol/deals/do"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn" name="action" t-attf-value="withdraw:#{p.id}">Withdraw</button></form></span>
                 </div></div></section>
             <form t-if="partner.kol_stage != 'prospect'" method="post" action="/my/kol/deals/do" class="kp-block"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                <p class="kp-hint"><t t-if="partner.kol_deal_mail">We email you when a deal fits, at most once a day.</t><t t-else="">Deal emails are off.</t> <button class="kp-textbtn" name="action" value="mail"><t t-if="partner.kol_deal_mail">Stop these emails</t><t t-else="">Turn them on</t></button></p></form>
+                <p class="kp-hint"><t t-if="partner.kol_deal_mail">We email you when a deal fits.</t><t t-else="">Deal emails are off.</t> <button class="kp-textbtn" name="action" value="mail"><t t-if="partner.kol_deal_mail">Stop these emails</t><t t-else="">Turn them on</t></button></p></form>
         </t>
     </template>
 
@@ -691,8 +684,7 @@
         <t t-call="ittify_kol.portal_shell">
             <t t-set="page_title" t-value="campaign.product_name or campaign.name"/>
             <a class="kp-back" href="/my/kol/deals">Deals</a>
-            <h1 class="kp-title" t-out="campaign.product_name or campaign.name"/>
-            <p class="kp-sub" t-out="campaign.client_id.commercial_partner_id.name"/>
+            <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{campaign._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="campaign.product_name or campaign.name"/><p class="kp-sub" t-out="campaign.client_id.commercial_partner_id.name"/></div></div>
             <dl class="kp-facts">
                 <div><dt>Post between</dt><dd><t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/></dd></div>
                 <div t-if="not staged"><dt>Platforms</dt><dd t-out="', '.join(campaign.platform_ids.mapped('name')) or '-'"/></div>
@@ -708,7 +700,7 @@
                     <div class="kp-field"><label for="d-price"><t t-if="staged">Your price for all of it</t><t t-else="">Your price for the post</t> (<t t-out="symbol"/>)</label><input id="d-price" name="price" type="text" inputmode="numeric" required="required" t-att-value="'{:,.0f}'.format(price) if price else ''"/></div>
                     <div class="kp-field"><label for="d-note">Why you're a good fit (optional)</label><input id="d-note" name="note" type="text" maxlength="300"/></div>
                     <button class="kp-btn kp-btn-hot" type="submit">Ask for this deal</button></form>
-                <p class="kp-next-due">Asking isn't a promise. If they pick you, you still get to say yes or no.</p></section>
+                <p class="kp-next-due">If they pick you, you can still say no.</p></section>
         </t>
     </template>
 
@@ -718,7 +710,7 @@
 
     <template id="portal_proof" name="KOL portal: prove an account">
         <t t-set="left" t-value="[a for a in accounts if not a.verified_by]"/>
-        <details t-if="left or can_connect" class="kp-proof" id="verify"><summary>Verify your accounts<small>Brands see a verified mark, and it stops anyone else using your name.</small></summary>
+        <details t-if="left or can_connect" class="kp-proof" id="verify"><summary>Verify your accounts</summary>
             <div t-if="can_connect" class="kp-proof-go"><a t-foreach="can_connect" t-as="p" class="kp-btn kp-btn-quiet" t-attf-href="/my/kol/connect/#{p}">Sign in with <t t-out="platforms.get(p)"/></a></div>
             <p t-if="can_connect" class="kp-hint">We read your numbers and never post anything. With Instagram connected you don't need to send screenshots. Paste a Story's link while it's still up.</p>
             <details t-foreach="left" t-as="a" t-att-open="'open' if len(left) == 1 and not can_connect else None"><summary>@<t t-out="a.handle.lstrip('@')"/> on <t t-out="platforms.get(a.platform)"/></summary>
@@ -729,7 +721,7 @@
     </template>
 
     <template id="portal_numbers" name="KOL portal: my numbers">
-        <details t-if="stories" id="numbers"><summary>Your numbers<small>Followers and what your posts usually get</small></summary>
+        <details t-if="stories" id="numbers"><summary>Your numbers</summary>
             <article t-foreach="stories" t-as="story" class="kp-story"><t t-set="a" t-value="story['account']"/>
                 <h3><span t-attf-class="kp-plat is-#{a.platform}" t-out="platforms.get(a.platform)"/> @<t t-out="a.handle.lstrip('@')"/></h3>
                 <dl><div><dt>Followers</dt><dd t-out="compact(a.followers)"/></div><div t-if="a.growth_30d"><dt>30 days</dt><dd><t t-out="'%+.1f' % a.growth_30d"/>%</dd></div><div t-if="a.median_views"><dt>Views a post</dt><dd t-out="compact(a.median_views)"/></div>

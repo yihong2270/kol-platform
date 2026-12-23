@@ -78,9 +78,9 @@
             const long = (name.length * 7.6 + 14) / W, over = i + long > N;  // at the far end the name stands before its last day
             if ((over ? i + days - long : i) >= free) { top.append(el("span", { class: "kc-named", style: over ? `right:${at(N - i - days)}` : `left:${at(i)}`, text: name })); free = i + long; }
         });
-        const rows = [el("div", { class: "kc-row kc-top" }, el("div", { class: "kc-who", text: "Who" }), top)];
+        const rows = [el("div", { class: "kc-row kc-top" }, el("div", { class: "kc-who" }), top)];
         if (D.lead) {
-            const first = `First post from ${say(D.lead)}`, wait = narrow ? "" : `Paid and answered in 2 days${D.ship ? ", 4 more for the parcel" : ""}. ${first}`;
+            const first = `First post from ${say(D.lead)}`, wait = narrow ? "" : `${first}${D.ship ? ", once they have the parcel" : ""}`;
             rows.push(el("div", { class: "kc-row" }, el("div", { class: "kc-who" }, el("strong", { text: "Getting ready" }), el("small", { text: narrow ? first : many(D.lead, "day") })),
                 el("div", { class: "kc-lane", style: "height:62px" }, el("i", { class: "kc-pre", style: `left:0;width:${at(D.lead)}` }), el("span", { class: "kc-out is-quiet", style: `left:calc(${at(D.lead)} + 9px);top:10px`, text: wait }))));
         }
@@ -127,9 +127,9 @@
                 el("div", { class: "kp-pair" }, field("kc-from", "Post from", el("input", { id: "kc-from", type: "date", "data-f": "from", min: D.own ? null : toIso(ready(s)), value: toIso(s.from) })),
                     field("kc-to", "Post by", el("input", { id: "kc-to", type: "date", "data-f": "to", min: toIso(s.from), value: toIso(s.to) }))),
                 group("Ask for their results", el("div", { class: "kc-line-up" }, step("after", s.after, "days"), el("span", { text: `${s.after === 1 ? "day" : "days"} after each post` })),
-                    s.make === "story" ? `A Story's numbers are final after a day. ${limit(s)} days is the longest wait.` : s.after === usual ? null : `We suggest ${many(usual, "day")} for ${s.make === "any" ? "most posts" : `${/^[AEIOU]/.test(D.makes[s.make].one) ? "an" : "a"} ${D.makes[s.make].one}`}.`),
-                el("label", { class: "kp-check" }, el("input", { type: "checkbox", "data-f": "draft", checked: Boolean(s.draft) }), el("span", {}, el("b", { text: "Show me a draft before it goes up" }), el("small", { text: `You get ${LOOK} days to answer. No answer means yes.` }))),
-                more("Name, people and words", `${mine.name} do it. ${s.words ? "It has words of its own." : "They follow your brief."}`,
+                    s.after === usual ? null : `We suggest ${many(usual, "day")} for ${s.make === "any" ? "most posts" : `${/^[AEIOU]/.test(D.makes[s.make].one) ? "an" : "a"} ${D.makes[s.make].one}`}.`),
+                el("label", { class: "kp-check" }, el("input", { type: "checkbox", "data-f": "draft", checked: Boolean(s.draft) }), el("span", {}, el("b", { text: "Show me a draft before it goes up" }), s.draft ? el("small", { text: `You get ${LOOK} days to answer. No answer means yes.` }) : null)),
+                more("Name, people and words", `${mine.name}${s.words ? ", with words of its own" : ""}`,
                     field("kc-name", "Name of this stage", typed("kc-name", "name", s.name, { maxlength: "40" })),
                     group("Who does it", chips(S.rows.map((x) => [x.id, x.name]).concat(S.rows.length < 8 ? [["new", "Different creators"]] : []), s.row, "row"), rest.length ? `The same people also do ${list(rest)}. One offer covers all of it.` : "They only do this stage."),
                     field("kc-words", "What to say in this stage", el("textarea", { id: "kc-words", rows: "2", maxlength: "600", "data-f": "words", placeholder: "Leave empty to use the brief", text: s.words })),
@@ -137,7 +137,7 @@
                 el("p", { class: "kc-acts" }, el("button", { type: "button", class: "ia-text", "data-do": "copy", text: "Copy this stage" }), el("button", { type: "button", class: "ia-text is-quiet", "data-do": "cut", text: "Take it out" })));
         } else if (r) {
             const jobs = of(r), found = S.rows.filter((x) => !x.own).length, from = !D.own && D.people.length ? group("Where they come from", chips([["0", "InstaKOL finds them"], ["1", "My own creators"]], r.own ? "1" : "0", "own"), r.own ? "You agree the fee with them and pay them yourself. It isn't part of this budget." : null) : null;
-            parts.push(el("h2", { class: "kb-h", text: r.name || "Group" }), el("p", { class: "kc-hint", text: jobs.length ? `${list(jobs.map((x) => x.name))}. One offer, one yes${r.own ? "" : `, about ${money(each(r))} each`}.` : "Nothing to do yet. Drag a stage onto their row." }));
+            parts.push(el("h2", { class: "kb-h", text: r.name || "Group" }), el("p", { class: "kc-hint", text: jobs.length ? `${list(jobs.map((x) => x.name))}${r.own ? "" : `, about ${money(each(r))} each`}` : "Nothing to do yet. Drag a stage onto their row." }));
             if (r.own) {
                 const taken = new Set(S.rows.filter((x) => x !== r).flatMap((x) => x.who));
                 parts.push(group("Who is in it", el("div", { class: "kc-people" }, D.people.map((p) => el("label", {}, el("input", { type: "checkbox", "data-who": String(p.id), checked: r.who.includes(p.id), disabled: taken.has(p.id) }), el("span", {}, el("strong", { text: p.name }), el("small", { text: taken.has(p.id) ? "In another group" : p.on })))))));
@@ -176,11 +176,12 @@
     function sum() {
         const total = S.rows.reduce((t, r) => t + cost(r), 0), left = S.budget - total, bought = S.rows.filter((r) => !r.own && of(r).length), auto = bought.some((r) => !r.n), notes = tips();
         const heads = bought.reduce((t, r) => t + r.n, 0), views = S.stages.reduce((t, s) => { const r = row(s.row); return t + (r.own ? 0 : one(r, s.make)[1] * s.qty * r.n); }, 0), posts = S.stages.reduce((t, s) => t + (row(s.row).own ? 0 : s.qty * row(s.row).n), 0);
-        if (D.own) { $("kc-money").replaceChildren(el("p", { text: "These are your own creators, so there's nothing to pay here. You agree the fee with each of them." })); } else {
+        if (D.own) { $("kc-money").replaceChildren(el("p", { text: "Your own creators: you agree the fee with each of them." })); } else {
             const bar = el("div", { class: "kc-split", "aria-hidden": "true" }, bought.filter(cost).map((r) => el("i", { style: `flex-grow:${cost(r)}`, text: r.name })), left > 0 && total && !auto ? el("i", { class: "is-left", style: `flex-grow:${left}`, text: "Left" }) : null, left < 0 ? el("i", { class: "is-over", style: `flex-grow:${-left}`, text: "Over" }) : null);
-            const line = auto ? `We fit as many creators as ${money(S.budget)} buys, at about ${money(bought.reduce((t, r) => t + each(r), 0))} each.`
-                : left < 0 ? `About ${money(total)}, which is ${money(-left)} over. Use fewer or smaller creators, or raise the budget.` : `About ${money(total)} for ${many(heads, "creator")}, ${many(posts, "post")}${views ? ` and roughly ${short(views)} views` : ""}. ${left > total * 0.08 ? `With the other ${money(left)} we pick stronger ones.` : ""}`;
-            $("kc-money").replaceChildren(...[auto ? null : bar, el("p", { text: line })].filter(Boolean));
+            const line = auto ? `As many creators as ${money(S.budget)} buys, at about ${money(bought.reduce((t, r) => t + each(r), 0))} each.`
+                : left < 0 ? `${money(-left)} over. Use fewer or smaller creators, or raise the budget.` : left > total * 0.08 ? "What is left goes to stronger creators." : "";
+            const facts = auto ? null : el("dl", {}, [["Creators", heads], ["Posts", posts], ["Views, about", views && short(views)]].filter(([, n]) => n).map(([what, n]) => el("div", {}, el("dt", { text: what }), el("dd", { text: String(n) }))));
+            $("kc-money").replaceChildren(...[auto ? null : bar, facts, line ? el("p", { text: line }) : null].filter(Boolean));
             const foot = $("kc-foot"); if (foot) { foot.replaceChildren(el("b", { text: money(auto ? S.budget : total) }), el("small", { text: auto ? "As many as fit" : many(heads, "creator") })); }
         }
         const shape = JSON.stringify(outline(S)); all("[data-shape]").forEach((b) => b.setAttribute("aria-pressed", String(shape === SHAPED[b.dataset.shape])));

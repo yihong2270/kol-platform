@@ -18,7 +18,7 @@ def tarik():
 
 
 def lipstick():
-    return (ground(PAPER) + f'<path d="M14 52 Q40 22 76 34" fill="none" stroke="{CORAL}" stroke-width="15" stroke-linecap="round" opacity=".92"/>'
+    return (ground(FAIR) + f'<path d="M14 52 Q40 22 76 34" fill="none" stroke="{CORAL}" stroke-width="15" stroke-linecap="round" opacity=".92"/>'
             f'<path d="M36 92 V66 Q36 58 45 54 L54 50 V92Z" fill="{CORAL}"/><path d="M33 90 H57 V106 H33Z" fill="{STONE}"/><path d="M29 104 H61 V142 Q61 146 57 146 H33 Q29 146 29 142Z" fill="{INK}"/><path d="M29 113 H61 V117 H29Z" fill="{LIME}"/>')
 
 
@@ -50,7 +50,7 @@ def durian():
 def bunga():
     """Bunga raya, the national flower."""
     petal = f'<path d="M0 0 C-19 -9 -21 -35 -5 -40 C-1 -36 1 -36 5 -40 C21 -35 19 -9 0 0Z" fill="{CORAL}"/><path d="M0 -4 V-24" stroke="{INK}" stroke-width="1.6" opacity=".25" stroke-linecap="round"/>'
-    return (ground(PAPER) + f'<path d="M46 86 C44 118 30 128 34 160" fill="none" stroke="{LEAF}" stroke-width="5"/><path d="M38 128 C54 112 72 116 80 126 C66 138 50 138 38 128Z" fill="{LEAF}"/>'
+    return (ground(FAIR) + f'<path d="M46 86 C44 118 30 128 34 160" fill="none" stroke="{LEAF}" stroke-width="5"/><path d="M38 128 C54 112 72 116 80 126 C66 138 50 138 38 128Z" fill="{LEAF}"/>'
             + "".join(f'<g transform="translate(45 74) rotate({a})">{petal}</g>' for a in range(0, 360, 72)) + f'<circle cx="45" cy="74" r="6" fill="{INK}"/><path d="M45 74 Q56 60 70 58" fill="none" stroke="{LIME}" stroke-width="4" stroke-linecap="round"/>'
             + "".join(f'<circle cx="{x}" cy="{y}" r="2.6" fill="{LIME}"/>' for x, y in ((64, 54), (70, 52), (74, 58), (68, 63))))
 
@@ -62,7 +62,7 @@ def noodles():
 
 
 def kasut():
-    return (ground(WHITE) + f'<path d="M-4 124 H94 V160 H-4Z" fill="{STONE}"/><path d="M11 112 V84 Q11 76 19 78 Q28 81 34 70 Q36 66 41 69 L56 86 Q62 92 72 93 Q82 95 82 106 V112Z" fill="{CORAL}"/><path d="M36 70 L41 69 L56 86 L50 91Z" fill="{WHITE}"/>'
+    return (ground(MIST) + f'<path d="M-4 124 H94 V160 H-4Z" fill="{STONE}"/><path d="M11 112 V84 Q11 76 19 78 Q28 81 34 70 Q36 66 41 69 L56 86 Q62 92 72 93 Q82 95 82 106 V112Z" fill="{CORAL}"/><path d="M36 70 L41 69 L56 86 L50 91Z" fill="{WHITE}"/>'
             f'<path d="M41 82 L47 76 M46 88 L52 82" stroke="{INK}" stroke-width="2.6" stroke-linecap="round"/><path d="M12 96 C28 98 34 88 38 84" fill="none" stroke="{WHITE}" stroke-width="4.500" stroke-linecap="round"/><path d="M8 110 H84 Q87 110 87 114 Q87 124 78 124 H16 Q8 124 8 116Z" fill="{INK}"/><path d="M12 116 H83" stroke="{WHITE}" stroke-width="2.2"/>')
 
 
@@ -72,15 +72,15 @@ def unbox():
 
 
 def serum():
-    return (ground(WHITE) + f'<path d="M45 18 C52 28 55 33 55 38 A10 10 0 0 1 35 38 C35 33 38 28 45 18Z" fill="{LIME}"/><path d="M37 60 H53 V76 H37Z" fill="{INK}"/><path d="M33 72 H57 V82 H33Z" fill="{INK}"/><path d="M27 92 Q27 82 37 82 H53 Q63 82 63 92 V138 Q63 144 57 144 H33 Q27 144 27 138Z" fill="{CORAL}"/><path d="M27 98 H63 V128 H27Z" fill="{INK}"/><path d="M34 108 H56 M34 114 H50" stroke="{WHITE}" stroke-width="2.600" stroke-linecap="round"/>')
+    return (ground(FAIR) + f'<path d="M45 18 C52 28 55 33 55 38 A10 10 0 0 1 35 38 C35 33 38 28 45 18Z" fill="{LIME}"/><path d="M37 60 H53 V76 H37Z" fill="{INK}"/><path d="M33 72 H57 V82 H33Z" fill="{INK}"/><path d="M27 92 Q27 82 37 82 H53 Q63 82 63 92 V138 Q63 144 57 144 H33 Q27 144 27 138Z" fill="{CORAL}"/><path d="M27 98 H63 V128 H27Z" fill="{INK}"/><path d="M34 108 H56 M34 114 H50" stroke="{WHITE}" stroke-width="2.600" stroke-linecap="round"/>')
 
 
 def shades():
-    return ground(PAPER) + person("aisyah", .62, -17, 26, scarf=CORAL, top=INK) + f'<g fill="{INK}"><path d="M25 78 H44 Q44 91 35 91 Q26 91 25 78Z M46 78 H65 Q64 91 55 91 Q46 91 46 78Z M25 77 H65 V80.500 H25Z"/></g>'
+    return ground(MIST) + person("aisyah", .62, -17, 26, scarf=CORAL, top=INK) + f'<g fill="{INK}"><path d="M25 78 H44 Q44 91 35 91 Q26 91 25 78Z M46 78 H65 Q64 91 55 91 Q46 91 46 78Z M25 77 H65 V80.500 H25Z"/></g>'
 
 
 def musik():
-    return ground(WHITE) + person("jason", .62, -17, 30, shirt=CORAL) + f'<path d="M16 92 C14 38 76 38 74 92" fill="none" stroke="{LIME}" stroke-width="6"/><g fill="{INK}"><rect x="10" y="80" width="13" height="24" rx="6"/><rect x="67" y="80" width="13" height="24" rx="6"/></g>'
+    return ground(MIST) + person("jason", .62, -17, 30, shirt=CORAL) + f'<path d="M16 92 C14 38 76 38 74 92" fill="none" stroke="{LIME}" stroke-width="6"/><g fill="{INK}"><rect x="10" y="80" width="13" height="24" rx="6"/><rect x="67" y="80" width="13" height="24" rx="6"/></g>'
 
 
 # In the order a bigger budget brings them in: neighbours never share a ground colour.

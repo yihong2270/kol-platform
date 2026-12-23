@@ -392,6 +392,11 @@ class KolCampaignSelfServe(models.Model):
             if template:
                 template.sudo().send_mail(campaign.id, force_send=False)
 
+    def _picture(self):
+        """The drawing that stands for this campaign in lists, by what it sells."""
+        self.ensure_one()
+        return words.picture(self.product_name or self.name, self.niche_ids.mapped("name"))
+
     def _brand_letter(self, booking):
         """Creators stay anonymous to the brand until they accept: Creator A, B, C..."""
         self.ensure_one()

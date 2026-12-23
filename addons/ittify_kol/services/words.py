@@ -29,3 +29,29 @@ def niches(product, text, names):
             points[name] = points.get(name, 0) + 2 * bool(find.search(head)) + bool(find.search(said))
     best = sorted((n for n in points if points[n]), key=lambda n: -points[n])[:2]
     return [n for n in best if points[n] * 2 >= points[best[0]] and (n == best[0] or points[n] > 1)]
+
+
+# The drawing that stands for a campaign in lists (static/img/art/post-1 to post-12, made by design/art), by words in the product's name. The first one wins a tie.
+PICTURES = {
+    11: "lip lips lipstick makeup mascara blush eyeliner foundation gincu solekan 口红 彩妆 唇",
+    2: "serum sunscreen skincare skin cream lotion oil balm toner cleanser cleansing moisturiser moisturizer perfume shampoo soap spa pelembap sabun 精华 防晒 面霜 护肤 香水 洗发",
+    12: "shoe shoes sneaker sneakers running gym fitness yoga sport sports kasut sukan 鞋 运动 健身",
+    3: "hijab tudung dress shirt jeans sunglasses glasses fashion clothes bag handbag baju kurung pakaian 衣服 时尚 眼镜 包包",
+    5: "kuih cake cakes cookie cookies biscuit biscuits chocolate bakery kek 蛋糕 饼干 巧克力",
+    8: "durian fruit fruits mango musang buah 榴莲 水果",
+    6: "boba juice drink drinks smoothie soda milk minuman 奶茶 饮料 果汁",
+    1: "coffee kopi tea teh latte milo 咖啡 茶",
+    9: "noodle noodles ramen mee rice sambal sauce snack snacks restaurant cafe food makanan 面 火锅 美食 餐厅 零食",
+    10: "earbuds headphones speaker music app phone smartphone laptop gadget camera game games gaming telefon 耳机 手机 游戏 软件",
+    4: "box gift gifts hamper parcel subscription hadiah 礼盒 礼物",
+    7: "flower flowers raya deepavali festive travel hotel resort holiday trip homestay garden bunga cuti 花 旅游 酒店 旅行",
+}
+TOPICS = {"Beauty": 2, "Fashion": 3, "Fitness": 12, "Food": 9, "Travel": 7, "Tech": 10, "Gaming": 10}
+
+
+def picture(product, topics=()):
+    """Which drawing stands for a product. A parcel when nothing says."""
+    said = (product or "").lower()
+    points = {n: sum(bool(re.search(rf"\b{re.escape(w)}\b" if w.isascii() else re.escape(w), said)) for w in words.split()) for n, words in PICTURES.items()}
+    best = max(points, key=lambda n: points[n])
+    return best if points[best] else next((TOPICS[t] for t in topics if t in TOPICS), 4)

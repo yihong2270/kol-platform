@@ -423,6 +423,10 @@ class KolGroupLayout(models.Model):
     def _promise(self):
         """'2 Instagram Stories and 1 TikTok video': everything one creator in this group makes."""
         self.ensure_one()
-        parts = [s._says() for s in self._open_stages()]
+        stages, parts = self._open_stages(), []
+        for stage in stages:
+            same = stages.filtered(lambda s: s.make == stage.make)
+            if stage == same[0]:
+                parts.append(stage._says(sum(same.mapped("qty"))))
         return " and ".join(filter(None, [", ".join(parts[:-1]), parts[-1]])) if parts else ""
 
