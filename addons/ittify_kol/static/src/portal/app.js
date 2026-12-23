@@ -52,6 +52,25 @@
         boxes.forEach((b) => b.addEventListener("change", refresh));
     });
 
+    // What can be done with ticked rows shows once something is ticked.
+    document.querySelectorAll("[data-ia-ticked]").forEach((bar) => {
+        const form = bar.closest("form"), count = bar.querySelector("[data-ia-count]");
+        const refresh = () => {
+            const n = form.querySelectorAll(`input[name="${bar.dataset.iaTicked}"]:checked`).length;
+            bar.hidden = !n;
+            if (count) { count.textContent = `${n} ticked`; }
+        };
+        form.addEventListener("change", refresh);
+        window.addEventListener("pageshow", refresh);  // the browser may put old ticks back
+        refresh();
+    });
+
+    // A way to save shows once there's something to save.
+    document.querySelectorAll("[data-ia-changed]").forEach((box) => {
+        box.hidden = true;
+        box.closest("form").addEventListener("input", (ev) => { if (ev.target.name.startsWith(box.dataset.iaChanged)) { box.hidden = false; } });
+    });
+
     // Show the chosen file's name.
     document.querySelectorAll("[data-ia-file]").forEach((input) => {
         const text = input.closest("label").querySelector(".kp-drop-main");

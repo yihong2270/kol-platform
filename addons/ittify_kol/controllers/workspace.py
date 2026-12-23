@@ -165,20 +165,22 @@ class Workspace(BrandChannel):
     @http.route("/brand/creators/do", type="http", auth="user", methods=["POST"])
     def creators_do(self, action="", **post):
         links = self._mine(ints(request.httprequest.form.getlist("pick")))
+        campaign = self._campaign((ints([post.get("campaign")]) or [0])[0]) if post.get("campaign") else None
+        here = f"/brand/c/{campaign.id}" if campaign else "/brand/creators"
         if not links:
-            return self._back("/brand/creators", error=_("Tick at least one creator."))
+            return self._back(here, error=_("Tick at least one creator."))
         if action == "campaign":
             return request.redirect("/brand/own/new?k=" + ",".join(map(str, links.ids[:200])))
         if action == "invite" and request.env.user._kol_must_confirm():
-            return self._back("/brand/creators", error=_("Confirm your own email first. We sent a link to %s.", request.env.user.login))
+            return self._back(here, error=_("Confirm your own email first. We sent a link to %s.", request.env.user.login))
         if action == "invite":
             request.env["kol.security.event"].sudo()._limit("invitations", 10, 3600, f"brand{_brand().id}")
             ready = links.filtered(lambda l: l.email and l.state != "joined" and (not l.mailed_at or l.mailed_at < fields.Datetime.now() - timedelta(days=2)))[:100]
             sent = ready._mail_invite()
             if not sent:
-                return self._back("/brand/creators", error=_("None of them has an email we can write to today. Open a creator to copy their link instead."))
+                return self._back(here, error=_("None of them has an email we can write to today. Open a creator to copy their link instead."))
             left = len(links) - sent  # no address, written to already, or over today's limit
-            return self._back("/brand/creators", message=_("%s invited by email.", sent) + (" " + _("%s weren't emailed: no address, invited already, or today's limit. Send them their link.", left) if left else ""))
+            return self._back(here, message=_("%s invited by email.", sent) + (" " + _("%s weren't emailed: no address, invited already, or today's limit. Send them their link.", left) if left else ""))
         if action == "remove":
             busy = request.env["kol.booking"].sudo().search([("partner_id", "in", links.partner_id.ids), ("is_own", "=", True), ("campaign_id.state", "in", ("approved", "running", "insights")),
                                                              ("campaign_id.client_id.commercial_partner_id", "=", _brand().id), ("state", "not in", ("cancelled", "declined"))]).partner_id
@@ -328,8 +330,17 @@ class Workspace(BrandChannel):
             "stage_rows": [] if draft else self._stage_rows(campaign), "plan_rows": self._plan_rows(campaign) if draft else [], "extra": None, "may_add": campaign._may_add(), "groups": campaign.group_ids.filtered("is_own"),
             "report": report, "fees": sum(r["fee"] for r in live), "paid": sum(r["paid"] for r in live), "posted": len([r for r in live if r["posted"]]), "live": live,
             "views": sum(r["views"] for r in live), "uninvited": [r for r in live if r["wait"] and not r["joined"]],
+            "to_mail": [r["link"].id for r in live if r["wait"] and r["link"] and r["link"].email and not r["joined"] and not r["link"].mailed_at],
             "open_fees": (draft or campaign.state in ("approved", "running")) and any(not j["b"].fee_locked and j["b"].state in ("proposed", "offered") for r in live for j in r["jobs"]),
             "more": self._links().search([("brand_id", "=", _brand().id), ("partner_id", "not in", on.ids)], order="name", limit=300), "editable": campaign.state in ("approved", "running")})
+
+    @staticmethod
+    def _own_fees(campaign, post):
+        """Every button on the list sends the whole list, so a fee that was typed is kept whichever one is pressed."""
+        for one in campaign.booking_ids.filtered(lambda b: not b.fee_locked and b.state in ("proposed", "offered") and f"fee_{b.id}" in post):
+            fee = min(max(number(post[f"fee_{one.id}"]), 0), 10_000_000)
+            if fee != one.proposed_rate:
+                one.write({"proposed_rate": fee, "client_price": fee})
 
     @http.route("/brand/c/<int:campaign_id>/own", type="http", auth="user", methods=["POST"])
     def own_do(self, campaign_id, action="", url="", **post):
@@ -339,6 +350,7 @@ class Workspace(BrandChannel):
         here = f"/brand/c/{campaign.id}"
         verb, _sep, target = action.partition(":")
         booking = campaign.booking_ids.filtered(lambda b: str(b.id) == target)
+        self._own_fees(campaign, post)
         try:
             if verb == "add":
                 links = self._mine(ints(request.httprequest.form.getlist("pick")))
@@ -358,11 +370,7 @@ class Workspace(BrandChannel):
             if verb == "unpost":
                 campaign.post_ids.filtered(lambda p: str(p.id) == target)._take_off()
                 return self._back(here, message=_("Link removed."))
-            if verb == "save":  # every fee and link that was typed, at once
-                for one in campaign.booking_ids.filtered(lambda b: not b.fee_locked and b.state in ("proposed", "offered") and f"fee_{b.id}" in post):
-                    fee = min(max(number(post[f"fee_{one.id}"]), 0), 10_000_000)
-                    if fee != one.proposed_rate:
-                        one.write({"proposed_rate": fee, "client_price": fee})
+            if verb == "save":  # every link that was typed, at once. The fees are saved above
                 typed = campaign.booking_ids.filtered(lambda b: (post.get(f"url_{b.id}") or "").strip())
                 for one in typed:
                     one._brand_post(post[f"url_{one.id}"])

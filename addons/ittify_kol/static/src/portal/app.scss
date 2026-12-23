@@ -177,7 +177,8 @@ input.ia-num { width: 130px !important; }
 .ia-sheet tbody + tbody tr:first-child td { border-top: 0; } .ia-sheet .is-pack tr:not(:last-child) td { border-bottom-color: transparent; padding-bottom: 6px; } .ia-sheet .is-pack tr + tr td { padding-top: 6px; }
 .ia-sheet input.ia-num { width: 96px !important; }
 .ia-acts, .ia-shares {
-    button, a { border: 0; background: none; padding: 6px 0; margin-left: 14px; font: 600 14px/1 $text; color: $ink; cursor: pointer; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &:hover { background: $lime; } &.is-bad { color: $bad; text-decoration-color: transparent; &:hover { background: $bad-bg; } } }
+    button, a { border: 0; background: none; padding: 6px 0; margin-left: 14px; font: 600 14px/1 $text; color: $ink; cursor: pointer; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &:hover { background: $lime; } &.is-bad { color: $bad; text-decoration-color: transparent; &:hover { background: $bad-bg; } } &.is-quiet { font-weight: 500; color: $muted; text-decoration-color: transparent; &:hover, &:focus-visible { color: $bad; background: $bad-bg; } } }
+    > :first-child { margin-left: 0; }
 }
 .ia-acts { text-align: right !important; white-space: nowrap; }
 .ia-text { border: 0; padding: 0; background: none; font: 600 14px/1 $text; cursor: pointer; color: $ink; text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; &.is-bad { color: $bad; text-decoration-color: transparent; } &.is-quiet { font-weight: 500; color: $muted; text-decoration-color: transparent; &:hover, &:focus-visible { color: $bad; text-decoration-color: currentColor; text-decoration-thickness: 1.5px; } } }  // is-quiet: takes something away, so it's there but doesn't ask to be pressed

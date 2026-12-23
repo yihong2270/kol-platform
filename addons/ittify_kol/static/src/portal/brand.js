@@ -138,22 +138,22 @@
 
     // A long form, one part at a time. Without this script every part is on the page at once, each under its own heading.
     document.querySelectorAll("form[data-st]").forEach((form) => {
-        const parts = Array.from(form.querySelectorAll(".st-part")), last = parts.length - 1, nav = document.createElement("ol");
+        const parts = Array.from(form.querySelectorAll(".st-part")), last = parts.length - 1, nav = document.createElement("ol"), free = form.dataset.st === "edit";  // free: everything is filled in already, so any part can be opened and saved
         let now = 0;
-        nav.className = "kb-stages st-nav";
+        nav.className = free ? "st-tabs" : "kb-stages st-nav";
         form.prepend(nav);
         form.noValidate = true;  // a field of a part that isn't shown would stop the form without saying why
 
         const show = (i, moved) => {
             now = i;
-            form.classList.toggle("is-first", !i);
-            form.classList.toggle("is-last", i === last);
+            form.classList.toggle("is-first", free || !i);
+            form.classList.toggle("is-last", free || i === last);
             parts.forEach((part, k) => part.classList.toggle("is-on", k === i));
             nav.replaceChildren(...parts.map((part, k) => {
                 const li = document.createElement("li"), name = part.querySelector("h2").textContent;
                 li.className = k < i ? "is-done" : k === i ? "is-now" : "";
                 if (k === i) { li.setAttribute("aria-current", "step"); }
-                if (k >= i) { li.textContent = name; return li; }
+                if (free ? k === i : k >= i) { li.textContent = name; return li; }
                 const back = document.createElement("button");
                 back.type = "button"; back.textContent = name; back.addEventListener("click", () => go(k));
                 li.append(back);
@@ -183,7 +183,7 @@
         form.addEventListener("submit", (ev) => {
             const hold = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
             if (stuck(parts[now])) { hold(); return; }
-            if (now < last) { hold(); go(now + 1); return; }
+            if (now < last && !free) { hold(); go(now + 1); return; }
             const missed = parts.findIndex((part) => Array.from(form.elements).some((f) => part.contains(f) && f.willValidate && !f.checkValidity()) || Array.from(part.querySelectorAll("[data-st-need]")).some((box) => !box.querySelector(":checked")));
             if (missed >= 0) { hold(); go(missed); stuck(parts[missed]); }
         }, true);

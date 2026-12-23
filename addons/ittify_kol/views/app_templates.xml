@@ -765,14 +765,15 @@
             <p t-if="a.flag" class="tk-flag" t-out="a.flag"/>
             <dl>
                 <div><dt>Followers</dt><dd><t t-out="compact(a.followers)"/><small t-if="a.growth_30d" t-attf-class="#{'is-up' if a.growth_30d &gt; 0 else 'is-down'}"><t t-out="'%+.1f' % a.growth_30d"/>% in 30 days</small></dd></div>
-                <div><dt>Views a post</dt><dd t-out="compact(a.median_views) if a.median_views else '-'"/></div>
-                <div><dt>Likes</dt><dd t-out="compact(a.avg_likes) if a.avg_likes else '-'"/></div>
-                <div><dt>Comments</dt><dd t-out="compact(a.avg_comments) if a.avg_comments else '-'"/></div>
-                <div><dt>Shares</dt><dd t-out="compact(a.avg_shares) if a.avg_shares else '-'"/></div>
-                <div><dt>Saves</dt><dd t-out="compact(a.avg_saves) if a.avg_saves else '-'"/></div>
-                <div><dt>Engagement</dt><dd><t t-if="a.engagement_rate"><t t-out="'%.1f' % a.engagement_rate"/>%</t><t t-else="">-</t></dd></div>
+                <div t-if="a.median_views"><dt>Views a post</dt><dd t-out="compact(a.median_views)"/></div>
+                <div t-if="a.avg_likes"><dt>Likes</dt><dd t-out="compact(a.avg_likes)"/></div>
+                <div t-if="a.avg_comments"><dt>Comments</dt><dd t-out="compact(a.avg_comments)"/></div>
+                <div t-if="a.avg_shares"><dt>Shares</dt><dd t-out="compact(a.avg_shares)"/></div>
+                <div t-if="a.avg_saves"><dt>Saves</dt><dd t-out="compact(a.avg_saves)"/></div>
+                <div t-if="a.engagement_rate"><dt>Engagement</dt><dd><t t-out="'%.1f' % a.engagement_rate"/>%</dd></div>
                 <div t-if="a.posts_30d"><dt>Posts in 30 days</dt><dd t-out="a.posts_30d"/></div>
             </dl>
+            <p t-if="not (a.median_views or a.avg_likes)" class="kp-hint">We haven't read their posts yet.</p>
             <figure t-if="story['trend']" class="tk-trend"><svg viewBox="0 0 640 96" preserveAspectRatio="none" role="img" t-attf-aria-label="Followers from #{compact(story['low'])} to #{compact(story['high'])}"><path t-att-d="story['trend']"/></svg><figcaption>Followers since <t t-out="day(story['from'])"/>, from <t t-out="compact(story['low'])"/> to <t t-out="compact(story['high'])"/></figcaption></figure>
             <div class="ia-scroll" t-if="story['posts']"><table class="ia-table tk-posts"><thead><tr><th>Post</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th><th class="n">Saves</th></tr></thead><tbody>
                 <tr t-foreach="story['posts']" t-as="p"><td><a t-att-href="p.url if (p.url or '').startswith('http') else None" target="_blank" rel="noopener noreferrer"><t t-out="(p.caption or 'No caption')[:90]"/></a><small t-if="p.posted_at" t-out="day(p.posted_at)"/></td>

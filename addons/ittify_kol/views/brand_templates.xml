@@ -304,7 +304,7 @@
             <a t-if="edit" class="kp-back" t-attf-href="/brand/c/#{edit.id}" t-out="edit.name"/>
             <h1 class="kb-title"><t t-if="edit">Change the brief</t><t t-else="">New campaign</t></h1>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
-            <form class="kb-two kb-brief" method="post" t-att-action="'/brand/c/%s/edit' % edit.id if edit else '/brand/new'" data-kb-ask="1" data-kb-wait="1" t-att-data-st="None if errors or edit else '1'">
+            <form class="kb-two kb-brief" method="post" t-att-action="'/brand/c/%s/edit' % edit.id if edit else '/brand/new'" data-kb-ask="1" data-kb-wait="1" t-att-data-st="None if errors else 'edit' if edit else '1'">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <div>
                     <section class="st-part"><h2 class="kb-h">The product</h2>

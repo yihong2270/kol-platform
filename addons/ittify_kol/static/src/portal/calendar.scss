@@ -48,7 +48,7 @@ div.kc-tail { touch-action: none; }
     button { min-height: 42px; padding: 0 14px; border: 1px solid $line; border-radius: 10px; background: #fff; font: 600 15px/1 $text; color: $ink; cursor: pointer; &:hover { border-color: $ink; } &[aria-pressed="true"] { background: $ink; border-color: $ink; color: #fff; } }
     .kb-fold > & { margin: 0; } &.is-first button[data-shape="once"] { display: none; }  // someone who just chose stages doesn't need the way to have none
 }
-.kc-work { margin-top: 26px; .kb-buy { margin-top: 0; } }
+.kc > .kc-board { margin-top: 22px; } .kc > .kc-shapes + .kc-board { margin-top: 0; } .kc-work { margin-top: 26px; .kb-buy { margin-top: 0; } }
 .kb .kc-edit .kb-fold > *:not(summary) { margin-top: 18px; } .kb .kc .kc-step input { width: 46px; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; } .kb .kc-edit .kp-check b { font-weight: 500; color: $ink; } .kb .kc-edit .kp-check small { display: block; font-size: 14px; color: $muted; }
 .kb .kc-edit { margin-top: 0; padding: 26px 28px 24px; border-radius: 14px; background: $paper; .kb-h { margin-top: 0; overflow-wrap: anywhere; } fieldset small, .kc-hint { color: $muted; } }
 .kc-hint { font-size: 14px; color: $muted; } .kb .kc-edit fieldset > small { display: block; margin-top: 8px; font-size: 14px; } .kc-label { font-weight: 600; font-size: 15px; }

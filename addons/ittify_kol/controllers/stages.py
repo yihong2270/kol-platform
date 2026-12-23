@@ -132,6 +132,7 @@ class BrandStages(BrandChannel):
         campaign = self._campaign(campaign_id)
         if not campaign or not campaign.is_own or campaign.state != "draft":
             return request.redirect("/brand")
+        self._own_fees(campaign, kw)
         try:
             campaign._own_go()
         except UserError as exc:
