@@ -166,10 +166,13 @@ class KolSubmission(models.Model):
         private = {f: numbers[f] for f in ("reach", "impressions", "story_views") if numbers[f]}
         if self.post_id.content_format == "story" or self.post_id.platform == "facebook":
             private.update({f: numbers[f] for f in ("views", "likes", "comments", "shares", "saves") if numbers[f]})
+        else:  # what the public can't see, such as the views of a XiaoHongShu note, comes from the screenshot too
+            private.update({f: numbers[f] for f in ("views", "likes", "comments", "shares", "saves") if numbers[f] and not self.post_id[f]})
         if self.post_id.content_format == "story":  # one number under two names: whichever was filled in counts in every total
             private["views"] = private["story_views"] = numbers["story_views"] or numbers["views"]
         if private:
             self.post_id.write(private)
+        self.post_id._keep_day({**numbers, "views": private.get("views") or numbers["views"]})
         self.booking_id._check_insights_complete()
 
     def action_reject(self):
@@ -177,4 +180,6 @@ class KolSubmission(models.Model):
             if not submission.reject_reason:
                 raise UserError(_("Write a reason first: the KOL will see it."))
             submission.write({"state": "rejected", "reviewer_id": self.env.user.id})
+            if submission.post_id.due_on:  # they get two more days to send better ones
+                submission.post_id.due_on = max(submission.post_id.due_on, fields.Date.add(fields.Date.context_today(self), days=2))
             submission.booking_id._send_insight_request()

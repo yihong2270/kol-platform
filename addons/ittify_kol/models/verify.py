@@ -150,7 +150,7 @@ class KolPostOfficial(models.Model):
             return self._track_story(access) or done
         try:
             code = platforms._instagram_shortcode(self.url)
-            if not self.external_id or not self.external_id.isdigit():
+            if not self.external_id or not self.external_id.isdecimal():
                 hit = next((p for p in connect.read_account(self.env, "instagram", access)["posts"] if platforms._instagram_shortcode(p["url"] or "") == code), None)
                 if not hit:
                     return done

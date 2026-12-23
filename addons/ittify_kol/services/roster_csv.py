@@ -6,6 +6,7 @@ from datetime import date
 
 from . import links
 
+MOST = 2_147_483_000  # about what a whole number in the database can hold
 PLATFORMS = ("instagram", "tiktok", "youtube", "facebook", "xhs")
 ALIASES = {
     "kol": "name", "creator": "name", "full name": "name", "nama": "name", "e-mail": "email", "mail": "email",
@@ -42,7 +43,12 @@ def number(value):
         value = float(text) * factor
     except ValueError:
         return 0.0
-    return value if math.isfinite(value) else 0.0
+    return max(-MOST, min(value, MOST)) if math.isfinite(value) else 0.0
+
+
+def ints(values):
+    """The record numbers in what a form or an address sent. One that is too long for the database isn't a record."""
+    return [int(v) for v in map(str, values) if v.isdecimal() and len(v) < 10]
 
 
 def as_date(value):

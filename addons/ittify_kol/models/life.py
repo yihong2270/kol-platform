@@ -42,12 +42,13 @@ class KolCampaignLife(models.Model):
         campaign, today = self.sudo(), fields.Date.context_today(self)
         if campaign.state not in ("proposed", "approved", "running") or campaign.cancelled_on:
             raise UserError(_("This campaign can't be cancelled any more."))
+        campaign._extra()._drop_extra()
         campaign.write({"cancelled_on": today, "cancel_reason": (why or "")[:200]})
         going = campaign.booking_ids.filtered(lambda b: b.state in ("shortlisted", "proposed", "offered", "approved") and not b.post_ids)
         told = going.filtered(lambda b: b.state in ("offered", "approved"))
         going.write({"state": "cancelled"})
         template = self.env.ref("ittify_kol.mail_template_kol_cancelled", raise_if_not_found=False)
-        for booking in told.filtered("partner_id.email"):
+        for booking in [pack[:1] for pack in told._packs() if pack.partner_id.email]:
             if template:
                 template.sudo().send_mail(booking.id, force_send=False)
         notes.post(campaign, _("Cancelled by %(who)s. %(why)s", who=self.env.user.name, why=why or ""))
@@ -88,7 +89,7 @@ class KolCampaignLife(models.Model):
         now, Booking = fields.Datetime.now(), self.env["kol.booking"].sudo()
         waiting = Booking.search([("ship_state", "=", "to_send"), ("state", "=", "approved"), ("campaign_id.state", "in", ("approved", "running"))])
         for campaign in waiting.campaign_id.filtered(lambda c: not c.parcels_told or c.parcels_told < now - timedelta(hours=22)):
-            names = waiting.filtered(lambda b, c=campaign: b.campaign_id == c).mapped("partner_id.name")
+            names = waiting.filtered(lambda b, c=campaign: b.campaign_id == c).partner_id.mapped("name")
             campaign.client_id._brand_tell(
                 _("%s to send", _("1 parcel") if len(names) == 1 else _("%s parcels", len(names))),
                 _("%(who)s said yes to %(name)s and gave an address. Send the product, then add the tracking number so they know it's coming.", who=", ".join(names[:6]), name=campaign.name),
@@ -111,15 +112,20 @@ class KolBookingLife(models.Model):
     # ------------------------------------------------------------ the product
 
     def action_kol_accept(self):
+        typed = {b.partner_id.id: b.ship_to for b in self.sudo() if b.ship_to}
         result = super().action_kol_accept()
-        for booking in self.sudo().filtered(lambda b: b.campaign_id.delivery == "ship"):
-            booking._send_to(booking.ship_to or booking.partner_id.kol_ship_to)
+        for pack in self.sudo().filtered(lambda b: b.campaign_id.delivery == "ship")._packs():
+            booking = pack[:1]._mine().filtered(lambda b: b.state == "approved")[:1]
+            if booking and not pack[:1]._mine().filtered(lambda b: b.ship_state and b.state not in ("cancelled", "declined")):  # one parcel, however many stages
+                booking._send_to(typed.get(booking.partner_id.id) or booking.partner_id.kol_ship_to)
         return result
 
     def _brand_agree(self):
         mine = self.sudo().filtered(lambda b: b.state in ("proposed", "offered") and b.campaign_id.delivery == "ship")
         result = super()._brand_agree()
-        mine.write({"ship_state": "ask"})
+        for pack in mine._packs():
+            if not pack[:1]._mine().filtered("ship_state"):
+                pack[:1].ship_state = "ask"
         return result
 
     def _send_to(self, address):
@@ -154,11 +160,12 @@ class KolBookingLife(models.Model):
         """A creator who said yes can't do it after all."""
         self.ensure_one()
         booking, campaign = self.sudo(), self.sudo().campaign_id
-        if booking.state != "approved" or booking.post_ids:
+        rest = booking._mine().filtered(lambda b: b.state == "approved" and not b.post_ids)  # what is posted stays theirs, and is paid
+        if not rest:
             raise UserError(_("You've posted for this one already, so it can't be handed back here. Write to us."))
-        booking._end("withdrew", reason)
-        notes.post(booking, _("%(name)s can't do it after all. %(reason)s", name=booking.partner_id.name, reason=reason or ""))
-        if campaign.is_own:
+        rest._end("withdrew", reason)
+        notes.post(rest[:1], _("%(name)s can't do it after all. %(reason)s", name=booking.partner_id.name, reason=reason or ""))
+        if booking.is_own:
             campaign.client_id._brand_tell(_("%s can't do it", booking.partner_id.name), _("%(name)s handed back %(job)s. %(why)s", name=booking.partner_id.name, job=campaign.name, why=reason or ""), f"/brand/c/{campaign.id}")
         elif not campaign.is_self_serve:
             campaign.activity_schedule("mail.mail_activity_data_todo", summary=_("%s withdrew", booking.partner_id.name), note=reason or "", user_id=(campaign.user_id or self.env.ref("base.user_admin")).id)
@@ -166,7 +173,7 @@ class KolBookingLife(models.Model):
     def _last_day(self):
         """The last day a post still counts: a few days after the campaign, or longer when staff said so."""
         self.ensure_one()
-        end = (self.campaign_id.end_date or fields.Date.context_today(self)) + timedelta(days=config.get_int(self.env, "post_grace_days", 3))
+        end = (self._by() or fields.Date.context_today(self)) + timedelta(days=config.get_int(self.env, "post_grace_days", 3))
         return max(end, self.more_time or end)
 
     def _missed(self):
@@ -182,11 +189,12 @@ class KolBookingLife(models.Model):
 
     def _take_off(self, reason=""):
         """Staff take someone off a campaign the brand paid for: like a creator saying no."""
-        for booking in self.sudo():
-            if booking.post_ids or booking.state not in ("offered", "approved", "insights_due"):
-                raise UserError(_("%s has posted or was already closed.", booking.partner_id.name))
-            booking._end("withdrew", reason)
-            notes.post(booking, _("Taken off by %(who)s. %(why)s", who=self.env.user.name, why=reason or ""))
+        for pack in self.sudo()._packs():
+            rest = pack[:1]._mine().filtered(lambda b: not b.post_ids and b.state in ("offered", "approved", "insights_due"))
+            if not rest:
+                raise UserError(_("%s has posted or was already closed.", pack[:1].partner_id.name))
+            rest._end("withdrew", reason)
+            notes.post(rest[:1], _("Taken off by %(who)s. %(why)s", who=self.env.user.name, why=reason or ""))
 
     def _send_insight_request(self):
         """Someone who hasn't posted yet is told the last day for that, not asked for screenshots."""
@@ -215,4 +223,4 @@ class ResPartnerLife(models.Model):
         self.ensure_one()
         jobs = self.sudo().kol_booking_ids
         return {"done": len(jobs.filtered(lambda b: b.state in ("insights_ok", "billed", "paid"))), "missed": len(jobs.filtered(lambda b: b.ended_how == "missed")),
-                "withdrew": len(jobs.filtered(lambda b: b.ended_how == "withdrew"))}
+                "withdrew": len(jobs.filtered(lambda b: b.ended_how == "withdrew").campaign_id)}

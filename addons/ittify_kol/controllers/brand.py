@@ -18,9 +18,11 @@ from odoo.http import request
 from odoo.tools import format_date
 
 from ..models.guard import address
+from ..models.layout import between
 from ..models.life import DELIVERY
-from ..services import config, links, stripe, turnstile
-from ..services.roster_csv import as_date, number
+from ..models.selfserve import ACCEPTED
+from ..services import config, links, makes, stripe, turnstile
+from ..services.roster_csv import as_date, ints, number
 from .excel import _Book, _filename, client_safe
 from .portal import compact
 
@@ -30,18 +32,14 @@ EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 BRAND_STAGES = ("Plan", "Creators confirm", "Live", "Results")
 # Shown on the landing page, marked "Example plan", until the roster can answer for itself. Client prices, not fees.
 EXAMPLE_CREATORS = [
-    ("TikTok, 1 video", "Beauty, Kuala Lumpur", 68_000, 2_210), ("Instagram, 1 reel", "Lifestyle, Penang", 31_000, 1_170),
+    ("TikTok, 1 video", "Beauty, Kuala Lumpur", 68_000, 2_210), ("Instagram, 1 Reel", "Lifestyle, Penang", 31_000, 1_170),
     ("TikTok, 1 video", "Skincare, Johor Bahru", 26_000, 910), ("Facebook, 1 post", "Food, Melaka", 18_000, 650),
     ("TikTok, 1 video", "Family, Kota Kinabalu", 64_000, 2_340), ("XiaoHongShu, 1 note", "Beauty, Kuala Lumpur", 52_000, 2_600),
-    ("TikTok, 1 video", "Fitness, Kuala Lumpur", 150_000, 6_500), ("Instagram, 1 reel", "Fashion, Kuala Lumpur", 88_000, 4_550),
+    ("TikTok, 1 video", "Fitness, Kuala Lumpur", 150_000, 6_500), ("Instagram, 1 Reel", "Fashion, Kuala Lumpur", 88_000, 4_550),
     ("YouTube, 1 video", "Beauty, Petaling Jaya", 120_000, 6_500), ("TikTok, 1 video", "Comedy, Shah Alam", 210_000, 11_700),
     ("YouTube, 1 video", "Tech, Cyberjaya", 180_000, 10_400),
 ]
 PLATFORM_NAMES = {"instagram": "Instagram", "tiktok": "TikTok", "youtube": "YouTube", "facebook": "Facebook", "xhs": "XiaoHongShu"}
-
-
-def ints(values):
-    return [int(v) for v in values if str(v).isdigit()]
 
 
 def _brand():
@@ -100,30 +98,45 @@ class BrandChannel(http.Controller):
         return 3
 
     def _creators(self, campaign):
-        labels = dict(request.env["kol.account"]._fields["platform"].selection)
+        """One row for each creator on the campaign, with everything they do on it. Names only once they said yes."""
+        labels, extra = dict(request.env["kol.account"]._fields["platform"].selection), campaign._extra()
         rows = []
-        for booking in campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled",)).sorted("id"):
-            account = booking.account_id
-            revealed = booking.state in ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")
+        for pack in campaign.booking_ids.filtered(lambda b: b.state != "cancelled" and b.stage_id not in extra).sorted("id")._packs():
+            here = pack.filtered(lambda b: b.state != "declined") or pack
+            booking, booked = here[:1], here.filtered(lambda b: b.state in ACCEPTED)
+            account, partner, own = booking.account_id, booking.partner_id, booking.is_own
+            revealed = bool(booked) or own
+            accounts = [{"code": a.platform, "platform": labels.get(a.platform, ""), "handle": (a.handle or "").lstrip("@") if revealed else ""} for a in here.account_id]
+            views = {b.account_id: b.median_views for b in here if b.median_views and b.stage_id.make != "story"}
+            jobs = [{
+                "id": b.id, "stage": b.stage_id.name or "", "state": b.state, "made": b.deliverables or "", "when": campaign._dates_text(b._from(), b._by()) if b.stage_id else "", "begun": bool(b.stage_id and b.stage_id._begun()),
+                "draft": b._draft_now() if b.state == "approved" else "", "missing": b._missing(), "ended": b.ended_how or "", "label": self._job_label(b),
+                "posts": [{"url": p.url, "views": compact(p.views), "likes": compact(p.likes), "story": p.content_format == "story"} for p in b.post_ids] if revealed else []} for b in pack]
             rows.append({
-                "id": booking.id, "state": booking.state, "revealed": revealed,
-                "name": booking.partner_id.name if revealed else f"Creator {campaign._brand_letter(booking)}",
-                "handle": (account.handle or "").lstrip("@") if revealed else "",
-                "url": account.profile_url if revealed else "",
-                "platform": labels.get(account.platform, ""), "code": account.platform,
-                "location": booking.partner_id.kol_location or "",
-                "followers": compact(account.followers) if account.followers else "",
-                "views": compact(account.median_views) if account.median_views else "",
-                "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "",
-                "niches": booking.partner_id.kol_niche_ids.mapped("name")[:3],
-                "languages": booking.partner_id.kol_language_ids.mapped("name"),
-                "deliverables": booking.deliverables or "", "price": booking.client_price,
-                "verified": bool(booking.account_id.verified_by), "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking),
-                "posts": [{"url": p.url, "views": compact(p.views), "likes": compact(p.likes)} for p in booking.post_ids]
-                if revealed else [],
-                "ship": self._parcel(booking) if revealed else None, "ended": booking.ended_how or "no",
+                "id": booking.id, "state": "offered" if here.filtered(lambda b: b.state == "offered") and not booked else booking.state, "revealed": revealed, "group": booking.group_id.id, "own": own,
+                "name": partner.name if revealed else f"Creator {campaign._brand_letter(booking)}",
+                "url": account.profile_url if revealed else "", "accounts": accounts, "platform": labels.get(account.platform, ""), "code": account.platform,
+                "location": partner.kol_location or "", "followers": compact(max(here.account_id.mapped("followers") or [0])) if any(here.account_id.mapped("followers")) else "",
+                "views": compact(max(views.values())) if views else "", "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "",
+                "niches": partner.kol_niche_ids.mapped("name")[:3], "languages": partner.kol_language_ids.mapped("name"),
+                "deliverables": booking.deliverables or "", "price": sum(here.mapped("client_price")),
+                "verified": bool(here.account_id.filtered("verified_by")), "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking), "jobs": jobs,
+                "posts": [p for job in jobs for p in job["posts"]], "ship": self._parcel(booking._parcel_booking()) if revealed else None, "ended": booking.ended_how or "no",
             })
         return rows
+
+    @staticmethod
+    def _job_label(booking):
+        """Where one stage of one creator is, in the brand's words."""
+        now = booking._draft_now() if booking.state == "approved" else ""
+        if booking.state == "approved" and now in ("none", "sent", "change"):
+            return {"none": _("Draft to come"), "sent": _("Draft for you to see"), "change": _("Making your change")}[now]
+        if booking.state == "approved" and (booking.stage_id._begun() if booking.stage_id else booking.campaign_id.state == "running") and not booking.post_ids:
+            return _("Post to come")
+        if booking.state in ("approved", "posted") and booking.post_ids and booking._missing():
+            return _("%(done)s of %(all)s posted", done=len(booking.post_ids), all=booking.posts_expected)
+        return {"shortlisted": "", "proposed": _("Not invited yet"), "offered": _("Waiting for an answer"), "approved": _("Booked"), "posted": _("Posted"), "insights_due": _("Results coming in"),
+                "insights_ok": _("Results in"), "billed": _("Results in"), "paid": _("Results in"), "declined": _("Didn't post") if booking.ended_how == "missed" else _("Out")}.get(booking.state, "")
 
     @staticmethod
     def _parcel(booking):
@@ -131,7 +144,7 @@ class BrandChannel(http.Controller):
         if booking.campaign_id.delivery != "ship" or not booking.ship_state:
             return None
         return {"id": booking.id, "state": booking.ship_state, "to": booking.ship_to or "", "phone": booking.partner_id.phone or "" if booking.ship_to else "", "with": booking.ship_with or "",
-                "ref": booking.ship_ref or "", "sent": booking.sent_on, "got": booking.got_on, "open": booking.state in ("approved", "posted")}
+                "ref": booking.ship_ref or "", "sent": booking.sent_on, "got": booking.got_on, "open": bool(booking._mine().filtered(lambda b: b.state in ("approved", "posted")))}
 
     # ------------------------------------------------------------ public: landing, sign-up
 
@@ -181,6 +194,13 @@ class BrandChannel(http.Controller):
             row("Report", "Views, reach, engagement and cost per view.", "end", report, report + timedelta(days=1), label(report), False),
         ]}
 
+    def _landing_stages(self):
+        """An example launch in stages, drawn like a real one."""
+        start = fields.Date.context_today(request.env.user) + timedelta(days=6)
+        return request.env["kol.campaign"].sudo()._draw([{"name": name, "note": f"{count} creators", "stages": [
+            {"name": title, "make": liked[0], "qty": qty, "from": start + timedelta(days=first), "to": start + timedelta(days=last), "after": makes.MAKES[liked[0]][3], "send": 3, "tally": {}}
+            for title, first, last, liked, qty, _draft, _words in posts]} for name, count, _size, posts in makes.SHAPES["launch"][1]], least=20)
+
     @http.route("/brand", type="http", auth="public", website=True, sitemap=True)
     def brand_home(self, **kw):
         brand = _brand()
@@ -199,7 +219,7 @@ class BrandChannel(http.Controller):
             at = max(0.0, min(1.0, math.log(budget / low) / math.log(high / low)))
             return self._render("ittify_kol.brand_landing", {
                 "product": (kw.get("product") or "")[:120], "budget": budget, "at": round(at, 4),
-                "offer": self._landing_offer(stage, budget), "calendar": self._landing_calendar(),
+                "offer": self._landing_offer(stage, budget), "calendar": self._landing_calendar(), "board": self._landing_stages(),
                 "stage_json": Markup(json.dumps(stage).replace("<", "\\u003c")),
                 "ticks": [(f"{t // 1000}k", round(math.log(t / low) / math.log(high / low), 4)) for t in ticks]})
         campaigns = request.env["kol.campaign"].sudo().search(
@@ -275,7 +295,12 @@ class BrandChannel(http.Controller):
 
     # ------------------------------------------------------------ the brief
 
-    def _brief(self, post):
+    @staticmethod
+    def _drawn(post):
+        """Which shape the brand chose to start from."""
+        return post.get("shape") if post.get("shape") in makes.SHAPES else "once"
+
+    def _brief(self, post, edit=None):
         """What the brief form says, checked: (values for the campaign, what is wrong)."""
         env, form, errors = request.env, request.httprequest.form, []
         today = fields.Date.context_today(env.user)
@@ -284,15 +309,21 @@ class BrandChannel(http.Controller):
         start, end = as_date(post.get("start_date")), as_date(post.get("end_date"))
         delivery = post.get("delivery") if post.get("delivery") in dict(DELIVERY) else "none"
         days = 7 if delivery == "ship" else 3
+        if edit and not edit._plain():  # its dates are on the calendar
+            start, end = edit.start_date, edit.end_date
         if not product:
             errors.append(_("Tell us what the product is."))
         if len(text) < 30:
             errors.append(_("Describe the product and who it's for in a few sentences."))
         if budget < minimum:
             errors.append(_("The minimum budget is %s.", f"{env.company.currency_id.symbol} {minimum:,.0f}"))
-        if not start or start < today + timedelta(days=days):
+        if edit and not edit._plain():
+            pass
+        elif not start or start < today + timedelta(days=days):
             errors.append(_("Start at least 7 days from today, so creators can answer and the parcel can arrive.") if delivery == "ship"
                           else _("Start at least 3 days from today, so creators have time to accept."))
+        elif post.get("draft") and self._drawn(post) == "once" and start < today + timedelta(days=days + makes.MADE + makes.LOOK + makes.FIX):
+            errors.append(_("To see drafts first, start at least %s days from today: three to make them, three for you to look and one for a change.", days + makes.MADE + makes.LOOK + makes.FIX))
         if not end or (start and end < start):
             errors.append(_("The end date must be after the start date."))
         if delivery == "visit" and len((post.get("delivery_note") or "").strip()) < 5:
@@ -300,7 +331,7 @@ class BrandChannel(http.Controller):
         platforms = env["kol.platform"].sudo().browse(ints(form.getlist("platform"))).exists()
         languages = env["kol.language"].sudo().browse(ints(form.getlist("language"))).exists()
         niches = env["kol.niche"].sudo().browse(ints(form.getlist("niche"))).exists()
-        if not platforms:
+        if not platforms and not (edit and not edit._plain()):
             errors.append(_("Pick at least one platform."))
         if (post.get("product_url") or "").strip() and not links.web(post["product_url"]):
             errors.append(_("The product link doesn't look right. Paste it from your browser."))
@@ -327,9 +358,22 @@ class BrandChannel(http.Controller):
             picked = ints(chosen.getlist("platform")), ints(chosen.getlist("language")), ints(chosen.getlist("niche"))
         budget = self._budget(form.get("budget"))
         return self._render("ittify_kol.brand_new", {
+            "shapes": self._shape_cards(), "drawn": self._drawn(form), "plain": not campaign or bool(campaign._plain()),
             "errors": errors, "form": form, "edit": campaign, "platforms": env["kol.platform"].sudo().search([]), "languages": env["kol.language"].sudo().search([]),
             "niches": env["kol.niche"].sudo().search([]), "picked_niches": picked[2], "objectives": env["kol.campaign"]._fields["objective"].selection, "deliveries": DELIVERY, "earliest": fields.Date.to_string(today + timedelta(days=3)),
             "picked_platforms": picked[0], "picked_languages": picked[1], "estimate": env["kol.campaign"].sudo()._brand_estimate(budget), "budget": budget})
+
+    @staticmethod
+    def _shape_cards():
+        """The shapes as small pictures: rows of bars, in hundredths."""
+        cards = []
+        for key, (name, rows) in makes.SHAPES.items():
+            rows = rows or [("", 0, "", [("", 0, 12, (), 1, False, "")])]
+            length = max((stage[2] + 1 for row in rows for stage in row[3]), default=1)
+            about = {"once": _("One post each, between two dates."), "launch": _("A teaser, the launch and a last call, with reviews in between."), "same": _("The same people from teaser to last call."),
+                     "waves": _("A new group of creators every week."), "day": _("One big name and a crowd, all at once."), "blank": _("Draw it yourself.")}[key]
+            cards.append({"key": key, "name": name, "about": about, "rows": [[(round(100 * s[1] / length), max(8, round(100 * (s[2] + 1 - s[1]) / length))) for s in row[3]] for row in rows]})
+        return cards
 
     @http.route("/brand/new", type="http", auth="user", website=True, methods=["GET", "POST"])
     def brand_new(self, **post):
@@ -341,8 +385,12 @@ class BrandChannel(http.Controller):
             values, errors = self._brief(post)
             if not errors:
                 env["kol.security.event"].sudo()._limit("new plans", 15, 86400, f"brand{brand.id}")
+                drawn = self._drawn(post)
                 campaign = env["kol.campaign"].sudo().create({
-                    **values, "client_id": env.user.partner_id.id, "is_self_serve": True, "user_id": env.ref("base.user_admin").id})
+                    **values, "client_id": env.user.partner_id.id, "is_self_serve": True, "user_id": env.ref("base.user_admin").id, "designing": drawn != "once"})
+                campaign._lay_out(drawn, campaign.start_date, campaign.end_date, between(post.get("after"), 1, 30, 7) if drawn == "once" else 0, bool(post.get("draft")))
+                if drawn != "once":
+                    return request.redirect(f"/brand/c/{campaign.id}/calendar")
                 campaign.action_brand_plan()
                 return request.redirect(f"/brand/c/{campaign.id}")
         return self._brief_page(errors, post)
@@ -356,13 +404,14 @@ class BrandChannel(http.Controller):
         here = f"/brand/c/{campaign.id}"
         if campaign.state != "draft":
             return request.redirect(f"{here}?error={quote(_('The offers are out, so the brief stays as it is.'))}")
+        stage = campaign._plain()
         if request.httprequest.method == "GET":
             return self._brief_page([], {
-                "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
+                "after": stage.after_days or "", "draft": "1" if stage.draft else "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
                 "budget": f"{campaign.budget:.0f}", "start_date": fields.Date.to_string(campaign.start_date), "end_date": fields.Date.to_string(campaign.end_date),
                 "location": campaign.target_location or "", "avoid": campaign.avoid_brands or "", "open_deal": "1" if campaign.open_deal else "", "must_do": campaign.must_do or "",
                 "must_not": campaign.must_not or "", "delivery": campaign.delivery, "delivery_note": campaign.delivery_note or ""}, campaign)
-        values, errors = self._brief(post)
+        values, errors = self._brief(post, campaign)
         if errors:
             return self._brief_page(errors, post, campaign)
         request.env["kol.security.event"].sudo()._limit("plan changes", 40, 86400, f"plan{campaign.client_id.commercial_partner_id.id}")
@@ -371,14 +420,21 @@ class BrandChannel(http.Controller):
         except UserError as exc:
             return request.redirect(f"{here}?error={quote(exc.args[0])}")
         # A new brief means new judgements: nothing Claude said about the old one is kept.
+        if not stage:  # these come from its calendar
+            for key in ("start_date", "end_date", "platform_ids"):
+                values.pop(key)
         campaign.write({**values, "match_cache": False, "plan_summary": False})
+        if stage:
+            stage.write({"start_date": campaign.start_date, "end_date": campaign.end_date, "after_days": between(post.get("after"), 1, makes.MAKES[stage.make][4], stage.after_days), "draft": bool(post.get("draft"))})
+        if campaign.designing:
+            return request.redirect(f"{here}/calendar")
         campaign.action_brand_plan()
         return request.redirect(f"{here}?message={quote(_('Brief saved.'))}")
 
     @http.route("/brand/c/<int:campaign_id>/delete", type="http", auth="user", methods=["POST"])
     def brand_delete(self, campaign_id, **kw):
         campaign = self._campaign(campaign_id)
-        if not campaign or campaign.is_practice or campaign.is_own or campaign.state != "draft":
+        if not campaign or campaign.is_practice or campaign.state != "draft":
             return request.redirect("/brand")
         try:
             campaign._close_payment_page()
@@ -405,7 +461,7 @@ class BrandChannel(http.Controller):
     @http.route("/brand/c/<int:campaign_id>/ship/<int:booking_id>", type="http", auth="user", methods=["POST"])
     def brand_ship(self, campaign_id, booking_id, courier="", ref="", **kw):
         campaign = self._campaign(campaign_id)
-        booking = campaign.booking_ids.filtered(lambda b: b.id == booking_id and b.state in ("approved", "posted")) if campaign else None
+        booking = campaign.booking_ids.filtered(lambda b: b.id == booking_id and b.ship_state and b._mine().filtered(lambda m: m.state in ("approved", "posted"))) if campaign else None
         if not booking:
             return request.redirect("/brand")
         try:
@@ -424,7 +480,7 @@ class BrandChannel(http.Controller):
         x = _Book()
         sheet = x.book.add_worksheet("Parcels")
         x.table(sheet, 0, [("Creator", 26), ("Phone", 18), ("Address", 60), ("For", 24)])
-        for row, booking in enumerate(campaign.booking_ids.filtered(lambda b: b.state == "approved" and b.ship_state == "to_send"), 1):
+        for row, booking in enumerate(campaign.booking_ids.filtered(lambda b: b.state in ("approved", "posted") and b.ship_state == "to_send"), 1):
             for col, (value, look) in enumerate([(booking.partner_id.name, x.cell), (booking.partner_id.phone or "", x.text), (booking.ship_to or "", x.cell), (booking.deliverables or "", x.cell)]):
                 sheet.write(row, col, value, look)
         return x.response(_filename(f"{campaign.name} parcels") + ".xlsx")
@@ -436,6 +492,8 @@ class BrandChannel(http.Controller):
         campaign = self._campaign(campaign_id)
         if not campaign:
             return request.redirect("/brand")
+        if campaign.designing and campaign.state == "draft":
+            return request.redirect(f"/brand/c/{campaign.id}/calendar")
         if campaign.is_own:
             return self._own_page(campaign)
         if not campaign.is_practice and not campaign._plan_ready():
@@ -443,31 +501,59 @@ class BrandChannel(http.Controller):
             return self._render("ittify_kol.brand_planning", {"campaign": campaign, "refresh": 3, "line": min(int(waited // 7), 3)})
         creators = self._creators(campaign)
         plan = [c for c in creators if c["state"] not in ("declined",)]
-        total = sum(c["price"] for c in plan)
-        unseen = [c for c in plan if not c["views"]]  # XiaoHongShu shows no views, so those creators aren't in the estimate or its cost
+        bought = [c for c in plan if not c["own"]]
+        total = sum(c["price"] for c in bought)
+        unseen = [c for c in bought if not c["views"]]  # XiaoHongShu shows no views, so those creators aren't in the estimate or its cost
         views, soonest = campaign.est_views, fields.Date.context_today(request.env.user) + timedelta(days=campaign._lead_days())
         report = False
         if campaign.state in ("running", "insights", "reporting", "done"):
             campaign._ensure_report_token()
             report = f"/report/{campaign.report_token}"
+        draft, extra = campaign.state == "draft", campaign._extra()
+        groups = [{"g": g, "creators": [c for c in plan if c["group"] == g.id], "missing": max((g.wanted or 0) - len({c["id"] for c in plan if c["group"] == g.id}), 0) if draft and not g.is_own else 0} for g in campaign.group_ids]
         return self._render("ittify_kol.brand_campaign", {
+            "groups": [g for g in groups if g["creators"] or g["missing"]] if len(campaign.group_ids) > 1 else [], "board": campaign._board(live=not draft), "one": campaign._one_stage(),
+            "stories": bool(campaign.booking_ids.filtered(lambda b: b.stage_id.make == "story" and b.state == "shortlisted")),
+            "late": [(s.name, day) for s, day in campaign._too_soon()] if draft else [], "drafts": self._drafts(campaign), "stage_rows": [] if draft else self._stage_rows(campaign),
+            "extra": {"stages": extra, "creators": len(campaign.booking_ids.filtered(lambda b: b.stage_id in extra).partner_id), "total": sum(campaign.booking_ids.filtered(lambda b: b.stage_id in extra).mapped("client_price"))} if extra else None,
+            "may_add": campaign._may_add(), "bought": bought,
             "campaign": campaign, "creators": plan, "declined": [c for c in creators if c["state"] == "declined"],
             "total": total, "est_views": compact(views) if views else "",
             "cpv": ((total - sum(c["price"] for c in unseen)) / views) if views else 0, "unseen": unseen, "budget_left": (campaign.budget or 0) - total,
             "asked": self._asked(campaign) if campaign.state == "draft" else [],
-            "too_soon": campaign.state == "draft" and campaign.start_date < soonest, "earliest": fields.Date.to_string(soonest),
+            "too_soon": campaign.state == "draft" and (campaign.start_date < soonest or bool(campaign._too_soon())), "earliest": fields.Date.to_string(soonest),
             "parcels": [c for c in plan if c["ship"] and c["ship"]["state"] == "to_send"], "may_cancel": not campaign.is_practice and campaign._brand_may_cancel(),
             "delivery": dict(DELIVERY).get(campaign.delivery), "coming_back": sum(campaign.refund_ids.filtered(lambda r: r.state != "sent" and not r.again).mapped("amount")),
             "stage": self._stage(campaign), "stages": BRAND_STAGES, "report": report,
             "objective": dict(campaign._fields["objective"].selection).get(campaign.objective),
         })
 
+    def _drafts(self, campaign):
+        """Drafts for the brand to look at, the ones that wait first."""
+        found = campaign.booking_ids.filtered(lambda b: b.state in ACCEPTED).draft_ids
+        rows = [{"d": d, "files": d._files(), "name": d.partner_id.name, "stage": d.booking_id.stage_id.name if len(campaign.stage_ids) > 1 else "", "make": d.booking_id.deliverables or "",
+                 "open": d.state == "sent" and d.booking_id.state == "approved", "last": d == d.booking_id.draft_ids.sorted("id")[-1:]} for d in found]
+        return sorted([r for r in rows if r["last"] and (r["open"] or not r["d"].booking_id.post_ids)], key=lambda r: (not r["open"], r["d"].answer_by, r["d"].id))
+
+    def _stage_rows(self, campaign):
+        """Every stage once it's paid: how far it is, and what can still change."""
+        rows = []
+        for stage in campaign.stage_ids.filtered(lambda s: s.sold and not s.removed_on).sorted(lambda s: (s.start_date, s.id)):
+            tally, window = stage._tally(), stage._move_window()
+            asked = stage._here().filtered("move_ok")
+            rows.append({
+                "s": stage, "t": tally, "who": stage.group_id.name, "made": makes.says(stage.make, stage.qty), "when": campaign._dates_text(stage.start_date, stage.end_date), "window": window, "may_remove": not stage._why_stays(),
+                "moving": {"to": campaign._dates_text(stage.move_to, stage.move_to + (stage.end_date - stage.start_date)), "yes": len(asked.filtered(lambda b: b.move_ok == "yes")), "all": len(asked)} if stage.move_to else None,
+                "part": round(100 * tally["posted"] / tally["all"]) if tally["all"] else 0, "in": round(100 * tally["results"] / tally["all"]) if tally["all"] else 0,
+                "views": sum(stage._here().post_ids.mapped("views")), "done": bool(tally["all"]) and tally["results"] == tally["all"]})
+        return rows
+
     @http.route("/brand/c/<int:campaign_id>/remove/<int:booking_id>", type="http", auth="user", methods=["POST"])
     def brand_remove(self, campaign_id, booking_id, **kw):
         campaign = self._campaign(campaign_id)
         if campaign and campaign.state == "draft":
             try:
-                campaign.booking_ids.filtered(lambda b: b.id == booking_id and b.state == "shortlisted").unlink()
+                campaign.booking_ids.filtered(lambda b: b.id == booking_id and b.state == "shortlisted")._packs_whole().unlink()
             except UserError as exc:
                 return request.redirect(f"/brand/c/{campaign_id}?error={quote(exc.args[0])}")
             campaign._settle_pitches()
@@ -479,7 +565,7 @@ class BrandChannel(http.Controller):
         rows = []
         for pitch in campaign.pitch_ids.filtered(lambda p: p.state == "new" and p.partner_id.kol_stage != "prospect").sorted("id")[:30]:
             account, partner = pitch.account_id, pitch.partner_id
-            rows.append({"id": pitch.id, "code": account.platform, "platform": labels.get(account.platform, ""), "location": partner.kol_location or "",
+            rows.append({"id": pitch.id, "part": pitch.group_id.name if len(campaign.group_ids) > 1 else "", "code": account.platform, "platform": labels.get(account.platform, ""), "location": partner.kol_location or "",
                          "tags": ", ".join(partner.kol_niche_ids.mapped("name")[:3] + partner.kol_language_ids.mapped("name")),
                          "followers": compact(account.followers) if account.followers else "", "views": compact(account.median_views) if account.median_views else "",
                          "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "", "price": request.env["kol.booking"].sudo()._with_markup(pitch.price)})
@@ -502,11 +588,12 @@ class BrandChannel(http.Controller):
         if not campaign or campaign.state != "draft":
             return request.redirect("/brand")
         request.env["kol.security.event"].sudo()._limit("plan changes", 40, 86400, f"plan{campaign.client_id.commercial_partner_id.id}")
-        start, end = as_date(kw.get("start_date")), as_date(kw.get("end_date"))
-        if start and end and (start, end) != (campaign.start_date, campaign.end_date):
-            if start < fields.Date.context_today(request.env.user) + timedelta(days=campaign._lead_days()) or end < start:
-                return request.redirect(f"/brand/c/{campaign_id}?error={quote(_('Start at least %s days from today, and end after that.', campaign._lead_days()))}")
-            campaign.write({"start_date": start, "end_date": end})
+        start, end, stage = as_date(kw.get("start_date")), as_date(kw.get("end_date")), campaign._one_stage()
+        if start and end and stage and (start, end) != (campaign.start_date, campaign.end_date):
+            if start < stage._soonest() or end < start:
+                return request.redirect(f"/brand/c/{campaign_id}?error={quote(_('Start at least %s days from today, and end after that.', (stage._soonest() - fields.Date.context_today(request.env.user)).days))}")
+            stage.write({"start_date": start, "end_date": end})
+            campaign._sync_dates()
         if budget:
             value = number(budget)
             if value >= float(config.get(request.env, "min_budget") or 0):
@@ -520,8 +607,8 @@ class BrandChannel(http.Controller):
         if added:
             message = _("Creators added: %s.", added)
         else:
-            most, left = config.get_int(request.env, "max_creators", 12), campaign.budget - sum(campaign.booking_ids.mapped("client_price"))
-            if len(campaign.booking_ids) >= most and left > campaign.budget * 0.15:
+            most, left = config.get_int(request.env, "max_creators", 12), campaign.budget - campaign.total_client
+            if len(campaign.booking_ids.partner_id) >= most and left > campaign.budget * 0.15:
                 message = _("Saved. A plan holds %s creators and yours is full. To use the rest, press Start the plan over and we pick bigger names.", most)
             else:
                 message = _("Saved. No more creators fit the money left.") if campaign.booking_ids else _("Saved. We keep looking for creators.")
@@ -537,7 +624,7 @@ class BrandChannel(http.Controller):
         if not campaign.is_practice and request.env.user._kol_must_confirm():
             return request.redirect(f"/brand/c/{campaign_id}?error={quote(_('Confirm your email first. We sent a link to %s.', request.env.user.login))}#pay")
         if campaign.is_practice:
-            campaign._practice_step()
+            campaign._practice_step()  # the real thing would go to Stripe here
             return request.redirect(f"/brand/c/{campaign_id}?message={quote(_('Payment received. Creators are getting their offers now.'))}")
         try:
             url = campaign._brand_checkout(request.env["ir.config_parameter"].sudo().get_param("web.base.url"))

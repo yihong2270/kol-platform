@@ -39,3 +39,9 @@ access_kol_mcp_grant_admin,kol.mcp.grant admin,model_kol_mcp_grant,base.group_sy
 access_kol_payout_manager,kol.payout manager,model_kol_payout,group_kol_manager,1,1,1,0
 access_kol_payout_staff,kol.payout staff,model_kol_payout,group_kol_staff,1,0,0,0
 access_kol_refund_staff,kol.refund staff,model_kol_refund,group_kol_staff,1,0,0,0
+access_kol_group_staff,kol.group staff,model_kol_group,group_kol_staff,1,1,1,0
+access_kol_group_manager,kol.group manager,model_kol_group,group_kol_manager,1,1,1,1
+access_kol_stage_staff,kol.stage staff,model_kol_stage,group_kol_staff,1,1,1,0
+access_kol_stage_manager,kol.stage manager,model_kol_stage,group_kol_manager,1,1,1,1
+access_kol_draft_staff,kol.draft staff,model_kol_draft,group_kol_staff,1,0,0,0
+access_kol_payment_staff,kol.payment staff,model_kol_payment,group_kol_staff,1,0,0,0

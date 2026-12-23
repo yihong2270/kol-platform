@@ -7,7 +7,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, notes
+from ..services import config, makes, notes
 
 PLANNING = ("draft", "proposed")
 
@@ -20,13 +20,18 @@ class KolPitch(models.Model):
     campaign_id = fields.Many2one("kol.campaign", required=True, ondelete="cascade", index=True)
     partner_id = fields.Many2one("res.partner", required=True, ondelete="cascade", index=True, string="Creator")
     account_id = fields.Many2one("kol.account", ondelete="set null")
-    price = fields.Monetary("Creator's price", required=True)
+    group_id = fields.Many2one("kol.group", "Which part of it", ondelete="set null")
+    price = fields.Monetary("Creator's price", required=True, help="For everything they'd do on the campaign.")
     currency_id = fields.Many2one(related="campaign_id.currency_id")
     note = fields.Char(help="Only staff see this: it can give away who the creator is.")
-    state = fields.Selection([("new", "Asked"), ("picked", "Picked"), ("passed", "Not this time"), ("withdrawn", "Withdrawn")],
+    state = fields.Selection([("new", "Asked"), ("picked", "Picked"), ("passed", "Not this time"), ("withdrawn", "Withdrawn"), ("changed", "The work changed")],
                              default="new", required=True, index=True)
 
     _sql_constraints = [("one_each", "unique(campaign_id, partner_id)", "You already asked for this one.")]
+
+    def _work_changed(self):
+        """The brand changed what there is to make, so their price was for something else. They can ask again."""
+        self.filtered(lambda p: p.state != "withdrawn").state = "changed"
 
 
 class ResPartnerDeals(models.Model):
@@ -50,26 +55,47 @@ class KolCampaignDeals(models.Model):
     @api.model
     def _deals_domain(self):
         soonest = fields.Date.context_today(self) + timedelta(days=3)
-        return [("open_deal", "=", True), ("state", "in", PLANNING), ("start_date", ">=", soonest), ("is_practice", "=", False),
+        return [("open_deal", "=", True), ("state", "in", PLANNING), ("start_date", ">=", soonest), ("is_practice", "=", False), ("designing", "=", False),
                 ("create_date", ">", fields.Datetime.now() - timedelta(days=45))]
 
     @api.model
     def _spoken_for(self, partners):
         """{creator id: campaigns they are on or already asked for}"""
         found = {}
-        for model in ("kol.booking", "kol.pitch"):
-            for partner, campaigns in self.env[model].sudo()._read_group([("partner_id", "in", partners.ids)], ["partner_id"], ["campaign_id:array_agg"]):
+        for model, only in (("kol.booking", []), ("kol.pitch", [("state", "!=", "changed")])):
+            for partner, campaigns in self.env[model].sudo()._read_group([("partner_id", "in", partners.ids)] + only, ["partner_id"], ["campaign_id:array_agg"]):
                 found.setdefault(partner.id, set()).update(campaigns)
         return found
 
     def _suits(self, partner):
         """None when this creator can't do it, else whether it's their kind of thing."""
         wanted, mine = set(self.platform_ids.mapped("code")), {a.platform for a in partner.kol_account_ids}
-        if not mine or (wanted and not wanted & mine):
+        if not mine or (wanted and not wanted & mine) or (self.group_ids and not self._parts_for(partner)):
             return None
         if self.language_ids and partner.kol_language_ids and not self.language_ids & partner.kol_language_ids:
             return None
         return bool(self.niche_ids & partner.kol_niche_ids)
+
+    def _parts_for(self, partner):
+        """The groups of this campaign this creator is the right size for, and has the accounts for all its work."""
+        self.ensure_one()
+        mine, wanted = {a.platform: max(a.followers or 0, 0) for a in partner.kol_account_ids}, set(self.platform_ids.mapped("code"))
+        anywhere, biggest = bool(set(mine) & wanted) if wanted else bool(mine), max(mine.values(), default=0)
+        return self.group_ids.filtered(lambda g: not g.is_own and g._open_stages() and (not biggest or makes.fits(g.size, biggest)) and all(
+            makes.MAKES[s.make][2] in mine if s.make != "any" else anywhere for s in g._open_stages()))
+
+    def _deal_parts(self, partner):
+        """What this creator could ask for: [{group, stages, price}], the price being their usual one for all of it."""
+        self.ensure_one()
+        found = []
+        for group in self._parts_for(partner):
+            stages = group._open_stages()
+            if group._simple():
+                price = (self._terms(partner)[1] or 0) * stages.qty
+            else:
+                price = sum(fee for _stage, _account, fee, _kind in self._group_offer(partner, stages) or [])
+            found.append({"group": group, "stages": stages, "price": price})
+        return found
 
     @api.model
     def _deals_for(self, partner):
@@ -84,16 +110,20 @@ class KolCampaignDeals(models.Model):
         found.sort(key=lambda f: (-f[0], -f[1], -f[2].id))
         return [(campaign, good) for good, _score, campaign in found]
 
-    def _pitch(self, partner, price, note=""):
-        """A creator asks to be on this campaign."""
+    def _pitch(self, partner, price, note="", group_id=0):
+        """A creator asks to be on this campaign, in one of its groups when there are several."""
         self.ensure_one()
         campaign = self.sudo()
         if campaign not in [c for c, _good in campaign._deals_for(partner)]:
             raise UserError(_("This deal is no longer open."))
         if not 0 < price <= 1_000_000:
-            raise UserError(_("Type the price you want for this post."))
+            raise UserError(_("Type the price you want."))
+        parts = campaign._parts_for(partner)
+        group = parts.filtered(lambda g: g.id == group_id) or parts[:1]
+        main = campaign._group_offer(partner, group._open_stages(), price) if group and not group._simple() else None
+        campaign.pitch_ids.filtered(lambda p: p.partner_id == partner and p.state == "changed").unlink()  # this one takes its place
         pitch = self.env["kol.pitch"].sudo().create({
-            "campaign_id": campaign.id, "partner_id": partner.id, "account_id": campaign._main_account(partner).id, "price": price, "note": (note or "")[:300]})
+            "campaign_id": campaign.id, "partner_id": partner.id, "account_id": (main[0][1] if main else campaign._main_account(partner)).id, "price": price, "note": (note or "")[:300], "group_id": group.id})
         cache = dict(campaign.match_cache or {})
         cache.setdefault(str(partner.id), {"score": campaign._score(partner)})
         campaign.match_cache = cache
@@ -120,12 +150,12 @@ class KolCampaignDeals(models.Model):
     def _terms(self, partner):
         """Someone who asked is booked on the account and at the price they asked for."""
         account, price, kind = super()._terms(partner)
-        pitch = self._asked(partner) if self.open_deal else None
+        pitch = self._asked(partner) if self.open_deal and all(g._simple() for g in self.group_ids) else None
         return (pitch.account_id or account, pitch.price, kind or "Post") if pitch else (account, price, kind)
 
     def _offers(self, partner):
         """In a plan too: only the account they asked with, at the price they asked for."""
-        pitch = self._asked(partner) if self.open_deal else None
+        pitch = self._asked(partner) if self.open_deal and all(g._simple() for g in self.group_ids) else None
         if not pitch:
             return super()._offers(partner)
         account, price, kind = self._terms(partner)
@@ -141,9 +171,9 @@ class KolCampaignDeals(models.Model):
             partners |= self.sudo().pitch_ids.filtered(lambda p: p.state in ("new", "picked") and (not self.budget or p.price <= self.budget)).partner_id
         return partners
 
-    def _worth(self, partner, account):
+    def _worth(self, partner, account, make="any"):
         """Someone who wants the job is more likely to say yes, so they count for a bit more."""
-        return super()._worth(partner, account) * (1.3 if self._keen(partner) else 1.0)
+        return super()._worth(partner, account, make) * (1.3 if self._keen(partner) else 1.0)
 
     def _pick(self, pitch):
         """Put a creator who asked onto the plan or the sheet, at their price."""
@@ -155,10 +185,22 @@ class KolCampaignDeals(models.Model):
             raise UserError(_("They're already on this campaign."))
         Booking = self.env["kol.booking"].sudo()
         kind = self._terms(pitch.partner_id)[2]
-        booking = Booking.create({
-            "campaign_id": self.id, "partner_id": pitch.partner_id.id, "account_id": pitch.account_id.id or self._main_account(pitch.partner_id).id,
-            "proposed_rate": pitch.price, "client_price": Booking._with_markup(pitch.price), "deliverables": self.env["kol.rate"]._one(pitch.account_id.platform, kind),
-            "match_score": self._score(pitch.partner_id), "state": "shortlisted" if self.state == "draft" else "proposed"})
+        group = pitch.group_id or self.group_ids.filtered(lambda g: not g.is_own)[:1]
+        if group:
+            stages = group._open_stages()
+            parts = [(stages, pitch.account_id or self._main_account(pitch.partner_id), pitch.price, kind)] if group._simple() else self._group_offer(pitch.partner_id, stages, pitch.price)
+            if not parts:
+                raise UserError(_("They can't do everything this group does any more."))
+            booking = self._book_group(group, (0, 0, pitch.partner_id.id, parts))
+            booking.match_score = self._score(pitch.partner_id)
+            if group.wanted and len(self.booking_ids.filtered(lambda b: b.group_id == group and b.state == "shortlisted").partner_id) > group.wanted:
+                group.wanted += 1  # the brand picked this one by hand, so there's a place more
+            booking = booking[:1]
+        else:
+            booking = Booking.create({
+                "campaign_id": self.id, "partner_id": pitch.partner_id.id, "account_id": pitch.account_id.id or self._main_account(pitch.partner_id).id,
+                "proposed_rate": pitch.price, "client_price": Booking._with_markup(pitch.price), "deliverables": self.env["kol.rate"]._one(pitch.account_id.platform, kind),
+                "match_score": self._score(pitch.partner_id), "state": "shortlisted" if self.state == "draft" else "proposed"})
         pitch.state = "picked"
         self.sudo().plan_waiting = False
         total = sum(self.booking_ids.filtered(lambda b: b.state == "shortlisted").mapped("client_price"))

@@ -29,14 +29,34 @@
 
 	# Never needed from outside: Odoo's database manager and remote calls, the job runner, and the paths attackers try first.
 	@never path /web/database* /xmlrpc* /jsonrpc* /queue_job* /.env* /.git* /.aws* /wp-* /phpmyadmin* *.php *.sql *.bak
-	# Ten insight screenshots of 15 MB each; nothing else is that big.
-	@upload path_regexp ^/my/kol/booking/\d+/upload$
-	@small not path_regexp ^/my/kol/booking/\d+/upload$
+	# Ten insight screenshots of 15 MB each, or a draft video; nothing else is that big.
+	@upload path_regexp ^/my/kol/booking/\d+/(upload|draft)$
+	@small not path_regexp ^/my/kol/booking/\d+/(upload|draft)$
 	request_body @upload {
 		max_size 160MB
 	}
 	request_body @small {
 		max_size 12MB
+	}
+
+	# What Caddy answers itself: a file over the limit above, and pages asked for while Odoo starts again.
+	handle_errors {
+		header Content-Type "text/html; charset=utf-8"
+		header Cache-Control "no-store"
+		@big expression `{err.status_code} == 413`
+		respond @big <<HTML
+			<!doctype html>
+			<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>That’s too big | InstaKOL</title></head>
+			<body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#C8F250;color:#1A1918;font:19px/1.5 system-ui,sans-serif">
+			<main style="max-width:680px;padding:32px 24px 60px"><h1 style="margin:0;font-size:44px;line-height:1.05;letter-spacing:-.028em">That’s too big</h1><p>Go back and send fewer or smaller files.</p></main></body></html>
+			HTML 413
+		header Retry-After 20
+		respond <<HTML
+			<!doctype html>
+			<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="15"><title>Back in a minute | InstaKOL</title></head>
+			<body style="margin:0;min-height:100vh;display:grid;place-items:center;text-align:center;background:#C8F250;color:#1A1918;font:19px/1.5 system-ui,sans-serif">
+			<main style="max-width:680px;padding:32px 24px 60px"><h1 style="margin:0;font-size:44px;line-height:1.05;letter-spacing:-.028em">Back in a minute</h1><p>InstaKOL is starting again. This page reloads by itself.</p></main></body></html>
+			HTML {err.status_code}
 	}
 
 	route {

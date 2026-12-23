@@ -1,0 +1,337 @@
+// The campaign calendar: drag a stage, pull its edge, drop it on another row, or type. The whole drawing goes back as one field and the server checks it
+// again (models/layout.py). Without this script the page is a form with the same fields.
+(function () {
+    "use strict";
+    const form = document.getElementById("kc"), source = document.getElementById("kc-data");
+    if (!form || !source) { return; }
+    const D = JSON.parse(source.textContent), $ = (id) => document.getElementById(id), all = (s, from = form) => Array.from(from.querySelectorAll(s));
+
+    // ------------------------------------------------------------ days are whole numbers from today, so no clock or time zone gets in the way
+
+    const DAY = 864e5, stamp = (iso) => { const [y, m, d] = iso.split("-").map(Number); return Date.UTC(y, m - 1, d); }, ZERO = stamp(D.today);
+    const toDay = (iso) => Math.round((stamp(iso) - ZERO) / DAY), toIso = (i) => new Date(ZERO + i * DAY).toISOString().slice(0, 10);
+    const say = (i, more) => new Date(ZERO + i * DAY).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC", ...more });
+    const span = (a, b) => a === b ? say(a) : `${say(a).split(" ")[1] === say(b).split(" ")[1] && b - a < 31 ? say(a).split(" ")[0] : say(a)} to ${say(b)}`;
+    const clamp = (v, low, high) => Math.max(low, Math.min(high, v)), money = (v) => `${D.symbol} ${Math.round(v).toLocaleString("en-MY")}`;
+    const short = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(/\.0$/, "")}M` : v >= 1e3 ? `${Math.round(v / 1e3)}K` : `${Math.round(v)}`;
+    const list = (names) => names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0] || "";
+    const many = (n, one, several) => `${n} ${n === 1 ? one : several || `${one}s`}`;
+    const [MADE, LOOK, FIX] = D.steps, SHORT = { any: "", small: "small", mid: "mid size", big: "big" }, PARTS = D.parts;  // [name, what, how many, days]
+
+    // ------------------------------------------------------------ the drawing
+
+    let last = 0;
+    const fresh = () => `n${++last}`;
+    const read = (c) => ({
+        rows: c.rows.map((r) => ({ ...r, n: Number(r.n) || 0, who: (r.who || []).map(Number) })),
+        stages: c.stages.filter((s) => s.from && s.to).map((s) => ({ ...s, qty: Number(s.qty) || 1, after: Number(s.after) || 7, send: Number(s.send) || 3, from: toDay(s.from), to: toDay(s.to), words: s.words || "" })),
+    });
+    let S = { ...read(D.state), budget: Number(String(D.state.budget || 0).replace(/[^\d.]/g, "")) || 0 }, pick = "", past = [], dirty = Boolean(D.dirty), W = 14, N = 70;
+    if (!S.rows.length) { S.rows.push({ id: fresh(), name: "Main creators", n: 3, size: "any", own: D.own, who: [] }); }
+    pick = S.stages.length ? S.stages[0].id : S.rows[0].id;
+
+    const row = (id) => S.rows.find((r) => r.id === id), stage = (id) => S.stages.find((s) => s.id === id);
+    const of = (r) => S.stages.filter((s) => s.row === r.id).sort((a, b) => a.from - b.from || a.to - b.to);
+    const limit = (s) => D.makes[s.make].most, draftBy = (s) => s.from - LOOK - FIX, ready = (s) => D.lead + (s.draft ? MADE + LOOK + FIX : 0);
+    const people = (r) => r.own ? r.who.length : r.n, one = (r, i) => (D.typical[i] || D.typical.any)[r.size] || [0, 0];
+    const each = (r) => r.own ? 0 : of(r).reduce((t, s) => t + one(r, s.make)[0] * s.qty, 0), cost = (r) => each(r) * r.n;
+    const made = (s, n = s.qty) => `${n} ${D.makes[s.make][n === 1 ? "one" : "many"]}`, finish = (s) => s.to + s.after + s.send;
+    const keep = () => { past.push(JSON.stringify(S)); if (past.length > 80) { past.shift(); } dirty = true; };
+
+    // ------------------------------------------------------------ small pieces of page
+
+    function el(tag, attributes, ...inside) {
+        const node = document.createElement(tag);
+        Object.entries(attributes || {}).forEach(([key, value]) => {
+            if (value === false || value === null || value === undefined) { return; }
+            if (key === "text") { node.textContent = value; } else if (key in node && typeof value === "boolean") { node[key] = value; } else { node.setAttribute(key, value === true ? "" : value); }
+        });
+        node.append(...inside.flat().filter((x) => x !== null && x !== undefined && x !== false));
+        return node;
+    }
+    const at = (i) => `${(100 * i / N).toFixed(3)}%`;
+    const fits = (s) => (s.to - s.from + 1) * W > 26 + s.name.length * 7.7;
+
+    /** Stages of one group go on separate lines when their dates, or a name written beside them, would touch. */
+    function lines(list) {
+        const ends = [];
+        return list.map((s) => {
+            let k = ends.findIndex((end) => end < s.from);
+            if (k < 0) { k = ends.length; }
+            ends[k] = finish(s) + (fits(s) ? 0 : Math.ceil((s.name.length * 8 + 14) / W));
+            return k;
+        });
+    }
+
+    function board() {
+        const box = $("kc-scroll"), grid = $("kc-grid"), side = box.clientWidth < 700 ? 118 : 190;
+        N = clamp(Math.max(70, ...S.stages.map((s) => finish(s) + 21)), 70, 400);
+        W = Math.max(box.clientWidth < 700 ? 13 : 14, (box.clientWidth - side) / N);
+        const top = el("div", { class: "kc-lane" }), marks = el("div", { class: "kc-under", "aria-hidden": "true" });
+        for (let i = 0; i < N; i += 7) { top.append(el("span", { class: "kc-week", style: `left:${at(i)}`, text: i ? say(i) : "Today" })); marks.append(el("i", { class: "kc-line", style: `left:${at(i)}` })); }
+        let free = -99;
+        D.named.forEach(([iso, days, name]) => {
+            const i = toDay(iso);
+            if (i < 0 || i >= N) { return; }
+            marks.prepend(el("i", { class: "kc-day", style: `left:${at(i)};width:${at(days)}` }));
+            const long = (name.length * 7.6 + 14) / W, over = i + long > N;  // at the far end the name stands before its last day
+            if ((over ? i + days - long : i) >= free) { top.append(el("span", { class: "kc-named", style: over ? `right:${at(N - i - days)}` : `left:${at(i)}`, text: name })); free = i + long; }
+        });
+        const rows = [el("div", { class: "kc-row kc-top" }, el("div", { class: "kc-who", text: "Who" }), top)];
+        if (D.lead) {
+            const wait = `Paid and answered in 2 days${D.ship ? ", 4 more for the parcel" : ""}. First post from ${say(D.lead)}`;
+            rows.push(el("div", { class: "kc-row" }, el("div", { class: "kc-who" }, el("strong", { text: "Getting ready" }), el("small", { text: many(D.lead, "day") })),
+                el("div", { class: "kc-lane", style: "height:62px" }, el("i", { class: "kc-pre", style: `left:0;width:${at(D.lead)}` }), el("span", { class: "kc-out is-quiet", style: `left:calc(${at(D.lead)} + 9px);top:10px`, text: wait }))));
+        }
+        S.rows.forEach((r) => {
+            const list = of(r), line = lines(list), tall = Math.max(1, ...line.map((k) => k + 1)), lane = el("div", { class: "kc-lane", style: `height:${tall * 50 + 12}px` });
+            list.forEach((s, i) => {
+                const y = line[i] * 50 + 10, wide = (s.to - s.from + 1) * W, inside = fits(s), sub = made(s), both = wide > 40 + (s.name.length + sub.length) * 7.5, tail = (s.after + s.send) * W;
+                lane.append(
+                    el("button", { type: "button", class: `kc-bar${pick === s.id ? " is-on" : ""}${wide < 44 ? " is-thin" : ""}`, "data-s": s.id, style: `left:${at(s.from)};width:${at(s.to - s.from + 1)};top:${y}px`,
+                        "aria-label": `${s.name}, ${span(s.from, s.to)}, ${sub}. Arrow keys move it, Shift and an arrow key stretches it, up and down change who does it, Delete takes it out`, "aria-pressed": String(pick === s.id) },
+                    el("i", { class: "kc-grip is-a", "data-h": "a" }), inside ? el("b", { text: s.name }) : null, both ? el("span", { text: sub }) : null, el("i", { class: "kc-grip is-b", "data-h": "b" })),
+                    el("div", { class: "kc-tail", "data-s": s.id, style: `left:${at(s.to + 1)};width:${at(s.after + s.send)};top:${y}px`, title: `Results asked ${many(s.after, "day")} after each post, ${many(s.send, "day")} to send them` },
+                        tail > 158 ? `Results after ${many(s.after, "day")}` : tail > 76 ? "Results" : "", el("i", { class: "kc-grip is-b", "data-h": "t" })));
+                if (!inside) { lane.append(el("span", { class: "kc-out", style: `left:calc(${at(finish(s) + 1)} + 7px);top:${y}px`, text: s.name })); }
+            });
+            const note = r.own ? `${D.own ? "" : "Your own, "}${many(r.who.length, "creator")}` : r.n ? (SHORT[r.size] ? `${r.n} ${SHORT[r.size]}` : many(r.n, "creator")) : "As many as fit";
+            rows.push(el("div", { class: "kc-row", "data-r": r.id },
+                el("button", { type: "button", class: "kc-who", "data-pick": r.id, "aria-pressed": String(pick === r.id) }, el("strong", { text: r.name }), el("small", { text: note }), r.own || !r.n ? null : el("small", { text: `about ${money(cost(r))}` })), lane));
+        });
+        rows.push(el("div", { class: "kc-new", id: "kc-new" }, el("button", { type: "button", "data-new": "1", text: "Add a group of creators" })));
+        grid.style.cssText = `--n:${N};--w:${W < 14 ? 13 : 14}px`;
+        grid.replaceChildren(marks, ...rows);
+    }
+
+    // ------------------------------------------------------------ what can be typed
+
+    const field = (id, label, control, hint) => el("div", { class: "kp-field" }, el("label", { for: id, text: label }), control, hint ? el("small", { text: hint }) : null);
+    const group = (label, control, hint) => el("fieldset", {}, el("legend", { text: label }), control, hint ? el("small", { class: "kc-hint", text: hint }) : null);
+    const chips = (list, on, key) => el("div", { class: "kc-pick" }, list.map(([value, text]) => el("button", { type: "button", [`data-${key}`]: value, "aria-pressed": String(value === on), text })));
+    const step = (key, value, what) => el("span", { class: "kc-step" }, el("button", { type: "button", "data-step": `${key}:-1`, "aria-label": `Fewer ${what}`, text: "-" }), el("output", { text: String(value) }), el("button", { type: "button", "data-step": `${key}:1`, "aria-label": `More ${what}`, text: "+" }));
+    const typed = (id, f, value, more) => el("input", { id, type: "text", "data-f": f, value, autocomplete: "off", ...more });
+
+    function edit() {
+        const s = stage(pick), r = row(pick), box = $("kc-edit"), parts = [];
+        if (s) {
+            const mine = row(s.row), rest = of(mine).filter((x) => x !== s).map((x) => x.name), days = [1, 3, 7, 14, 30].filter((d) => d <= limit(s)), usual = D.makes[s.make].after;
+            const what = el("select", { id: "kc-make", "data-f": "make" }, Object.entries(D.makes).map(([key, m]) => el("option", { value: key, selected: key === s.make, text: key === "any" ? "Whatever they do best" : m.one })));
+            parts.push(el("h2", { class: "kb-h", text: s.name || "Stage" }),
+                el("div", { class: "kp-pair" }, field("kc-name", "Name of this stage", typed("kc-name", "name", s.name, { maxlength: "40" })),
+                    el("div", { class: "kp-field" }, el("label", { for: "kc-make", text: "Each creator makes" }), el("div", { class: "kc-makes" }, step("qty", s.qty, "posts"), what))),
+                el("div", { class: "kp-pair" }, field("kc-from", "Post from", el("input", { id: "kc-from", type: "date", "data-f": "from", min: D.own ? null : toIso(ready(s)), value: toIso(s.from) })),
+                    field("kc-to", "Post by", el("input", { id: "kc-to", type: "date", "data-f": "to", min: toIso(s.from), value: toIso(s.to) }))),
+                group("Ask for their results", el("div", { class: "kc-line-up" }, step("after", s.after, "days"), el("span", { text: "days after each post. They get" }), step("send", s.send, "days to send them"), el("span", { text: "days to send them." }), chips(days.map((d) => [String(d), many(d, "day")]), String(s.after), "after")),
+                    s.make === "story" ? "A Story is over in a day, so its numbers are final by then. Four days is the longest wait, because Instagram doesn't keep them for long." : `We suggest ${many(usual, "day")} for ${s.make === "any" ? "most posts" : `${/^[AEIOU]/.test(D.makes[s.make].one) ? "an" : "a"} ${D.makes[s.make].one}`}. Every post is measured at the same age, so stages compare fairly.`),
+                group("Who does it", chips(S.rows.map((x) => [x.id, x.name]).concat(S.rows.length < 8 ? [["new", "Different creators"]] : []), s.row, "row"),
+                    rest.length ? `The same people also do ${list(rest)}. One offer covers all of it.` : "They only do this stage."),
+                field("kc-words", "What to say in this stage (optional)", el("textarea", { id: "kc-words", rows: "2", maxlength: "600", "data-f": "words", placeholder: "Leave empty to use the brief", text: s.words })),
+                el("label", { class: "kp-check" }, el("input", { type: "checkbox", "data-f": "draft", checked: Boolean(s.draft) }), el("span", { text: `Show me a draft before it goes up. I have ${LOOK} days to say yes or ask for one change, and no answer means yes.` })),
+                el("p", { class: "kc-acts" }, el("button", { type: "button", class: "ia-text", "data-do": "copy", text: "Copy this stage" }), el("button", { type: "button", class: "ia-text is-bad", "data-do": "cut", text: "Take it out" })));
+        } else if (r) {
+            const jobs = of(r), found = S.rows.filter((x) => !x.own).length;
+            parts.push(el("h2", { class: "kb-h", text: r.name || "Group" }), el("div", { class: "kp-pair" }, field("kc-name", "Name of this group", typed("kc-name", "name", r.name, { maxlength: "40" })),
+                r.own ? null : el("div", { class: "kp-field" }, el("span", { class: "kc-label", text: "How many creators" }), r.n ? step("n", r.n, "creators") : el("p", { class: "kc-hint", text: "As many as your budget buys" }))));
+            if (!r.own && found === 1) { parts.push(el("label", { class: "kp-check" }, el("input", { type: "checkbox", "data-f": "auto", checked: !r.n }), el("span", { text: "As many as my budget buys" }))); }
+            if (!D.own && D.people.length) { parts.push(group("Where they come from", chips([["0", "InstaKOL finds them"], ["1", "My own creators"]], r.own ? "1" : "0", "own"), r.own ? "You agree the fee with them and pay them yourself. It isn't part of this budget." : null)); }
+            if (r.own) {
+                const taken = new Set(S.rows.filter((x) => x !== r).flatMap((x) => x.who));
+                parts.push(group("Who is in it", el("div", { class: "kc-people" }, D.people.map((p) => el("label", {}, el("input", { type: "checkbox", "data-who": String(p.id), checked: r.who.includes(p.id), disabled: taken.has(p.id) }), el("span", {}, el("strong", { text: p.name }), el("small", { text: taken.has(p.id) ? "In another group" : p.on })))))));
+            } else { parts.push(group("Size", chips(D.sizes, r.size, "size"))); }
+            parts.push(group("What they do", el("p", { class: "kc-hint", text: jobs.length ? `${list(jobs.map((x) => x.name))}. One offer, one yes${r.own ? "" : `, about ${money(each(r))} each`}.` : "Nothing yet. Drag a stage onto their row, or tap one above." })),
+                el("p", { class: "kc-acts" }, el("button", { type: "button", class: "ia-text is-bad", "data-do": "cut", text: "Take out this group" })));
+        } else { parts.push(el("h2", { class: "kb-h", text: "Nothing picked" }), el("p", { class: "kc-hint", text: "Tap a stage or a group on the calendar to change it." })); }
+        box.replaceChildren(...parts);
+    }
+
+    // ------------------------------------------------------------ what it costs, and what to mind
+
+    function tips() {
+        const out = [];
+        S.stages.forEach((s) => {
+            if (!D.own && s.from < ready(s)) {
+                const why = s.from >= D.lead ? `a draft can be made and answered: ${MADE} days for creators, ${LOOK} for you, ${FIX} for a change` : D.ship ? "the product can arrive" : "creators have time to answer";
+                out.push([`${s.name} starts before ${why}.`, s.id, `Move it to ${say(ready(s))}`]);
+            }
+            if (s.make !== "story" && s.after < 3) { out.push([`${s.name} is measured after ${many(s.after, "day")}. A post keeps collecting views for longer, so its results will look low.`]); }
+        });
+        S.rows.forEach((r) => {
+            const list = of(r);
+            if (!list.length) { out.push([`${r.name} have nothing to do yet.`]); }
+            if (r.own && !r.who.length && list.length) { out.push([`Tick who is in ${r.name}.`]); }
+            list.forEach((s, i) => {
+                const next = list[i + 1];
+                if (next && next.from <= s.to) { out.push([`${r.name}: ${s.name} and ${next.name} overlap on ${span(next.from, Math.min(s.to, next.to))}, and the same people do both. That's allowed.`]); }
+            });
+        });
+        return out;
+    }
+    function sum() {
+        const total = S.rows.reduce((t, r) => t + cost(r), 0), left = S.budget - total, bought = S.rows.filter((r) => !r.own && of(r).length), auto = bought.some((r) => !r.n), notes = tips();
+        if (D.own) { $("kc-money").replaceChildren(el("p", { text: "These are your own creators, so there's nothing to pay here. You agree the fee with each of them." })); } else {
+            const bar = el("div", { class: "kc-split", "aria-hidden": "true" }, bought.filter(cost).map((r) => el("i", { style: `flex-grow:${cost(r)}`, text: r.name })), left > 0 && total && !auto ? el("i", { class: "is-left", style: `flex-grow:${left}`, text: "Left" }) : null, left < 0 ? el("i", { class: "is-over", style: `flex-grow:${-left}`, text: "Over" }) : null);
+            const line = auto ? `We fit as many creators as ${money(S.budget)} buys, at about ${money(bought.reduce((t, r) => t + each(r), 0))} each.`
+                : left < 0 ? `About ${money(total)}, which is ${money(-left)} over. Use fewer or smaller creators, or raise the budget.` : `About ${money(total)} for ${many(bought.reduce((t, r) => t + r.n, 0), "creator")}. ${left > total * 0.08 ? `With the other ${money(left)} we pick stronger ones.` : ""}`;
+            $("kc-money").replaceChildren(...[auto ? null : bar, el("p", { text: line })].filter(Boolean));
+        }
+        const views = S.stages.reduce((t, s) => { const r = row(s.row); return t + (r.own ? 0 : one(r, s.make)[1] * s.qty * r.n); }, 0), posts = S.stages.reduce((t, s) => t + s.qty * people(row(s.row)), 0);
+        $("kc-nums").replaceChildren(...[[String(S.stages.length), S.stages.length === 1 ? "stage" : "stages"], auto ? null : [String(posts), posts === 1 ? "post" : "posts"], views && !auto ? [short(views), "views, roughly"] : null].filter(Boolean).map(([n, what]) => el("div", {}, el("dd", { text: n }), el("dt", { text: what }))));
+        $("kc-tips").replaceChildren(...(notes.length ? notes.slice(0, 5).map(([text, id, fix]) => el("li", {}, text, id ? " " : null, id ? el("button", { type: "button", "data-fix": id, text: fix }) : null)) : [el("li", { class: "is-ok", text: !S.stages.length ? "Drag a stage onto the calendar to begin." : left < 0 && !auto && !D.own ? "The dates are fine." : "Everything fits." })]));
+        $("kc-undo").disabled = !past.length;
+    }
+
+    /** The whole plan as a list of who does what when. */
+    function flow() {
+        const rows = [], asks = (s) => s.from + s.after;
+        if (!D.own) { rows.push([0, 0, "You see the creators and the price, and pay once for everything.", "You"], [0, 2, "Each creator gets one offer with all their stages. A no goes to the next best fit, or that money comes back.", "Creators"]); }
+        if (D.ship) { rows.push([2, 7, "You send the product to the addresses creators give.", "You"]); }
+        S.stages.forEach((s) => {
+            const r = row(s.row), n = people(r), who = n ? many(n, "creator") : "Everyone";
+            if (s.draft) { rows.push([draftBy(s) - MADE, draftBy(s), `${s.name}: creators send their drafts.`, "Creators"], [draftBy(s), s.from - 1, `${s.name}: you say yes, or ask for one change.`, "You"]); }
+            rows.push([s.from, s.to, `${s.name}: ${who} ${n === 1 ? "posts" : "post"} ${made(s)}${n === 1 ? "" : " each"} and ${n === 1 ? "pastes" : "paste"} the link.`, "Creators"],
+                [asks(s), finish(s), `${s.name}: results, asked ${many(s.after, "day")} after each post and checked against the public numbers.`, "Creators"]);
+        });
+        if (S.stages.length) { const end = Math.max(...S.stages.map(finish)); rows.push([end + 1, end + 1, "The report is complete, with every stage side by side.", "InstaKOL"]); }
+        $("kc-flow").replaceChildren(...rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([a, b, text, who]) => el("tr", {}, el("td", { text: span(a, b) }), el("td", { text }), el("td", { text: who }))));
+    }
+    const below = () => { sum(); flow(); };
+    const paint = () => { board(); edit(); below(); };
+
+    // ------------------------------------------------------------ changing it
+
+    function addRow(name = "New group") { const r = { id: fresh(), name, n: 3, size: "any", own: D.own, who: [] }; S.rows.forEach((x) => { if (!x.own && !x.n) { x.n = 3; } }); S.rows.push(r); return r; }
+    function addStage(k, r, from) {
+        const [name, kind, qty, len] = PARTS[k], list = of(r), start = clamp(from ?? (list.length ? Math.max(...list.map((s) => s.to)) + 3 : D.lead + 2), D.lead, 380);
+        const s = { id: fresh(), row: r.id, name, make: kind, qty, from: start, to: start + len - 1, after: D.makes[kind].after, send: 3, draft: false, words: "" };
+        S.stages.push(s); pick = s.id;
+    }
+    const slide = (s, from) => { const len = s.to - s.from; s.from = clamp(from, D.lead, 390 - len); s.to = s.from + len; };
+
+    form.addEventListener("click", (ev) => {
+        const b = ev.target.closest("button");
+        if (!b || !form.contains(b)) { return; }
+        const d = b.dataset, s = stage(pick), r = row(pick), t = s || r;
+        if (d.shape) { keep(); const c = read(D.shapes[d.shape]), was = fresh(); c.rows.forEach((x) => { x.id = `${was}${x.id}`; }); c.stages.forEach((x) => { x.id = `${was}${x.id}`; x.row = `${was}${x.row}`; }); S.rows = c.rows; S.stages = c.stages; pick = (S.stages[0] || S.rows[0]).id; paint(); } else if (d.do === "undo") {
+            const was = past.pop();
+            if (was) { S = JSON.parse(was); if (!stage(pick) && !row(pick)) { pick = (S.stages[0] || S.rows[0]).id; } paint(); }
+        } else if (d.pick) { pick = d.pick; board(); edit(); } else if (d.new) { keep(); pick = addRow().id; paint(); } else if (d.fix) { keep(); slide(stage(d.fix), ready(stage(d.fix))); paint(); } else if (d.step && t) {
+            keep();
+            const [key, by] = d.step.split(":"), high = { qty: D.posts, after: s ? limit(s) : 0, send: 7, n: D.most }[key];
+            t[key] = clamp(t[key] + Number(by), 1, high); paint();
+            const again = form.querySelector(`[data-step="${d.step}"]`); if (again) { again.focus(); }
+        } else if (d.after && s) { keep(); s.after = Number(d.after); paint(); } else if (d.row && s) { keep(); s.row = d.row === "new" ? addRow().id : d.row; paint(); } else if (d.own && r) { keep(); r.own = d.own === "1"; if (!r.own) { r.who = []; r.n = r.n || 3; } paint(); } else if (d.size && r) { keep(); r.size = d.size; paint(); } else if (d.do === "copy" && s) {
+            keep(); const len = s.to - s.from, copy = { ...s, id: fresh(), from: s.to + 3, to: s.to + 3 + len }; S.stages.push(copy); pick = copy.id; paint();
+        } else if (d.do === "cut" && t) {
+            keep(); S.stages = S.stages.filter((x) => x !== t && x.row !== t.id); S.rows = S.rows.filter((x) => x !== t);
+            if (!S.rows.length) { addRow("Main creators"); }
+            pick = (S.stages[0] || S.rows[0]).id; paint();
+        }
+    });
+    form.addEventListener("input", (ev) => {
+        const x = ev.target, f = x.dataset.f, s = stage(pick), t = s || row(pick);
+        if (!f || !t || f === "from" || f === "to") { return; }
+        if (x.dataset.held !== pick + f) { keep(); x.dataset.held = pick + f; }  // one step back undoes a whole word, not a letter
+        if (f === "make") { s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
+        board(); below();
+        if (f === "name") { form.querySelector("#kc-edit h2").textContent = x.value || (s ? "Stage" : "Group"); }
+    });
+    form.addEventListener("change", (ev) => {
+        const x = ev.target, s = stage(pick), r = row(pick), f = x.dataset.f;
+        if (x.id === "kc-budget") { keep(); S.budget = clamp(Number(x.value.replace(/[^\d.]/g, "")) || 0, 0, 1e6); x.value = S.budget.toLocaleString("en-MY", { maximumFractionDigits: 0 }); sum(); } else if (x.dataset.who && r) {
+            keep(); const id = Number(x.dataset.who); r.who = x.checked ? r.who.concat(id) : r.who.filter((w) => w !== id); board(); below();
+        } else if (s && (f === "from" || f === "to") && x.value) {
+            keep(); const v = clamp(toDay(x.value), 0, 395);
+            if (f === "from") { s.from = v; s.to = Math.max(s.to, v); } else { s.to = Math.max(v, s.from); }
+            paint();
+        }
+    });
+
+    // ------------------------------------------------------------ dragging: a block, its edges, the wait behind it, or a new stage from the list
+
+    const over = (selector, y) => all(selector).find((q) => { const b = q.getBoundingClientRect(); return y >= b.top && y < b.bottom; });
+    function drag(move, done) {
+        const go = (ev) => { move(ev); ev.preventDefault(); };
+        const end = (ev) => { removeEventListener("pointermove", go); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); all(".is-to").forEach((x) => x.classList.remove("is-to")); done(ev); };
+        addEventListener("pointermove", go, { passive: false }); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+    }
+    $("kc-grid").addEventListener("pointerdown", (e) => {
+        const b = e.target.closest("[data-s]");
+        if (e.button || !b) { return; }
+        const box = $("kc-scroll"), x0 = e.clientX, scrolled = box.scrollLeft, s = stage(b.dataset.s), how = e.target.dataset.h || (b.classList.contains("kc-tail") ? "none" : "move"), was = { ...s };
+        let moved = false;
+        keep(); pick = s.id;
+        drag((ev) => {
+            const dx = Math.round((ev.clientX - x0 + box.scrollLeft - scrolled) / W);
+            if (!moved && !dx && Math.abs(ev.clientY - e.clientY) < 8) { return; }
+            moved = true;
+            if (how === "move") {
+                Object.assign(s, { from: was.from, to: was.to }); slide(s, was.from + dx);
+                const r = over(".kc-row[data-r]", ev.clientY); if (r) { s.row = r.dataset.r; }
+                board();
+                const extra = over("#kc-new", ev.clientY); if (extra) { extra.classList.add("is-to"); } else if (s.row !== was.row) { form.querySelector(`.kc-row[data-r="${s.row}"]`).classList.add("is-to"); }
+            } else {
+                if (how === "a") { s.from = clamp(was.from + dx, Math.min(D.lead, was.from), s.to); } else if (how === "b") { s.to = clamp(was.to + dx, s.from, 395); } else if (how === "t") { s.after = clamp(was.after + dx, 1, limit(s)); }
+                board();
+            }
+            sum();
+        }, (ev) => {
+            if (moved && how === "move" && over("#kc-new", ev.clientY)) { s.row = addRow().id; }
+            if (!moved) { past.pop(); }
+            paint();
+            const again = form.querySelector(`.kc-bar[data-s="${s.id}"]`); if (again) { again.focus({ preventScroll: true }); }
+        });
+    });
+    $("kc-parts").addEventListener("pointerdown", (e) => {
+        const b = e.target.closest("[data-part]");
+        if (!b || e.button) { return; }
+        let ghost = null;
+        const k = Number(b.dataset.part);
+        drag((ev) => {
+            if (!ghost && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 7) { return; }
+            if (!ghost) { ghost = el("div", { class: "kc-ghost", text: PARTS[k][0] }); document.body.append(ghost); }
+            ghost.style.left = `${ev.clientX}px`; ghost.style.top = `${ev.clientY}px`;
+            all(".is-to").forEach((x) => x.classList.remove("is-to"));
+            const target = over(".kc-row[data-r]", ev.clientY) || over("#kc-new", ev.clientY); if (target) { target.classList.add("is-to"); }
+        }, (ev) => {
+            if (!ghost) { return; }  // a tap: the click below adds it
+            ghost.remove(); b.dataset.dragged = "1"; setTimeout(() => { delete b.dataset.dragged; }, 60);
+            const r = over(".kc-row[data-r]", ev.clientY), extra = over("#kc-new", ev.clientY);
+            if (ev.type === "pointercancel" || (!r && !extra)) { return; }
+            const lane = form.querySelector(".kc-top .kc-lane").getBoundingClientRect(); keep(); addStage(k, r ? row(r.dataset.r) : addRow(), Math.floor((ev.clientX - lane.left) / W) - 1); paint();
+        });
+    });
+    $("kc-parts").addEventListener("click", (e) => {  // tapped, or pressed with the keyboard
+        const b = e.target.closest("[data-part]");
+        if (!b || b.dataset.dragged) { return; }
+        const s = stage(pick); keep(); addStage(Number(b.dataset.part), s ? row(s.row) : row(pick) || S.rows[0]); paint();
+    });
+    $("kc-grid").addEventListener("keydown", (e) => {
+        const dx = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0, dy = { ArrowUp: -1, ArrowDown: 1 }[e.key] || 0, s = stage(e.target.dataset.s);
+        if (!s || !(dx || dy || e.key === "Delete")) { return; }
+        e.preventDefault(); keep(); pick = s.id;
+        if (e.key === "Delete") { S.stages = S.stages.filter((x) => x !== s); pick = (S.stages[0] || S.rows[0]).id; paint(); return; }
+        if (dx && e.shiftKey) { s.to = clamp(s.to + dx, s.from, 395); } else if (dx) { slide(s, s.from + dx); }
+        if (dy) { s.row = S.rows[clamp(S.rows.findIndex((r) => r.id === s.row) + dy, 0, S.rows.length - 1)].id; }
+        paint(); form.querySelector(`.kc-bar[data-s="${s.id}"]`).focus();
+    });
+
+    form.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.matches("input")) { ev.preventDefault(); ev.target.blur(); } });  // Enter finishes a field, it doesn't send the page
+
+    // ------------------------------------------------------------ sending it
+
+    form.addEventListener("submit", () => {
+        form.elements.calendar.value = JSON.stringify({ budget: S.budget, rows: S.rows, stages: S.stages.map((s) => ({ ...s, from: toIso(s.from), to: toIso(s.to) })) });
+        dirty = false;
+    });
+    addEventListener("beforeunload", (ev) => { if (dirty) { ev.preventDefault(); } });
+
+    $("kc-parts").append(...PARTS.map(([name], k) => el("button", { type: "button", "data-part": String(k), text: name })));
+    form.classList.add("is-live");
+    $("kc-how").hidden = false;
+    let wide = 0;
+    new ResizeObserver(() => { const now = $("kc-scroll").clientWidth; if (now !== wide) { wide = now; board(); } }).observe($("kc-scroll"));
+    paint();
+    const start = Math.min(...S.stages.map((s) => s.from), 400) * W, seen = $("kc-scroll").clientWidth - 190;
+    if (S.stages.length && start > seen * 0.6) { $("kc-scroll").scrollLeft = start - 2 * W; }  // on a phone the first stage can be off to the right
+})();

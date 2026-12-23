@@ -40,6 +40,38 @@
         </xpath>
     </template>
 
+    <!-- After a crash the database may not answer either, so this page brings its own words and colours and asks for nothing. -->
+    <template id="oops_500" inherit_id="http_routing.500" name="InstaKOL error 500">
+        <xpath expr="//html" position="replace">
+            <html lang="en">
+                <head>
+                    <meta charset="utf-8"/>
+                    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+                    <title>Something broke | InstaKOL</title>
+                    <style>
+                        @font-face { font-family: "Bricolage Grotesque"; src: url("/ittify_kol/static/fonts/bricolage-grotesque-latin-standard-normal.woff2") format("woff2"); font-weight: 200 800; }
+                        @font-face { font-family: "Instrument Sans"; src: url("/ittify_kol/static/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 400 700; }
+                        body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #C8F250; color: #1A1918; font: 19px/1.5 "Instrument Sans", system-ui, sans-serif; }
+                        main { max-width: 720px; padding: 32px 24px 60px; text-align: center; }
+                        h1 { margin: 0; font: 700 clamp(36px, 5vw, 60px)/1.05 "Bricolage Grotesque", system-ui, sans-serif; letter-spacing: -0.028em; }
+                        p { margin: 16px 0 28px; }
+                        a { display: inline-block; padding: 21px 30px; border-radius: 10px; background: #1A1918; color: #fff; font-size: 16px; font-weight: 600; line-height: 1; text-decoration: none; }
+                        a:focus-visible { outline: 3px solid #1A1918; outline-offset: 3px; }
+                        pre { margin-top: 30px; padding: 16px; max-height: 300px; overflow: auto; text-align: left; font-size: 12px; background: #fff; border-radius: 10px; }
+                    </style>
+                </head>
+                <body>
+                    <main>
+                        <h1>Something broke</h1>
+                        <p>It’s on our side and it has been logged. Try again in a minute.</p>
+                        <a href="/">Back to InstaKOL</a>
+                        <pre t-if="debug and traceback" t-out="traceback"/>
+                    </main>
+                </body>
+            </html>
+        </xpath>
+    </template>
+
     <template id="oops_http_error" inherit_id="http_routing.http_error" name="InstaKOL error http_error">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">
             <t t-call="ittify_kol.oops"><t t-set="oops_title">Something broke</t><t t-set="oops_text">It’s on our side and it has been logged. Try again in a minute.</t></t>

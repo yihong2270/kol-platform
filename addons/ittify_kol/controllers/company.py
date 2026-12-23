@@ -77,4 +77,4 @@ class Company(BrandChannel):
         campaign = self._campaign(campaign_id)
         if not campaign or not campaign.amount_paid or campaign.is_practice:
             return request.redirect("/brand/company")
-        return self._render("ittify_kol.brand_receipt", {"campaign": campaign})
+        return self._render("ittify_kol.brand_receipt", {"campaign": campaign, "payments": campaign._payments()})

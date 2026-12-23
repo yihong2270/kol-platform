@@ -115,4 +115,12 @@
             }, 140);
         });
     }
+
+    // A campaign calendar wider than the screen opens where something happens: at its first stage, or at today once it has begun.
+    document.querySelectorAll(".kc-scroll:not([id])").forEach((box) => {
+        const bars = Array.from(box.querySelectorAll(".kc-bar"), (bar) => bar.offsetLeft), now = box.querySelector(".kc-now"), who = box.querySelector(".kc-who");
+        if (!bars.length || !who) { return; }
+        const spot = Math.max(Math.min(...bars), now ? now.offsetLeft : 0);
+        if (spot > (box.clientWidth - who.offsetWidth) * 0.6) { box.scrollLeft = spot - 24; }
+    });
 })();

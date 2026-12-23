@@ -151,7 +151,7 @@ class KolBrandCreator(models.Model):
     def _same_people(self, brand, partner):
         """They already accepted an earlier invitation from this company."""
         return bool(self.env["kol.booking"].sudo().search_count([
-            ("partner_id", "=", partner.id), ("campaign_id.client_id.commercial_partner_id", "=", brand.id), ("campaign_id.is_own", "=", True), ("state", "in", AGREED)]))
+            ("partner_id", "=", partner.id), ("campaign_id.client_id.commercial_partner_id", "=", brand.id), ("is_own", "=", True), ("state", "in", AGREED)]))
 
     # ------------------------------------------------------------ the board
 
@@ -230,7 +230,7 @@ class KolBrandCreator(models.Model):
             link = self
         link.write({"state": "joined", "joined_at": fields.Datetime.now()})
         waiting = self.env["kol.booking"].sudo().search([
-            ("partner_id", "=", partner.id), ("state", "=", "proposed"), ("campaign_id.is_own", "=", True),
+            ("partner_id", "=", partner.id), ("state", "=", "proposed"), ("is_own", "=", True),
             ("campaign_id.client_id.commercial_partner_id", "=", link.brand_id.id), ("campaign_id.state", "in", ("approved", "running"))])
         waiting._send_offer()
         link.brand_id._brand_tell(_("%s joined", link.name), _("%s accepted your invitation. You can book them for your campaigns.", link.name), "/brand/creators")
@@ -284,31 +284,111 @@ class KolCampaignOwn(models.Model):
                             help="The company books and pays its own creators. InstaKOL tracks and reports, and takes no money.")
 
     @api.model
-    def _own_start(self, brand, person, values, links, fees):
-        """A campaign with creators from the company's own list. Joined creators get their offer now, the rest once they join."""
+    def _own_start(self, brand, person, values, links, fees, shape="once", after=0, draft=False):
+        """A campaign with creators from the company's own list. When everyone posts once it starts now; any other shape goes to the calendar first."""
         if not links:
             raise UserError(_("Tick at least one creator."))
         campaign = self.create({
-            **values, "client_id": person.id, "is_self_serve": True, "is_own": True, "state": "approved", "budget": 0, "open_deal": False,
+            **values, "client_id": person.id, "is_self_serve": True, "is_own": True, "state": "draft", "budget": 0, "open_deal": False, "designing": shape != "once",
             "user_id": self.env.ref("base.user_admin").id, "platform_ids": [(6, 0, self.env["kol.platform"].search([("code", "in", links.account_ids.mapped("platform"))]).ids)]})
-        campaign._own_add(links, fees)
-        if campaign.start_date <= fields.Date.context_today(self):
-            campaign.action_start()
+        campaign._lay_out(shape, campaign.start_date, campaign.end_date, after, draft, links)
+        for link in links.filtered(lambda l: not l.fee and fees.get(l.id)):  # the first fee typed for someone is worth keeping on the list
+            link.fee = max(0.0, min(fees[link.id], 10_000_000))
+        if shape == "once":
+            campaign.stage_ids.qty = max(1, min(campaign.own_posts or 1, 20))
+        campaign._match_own()
+        for booking in campaign.booking_ids:
+            campaign._own_fee(booking, links, fees, 1 if shape == "once" else booking.stage_id.qty)
+        if shape == "once":
+            campaign._own_go()
         return campaign
 
-    def _own_add(self, links, fees):
+    @staticmethod
+    def _own_fee(booking, links, fees, times=1):
+        """The fee typed for this person, instead of the usual one from the list. With several stages it is for one post, so it counts that many times."""
+        link = links.filtered(lambda l: l.partner_id == booking.partner_id)[:1]
+        if link:
+            fee = max(0.0, min((fees.get(link.id, link.fee) or 0.0) * times, 10_000_000))
+            booking.write({"proposed_rate": fee, "client_price": fee})
+
+    def _own_go(self):
+        """The calendar is ready: creators who joined get their offer now, the rest once they accept the invitation."""
         self.ensure_one()
-        Booking = self.env["kol.booking"].sudo()
+        self._require_state("draft")
+        if not self.booking_ids:
+            raise UserError(_("Tick at least one creator."))
+        self.write({"state": "approved", "designing": False})
+        self._sell()
+        self._offer_own()
+        if self.start_date <= fields.Date.context_today(self):
+            self.action_start()
+
+    def _offer_own(self):
+        """Send the company's own creators on this campaign their offer. Whoever hasn't accepted its invitation gets it when they do."""
+        for campaign in self:
+            campaign.booking_ids.filtered(lambda b, c=campaign: b.is_own and b.state == "proposed" and c._joined(b.partner_id))._send_offer()
+
+    def _own_add(self, links, fees, group=None):
+        """More of its own creators on a campaign that is running."""
+        self.ensure_one()
         on = self.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined")).partner_id
-        added = Booking
-        for link in links.filtered(lambda l: l.partner_id not in on):
-            fee = max(0.0, min(fees.get(link.id, link.fee) or 0.0, 10_000_000))
-            account = link.account_ids.sorted("followers", reverse=True)[:1]
-            added |= Booking.create({"campaign_id": self.id, "partner_id": link.partner_id.id, "account_id": account.id, "proposed_rate": fee, "client_price": fee,
-                                     "deliverables": self.own_deliverables or _("1 post"), "posts_expected": max(1, self.own_posts or 1), "state": "proposed"})
+        links = links.filtered(lambda l: l.partner_id not in on)
+        added = self.env["kol.booking"].sudo()
+        if self.group_ids:
+            group = group or self.group_ids.filtered("is_own")[:1]
+            group.link_ids |= links
+            self._match_own()
+            added = self.booking_ids.filtered(lambda b: b.partner_id in links.partner_id and b.state == "proposed")
+            if len(group._open_stages()) == 1:
+                for booking in added:
+                    self._own_fee(booking, links, fees)
+        else:
+            for link in links:
+                account = link.account_ids.sorted("followers", reverse=True)[:1]
+                added |= added.create({"campaign_id": self.id, "partner_id": link.partner_id.id, "account_id": account.id, "deliverables": self.own_deliverables or _("1 post"),
+                                       "posts_expected": max(1, self.own_posts or 1), "state": "proposed"})
+                self._own_fee(added[-1:], links, fees)
         joined = links.filtered(lambda l: l.state == "joined").partner_id
         added.filtered(lambda b: b.partner_id in joined)._send_offer()
-        return added
+        return added.partner_id
+
+    def _own_drop(self, partner):
+        """Take someone off: before it's sent they leave the calendar, after that only what they haven't posted."""
+        self.ensure_one()
+        mine = self.sudo().booking_ids.filtered(lambda b: b.is_own and b.partner_id == partner and b.state not in ("cancelled", "declined"))
+        if self.state == "draft":
+            for group in self.sudo().group_ids.filtered("is_own"):
+                group.link_ids = group.link_ids.filtered(lambda l: l.partner_id != partner)
+            mine.unlink()
+            return
+        if mine.post_ids or mine.filtered(lambda b: b.state not in ("proposed", "offered", "approved")):
+            raise UserError(_("They've already posted, so they stay on the campaign."))
+        told = mine.filtered(lambda b: b.state in ("offered", "approved") and b.partner_id.user_ids)
+        mine.write({"state": "cancelled"})
+        for pack in told._packs():
+            pack[:1]._write_to("mail_template_kol_cancelled", stage="", rest=False)
+
+    def _own_end(self):
+        """The company stops it today: stages nobody has posted for are dropped, and what is up is measured now instead of in a few days."""
+        self.ensure_one()
+        campaign, today = self.sudo(), fields.Date.context_today(self)
+        campaign._require_state("running")
+        later = campaign.stage_ids.filtered(lambda s: s.sold and not s.removed_on and s.start_date > today and not s._here().post_ids)
+        gone = later._here()
+        told = gone.filtered(lambda b: b.state in ("offered", "approved") and b.partner_id.user_ids)
+        gone._keep_parcel()
+        gone.write({"state": "cancelled"})
+        later.write({"removed_on": today, "move_to": False, "move_by": False})
+        for pack in told._packs():
+            rest = pack[:1]._mine().filtered(lambda b: b.state in ("offered", "approved", "posted", "insights_due"))
+            pack[:1]._write_to("mail_template_kol_cancelled", stage=", ".join(pack.stage_id.mapped("name")) if rest else "", rest=bool(rest))
+        for stage in campaign.stage_ids.filtered(lambda s: s.sold and not s.removed_on and s.end_date > today):
+            stage.end_date = max(today, stage.start_date)
+        campaign.end_date = today
+        campaign.action_end()
+        for post in campaign.booking_ids.post_ids.filtered(lambda p: p.booking_id.stage_id and not p.asked_on):
+            post.write({"asked_on": today, "due_on": today + timedelta(days=post.booking_id.stage_id.send_days)})
+            post.with_delay(priority=8, description=f"Results day of {post.url}")._results_day()
 
     own_deliverables = fields.Char("What each creator posts")
     own_posts = fields.Integer("Posts each", default=1)
@@ -328,12 +408,12 @@ class KolBookingOwn(models.Model):
 
     def _brand_agree(self):
         """The company settled it with the creator outside InstaKOL."""
-        for booking in self.sudo().filtered(lambda b: b.campaign_id.is_own and b.state in ("proposed", "offered")):
+        for booking in self.sudo().filtered(lambda b: b.is_own and b.state in ("proposed", "offered")):
             booking.write({"agreed_fee": booking.proposed_rate, "fee_locked": True, "state": "approved"})
             notes.post(booking, _("Marked as agreed by the company."))
 
     def _brand_paid(self):
-        ready = self.sudo().filtered(lambda b: b.campaign_id.is_own and b.state in AGREED and not b.own_paid_on)
+        ready = self.sudo().filtered(lambda b: b.is_own and b.state in AGREED and not b.own_paid_on)
         if not ready:
             raise UserError(_("They haven't agreed yet."))
         for booking in ready:

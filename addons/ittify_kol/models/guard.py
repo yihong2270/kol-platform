@@ -11,6 +11,7 @@ import hmac
 import json
 import logging
 import os
+import re
 import secrets
 import time
 from collections import OrderedDict
@@ -23,6 +24,7 @@ from odoo.exceptions import AccessDenied, UserError
 from odoo.http import request
 
 from ..services import usage
+from ..services.roster_csv import MOST
 from .reference import TIMEZONE
 
 _logger = logging.getLogger(__name__)
@@ -35,6 +37,8 @@ ALSO = {"creator": ("/my/kol",), "brand": (), "none": (), "team": ("/app", "/my/
 CLOSED = ("/web/database", "/xmlrpc", "/jsonrpc", "/web/session/authenticate", "/web/session/get_lang_list", "/web/become")
 TEAM_ONLY = ("/app", "/odoo", "/team", "/scoped_app", "/websocket", "/web/dataset", "/web/action", "/web/webclient")
 WEBHOOK = "/brand/stripe/webhook"
+FORM_PAGE = re.compile(r"/(?:brand/c|brand/creators|my/kol/booking|my/kol/deals|app/c|app/k|app/brands|app/payouts)/\d+")  # pages whose forms are sent to an address below them
+TOO_MANY = '<!doctype html><html lang="en"><title>Slow down a moment</title><p>That was a lot of requests in a short time. Wait a minute, then try again.</p></html>'
 APPS = ("/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server")
 SCRIPTS = ("python-", "scrapy", "curl/", "wget", "go-http", "aiohttp", "httpx", "okhttp", "java/", "libwww", "httpclient", "phantomjs",
            "headlesschrome", "node-fetch", "axios", "colly", "nutch", "semrush", "ahrefs", "mj12bot", "dotbot", "bytespider", "petalbot",
@@ -305,6 +309,48 @@ class IrHttp(models.AbstractModel):
         return result
 
     @classmethod
+    def _match(cls, path_info):
+        """Whoever sends a form after their login ran out signs in and is sent back to the form's own address, which isn't a page. Show the page it was on."""
+        try:
+            rule, args = super()._match(path_info)
+            if any(isinstance(v, int) and v > MOST for v in args.values()):  # no record has a number the database can't hold
+                raise werkzeug.exceptions.NotFound()
+            return rule, args
+        except werkzeug.exceptions.MethodNotAllowed:
+            path = request.httprequest.path
+            page = FORM_PAGE.match(path) or re.match(r"/(?:my/kol|app|brand|account)(?=/)", path)
+            if request.httprequest.method != "GET" or not page:
+                raise
+            werkzeug.exceptions.abort(request.redirect(page.group(0)))
+
+    @classmethod
+    def _handle_error(cls, exception):
+        """What goes wrong on a page of ours looks like a page of ours (views/error_templates.xml). Odoo itself does that for website addresses only."""
+        path = request.httprequest.path
+        blocked = isinstance(exception, werkzeug.exceptions.Forbidden) and not request.session.uid
+        if request.dispatcher.routing_type == "http" and not blocked and path != WEBHOOK and not starts(path, (*APPS, "/odoo", "/web", "/scoped_app", "/queue_job")):
+            request.cr.rollback()  # whatever failed may have left the transaction unusable, and the page needs one
+            if not getattr(request, "is_frontend", False):
+                near = request.env["ir.http"].get_nearest_lang
+                code = near(request.cookies.get("frontend_lang")) or near(request.env.context.get("lang")) or cls._get_default_lang().code
+                request.lang, request.is_frontend, request.is_frontend_multilang = request.env["res.lang"]._get_data(code=code), True, False
+            if isinstance(exception, werkzeug.exceptions.RequestEntityTooLarge):  # Odoo would read the form again for its page, and fail again
+                page = request.env["ir.ui.view"]._render_template("ittify_kol.oops", {"oops_title": _("That’s too big"), "oops_text": _("Go back and send fewer or smaller files.")})
+                response = request.make_response(page, status=413, headers=[("Content-Type", "text/html; charset=utf-8"), ("Connection", "close")])
+                cls._post_dispatch(response)
+                return response
+        return super()._handle_error(exception)
+
+    @classmethod
+    def _handle_debug(cls):
+        """Debug mode shows what broke and how a page is made. Odoo gives it to anyone who adds ?debug=1; here it's for administrators."""
+        user = request.env(user=SUPERUSER_ID)["res.users"].browse(request.session.uid or [])  # /odoo has nobody in its environment yet
+        if user and user.has_group("base.group_system"):
+            super()._handle_debug()
+        elif request.session.debug:
+            request.session.debug = ""
+
+    @classmethod
     def _kol_guard(cls):
         web, path = request.httprequest, request.httprequest.path
         local = address() in ("127.0.0.1", "::1")
@@ -361,7 +407,7 @@ class IrHttp(models.AbstractModel):
         if _speed[slot] > 600:
             if _speed[slot] == 601:
                 log._note("too_fast", "Over 600 pages a minute", alert=True)
-            raise werkzeug.exceptions.TooManyRequests()
+            werkzeug.exceptions.abort(request.make_response(TOO_MANY, status=429, headers=[("Content-Type", "text/html; charset=utf-8"), ("Retry-After", "60")]))
 
     @classmethod
     def _kol_team(cls, user, path):

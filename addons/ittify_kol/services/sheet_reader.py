@@ -233,7 +233,7 @@ def people(tables, mapping):
                         platform = field if field != "handle" else heads[n] or sheet_platform or platform_of(cell)
                         for word in re.split(r"[\s,;/|]+", cell):
                             handle = word.strip("@()").strip()
-                            if re.fullmatch(r"[\w.\-]{2,40}", handle) and (platform and platform != "facebook" or word.startswith("@")) and not _is_platform_word(handle) and not handle.isdigit():
+                            if re.fullmatch(r"[\w.\-]{2,40}", handle) and (platform and platform != "facebook" or word.startswith("@")) and not _is_platform_word(handle) and not handle.isdecimal():
                                 if platform:
                                     person["accounts"].append((platform, handle, False, ""))
                                     current = platform

@@ -14,7 +14,7 @@
         <record id="mail_template_post_reminder" model="mail.template">
             <field name="name">KOL: post link reminder</field>
             <field name="model_id" ref="model_kol_booking"/>
-            <field name="subject">Your post link for {{ object.campaign_id.name }}</field>
+            <field name="subject">Your post link for {{ object._job_name() }}</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
             <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
@@ -23,7 +23,7 @@
         <record id="mail_template_insight_request" model="mail.template">
             <field name="name">KOL: insight screenshots due</field>
             <field name="model_id" ref="model_kol_booking"/>
-            <field name="subject">Insight screenshots for {{ object.campaign_id.name }}</field>
+            <field name="subject">Insight screenshots for {{ object._job_name() }}</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
             <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
@@ -32,7 +32,7 @@
         <record id="mail_template_kol_paid" model="mail.template">
             <field name="name">KOL: payment sent</field>
             <field name="model_id" ref="model_kol_booking"/>
-            <field name="subject">We've paid you for {{ object.campaign_id.name }}</field>
+            <field name="subject">We've paid you for {{ object._job_name() }}</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
             <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
@@ -41,7 +41,7 @@
         <record id="mail_template_kol_cancelled" model="mail.template">
             <field name="name">KOL: a job was called off</field>
             <field name="model_id" ref="model_kol_booking"/>
-            <field name="subject">{{ object.campaign_id.name }} is called off</field>
+            <field name="subject">{{ object.campaign_id.name }}: called off</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
             <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
@@ -50,11 +50,65 @@
         <record id="mail_template_kol_missed" model="mail.template">
             <field name="name">KOL: a job closed without a post</field>
             <field name="model_id" ref="model_kol_booking"/>
-            <field name="subject">{{ object.campaign_id.name }} is closed</field>
+            <field name="subject">{{ object._job_name() }} is closed</field>
             <field name="partner_to">{{ object.partner_id.id }}</field>
             <field name="lang">{{ object.partner_id.lang }}</field>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_missed"/></field>
+        </record>
+        <record id="mail_template_kol_draft_due" model="mail.template">
+            <field name="name">KOL: time to make a draft</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">Your draft for {{ object._job_name() }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_draft_due"/></field>
+        </record>
+        <record id="mail_template_kol_draft_answer" model="mail.template">
+            <field name="name">KOL: the brand answered the draft</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">{{ object._job_name() }}: about your draft</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_draft_answer"/></field>
+        </record>
+        <record id="mail_template_kol_open" model="mail.template">
+            <field name="name">KOL: time to post</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">Time to post: {{ object._job_name() }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_open"/></field>
+        </record>
+        <record id="mail_template_kol_short" model="mail.template">
+            <field name="name">KOL: fewer posts than agreed</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">{{ object._job_name() }}: not every post came in</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_short"/></field>
+        </record>
+        <record id="mail_template_kol_move" model="mail.template">
+            <field name="name">KOL: other dates?</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">New dates for {{ object._job_name() }}?</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_move"/></field>
+        </record>
+        <record id="mail_template_kol_moved" model="mail.template">
+            <field name="name">KOL: the dates are settled</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">{{ object._job_name() }}: your dates</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_moved"/></field>
         </record>
         <record id="mail_template_kol_parcel" model="mail.template">
             <field name="name">KOL: the product is on its way</field>

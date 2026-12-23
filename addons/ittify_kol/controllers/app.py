@@ -6,7 +6,7 @@ Each change is a small POST that saves, then redirects back with a message.
 """
 import functools
 import logging
-from datetime import timedelta
+from datetime import datetime, timedelta
 from urllib.parse import quote, urlencode
 
 from dateutil.relativedelta import relativedelta
@@ -18,7 +18,7 @@ from odoo.tools import format_date
 
 from ..models.life import DELIVERY, SHIP
 from ..models.queue import QUEUES
-from ..services import config, links, notes, roster_csv, usage
+from ..services import config, dates, links, notes, roster_csv, usage
 from ..services.messaging import normalise_phone
 from .brand import EMAIL, ints
 from .portal import compact
@@ -34,7 +34,7 @@ QUEUE_LINKS = {
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
     "applications": "/app/creators?flag=applied", "no_creators": "/app/campaigns?stage=draft&kind=self",
     "new_brands": "/app/brands?show=new", "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
-    "refunds_failed": "/app/campaigns?stage=all&kind=refund",
+    "refunds_failed": "/app/campaigns?stage=all&kind=refund", "storage": "/app/settings#storage",
 }
 BOOKING_LABELS = {
     "shortlisted": "Shortlisted", "proposed": "With client", "offered": "Offer sent", "declined": "Declined",
@@ -78,7 +78,7 @@ class StaffApp(http.Controller):
         def day(date, pattern=None):
             if not date:
                 return ""
-            return format_date(env, date, date_format=pattern or ("d MMM" if date.year == today.year else "d MMM y"))
+            return format_date(env, date, date_format=pattern or ("d MMM y" if dates.far(date.date() if isinstance(date, datetime) else date, today) else "d MMM"))
 
         values.update(
             practice=values["c"] if values.get("c") and values["c"]._name == "kol.campaign" and values["c"].is_practice else False,
@@ -286,17 +286,18 @@ class StaffApp(http.Controller):
         campaign = self._campaign(campaign_id)
         if not campaign:
             return request.redirect("/app/campaigns")
-        order = {"cancelled": 2, "declined": 1}
-        bookings = campaign.booking_ids.sorted(lambda b: (order.get(b.state, 0), -b.match_score, b.id))
+        order, staged = {"cancelled": 2, "declined": 1}, bool(campaign.group_ids)
+        packs = campaign.booking_ids.sorted("id")._packs()
+        packs.sort(key=lambda p: (min(order.get(b.state, 0) for b in p), p[:1].group_id.sequence, -max(p.mapped("match_score") or [0]), p[:1].id))
+        bookings = campaign.booking_ids.browse([b.id for pack in packs for b in pack])
         live = bookings.filtered(lambda b: b.state in LIVE)
-        end = campaign.end_date
+        end, due = campaign.end_date, campaign._results_by()
         steps = [
             (_("Start"), campaign.start_date, campaign.state not in ("draft", "proposed", "approved")),
             (_("Last day to post"), end, campaign.state in ("insights", "reporting", "done")),
-            (_("Insights due"), end + timedelta(days=7) if end else False,
-             bool(live) and all(b.state in ("insights_ok", "billed", "paid") for b in live)),
+            (_("Last results in") if staged else _("Insights due"), due, bool(live) and all(b.state in ("insights_ok", "billed", "paid") for b in live)),
             (_("Report to client"), False, campaign.state in ("reporting", "done")),
-            (_("Pay creators by"), end + timedelta(days=int(campaign.payment_term_days or 30)) if end else False,
+            (_("Pay creators by"), max([b.payment_due_date for b in live if b.payment_due_date and not b.is_own] or [False]) or (((due if staged else end) + timedelta(days=int(campaign.payment_term_days or 30))) if end else False),
              campaign.state == "done"),
         ]
         messages = request.env["mail.message"].sudo().search(
@@ -305,7 +306,9 @@ class StaffApp(http.Controller):
              ("message_type", "in", ("comment", "notification")), ("body", "!=", "")], order="id desc", limit=25)
         names = {b.id: b.partner_id.name for b in campaign.booking_ids}
         return self._render("ittify_kol.app_campaign", "campaigns", campaign.name, {
-            "c": campaign, "bookings": bookings, "live": live, "steps": steps,
+            "c": campaign, "bookings": bookings, "packs": packs, "live": live, "steps": steps, "status": self._status, "staged": staged and not campaign._one_stage(), "one": campaign._one_stage(),
+            "board": campaign._board(live=campaign.state != "draft"), "drafts": campaign.booking_ids.draft_ids.sorted("id", reverse=True), "draft_names": dict(request.env["kol.draft"]._fields["state"].selection),
+            "extra": campaign._extra(), "payments": campaign.sudo().payment_ids.filtered(lambda p: p.state == "paid"),
             "pitches": campaign.pitch_ids.filtered(lambda p: p.state != "withdrawn"), "b_markup": request.env["kol.booking"]._with_markup,
             "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection), "ship_names": dict(SHIP), "deliveries": DELIVERY,
             "ended_names": dict(request.env["kol.booking"]._fields["ended_how"].selection),
@@ -313,6 +316,24 @@ class StaffApp(http.Controller):
             "history": [{"when": m.date, "who": names.get(m.res_id, "") if m.model == "kol.booking" else "", "body": m.body}
                         for m in messages],
             **self._choices()})
+
+    @staticmethod
+    def _status(booking):
+        """Where one creator is, in one or two words."""
+        today, now = fields.Date.context_today(booking), booking._draft_now() if booking.state == "approved" else ""
+        if booking.state == "proposed" and booking.is_own:
+            return _("Not joined yet")
+        if booking.state == "declined" and booking.ended_how:
+            return dict(booking._fields["ended_how"].selection).get(booking.ended_how)
+        if booking.state == "insights_due" and not booking.post_ids:
+            return _("No post yet")
+        if booking.insights_overdue:
+            return _("Insights late")
+        if booking.state == "approved" and booking.stage_id and not booking.post_ids and today > booking._by():
+            return _("Post late")
+        if now in ("none", "sent", "change"):
+            return {"none": _("Draft to come"), "sent": _("Draft with the brand"), "change": _("Making a change")}[now]
+        return BOOKING_LABELS.get(booking.state)
 
     @http.route("/app/c/<int:campaign_id>/do", type="http", auth="user", methods=["POST"])
     @guard()
@@ -340,8 +361,8 @@ class StaffApp(http.Controller):
         }
         if action == "deal":
             return self._run(back + "#asked", lambda: _("On the deals board. Creators can ask for it now.") if campaign._toggle_deal() else _("Taken off the deals board."))
-        if action.startswith("pick:") and action[5:].isdigit():
-            return self._run(back + "#sheet", lambda: _("%s added to the sheet.", campaign._pick(request.env["kol.pitch"].browse(int(action[5:])).exists()).partner_id.name))
+        if action.startswith("pick:") and ints([action[5:]]):
+            return self._run(back + "#sheet", lambda: _("%s added to the sheet.", campaign._pick(request.env["kol.pitch"].browse(ints([action[5:]])).exists()).partner_id.name))
         if action == "remind":
             return self._run(back + "#sheet", lambda: campaign.action_remind_all()["params"]["message"])
         verb, _sep, target = action.partition(":")
@@ -386,8 +407,8 @@ class StaffApp(http.Controller):
             if post.get(f"deliver_{booking.id}") is not None and post[f"deliver_{booking.id}"].strip() != (booking.deliverables or ""):
                 values["deliverables"] = post[f"deliver_{booking.id}"].strip()
             posts = post.get(f"posts_{booking.id}")
-            if posts and posts.isdigit() and int(posts) != booking.posts_expected:
-                values["posts_expected"] = int(posts)
+            if posts and posts.isdecimal() and min(int(posts[:9]), 99) != booking.posts_expected:
+                values["posts_expected"] = min(int(posts[:9]), 99)
             if values:
                 booking.write(values)
 
@@ -402,7 +423,7 @@ class StaffApp(http.Controller):
         def save():
             self._save_sheet(campaign, post)
             action, _sep, booking_id = do.partition(":")
-            if not booking_id.isdigit():
+            if not booking_id.isdecimal():
                 return _("Sheet saved.")
             booking = campaign.booking_ids.filtered(lambda b: b.id == int(booking_id))
             if not booking:
@@ -493,7 +514,7 @@ class StaffApp(http.Controller):
         filters = {"q": q.strip(), "size": size, "stage": stage, "sort": sort, "max_rate": roster_csv.number(max_rate),
                    "platforms": [p for p in args.getlist("platform") if p], "niches": ints(args.getlist("niche")),
                    "languages": ints(args.getlist("language"))}
-        chosen = self._campaign(int(campaign)) if str(campaign or "").isdigit() else False
+        chosen = self._campaign(ints([campaign or 0])) if campaign else False
         if chosen and "filtered" not in args:
             # First look at a brief: its platforms and languages are firm requirements.
             filters["platforms"], filters["languages"] = chosen.platform_ids.mapped("code"), chosen.language_ids.ids
@@ -515,7 +536,7 @@ class StaffApp(http.Controller):
     @guard()
     def creators_shortlist(self, campaign_id="", **post):
         ids = ints(request.httprequest.form.getlist("ids"))
-        if not campaign_id.isdigit():
+        if not ints([campaign_id]):
             return self._go("/app/creators", error=_("Choose a campaign to add them to."))
         if not ids:
             return self._go(f"/app/creators?campaign={campaign_id}", error=_("Tick at least one creator."))
@@ -635,7 +656,7 @@ class StaffApp(http.Controller):
         env = request.env
         names = dict(env["kol.account"]._fields["platform"].selection)
         action, _sep, record = action.partition(":")
-        record = int(record) if record.isdigit() else 0
+        record = next(iter(ints([record])), 0)
 
         def act():
             if action == "account_add":
@@ -750,7 +771,7 @@ class StaffApp(http.Controller):
     def payouts(self, show="due", **kw):
         Booking, Run = request.env["kol.booking"], request.env["kol.payout"]
         due = Booking.search([("state", "=", "billed"), ("payout_id", "=", False)]).sorted(lambda b: (b.payment_due_date or fields.Date.today(), b.id))
-        paid = Booking.search([("state", "=", "paid"), ("campaign_id.is_own", "=", False)], order="paid_on desc, id desc", limit=100)
+        paid = Booking.search([("state", "=", "paid"), ("is_own", "=", False)], order="paid_on desc, id desc", limit=100)
         runs = Run.search([("state", "!=", "cancelled")], limit=60)
         return self._render("ittify_kol.app_payouts", "payouts", _("Payouts"), {
             "due": due, "paid": paid, "runs": runs, "open_runs": len(runs.filtered(lambda r: r.state in ("ready", "approved"))), "show": show if show in ("paid", "runs") else "due",
@@ -831,7 +852,7 @@ class StaffApp(http.Controller):
             "manager_group": MANAGER, "admin_group": ADMIN,
             "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "max_creators", "brand_track_limit", "post_grace_days")},
             "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
-            "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup")})
+            "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup"), "disk": env["kol.setup"].sudo()._storage()})
 
     @http.route("/app/settings/do", type="http", auth="user", methods=["POST"])
     @guard(ADMIN)

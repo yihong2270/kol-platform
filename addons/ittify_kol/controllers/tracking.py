@@ -55,7 +55,7 @@ class Tracking(StaffApp):
         names = {k: v for k, v in self._choices()["platform_names"].items() if k != "facebook"}
         ready = {p: platforms.can_search(env, p) for p in names}
         platform = platform if platform in names else next((p for p in names if ready[p]), "tiktok")
-        chosen = self._campaign(int(campaign)) if str(campaign or "").isdigit() else env["kol.campaign"]
+        chosen = self._campaign(ints([campaign or 0])) if campaign else env["kol.campaign"]
         ideas = env["kol.talent.search"].sudo()._words_for(chosen) if chosen else [
             "kecantikan", "makan sedap", "mommy malaysia", "gadget malaysia", "马来西亚美食", "ootd malaysia"]
         rows, error = [], ""

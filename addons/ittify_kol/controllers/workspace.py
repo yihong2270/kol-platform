@@ -10,6 +10,7 @@ from odoo import _, fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
+from ..models.layout import between
 from ..models.life import DELIVERY
 from ..services import config, sheet_reader
 from ..services import links as link_reader
@@ -27,7 +28,7 @@ LINK_STATES = {"listed": "Not invited", "invited": "Invited", "joined": "Joined"
 
 
 def whatsapp(phone, text):
-    digits = "".join(c for c in (phone or "") if c.isdigit())
+    digits = "".join(c for c in (phone or "") if c.isdecimal())
     if digits.startswith("0"):
         digits = "6" + digits
     return f"https://wa.me/{digits if len(digits) > 8 else ''}?text={quote(text)}"
@@ -179,7 +180,7 @@ class Workspace(BrandChannel):
             left = len(links) - sent  # no address, written to already, or over today's limit
             return self._back("/brand/creators", message=_("%s invited by email.", sent) + (" " + _("%s weren't emailed: no address, invited already, or today's limit. Send them their link.", left) if left else ""))
         if action == "remove":
-            busy = request.env["kol.booking"].sudo().search([("partner_id", "in", links.partner_id.ids), ("campaign_id.is_own", "=", True), ("campaign_id.state", "in", ("approved", "running", "insights")),
+            busy = request.env["kol.booking"].sudo().search([("partner_id", "in", links.partner_id.ids), ("is_own", "=", True), ("campaign_id.state", "in", ("approved", "running", "insights")),
                                                              ("campaign_id.client_id.commercial_partner_id", "=", _brand().id), ("state", "not in", ("cancelled", "declined"))]).partner_id
             gone = links.filtered(lambda l: l.partner_id not in busy)
             count = len(gone)
@@ -226,12 +227,12 @@ class Workspace(BrandChannel):
                     self._links()._put(_brand(), {"name": link.name, "accounts": [(a.platform, a.handle.lstrip("@"), False, "") for a in link.account_ids[:1]] + [found], "followers": {}, "views": {}})
                 return self._back(here, message=_("Account added."))
         accounts = link.with_context(active_test=False).account_ids
-        bookings = request.env["kol.booking"].sudo().search([("partner_id", "=", link.partner_id.id), ("campaign_id.is_own", "=", True),
+        bookings = request.env["kol.booking"].sudo().search([("partner_id", "=", link.partner_id.id), ("is_own", "=", True),
                                                              ("campaign_id.client_id.commercial_partner_id", "=", _brand().id)], order="id desc")
         url = link._invite_url()
         text = _("Hi %(name)s, %(brand)s would like to work with you. Join us on InstaKOL here: %(url)s", name=link.name.split(" ")[0], brand=_brand().name, url=url)
         return self._render("ittify_kol.brand_creator", {
-            "link": link, "stories": [a._story() for a in accounts], "bookings": bookings, "invite": url, "wa": whatsapp(link.phone, text), "link_states": LINK_STATES,
+            "link": link, "stories": [a._story() for a in accounts], "bookings": [{"b": pack._next_job(), "fee": sum(b.agreed_fee or b.proposed_rate for b in pack)} for pack in bookings._packs()], "invite": url, "wa": whatsapp(link.phone, text), "link_states": LINK_STATES,
             "booking_label": self._own_label})
 
     # ------------------------------------------------------------ campaigns with their own creators
@@ -268,43 +269,67 @@ class Workspace(BrandChannel):
                     **self._brief_extra(post, post.get("delivery") if post.get("delivery") in dict(DELIVERY) else "none"),
                     "brief": post["description"].strip()[:4000], "start_date": start, "end_date": end,
                     "own_deliverables": (post.get("deliverables") or "").strip()[:120] or _("1 post"), "own_posts": int(min(max(number(post.get("posts")), 1), 20)),
-                }, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links})
+                }, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links}, self._drawn(post), between(post.get("after"), 1, 30, 7) if self._drawn(post) == "once" else 0, bool(post.get("draft")))
+                if campaign.designing:
+                    return request.redirect(f"/brand/c/{campaign.id}/calendar")
                 waiting = len(links.filtered(lambda l: l.state != "joined"))
                 return self._back(f"/brand/c/{campaign.id}", message=_("Campaign made. %s of them still need an invitation.", waiting) if waiting else _("Campaign made. Your creators have the offer now."))
         return self._render("ittify_kol.brand_own_new", {
-            "errors": errors, "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today)})
+            "errors": errors, "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today),
+            "shapes": self._shape_cards(), "drawn": self._drawn(post)})
 
     @staticmethod
     def _own_label(booking, link=None):
-        """Where one creator is, in the company's words."""
+        """Where one creator is with one job, in the company's words."""
         if booking.own_paid_on:
             return _("Paid by you")
         if booking.state == "proposed":
-            return _("Invited") if link and link.state == "invited" else _("Not invited yet")
+            return _("Joined") if link and link.state == "joined" else _("Invited") if link and link.state == "invited" else _("Not invited yet")
+        now = booking._draft_now() if booking.state == "approved" else ""
+        if now in ("none", "sent", "change") and booking.partner_id.user_ids:
+            return {"none": _("Draft to come"), "sent": _("Draft for you to see"), "change": _("Making your change")}[now]
+        if booking.state == "approved" and booking.stage_id and booking.stage_id._begun() and not booking.post_ids:
+            return _("Post to come")
         return {"offered": _("Reading your offer"), "approved": _("Agreed"), "posted": _("Posted"), "insights_due": _("Results coming in"), "insights_ok": _("Finished"),
                 "paid": _("Paid by you"), "declined": _("Said no"), "cancelled": _("Taken off")}.get(booking.state, booking.state)
 
-    def _own_page(self, campaign):
-        brand = _brand()
+    def _own_rows(self, campaign):
+        """One row for each creator, with everything they do on it."""
+        brand, going, soon = _brand(), campaign.state in ("approved", "running", "insights"), fields.Date.context_today(campaign) + timedelta(days=2)
         links = {link.partner_id.id: link for link in self._links().search([("brand_id", "=", brand.id), ("partner_id", "in", campaign.booking_ids.partner_id.ids)])}
         rows = []
-        for booking in campaign.booking_ids.filtered(lambda b: b.state != "cancelled").sorted(lambda b: (b.state == "declined", b.id)):
-            link = links.get(booking.partner_id.id)
-            rows.append({"b": booking, "link": link, "name": link.name if link else booking.partner_id.name, "label": self._own_label(booking, link),
-                         "joined": bool(link and link.state == "joined"), "fee": booking.agreed_fee if booking.fee_locked else booking.proposed_rate,
-                         "views": sum(booking.post_ids.mapped("views")), "likes": sum(booking.post_ids.mapped("likes")), "comments": sum(booking.post_ids.mapped("comments")),
-                         "ship": self._parcel(booking), "open": campaign.state in ("approved", "running", "insights") and booking.state not in ("declined", "paid")})
-        live = [r for r in rows if r["b"].state != "declined"]
+        for pack in campaign.booking_ids.filtered(lambda b: b.state != "cancelled").sorted("id")._packs():
+            here, link = pack.filtered(lambda b: b.state != "declined"), links.get(pack.partner_id.id)
+            jobs = [{"b": b, "stage": b.stage_id.name or "", "label": self._own_label(b, link), "fee": b.agreed_fee if b.fee_locked else b.proposed_rate, "views": sum(b.post_ids.mapped("views")),
+                     "when": campaign._dates_text(b._from(), b._by()) if b.stage_id else "", "made": b._you_make(), "open": going and b.state not in ("declined", "paid"),
+                     "room": len(b.post_ids) < (max(b.posts_expected, 1) if b.stage_id and b.partner_id.user_ids else 20) and (not b.stage_id or b._from() <= soon)} for b in pack]
+            show, same = here._next_job() or pack[:1], len({j["label"] for j in jobs}) == 1
+            rows.append({
+                "id": pack[:1].id, "jobs": jobs, "alone": len(pack) == 1, "link": link, "name": link.name if link else pack.partner_id.name, "accounts": here.account_id or pack.account_id, "out": not here,
+                "label": self._own_label(show, link) if same or not here else "", "ok": show.state in ("approved", "posted", "insights_ok", "paid"), "no": next((b.decline_reason for b in pack if b.decline_reason), ""),
+                "joined": bool(link and link.state == "joined"), "wait": bool(here.filtered(lambda b: b.state == "proposed")), "fee": sum(j["fee"] for j in jobs if j["b"] in here),
+                "paid": sum(j["fee"] for j in jobs if j["b"].own_paid_on), "posted": bool(here.post_ids),
+                "views": sum(pack.post_ids.mapped("views")), "likes": sum(pack.post_ids.mapped("likes")), "comments": sum(pack.post_ids.mapped("comments")),
+                "ship": self._parcel(pack[:1]._parcel_booking()) if going else None, "may_agree": going and bool(here.filtered(lambda b: b.state in ("proposed", "offered"))),
+                "may_drop": bool(here) and not here.post_ids and not here.filtered(lambda b: b.state not in ("proposed", "offered", "approved")) and (going or campaign.state == "draft")})
+        return sorted(rows, key=lambda r: (r["out"], r["id"]))
+
+    def _own_page(self, campaign):
+        rows, draft = self._own_rows(campaign), campaign.state == "draft"
+        live = [r for r in rows if not r["out"]]
         report = False
-        if campaign.post_ids:
+        if campaign.post_ids and not draft:
             campaign._ensure_report_token()
             report = f"/report/{campaign.report_token}"
         on = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").partner_id
         return self._render("ittify_kol.brand_own", {
-            "campaign": campaign, "delivery": dict(DELIVERY).get(campaign.delivery), "rows": rows, "stage": 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3, "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")),
-            "report": report, "fees": sum(r["fee"] for r in live), "paid": sum(r["fee"] for r in live if r["b"].own_paid_on), "posted": len([r for r in live if r["b"].post_ids]), "live": live,
-            "views": sum(r["views"] for r in live), "uninvited": [r for r in live if r["b"].state == "proposed"],
-            "more": self._links().search([("brand_id", "=", brand.id), ("partner_id", "not in", on.ids)], order="name", limit=300), "editable": campaign.state in ("approved", "running")})
+            "campaign": campaign, "delivery": dict(DELIVERY).get(campaign.delivery), "rows": rows, "stage": 0 if draft else 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3,
+            "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")), "draft": draft, "one": campaign._one_stage(), "board": campaign._board(live=not draft), "drafts": [] if draft else self._drafts(campaign),
+            "stage_rows": [] if draft else self._stage_rows(campaign), "extra": None, "may_add": campaign._may_add(), "groups": campaign.group_ids.filtered("is_own"),
+            "report": report, "fees": sum(r["fee"] for r in live), "paid": sum(r["paid"] for r in live), "posted": len([r for r in live if r["posted"]]), "live": live,
+            "views": sum(r["views"] for r in live), "uninvited": [r for r in live if r["wait"] and not r["joined"]],
+            "open_fees": (draft or campaign.state in ("approved", "running")) and any(not j["b"].fee_locked and j["b"].state in ("proposed", "offered") for r in live for j in r["jobs"]),
+            "more": self._links().search([("brand_id", "=", _brand().id), ("partner_id", "not in", on.ids)], order="name", limit=300), "editable": campaign.state in ("approved", "running")})
 
     @http.route("/brand/c/<int:campaign_id>/own", type="http", auth="user", methods=["POST"])
     def own_do(self, campaign_id, action="", url="", **post):
@@ -321,36 +346,41 @@ class Workspace(BrandChannel):
                     raise UserError(_("Tick at least one creator."))
                 if campaign.state not in ("approved", "running"):
                     raise UserError(_("This campaign is over."))
-                return self._back(here, message=_("%s added.", len(campaign._own_add(links, {}))))
+                group = campaign.group_ids.filtered(lambda g: g.is_own and str(g.id) == post.get("group"))
+                return self._back(here, message=_("%s added.", len(campaign._own_add(links, {}, group or None))))
             if verb == "end" and campaign.state == "running":
-                campaign.end_date = fields.Date.context_today(campaign)
-                campaign.action_end()
+                if campaign.group_ids:
+                    campaign._own_end()
+                else:
+                    campaign.end_date = fields.Date.context_today(campaign)
+                    campaign.action_end()
                 return self._back(here, message=_("Campaign ended. Results are coming in."))
             if verb == "unpost":
                 campaign.post_ids.filtered(lambda p: str(p.id) == target)._take_off()
                 return self._back(here, message=_("Link removed."))
+            if verb == "save":  # every fee and link that was typed, at once
+                for one in campaign.booking_ids.filtered(lambda b: not b.fee_locked and b.state in ("proposed", "offered") and f"fee_{b.id}" in post):
+                    fee = min(max(number(post[f"fee_{one.id}"]), 0), 10_000_000)
+                    if fee != one.proposed_rate:
+                        one.write({"proposed_rate": fee, "client_price": fee})
+                typed = campaign.booking_ids.filtered(lambda b: (post.get(f"url_{b.id}") or "").strip())
+                for one in typed:
+                    one._brand_post(post[f"url_{one.id}"])
+                return self._back(here, message=_("Post added. Its numbers show up in a minute.") if typed else _("Fees saved."))
             if not booking:
                 return request.redirect(here)
             if verb == "ship":
-                booking._ship(post.get(f"courier_{target}"), post.get(f"ref_{target}"))
+                booking._parcel_booking()._ship(post.get(f"courier_{target}"), post.get(f"ref_{target}"))
                 return self._back(here, message=_("Marked as sent. %s has been told.", booking.partner_id.name))
             if verb == "agree":
-                booking._brand_agree()
+                booking._mine()._brand_agree()
                 return self._back(here, message=_("Marked as agreed."))
             if verb == "paid":
                 booking._brand_paid()
                 return self._back(here, message=_("Marked as paid."))
             if verb == "drop":
-                if booking.post_ids or booking.state not in ("proposed", "offered", "approved"):
-                    raise UserError(_("They've already posted, so they stay on the campaign."))
-                booking.write({"state": "cancelled"})
+                campaign._own_drop(booking.partner_id)
                 return self._back(here, message=_("Taken off this campaign."))
-            if verb == "fee":
-                if booking.fee_locked:
-                    raise UserError(_("You both agreed this fee already."))
-                fee = min(max(number(post.get(f"fee_{target}")), 0), 10_000_000)
-                booking.write({"proposed_rate": fee, "client_price": fee})
-                return self._back(here, message=_("Fee saved."))
             if verb == "post":
                 booking._brand_post(post.get(f"url_{target}"))
                 return self._back(here, message=_("Post added. Its numbers show up in a minute."))

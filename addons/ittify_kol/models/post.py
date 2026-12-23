@@ -95,13 +95,14 @@ class KolPost(models.Model):
         names = {(a.handle or "").lstrip("@").lower() for a in accounts}
         ids = {str(a.external_id).lower() for a in accounts if a.external_id} | (names if post.platform == "xhs" else set())
         who, who_id = str(who or "").lstrip("@").lower(), str(who_id or "").lower()
-        start, odd = post.campaign_id.start_date, False
+        start, odd = post.booking_id._from(), False
         if ((who and names) or (who_id and ids)) and who not in names and who_id not in ids:
             odd = _("It's by @%(who)s, not by %(name)s.", who=who or who_id, name=post.partner_id.name)
         elif when and start and when.date() < start - timedelta(days=2):
-            odd = _("It was posted on %s, before the campaign began.", fields.Date.to_string(when.date()))
+            odd = _("It was posted on %s, before it was meant to go up.", fields.Date.to_string(when.date()))
         elif not who and not who_id and not when:
             return  # nothing new to go by
+        odd = odd or (post.early and post._early_words())
         if post.odd != odd:
             post.odd = odd
 
@@ -118,7 +119,7 @@ class KolPost(models.Model):
                 raise UserError(_("The results of this post are already in, so it stays."))
             notes.post(booking, _("Post link removed by %(who)s: %(url)s", who=self.env.user.name, url=post.url))
             post.unlink()
-            if booking.state == "posted" and not booking.post_ids:
+            if not booking.post_ids and (booking.state == "posted" or booking.stage_id):
                 booking.state = "approved"
 
     # ------------------------------------------------------------ reading its numbers
@@ -181,6 +182,8 @@ class KolBookingPosts(models.Model):
         """Put a post on this job from whatever was pasted. UserError says what to do instead."""
         self.ensure_one()
         booking, link = self.sudo(), links.find(text)
+        if booking.stage_id and not booking._missing():
+            raise UserError(_("Everything for this stage is in already. Remove a link first if it was the wrong one."))
         if not link:
             raise UserError(_("That isn't a link from Instagram, TikTok, YouTube, Facebook or XiaoHongShu. On the post, tap Share, then Copy link."))
         found = links.post(links.expand(link))

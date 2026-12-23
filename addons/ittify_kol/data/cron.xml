@@ -98,6 +98,14 @@
             <field name="interval_number">1</field>
             <field name="interval_type">hours</field>
         </record>
+        <record id="cron_stages" model="ir.cron">
+            <field name="name">InstaKOL: what the calendar brings today</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_stages()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+        </record>
         <record id="cron_own" model="ir.cron">
             <field name="name">InstaKOL: start companies' own campaigns</field>
             <field name="model_id" ref="model_kol_campaign"/>

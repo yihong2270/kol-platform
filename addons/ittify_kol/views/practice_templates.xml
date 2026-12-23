@@ -7,6 +7,7 @@
             <nav aria-label="Whose page to see"><a t-attf-href="/brand/c/#{practice.id}" t-att-aria-current="'page' if practice_view == 'brand' else None">Brand sees</a><a t-attf-href="/app/practice/#{practice.id}/creator" t-att-aria-current="'page' if practice_view == 'creator' else None">Creator sees</a><a t-attf-href="/app/c/#{practice.id}" t-att-aria-current="'page' if practice_view == 'team' else None">Team sees</a></nav>
             <t t-set="step" t-value="practice.sudo()._practice_next()"/>
             <form t-if="step" method="post" t-attf-action="/app/practice/#{practice.id}/next"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn">Next: <t t-out="step[0][:1].lower() + step[0][1:]"/></button></form>
+            <span t-elif="practice.designing">Next: save the calendar</span>
             <a t-else="" class="kp-btn" href="/app/practice">Finished. Start another</a>
         </div>
     </template>
@@ -18,7 +19,8 @@
             <form method="post" class="ia-form pr-start">
                 <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                 <div class="ia-grid2"><div class="kp-field"><label for="product">Product</label><input id="product" name="product" type="text" value="Glow Serum 30ml" maxlength="80"/></div>
-                    <div class="kp-field"><label for="budget">Budget (RM)</label><input id="budget" name="budget" type="text" inputmode="numeric" value="8,000"/></div></div>
+                    <div class="kp-field"><label for="budget">Budget (RM)</label><input id="budget" name="budget" type="text" inputmode="numeric" value="12,000"/></div></div>
+                <t t-call="ittify_kol.brief_shapes"/>
                 <div class="ia-do"><button class="kp-btn kp-btn-hot">Start</button></div>
             </form>
             <section class="ia-block" t-if="mine"><h2 class="ia-h2">Your practice campaigns</h2>

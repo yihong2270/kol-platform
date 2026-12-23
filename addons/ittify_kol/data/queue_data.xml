@@ -102,13 +102,13 @@
 
     <record id="queue_insights_overdue" model="kol.queue">
         <field name="name">Insights overdue</field>
-        <field name="description">Past the 7-day deadline for screenshots</field>
+        <field name="description">Past the day their screenshots were due</field>
         <field name="key">insights_overdue</field><field name="section">3_close</field><field name="sequence">1</field>
         <field name="is_alert" eval="True"/>
     </record>
     <record id="queue_insights_due" model="kol.queue">
         <field name="name">Waiting for insights</field>
-        <field name="description">Screenshots requested, still within 7 days</field>
+        <field name="description">Screenshots asked for, still in time</field>
         <field name="key">insights_due</field><field name="section">3_close</field><field name="sequence">2</field>
     </record>
     <record id="queue_review" model="kol.queue">

@@ -6,8 +6,8 @@ ringgit has to bring to be worth spending. A high bar lets in bargains only, a l
 lowest bar this budget can pay for, then spends the change. Below FLOOR the money stays with the brand: it would bring next to nothing.
 """
 from bisect import bisect_right
-from heapq import nlargest
-from itertools import combinations
+from heapq import nlargest, nsmallest
+from itertools import combinations, permutations
 
 FLOOR = 0.25  # a ringgit must bring at least this share of what an average ringgit in a plan of bargains brings
 WORTH, PRICE, WHO = 0, 1, 2
@@ -131,3 +131,128 @@ def _spend_the_change(people, chosen, budget, slots, floor):
             break
         chosen = [o for o in chosen if o not in step[1]] + [step[2]]
     return chosen
+
+
+# ------------------------------------------------------------ several groups at once
+
+def share(groups, budget):
+    """Fill the places of several groups from one budget. groups: [(options, places)], where an option is one person doing everything their group
+    does. Nobody gets two places. Filling places comes first, evenly when the money is short, and then what the people bring. Returns the
+    chosen options of each group, in the same order."""
+    places, seats = [max(0, count) for _options, count in groups], sum(max(0, count) for _options, count in groups)
+    rows = [_shorter([o for o in options if o[WORTH] > 0 and 0 < o[PRICE] <= budget], seats) if count > 0 else [] for options, count in groups]
+    plain = _evenly(rows, places, budget)
+    taken = [o for row in plain for o in row]
+    if not taken:
+        return [[] for _row in rows]
+    places = [len(row) for row in plain]  # what this budget can fill at all
+    bargains = _under_bar(rows, places, 0, by=lambda o: o[WORTH] / o[PRICE])
+    floor = FLOOR * sum(o[WORTH] for row in bargains for o in row) / sum(_cost(row) for row in bargains)
+
+    def cost(plan):
+        return sum(_cost(row) for row in plan)
+
+    def total(plan):
+        return (sum(len(row) for row in plan), sum(o[WORTH] - floor * o[PRICE] for row in plan for o in row))
+
+    found = _under_bar(rows, places, floor)
+    if cost(found) > budget:
+        low, high = floor, max(o[WORTH] / o[PRICE] for row in rows for o in row) * 1000
+        for _i in range(40):
+            bar = (low * high) ** 0.5
+            low, high = (low, bar) if cost(_under_bar(rows, places, bar)) <= budget else (bar, high)
+        found = _under_bar(rows, places, high)
+    starts = [plain] + [plan for plan in (found, bargains) if cost(plan) <= budget]
+    best = max((_trade(rows, plan, budget, floor) for plan in starts), key=total)
+    return [sorted(row, key=lambda o: -o[WORTH] / o[PRICE]) for row in best]
+
+
+def _shorter(options, seats):
+    """Only the options some budget could pick, and the cheapest ones, so trying swaps stays quick."""
+    if len(options) <= 150:
+        return options
+    keep = {id(o): o for o in useful(options, seats)}
+    keep.update((id(o), o) for o in nsmallest(3 * seats, options, key=lambda o: o[PRICE]))
+    return list(keep.values())
+
+
+def _evenly(rows, places, budget):
+    """The cheapest people everywhere, the emptiest group first. A group with few people to choose from goes before one with many."""
+    plan, used, left, order = [[] for _row in rows], set(), budget, [sorted(row, key=lambda o: o[PRICE]) for row in rows]
+    choice = [len({o[WHO] for o in row}) for row in rows]
+    while True:
+        waiting = []
+        for g, row in enumerate(order):
+            if len(plan[g]) < places[g]:
+                option = next((o for o in row if o[WHO] not in used), None)
+                if option and option[PRICE] <= left:
+                    waiting.append((len(plan[g]) / places[g], choice[g], g, option))
+        if not waiting:
+            return plan
+        _ratio, _choice, g, option = min(waiting, key=lambda w: w[:3])
+        plan[g].append(option)
+        used.add(option[WHO])
+        left -= option[PRICE]
+
+
+def _under_bar(rows, places, bar, by=None):
+    """The best people for every group when a ringgit has to bring `bar`. Someone two groups want goes where they matter most."""
+    by = by or (lambda o: o[WORTH] - bar * o[PRICE])
+    plan, used = [[] for _row in rows], set()
+    for _gain, g, _i, option in sorted(((by(o), g, i, o) for g, row in enumerate(rows) for i, o in enumerate(row)), key=lambda r: (-r[0], r[1], r[2])):
+        if len(plan[g]) < places[g] and option[WHO] not in used:
+            plan[g].append(option)
+            used.add(option[WHO])
+    return plan
+
+
+def _trade(rows, plan, budget, floor):
+    """Swap one or two people for better ones, for as long as the money left allows it."""
+    def gain(option):
+        return option[WORTH] - floor * option[PRICE]
+
+    plan = [list(row) for row in plan]
+    for _round in range(6 * sum(len(row) for row in plan)):
+        used, left = {o[WHO] for row in plan for o in row}, budget - sum(_cost(row) for row in plan)
+        prices, best = [], []  # for every group and price: the best free person who costs that or less
+        for row in rows:
+            cheap, top = [], []
+            for option in sorted((o for o in row if o[WHO] not in used), key=lambda o: o[PRICE]):
+                cheap.append(option[PRICE])
+                top.append(option if not top or gain(option) > gain(top[-1]) else top[-1])
+            prices.append(cheap)
+            best.append(top)
+
+        def buy(g, money):
+            at = bisect_right(prices[g], money) - 1
+            return best[g][at] if at >= 0 else None
+
+        seats, step = [(g, o) for g, row in enumerate(plan) for o in row], None
+        for g, out in seats:
+            new = buy(g, left + out[PRICE])
+            if new and gain(new) - gain(out) > 1e-9 and (step is None or gain(new) - gain(out) > step[0]):
+                step = (gain(new) - gain(out), [(g, out, new)])
+        if not step:  # one alone doesn't help any more: look for a cheaper one here that pays for a better one there
+            for (g, out), (h, other) in combinations(seats, 2):
+                money, was = left + out[PRICE] + other[PRICE], gain(out) + gain(other)
+                for price, _top in zip(prices[g], best[g]):
+                    first = buy(g, price)
+                    second = buy(h, money - price) if price <= money else None
+                    if not second:
+                        break
+                    if first[WHO] != second[WHO] and gain(first) + gain(second) - was > 1e-9 and (step is None or gain(first) + gain(second) - was > step[0]):
+                        step = (gain(first) + gain(second) - was, [(g, out, first), (h, other, second)])
+            for (g, out), (h, other) in permutations(seats, 2):  # or someone moves to another group, and their place there goes to the best one left
+                here = next((o for o in rows[g] if o[WHO] == other[WHO]), None) if g != h else None
+                if not here:
+                    continue
+                money = left + out[PRICE] + other[PRICE] - here[PRICE]
+                for there in (buy(h, money), next((o for o in rows[h] if o[WHO] == out[WHO] and o[PRICE] <= money), None)):
+                    more = gain(here) + gain(there) - gain(out) - gain(other) if there else 0
+                    if more > 1e-9 and (step is None or more > step[0]):
+                        step = (more, [(g, out, here), (h, other, there)])
+        if not step:
+            break
+        for g, out, new in step[1]:
+            plan[g][plan[g].index(out)] = new
+    return plan

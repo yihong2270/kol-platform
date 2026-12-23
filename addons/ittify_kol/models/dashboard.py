@@ -43,6 +43,10 @@ class KolDashboard(models.AbstractModel):
         queues = self.env["kol.queue"].search([("key", "!=", "running")])
         rows = [{"id": q.id, "key": q.key, "name": q.name, "description": q.description, "count": q.count, "alert": q.is_alert}
                 for q in queues]
+        if self.env.user.has_group("base.group_system"):
+            disk = self.env["kol.setup"].sudo()._storage()
+            if disk["low"]:
+                rows.append({"id": 0, "key": "storage", "name": _("Storage is almost full"), "description": _("%s used. Make the volume bigger in Railway.", disk["text"]), "count": 1, "alert": True})
         # Problems first, then the rest of the open work; empty queues are left out.
         return sorted((r for r in rows if r["count"]), key=lambda r: (not r["alert"], -r["count"]))
 
@@ -64,9 +68,9 @@ class KolDashboard(models.AbstractModel):
         campaigns = self.env["kol.campaign"].search(
             [("is_own", "=", False), ("state", "!=", "done"), ("start_date", "!=", False), ("start_date", "<", last)], order="start_date, id")
         for campaign in campaigns:
-            end = campaign.end_date or campaign.start_date
-            insights_end = end + timedelta(days=8)
-            pay = end + timedelta(days=int(campaign.payment_term_days or 30))
+            end, results = campaign.end_date or campaign.start_date, campaign._results_by()
+            insights_end = max(results or end, end) + timedelta(days=1)
+            pay = (max(results or end, end) if campaign.group_ids else end) + timedelta(days=int(campaign.payment_term_days or 30))
             live = bar(campaign.start_date, end + timedelta(days=1))
             insights = bar(end + timedelta(days=1), insights_end)
             pay_mark = round(left(pay), 2) if start <= pay < last else False
@@ -90,19 +94,19 @@ class KolDashboard(models.AbstractModel):
         """What each bar says: counts of creators, so the board can be read without opening anything."""
         bookings = campaign.booking_ids
         booked = bookings.filtered(lambda b: b.state in ("approved", "posted", "insights_due", "insights_ok", "billed", "paid"))
-        total = len(booked)
+        total = len(booked)  # one for each stage a creator does, so a bar fills up as the campaign goes on
         posted = len(booked.filtered("post_ids"))
         results = len(booked.filtered(lambda b: b.state in ("insights_ok", "billed", "paid")))
         if campaign.state in ("draft", "proposed"):
-            picked = len(bookings.filtered(lambda b: b.state in ("shortlisted", "proposed")))
+            picked = len(bookings.filtered(lambda b: b.state in ("shortlisted", "proposed")).partner_id)
             live = _("%s picked, not confirmed", picked) if picked else _("Not confirmed")
         elif campaign.state == "approved":
-            asked = len(bookings.filtered(lambda b: b.state == "offered"))
-            live = _("%(yes)s booked, %(ask)s to answer", yes=total, ask=asked) if asked else _("%s booked", total)
+            asked = len(bookings.filtered(lambda b: b.state == "offered").partner_id)
+            live = _("%(yes)s booked, %(ask)s to answer", yes=len(booked.partner_id), ask=asked) if asked else _("%s booked", len(booked.partner_id))
         else:
             live = _("%(done)s of %(all)s posted", done=posted, all=total)
         tail = _("%(done)s of %(all)s in", done=results, all=total) if campaign.state in ("insights", "reporting") else _("Results")
-        return {"live_text": live, "tail_text": tail, "creators": total or len(bookings.filtered(lambda b: b.state in ("shortlisted", "proposed", "offered"))),
+        return {"live_text": live, "tail_text": tail, "creators": len((booked or bookings.filtered(lambda b: b.state in ("shortlisted", "proposed", "offered"))).partner_id),
                 "done": round(100.0 * posted / total) if total and campaign.state == "running" else 0}
 
     def _pipeline(self):
@@ -162,18 +166,21 @@ class KolDashboard(models.AbstractModel):
                 "days": (day - today).days, "title": title, "where": where, "model": model, "id": res_id, "kind": kind})
 
         Booking = self.env["kol.booking"]
-        for booking in Booking.search([("campaign_id.is_own", "=", False), ("state", "=", "insights_due"), ("insights_due_date", "<=", horizon)]):
-            add(booking.insights_due_date, _("Insights from %s", booking.partner_id.name), booking.campaign_id.name,
+        for booking in Booking.search([("is_own", "=", False), ("state", "=", "insights_due"), ("insights_due_date", "<=", horizon)]):
+            add(booking.insights_due_date, _("Insights from %s", booking.partner_id.name), booking._job_name(),
                 "kol.booking", booking.id, "insights")
         if self.env.user.has_group("ittify_kol.group_kol_manager"):
             for booking in Booking.search([("state", "=", "billed"), ("payment_due_date", "<=", horizon)]):
-                add(booking.payment_due_date, _("Pay %s", booking.partner_id.name), booking.campaign_id.name,
+                add(booking.payment_due_date, _("Pay %s", booking.partner_id.name), booking._job_name(),
                     "kol.booking", booking.id, "payment")
         Campaign = self.env["kol.campaign"]
         for campaign in Campaign.search([("is_own", "=", False), ("state", "=", "running"), ("end_date", "<=", horizon)]):
             add(campaign.end_date, _("Campaign ends"), campaign.name, "kol.campaign", campaign.id, "end")
         for campaign in Campaign.search([("is_own", "=", False), ("state", "=", "approved"), ("start_date", "<=", horizon)]):
             add(campaign.start_date, _("Campaign starts"), campaign.name, "kol.campaign", campaign.id, "start")
+        for stage in self.env["kol.stage"].search([("campaign_id.is_own", "=", False), ("campaign_id.state", "=", "running"), ("campaign_id.is_practice", "=", False), ("sold", "=", True), ("removed_on", "=", False),
+                                                   ("start_date", ">=", today), ("start_date", "<=", horizon)]):
+            add(stage.start_date, _("%s starts", stage.name), stage.campaign_id.name, "kol.campaign", stage.campaign_id.id, "start")
         return sorted(rows, key=lambda r: r["sort"])[:limit]
 
     def _roster(self):

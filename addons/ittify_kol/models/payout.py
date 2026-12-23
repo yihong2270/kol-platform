@@ -196,7 +196,9 @@ class KolCampaignMoney(models.Model):
             return
         intent = obj.get("payment_intent") if isinstance(obj.get("payment_intent"), str) else (obj.get("payment_intent") or {}).get("id")
         campaign = self.sudo().search([("stripe_payment_intent", "=", intent)], limit=1) if intent else self.browse()
+        campaign = campaign or (self.env["kol.payment"].sudo().search([("intent", "=", intent), ("state", "=", "paid")], limit=1).campaign_id if intent else campaign)
         if kind == "checkout.session.async_payment_failed":
+            self.env["kol.payment"].sudo().search([("session_id", "=", obj.get("id") or "-"), ("state", "=", "open")]).write({"state": "closed"})
             waiting = self.sudo().search([("stripe_session_id", "=", obj.get("id")), ("payment_state", "=", "pending")], limit=1)
             waiting.payment_state = "unpaid"
             if waiting:
@@ -215,8 +217,11 @@ class KolCampaignMoney(models.Model):
             elif obj.get("status") == "lost":
                 campaign._hold_money(_("The dispute was lost, so the brand's money went back. Decide with the team before paying creators."))
         elif kind == "charge.refunded":
-            back = (obj.get("amount_refunded") or 0) / 100.0
-            if back > campaign.amount_refunded + 0.5:  # refunded in Stripe itself, not by us
-                extra = back - campaign.amount_refunded
-                campaign.write({"amount_refunded": back, "payment_state": "refunded" if back >= campaign.amount_paid - 0.5 else "partly_refunded"})
+            back = (obj.get("amount_refunded") or 0) / 100.0  # all that went back from this one payment
+            ours = sum(campaign.refund_ids.filtered(lambda r: r.intent == intent and not r.again).mapped("amount")) if campaign.payment_ids else campaign.amount_refunded
+            if back > ours + 0.5:  # refunded in Stripe itself, not by us
+                extra = back - ours
+                total = campaign.amount_refunded + extra
+                self.env["kol.refund"].sudo().create({"campaign_id": campaign.id, "amount": extra, "note": _("refunded in Stripe by hand"), "intent": intent, "state": "sent", "sent_at": fields.Datetime.now()})
+                campaign.write({"amount_refunded": total, "payment_state": "refunded" if total >= campaign.amount_paid - 0.5 else "partly_refunded"})
                 campaign._hold_money(_("%s was refunded in Stripe by hand. Check who still gets paid.", f"RM {extra:,.2f}"))

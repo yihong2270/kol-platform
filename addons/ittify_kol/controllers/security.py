@@ -7,6 +7,7 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..services import turnstile, vault
+from ..services.roster_csv import ints
 from .app import ADMIN, STAFF, StaffApp, guard
 
 
@@ -46,8 +47,8 @@ class Security(StaffApp):
             if verb == "unblock":
                 env["kol.security.event"].sudo()._unblock(target[:64])
                 return _("Unblocked.")
-            if verb == "two_step" and target.isdigit():
-                user = env["res.users"].browse(int(target)).exists()
+            if verb == "two_step" and ints([target]):
+                user = env["res.users"].browse(ints([target])).exists()
                 if user == env.user:
                     raise UserError(_("You can't reset your own. Set ADMIN_RESET_TWO_STEP=1 in Railway if you lost your phone."))
                 user._kol_two_step_off()

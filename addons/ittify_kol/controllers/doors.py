@@ -17,6 +17,7 @@ from odoo.addons.web.controllers.session import Session
 
 from ..models.guard import address, visitor
 from ..services import turnstile
+from ..services.roster_csv import ints
 from .home import InstaKolHome, home_for
 
 DOORS = {
@@ -203,8 +204,8 @@ class Doors(InstaKolHome):
         user, Grant = request.env.user, request.env["kol.mcp.grant"].sudo()
         log = request.env["kol.security.event"].sudo()
         verb, _sep, target = action.partition(":")
-        if verb == "off" and target.isdigit():
-            grant = Grant.search([("id", "=", int(target)), ("user_id", "=", user.id)])
+        if verb == "off":
+            grant = Grant.search([("id", "in", ints([target])), ("user_id", "=", user.id)])
             if grant:
                 log._note("app", f"Disconnected {grant.name}", user.login)
                 grant.unlink()

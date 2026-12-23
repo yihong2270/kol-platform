@@ -100,5 +100,5 @@ def get_float(env, key, default=0.0):
 def contact(env):
     """Who runs this and how to reach them, as typed on the settings page. Empty parts don't show anywhere."""
     found = {key: (get(env, f"contact_{key}") or "").strip() for key in ("legal", "reg", "sst", "address", "email", "whatsapp")}
-    digits = "".join(c for c in found["whatsapp"] if c.isdigit())
+    digits = "".join(c for c in found["whatsapp"] if c.isdecimal())
     return {**found, "whatsapp": "6" + digits if digits.startswith("0") else digits}

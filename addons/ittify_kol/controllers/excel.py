@@ -11,6 +11,7 @@ from werkzeug.utils import send_file
 from odoo import _, fields, http
 from odoo.http import content_disposition, request
 
+from ..services.roster_csv import ints
 
 # The proposal goes to the client. Anything about our costs must never be in it.
 _MONEY = re.compile(
@@ -78,6 +79,7 @@ class KolExcel(http.Controller):
         campaign.check_access("read")
         bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined")).sorted(
             lambda b: (-b.match_score, b.partner_id.name or ""))
+        packs = bookings._packs()  # one row for each creator, with every stage in it
         currency = campaign.currency_id.name or "MYR"
         platforms = dict(request.env["kol.account"]._fields["platform"].selection)
 
@@ -98,19 +100,19 @@ class KolExcel(http.Controller):
                    ("Based in", 14), ("Deliverables", 30), (f"Price ({currency})", 14), ("Why this KOL", 50)]
         row = 5
         x.table(sheet, row, headers)
-        for n, booking in enumerate(bookings, 1):
-            row += 1
-            account = booking.account_id or booking.partner_id.kol_account_ids.sorted("followers", reverse=True)[:1]
-            partner = booking.partner_id
+        for n, pack in enumerate(packs, 1):
+            row, booking = row + 1, pack[:1]
+            accounts = pack.account_id or booking.partner_id.kol_account_ids.sorted("followers", reverse=True)[:1]
+            account, partner = accounts[:1], booking.partner_id
             values = [
-                (n, x.cell), (partner.name, x.cell), (platforms.get(account.platform, ""), x.cell),
-                (account.profile_url or account.handle or "", x.cell),
-                (account.followers or 0, x.int), (account.median_views or 0, x.int),
+                (n, x.cell), (partner.name, x.cell), (", ".join(platforms.get(a.platform, "") for a in accounts), x.cell),
+                (", ".join(a.profile_url or a.handle or "" for a in accounts), x.cell),
+                (max(accounts.mapped("followers") or [0]), x.int), (max(accounts.mapped("median_views") or [0]), x.int),
                 ((account.engagement_rate or 0) / 100.0, x.pct),
                 (", ".join(partner.kol_niche_ids.mapped("name")), x.cell),
                 (", ".join(partner.kol_language_ids.mapped("name")), x.cell),
-                (partner.kol_location or "", x.cell), (booking.deliverables or "", x.cell),
-                (booking.client_price or 0.0, x.money), (client_safe(booking.match_reason), x.cell),
+                (partner.kol_location or "", x.cell), (", ".join(b.deliverables or "" for b in pack), x.cell),
+                (sum(pack.mapped("client_price")), x.money), (client_safe(booking.match_reason), x.cell),
             ]
             for col, (value, fmt) in enumerate(values):
                 sheet.write(row, col, value, fmt)
@@ -125,11 +127,11 @@ class KolExcel(http.Controller):
         if not request.env.user.has_group("ittify_kol.group_kol_manager"):
             raise request.not_found()
         Booking = request.env["kol.booking"]
-        payout = request.env["kol.payout"].browse(int(run) if str(run).isdigit() else 0).exists()
+        payout = request.env["kol.payout"].browse(ints([run or 0])).exists()
         if payout and payout.state in ("approved", "paid"):
             bookings = payout.booking_ids
         elif not payout and request.env.user.has_group("base.group_system"):  # the back office can still list any payments
-            booking_ids = [int(i) for i in ids.split(",") if i.strip().isdigit()]
+            booking_ids = ints(ids.replace(" ", "").split(","))
             bookings = Booking.browse(booking_ids).exists() if booking_ids else Booking.search([("state", "=", "billed")])
         else:
             return request.redirect("/app/payouts?error=" + quote(_("Finance only gets runs that were approved.")))
@@ -159,7 +161,7 @@ class KolExcel(http.Controller):
             row += 1
             values = [
                 (n, x.cell), (booking.payment_due_date or "", x.date if booking.payment_due_date else x.cell),
-                (booking.campaign_id.display_name, x.cell), (booking.partner_id.name, x.cell),
+                (booking.campaign_id.display_name + (f": {booking.stage_id.name}" if booking._job_name() != booking.campaign_id.name else ""), x.cell), (booking.partner_id.name, x.cell),
                 (booking.payout_legal_name or "MISSING", x.cell), (booking.payout_ic_number or "MISSING", x.text),
                 (booking.payout_bank_name or "MISSING", x.cell), (booking.payout_account_number or "MISSING", x.text),
                 (booking.payout_account_holder or "", x.cell), (booking.agreed_fee or 0.0, x.money), (booking._payout_ref(), x.text),

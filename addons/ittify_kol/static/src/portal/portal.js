@@ -15,6 +15,20 @@
         });
     });
 
+    // A deal with several parts: the price follows the one that's picked, until somebody types their own.
+    const asked = document.getElementById("d-price");
+    if (asked) {
+        const start = asked.value;
+        let typed = false;
+        asked.addEventListener("input", () => { typed = asked.value !== start; });
+        document.querySelectorAll("input[name=group][data-price]").forEach((way) => way.addEventListener("change", () => { if (!typed) { asked.value = way.dataset.price; } }));
+    }
+
+    // A part of the page that is folded opens when a link points at it.
+    const open = () => { const spot = location.hash.length > 1 && document.getElementById(location.hash.slice(1)); if (spot && spot.tagName === "DETAILS") { spot.open = true; } };
+    window.addEventListener("hashchange", open);
+    open();
+
     // Screenshot upload: previews, limits checked before sending, drag and drop.
     document.querySelectorAll("[data-kp-upload]").forEach((form) => {
         const input = form.querySelector("input[type=file]");
@@ -23,8 +37,8 @@
         const error = form.querySelector("[data-kp-upload-error]");
         const button = form.querySelector("button[type=submit]");
         const maxFiles = Number(form.dataset.maxFiles || 10);
-        const maxBytes = Number(form.dataset.maxMb || 15) * 1024 * 1024;
-        const label = button.textContent;
+        const maxBytes = Number(form.dataset.maxMb || 15) * 1024 * 1024, maxTotal = Number(form.dataset.maxTotal || 150) * 1024 * 1024;
+        const label = button.textContent, tooBig = form.querySelector("[data-kp-too-big]").textContent, mb = (size) => `${Math.ceil(size / 1048576)} MB`;
 
         function fail(message) {
             error.textContent = message;
@@ -33,9 +47,11 @@
 
         function render() {
             thumbs.replaceChildren();
-            const files = Array.from(input.files || []);
-            let problem = "";
+            let files = Array.from(input.files || []), problem = "";
+            const big = files.find((file) => file.size > maxBytes), all = files.reduce((sum, file) => sum + file.size, 0);
             if (files.length > maxFiles) { problem = `${files.length} / ${maxFiles}`; }
+            if (big) { problem = `${big.name}: ${mb(big.size)}. ${tooBig}`; } else if (all > maxTotal) { problem = `${mb(all)}. ${tooBig}`; }
+            if (problem) { input.value = ""; files = []; }  // so that a link can go in its place
             files.forEach((file) => {
                 const figure = document.createElement("figure");
                 if (file.type.startsWith("image/")) {
@@ -54,10 +70,8 @@
                 caption.textContent = file.name;
                 figure.append(caption);
                 thumbs.append(figure);
-                if (file.size > maxBytes) { problem = `${file.name}: ${(file.size / 1048576).toFixed(0)} MB`; }
             });
             fail(problem);
-            button.disabled = Boolean(problem);
             if (files.length) { button.textContent = `${label} (${files.length})`; } else { button.textContent = label; }
         }
 

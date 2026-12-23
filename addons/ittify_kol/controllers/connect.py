@@ -91,7 +91,7 @@ class Invitation(http.Controller):
             return request.render("ittify_kol.invited", values, status=404)
         user, partner = env.user, link.partner_id
         accounts = link.with_context(active_test=False).account_ids
-        campaign = env["kol.booking"].sudo().search([("partner_id", "=", partner.id), ("state", "=", "proposed"), ("campaign_id.is_own", "=", True),
+        campaign = env["kol.booking"].sudo().search([("partner_id", "=", partner.id), ("state", "=", "proposed"), ("is_own", "=", True), ("campaign_id.state", "in", ("approved", "running")),
                                                      ("campaign_id.client_id.commercial_partner_id", "=", link.brand_id.id)], limit=1).campaign_id
         values.update(company_name=link.brand_id.name, accounts=accounts, campaign=campaign)
         signed_in = not user._is_public()
@@ -138,7 +138,7 @@ class Invitation(http.Controller):
             errors.append(_("Tell us your name."))
         if not EMAIL.match(email):
             errors.append(_("Enter a valid email."))
-        if len([c for c in post.get("phone") or "" if c.isdigit()]) < 8:
+        if len([c for c in post.get("phone") or "" if c.isdecimal()]) < 8:
             errors.append(_("Enter your WhatsApp number."))
         weak = env["res.users"]._kol_password_problem(post.get("password"), email)
         if weak:

@@ -159,9 +159,9 @@
                         <td t-if="can_remind" class="ia-tick"><input type="checkbox" name="ids" t-att-value="b.id" t-attf-aria-label="Tick #{b.partner_id.name}"/></td>
                         <td data-label="Creator"><a t-attf-href="/app/k/#{b.partner_id.id}"><strong t-out="b.partner_id.name"/></a>
                             <small t-if="errors.get(b.id)" class="kp-late" t-out="errors[b.id]"/></td>
-                        <td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}#sheet" t-out="b.campaign_id.name"/></td>
+                        <td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}#sheet" t-out="b._job_name()"/></td>
                         <td data-label="Stage" t-out="booking_labels.get(b.state)"/>
-                        <td data-label="Due"><t t-set="due" t-value="b.insights_due_date if b.state == 'insights_due' else b.campaign_id.end_date"/><span t-attf-class="#{'kp-late' if due and due &lt; today else ''}" t-out="day(due)"/></td>
+                        <td data-label="Due"><t t-set="due" t-value="b.insights_due_date if b.state == 'insights_due' else b._by()"/><span t-attf-class="#{'kp-late' if due and due &lt; today else ''}" t-out="day(due)"/></td>
                         <td data-label="Reminders" t-out="b.reminders_sent or 'None yet'"/>
                     </tr></tbody>
                 </table></div>
@@ -269,10 +269,11 @@
                     <t t-if="c.cancelled_on"><h2>Cancelled on <t t-out="day(c.cancelled_on)"/></h2><p><t t-out="c.cancel_reason or ''"/> <t t-if="c.post_ids">Creators who had already posted are still paid.</t></p></t>
                     <t t-elif="c.is_own"><h2>The company runs this one</h2><p>They booked and pay their own creators. We track the posts, read the insights and write the report.</p></t>
                     <t t-elif="c.is_self_serve">
-                        <t t-if="c.payment_state in ('unpaid', 'pending')"><h2>Waiting for the brand to pay</h2><p>The plan is theirs to change until they pay. Nothing for you to do.</p></t>
+                        <t t-if="c.designing"><h2>The brand is drawing its calendar</h2><p>Creators are picked once it's saved. Nothing for you to do.</p></t>
+                        <t t-elif="c.payment_state in ('unpaid', 'pending')"><h2>Waiting for the brand to pay</h2><p>The plan is theirs to change until they pay. Nothing for you to do.</p></t>
                         <t t-elif="bookings.filtered(lambda b: b.state == 'offered')"><h2>Offers are out</h2><p>Creators have a set time to answer. A decline is replaced or refunded by itself.</p></t>
                         <t t-elif="c.state in ('approved', 'proposed', 'draft')"><h2>Booked, starts <t t-out="day(c.start_date) or 'soon'"/></h2><p>It starts, closes and reports by itself on its dates.</p></t>
-                        <t t-elif="c.state == 'running'"><h2>Live until <t t-out="day(c.end_date)"/></h2><p><t t-if="c.posts_missing"><t t-out="c.posts_missing"/> creators still have posts to add.</t><t t-else="">Every agreed post is in.</t></p></t>
+                        <t t-elif="c.state == 'running'"><h2>Live until <t t-out="day(c.end_date)"/></h2><p><t t-if="c.posts_missing"><t t-out="c.posts_missing"/> <t t-out="'post' if c.posts_missing == 1 else 'posts'"/> still to come<t t-if="staged"> in the stages that have started</t>.</t><t t-elif="staged">Every post of the stages that have started is in.</t><t t-else="">Every agreed post is in.</t></p></t>
                         <t t-elif="c.state == 'insights'"><h2>Collecting insights</h2><p>The report goes to the brand once every screenshot is approved, or when time runs out.</p></t>
                         <t t-else=""><h2>Reported to the brand</h2><p>Creators are paid from Payouts.</p></t>
                     </t>
@@ -280,7 +281,7 @@
                     <t t-elif="c.state == 'draft'"><h2>Set fees, then send to the client</h2><p>The client sees names, reach and the client price. Never your fees or margin.</p></t>
                     <t t-elif="c.state == 'proposed'"><h2>Waiting for the client</h2><p>Approve the creators they chose, then confirm. Anyone not approved is dropped.</p></t>
                     <t t-elif="c.state == 'approved'"><h2>Confirmed</h2><p>Start on <t t-out="day(c.start_date) or 'the first posting day'"/>. Creators can then add their post links.</p></t>
-                    <t t-elif="c.state == 'running'"><h2>Posts are going up</h2><p><t t-if="c.posts_missing"><t t-out="c.posts_missing"/> creators still have posts to add.</t><t t-else="">Every agreed post is in.</t> Close posting to ask everyone for insights.</p></t>
+                    <t t-elif="c.state == 'running'"><h2>Posts are going up</h2><p><t t-if="c.posts_missing"><t t-out="c.posts_missing"/> <t t-out="'post' if c.posts_missing == 1 else 'posts'"/> still to come.</t><t t-else="">Every agreed post is in.</t> Close posting to ask everyone for insights.</p></t>
                     <t t-elif="c.state == 'insights'"><h2>Collecting insights</h2><p><t t-out="round(c.insights_progress)"/>% in. <t t-if="c.review_count"><t t-out="c.review_count"/> to review.</t></p></t>
                     <t t-else=""><h2>Reported to the client</h2><p>Creators are paid from Payouts.</p></t>
                 </div>
@@ -308,6 +309,9 @@
                         <td class="ia-acts"><form t-if="p.state == 'new' and not c.is_self_serve" method="post" t-attf-action="/app/c/#{c.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button name="action" t-attf-value="pick:#{p.id}">Add to sheet</button></form></td></tr></tbody></table>
                 <p t-else="" class="ia-quiet"><t t-if="c.open_deal">On the deals board. Nobody has asked yet.</t><t t-else="">Not on the deals board. Put it there and creators on the roster can ask for it at their own price. They never see the budget.</t></p></section>
 
+            <section class="ia-block" t-if="board and staged"><h2 class="ia-h2">Calendar</h2><t t-call="ittify_kol.calendar_board"/></section>
+            <p t-elif="one" class="ia-quiet ia-block">Everyone posts between <t t-out="day(one.start_date)"/> and <t t-out="day(one.end_date)"/><t t-if="one.draft">, and the brand sees a draft first</t>. Results are asked <t t-out="one.after_days"/> <t t-out="'day' if one.after_days == 1 else 'days'"/> after each post.</p>
+
             <!-- the sheet -->
             <section id="sheet" class="ia-block">
                 <div class="ia-block-head"><h2 class="ia-h2">Creators</h2>
@@ -316,23 +320,23 @@
                     <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <button class="ia-default" tabindex="-1" aria-hidden="true">Save sheet</button>
                     <div class="ia-scroll"><table class="ia-table ia-sheet">
-                        <thead><tr><th>Creator</th><th>Deliverables</th><th class="n">Posts</th><th class="n">Fee</th><th class="n">Client price</th><th class="n">Margin</th><th>Status</th><th><span class="kp-sr">What to do</span></th></tr></thead>
-                        <tbody><tr t-foreach="bookings" t-as="b" t-attf-class="#{'is-out' if b.state in ('cancelled', 'declined') else ''}">
+                        <thead><tr><th>Creator</th><th><t t-if="staged">Stage</t><t t-else="">Deliverables</t></th><th class="n">Posts</th><th class="n">Fee</th><th class="n">Client price</th><th class="n">Margin</th><th>Status</th><th><span class="kp-sr">What to do</span></th></tr></thead>
+                        <tbody t-foreach="packs" t-as="pack" t-attf-class="#{'is-pack' if len(pack) &gt; 1 else ''}"><tr t-foreach="pack" t-as="b" t-attf-class="#{'is-out' if b.state in ('cancelled', 'declined') else ''}">
                             <t t-set="open_row" t-value="editable and not b.fee_locked and b.state in ('shortlisted', 'proposed')"/>
-                            <td><a t-attf-href="/app/k/#{b.partner_id.id}"><strong t-out="b.partner_id.name"/></a>
-                                <small><t t-out="platform_names.get(b.account_id.platform, '')"/><t t-if="b.median_views"> <t t-out="compact(b.median_views)"/> views a post</t></small></td>
-                            <td data-label="Deliverables"><input t-if="open_row" type="text" t-attf-name="deliver_#{b.id}" t-att-value="b.deliverables" t-attf-aria-label="Deliverables for #{b.partner_id.name}" placeholder="1 Reel"/><t t-else="" t-out="b.deliverables or '-'"/><small t-if="b.ship_state">Product: <t t-out="ship_names.get(b.ship_state).lower()"/><t t-if="b.ship_ref">, <t t-out="b.ship_with or ''"/> <t t-out="b.ship_ref"/></t></small></td>
+                            <td><t t-if="b == pack[0]"><a t-attf-href="/app/k/#{b.partner_id.id}"><strong t-out="b.partner_id.name"/></a>
+                                <small><t t-if="staged and b.group_id"><t t-out="b.group_id.name"/><t t-if="b.is_own">, their own</t></t><t t-else=""><t t-out="platform_names.get(b.account_id.platform, '')"/><t t-if="b.median_views"> <t t-out="compact(b.median_views)"/> views a post</t></t></small></t></td>
+                            <td t-att-data-label="'Stage' if staged else 'Deliverables'"><input t-if="open_row" type="text" t-attf-name="deliver_#{b.id}" t-att-value="b.deliverables" t-attf-aria-label="Deliverables for #{b.partner_id.name}" placeholder="1 Reel"/><t t-elif="staged and b.stage_id"><strong t-out="b.stage_id.name"/><small><t t-out="b.deliverables"/>, <t t-out="c._dates_text(b._from(), b._by())"/></small></t><t t-else="" t-out="b.deliverables or '-'"/><small t-if="b.ship_state">Product: <t t-out="ship_names.get(b.ship_state).lower()"/><t t-if="b.ship_ref">, <t t-out="b.ship_with or ''"/> <t t-out="b.ship_ref"/></t></small></td>
                             <td data-label="Posts" class="n"><input t-if="open_row" class="ia-tiny" inputmode="numeric" type="text" t-attf-name="posts_#{b.id}" t-att-value="b.posts_expected" t-attf-aria-label="Posts agreed with #{b.partner_id.name}"/><t t-else=""><t t-out="b.post_count"/> of <t t-out="b.posts_expected"/></t></td>
                             <td data-label="Fee" class="n"><input t-if="open_row" class="ia-num" inputmode="decimal" type="text" t-attf-name="fee_#{b.id}" t-att-value="'%.0f' % (b.proposed_rate or 0)" t-attf-aria-label="Fee for #{b.partner_id.name}"/><t t-else="" t-out="money(b.agreed_fee or b.proposed_rate)"/></td>
                             <td data-label="Client price" class="n"><input t-if="open_row" class="ia-num" inputmode="decimal" type="text" t-attf-name="price_#{b.id}" t-att-value="'%.0f' % (b.client_price or 0)" t-attf-aria-label="Client price for #{b.partner_id.name}"/><t t-else="" t-out="money(b.client_price)"/></td>
                             <td data-label="Margin" class="n"><span t-attf-class="#{'kp-late' if b.margin &lt; 0 else ''}" t-out="money(b.margin)"/></td>
-                            <td data-label="Status"><span t-attf-class="ia-status is-#{b.state}#{' is-overdue' if b.insights_overdue else ''}" t-out="ended_names.get(b.ended_how) if b.state == 'declined' and b.ended_how else 'No post yet' if b.state == 'insights_due' and not b.post_ids else 'Insights late' if b.insights_overdue else booking_labels.get(b.state)"/><small t-if="b.state == 'declined' and b.decline_reason" t-out="b.decline_reason"/><small t-if="b.more_time and b.state == 'insights_due' and not b.post_ids">Can post until <t t-out="day(b.more_time)"/></small></td>
+                            <td data-label="Status"><span t-attf-class="ia-status is-#{b.state}#{' is-overdue' if b.insights_overdue else ''}" t-out="status(b)"/><small t-if="b.state == 'declined' and b.decline_reason" t-out="b.decline_reason"/><small t-if="b.more_time and b.more_time &gt;= today and not b.post_ids">Can post until <t t-out="day(b.more_time)"/></small><small t-if="b.move_ok == 'ask'">Asked about other dates</small></td>
                             <td class="ia-acts">
                                 <button t-if="not c.is_self_serve and b.state in ('shortlisted', 'proposed') and c.state in ('draft', 'proposed')" name="do" t-attf-value="approve:#{b.id}">Approve</button>
                                 <button t-if="b.fee_locked and b.state == 'approved' and editable" name="do" t-attf-value="unlock:#{b.id}">Unlock</button>
-                                <button t-if="b.state in ('approved', 'insights_due') and c.state in ('running', 'insights')" name="do" t-attf-value="remind:#{b.id}">Remind</button>
-                                <t t-if="b.state == 'insights_due' and not b.post_ids and not c.is_own"><button name="do" t-attf-value="time:#{b.id}">7 more days</button><button name="do" t-attf-value="missed:#{b.id}" class="is-bad" t-attf-data-ia-confirm="Close #{b.partner_id.name}'s job without payment?#{' Their share goes back to the brand.' if c.is_self_serve else ''}">Didn't post</button></t>
-                                <button t-if="c.is_self_serve and not c.is_own and not b.post_ids and b.state in ('offered', 'approved')" name="do" t-attf-value="off:#{b.id}" class="is-bad" t-attf-data-ia-confirm="Take #{b.partner_id.name} off? Their share goes to a replacement or back to the brand.">Take off</button>
+                                <button t-if="b.state in ('approved', 'insights_due') and c.state in ('running', 'insights') and (not b.stage_id or b.stage_id._begun())" name="do" t-attf-value="remind:#{b.id}">Remind</button>
+                                <t t-if="not b.post_ids and not b.is_own and (b.state == 'insights_due' or b.stage_id and b.state == 'approved' and b._by() &lt; today)"><button name="do" t-attf-value="time:#{b.id}">7 more days</button><button name="do" t-attf-value="missed:#{b.id}" class="is-bad" t-attf-data-ia-confirm="Close #{b.partner_id.name}'s job without payment?#{' Their share goes back to the brand.' if c.is_self_serve else ''}">Didn't post</button></t>
+                                <button t-if="c.is_self_serve and not b.is_own and b == pack.filtered(lambda x: not x.post_ids and x.state in ('offered', 'approved'))[:1]" name="do" t-attf-value="off:#{b.id}" class="is-bad" t-attf-data-ia-confirm="Take #{b.partner_id.name} off#{' every stage they haven\'t posted for' if len(pack) &gt; 1 else ''}? Their share goes to a replacement or back to the brand.">Take off</button>
                                 <button t-if="not c.is_self_serve and b.state in ('shortlisted', 'proposed', 'approved') and c.state != 'done'" name="do" t-attf-value="drop:#{b.id}" class="is-bad" t-attf-data-ia-confirm="Drop #{b.partner_id.name} from this campaign?">Drop</button>
                             </td>
                         </tr></tbody>
@@ -350,17 +354,25 @@
                     <thead><tr><th>Post</th><th>Creator</th><th>Posted</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th><th class="n">Saves</th><th class="n">Reach</th><th><span class="kp-sr">What to do</span></th></tr></thead>
                     <tbody><tr t-foreach="c.post_ids" t-as="p">
                         <td><a t-att-href="p.url" target="_blank" rel="noopener"><span t-attf-class="kp-plat is-#{p.platform}" t-out="platform_names.get(p.platform)"/> <t t-out="p._kind()"/></a><small t-if="p.odd and not p.odd_ok" class="kp-late" t-out="p.odd"/><small t-elif="p.last_error" class="kp-late" t-out="p.last_error"/></td>
-                        <td data-label="Creator" t-out="p.partner_id.name"/><td data-label="Posted" t-out="day(p.posted_on)"/>
+                        <td data-label="Creator"><t t-out="p.partner_id.name"/><small t-if="staged and p.booking_id.stage_id" t-out="p.booking_id.stage_id.name"/></td><td data-label="Posted"><t t-out="day(p.posted_on)"/><small t-if="p.ask_on and not p.asked_on">Results <t t-out="day(p.ask_on)"/></small></td>
                         <td data-label="Views" class="n" t-out="compact(p.views)"/><td data-label="Likes" class="n" t-out="compact(p.likes)"/><td data-label="Comments" class="n" t-out="compact(p.comments)"/><td data-label="Shares" class="n" t-out="compact(p.shares)"/><td data-label="Saves" class="n" t-out="compact(p.saves)"/><td data-label="Reach" class="n" t-out="compact(p.reach)"/>
                         <td class="ia-acts"><button t-if="p.odd and not p.odd_ok" name="do" t-attf-value="fine:#{p.id}">It's fine</button><button t-if="p.booking_id.state in ('approved', 'posted', 'insights_due')" name="do" t-attf-value="off:#{p.id}" class="is-bad" data-ia-confirm="Remove this post from the campaign?">Remove</button></td>
                     </tr></tbody>
                 </table></form>
                 <form method="post" t-attf-action="/app/c/#{c.id}/post" class="ia-inline" t-if="c.state in ('approved', 'running', 'insights')">
                     <input type="hidden" name="csrf_token" t-att-value="csrf"/>
-                    <select name="booking_id" aria-label="Creator" required="required"><option value="">Creator</option><option t-foreach="live" t-as="b" t-att-value="b.id" t-out="b.partner_id.name"/></select>
+                    <select name="booking_id" aria-label="Creator" required="required"><option value="">Creator</option><option t-foreach="live" t-as="b" t-att-value="b.id"><t t-out="b.partner_id.name"/><t t-if="staged and b.stage_id">, <t t-out="b.stage_id.name"/></t></option></select>
                     <input type="text" inputmode="url" autocomplete="off" name="url" required="required" placeholder="Post link" aria-label="Post link"/><button class="kp-btn kp-btn-quiet">Add post</button>
                 </form>
                 <p class="ia-quiet">Creators add their own links in their portal. Use this when they send one to you instead.</p>
+            </section>
+
+            <section id="drafts" class="ia-block" t-if="drafts">
+                <h2 class="ia-h2">Drafts</h2>
+                <div class="ia-scroll"><table class="ia-table"><thead><tr><th>Creator</th><th>Draft</th><th>Status</th><th>What the brand said</th></tr></thead>
+                    <tbody><tr t-foreach="drafts" t-as="d"><td><strong t-out="d.partner_id.name"/><small t-out="d.booking_id.stage_id.name"/></td>
+                        <td data-label="Draft"><t t-foreach="d._files()" t-as="f"><a t-attf-href="/app/draft/#{d.id}/#{f['n']}" target="_blank" t-out="f['name']"/> </t><a t-if="d.link" t-att-href="d.link" target="_blank" rel="noopener noreferrer nofollow">Link</a><t t-if="not d.file_ids and not d.link">Files deleted</t><small t-out="day(d.create_date)"/></td>
+                        <td data-label="Status"><t t-out="draft_names.get(d.state)"/><small t-if="d.state == 'sent'">Can answer until <t t-out="day(d.answer_by)"/></small></td><td data-label="They said" t-out="d.said or '-'"/></tr></tbody></table></div>
             </section>
 
             <!-- brief -->
@@ -392,12 +404,14 @@
             </section>
 
             <section class="ia-block" t-if="c.is_self_serve">
-                <h2 class="ia-h2">Brand and payment</h2>
+                <h2 class="ia-h2"><t t-if="c.is_own">The company</t><t t-else="">Brand and payment</t></h2>
                 <dl class="ia-facts">
-                    <div><dt>Payment</dt><dd t-out="{'unpaid': 'Not paid', 'pending': 'Payment started', 'paid': 'Paid', 'partly_refunded': 'Paid, part refunded', 'refunded': 'Refunded'}.get(c.payment_state)"/></div>
-                    <div><dt>Paid</dt><dd t-out="money(c.amount_paid, 2)"/></div><div><dt>Refunded</dt><dd t-out="money(c.amount_refunded, 2)"/></div><div><dt>Placed with creators</dt><dd t-out="money(c.amount_committed, 2)"/></div>
+                    <div t-if="not c.is_own"><dt>Payment</dt><dd t-out="{'unpaid': 'Not paid', 'pending': 'Payment started', 'paid': 'Paid', 'partly_refunded': 'Paid, part refunded', 'refunded': 'Refunded'}.get(c.payment_state)"/></div>
+                    <t t-if="not c.is_own"><div><dt>Paid</dt><dd t-out="money(c.amount_paid, 2)"/></div><div><dt>Refunded</dt><dd t-out="money(c.amount_refunded, 2)"/></div><div><dt>Placed with creators</dt><dd t-out="money(c.amount_committed, 2)"/></div></t>
                     <div><dt>Contact</dt><dd><a t-attf-href="/app/brands/#{c.client_id.commercial_partner_id.id}" t-out="c.client_id.name"/> <a t-if="c.client_id.email" t-attf-href="mailto:#{c.client_id.email}" t-out="c.client_id.email"/></dd></div>
                 </dl>
+                <p t-if="extra" class="ia-quiet">Added and not paid yet: <t t-out="', '.join(extra.mapped('name'))"/>.</p>
+                <table t-if="payments" class="ia-table"><thead><tr><th>Paid later, for new stages</th><th class="n">Amount</th></tr></thead><tbody><tr t-foreach="payments" t-as="p"><td><t t-out="p.note or 'New stages'"/><small t-out="day(p.paid_at)"/></td><td class="n" data-label="Amount" t-out="money(p.amount, 2)"/></tr></tbody></table>
                 <form t-if="c.refund_ids" method="post" t-attf-action="/app/c/#{c.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <table class="ia-table"><thead><tr><th>Refund</th><th class="n">Amount</th><th>Status</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody>
                         <tr t-foreach="c.refund_ids" t-as="r"><td><t t-out="(r.note or '').capitalize()"/><small t-out="day(r.sent_at or r.create_date)"/></td><td class="n" data-label="Amount" t-out="money(r.amount, 2)"/><td data-label="Status"><span t-attf-class="ia-status is-#{'paid' if r.state == 'sent' else 'insights_due' if r.state == 'failed' else 'offered'}" t-out="{'due': 'On its way', 'sent': 'Sent', 'failed': 'Turned down'}.get(r.state)"/><small t-if="r.error" class="kp-late" t-out="r.error"/></td>
@@ -455,7 +469,7 @@
                 <input t-if="campaign" type="hidden" name="campaign" t-att-value="campaign.id"/>
                 <input t-if="flag" type="hidden" name="flag" t-att-value="flag"/>
                 <div class="ia-filter-row">
-                    <input type="text" name="q" t-att-value="f['q']" placeholder="Name, handle or keyword" aria-label="Search creators"/>
+                    <input type="text" name="q" t-att-value="f['q']" placeholder="Name, handle, email or place" aria-label="Search creators"/>
                     <select name="size" aria-label="Followers"><option value="">Any size</option><option value="nano" t-att-selected="f['size'] == 'nano' or None">Under 10k</option><option value="micro" t-att-selected="f['size'] == 'micro' or None">10k to 100k</option><option value="mid" t-att-selected="f['size'] == 'mid' or None">100k to 500k</option><option value="macro" t-att-selected="f['size'] == 'macro' or None">500k and up</option></select>
                     <input type="text" name="max_rate" inputmode="numeric" t-att-value="'%.0f' % f['max_rate'] if f['max_rate'] else ''" placeholder="Rate up to RM" aria-label="Rate up to"/>
                     <select name="stage" aria-label="Stage"><option value="">Roster and prospects</option><option value="roster" t-att-selected="f['stage'] == 'roster' or None">Roster only</option><option value="prospect" t-att-selected="f['stage'] == 'prospect' or None">Prospects only</option></select>
@@ -619,7 +633,7 @@
                 <form method="post" t-attf-action="/app/review/#{s.id}/decide" class="ia-check">
                     <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <h2 class="ia-h2" t-out="s.partner_id.name"/>
-                    <p class="ia-sub"><a t-attf-href="/app/c/#{s.booking_id.campaign_id.id}" t-out="s.booking_id.campaign_id.name"/>, <a t-att-href="s.post_id.url" target="_blank" rel="noopener"><t t-out="platform_names.get(s.post_id.platform)"/> <t t-out="s.post_id._kind()"/></a></p>
+                    <p class="ia-sub"><a t-attf-href="/app/c/#{s.booking_id.campaign_id.id}" t-out="s.booking_id._job_name()"/>, <a t-att-href="s.post_id.url" target="_blank" rel="noopener"><t t-out="platform_names.get(s.post_id.platform)"/> <t t-out="s.post_id._kind()"/></a></p>
                     <p t-if="s.check_notes" class="ia-warn"><b>Check this.</b> <t t-out="s.check_notes"/></p>
                     <table class="ia-table ia-sheet"><thead><tr><th><span class="kp-sr">Number</span></th><th class="n">On the screenshot</th><th class="n">Public now</th></tr></thead>
                         <tbody><tr t-foreach="rows" t-as="r" t-attf-class="#{'is-off' if r['off'] else ''}"><th scope="row"><label t-attf-for="n_#{r['field']}" t-out="r['label']"/></th>
@@ -630,7 +644,7 @@
                     </t>
                     <p t-else="" class="ia-quiet">Already decided: <t t-out="s.state"/>.</p>
                 </form>
-                <nav class="ia-pile" aria-label="Waiting" t-if="len(waiting) &gt; 1"><h2 class="ia-h">Waiting</h2><a t-foreach="waiting" t-as="w" t-attf-href="/app/review/#{w.id}" t-att-aria-current="'true' if w == s else None"><strong t-out="w.partner_id.name"/><small><t t-out="w.booking_id.campaign_id.name"/>, <t t-out="day(w.create_date)"/></small></a></nav>
+                <nav class="ia-pile" aria-label="Waiting" t-if="len(waiting) &gt; 1"><h2 class="ia-h">Waiting</h2><a t-foreach="waiting" t-as="w" t-attf-href="/app/review/#{w.id}" t-att-aria-current="'true' if w == s else None"><strong t-out="w.partner_id.name"/><small><t t-out="w.booking_id._job_name()"/>, <t t-out="day(w.create_date)"/></small></a></nav>
             </div>
             <div t-else="" class="ia-empty"><h3>Nothing to review</h3><p>AI reads each insight screenshot and approves the ones that match the public numbers. Only the doubtful ones land here.</p></div>
         </t>
@@ -650,7 +664,7 @@
                             <t t-set="stop" t-value="b._payout_block()"/>
                             <td class="ia-tick"><input type="checkbox" name="ids" t-att-value="b.id" t-att-data-amount="b.agreed_fee" t-att-disabled="'disabled' if stop else None" t-attf-aria-label="Tick #{b.partner_id.name}"/></td>
                             <td><a t-attf-href="/app/k/#{b.partner_id.id}"><strong t-out="b.payout_account_holder or b.payout_legal_name or b.partner_id.name"/></a><small t-if="b.partner_id.name != (b.payout_account_holder or b.payout_legal_name or b.partner_id.name)" t-out="b.partner_id.name"/><small t-if="stop" class="kp-late">Can't be paid: <t t-out="stop"/></small><button t-if="b.campaign_id.money_hold" class="ia-text" name="action" t-attf-value="release:#{b.campaign_id.id}" data-ia-confirm="Release every payout on this campaign?">Release</button></td>
-                            <td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}" t-out="b.campaign_id.name"/></td><td data-label="Bank" t-out="b.payout_bank_name or '-'"/><td data-label="Account" class="ia-mono" t-out="('ends ' + b.payout_account_number[-4:]) if b.payout_account_number else '-'"/>
+                            <td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}" t-out="b._job_name()"/></td><td data-label="Bank" t-out="b.payout_bank_name or '-'"/><td data-label="Account" class="ia-mono" t-out="('ends ' + b.payout_account_number[-4:]) if b.payout_account_number else '-'"/>
                             <td data-label="Amount" class="n"><b t-out="money(b.agreed_fee, 2)"/></td>
                             <td data-label="Pay by"><span t-attf-class="#{'kp-late' if b.payment_due_date and b.payment_due_date &lt; today else 'ia-soon' if b.payment_due_date and b.payment_due_date &lt;= soon else ''}" t-out="day(b.payment_due_date)"/></td>
                         </tr></tbody></table></div>
@@ -663,7 +677,7 @@
                 <div t-else="" class="ia-empty"><h3>No runs yet</h3><p>Tick payments under To pay and make one.</p></div>
             </t>
             <t t-else="">
-                <div class="ia-scroll" t-if="paid"><table class="ia-table"><thead><tr><th>Creator</th><th>Campaign</th><th class="n">Amount</th><th>Paid on</th><th>Reference</th></tr></thead><tbody><tr t-foreach="paid" t-as="b"><td><a t-attf-href="/app/k/#{b.partner_id.id}"><strong t-out="b.partner_id.name"/></a></td><td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}" t-out="b.campaign_id.name"/></td><td data-label="Amount" class="n" t-out="money(b.agreed_fee, 2)"/><td data-label="Paid on" t-out="day(b.paid_on)"/><td data-label="Reference" class="ia-mono" t-out="b._payout_ref() or '-'"/></tr></tbody></table></div>
+                <div class="ia-scroll" t-if="paid"><table class="ia-table"><thead><tr><th>Creator</th><th>Campaign</th><th class="n">Amount</th><th>Paid on</th><th>Reference</th></tr></thead><tbody><tr t-foreach="paid" t-as="b"><td><a t-attf-href="/app/k/#{b.partner_id.id}"><strong t-out="b.partner_id.name"/></a></td><td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}" t-out="b._job_name()"/></td><td data-label="Amount" class="n" t-out="money(b.agreed_fee, 2)"/><td data-label="Paid on" t-out="day(b.paid_on)"/><td data-label="Reference" class="ia-mono" t-out="b._payout_ref() or '-'"/></tr></tbody></table></div>
                 <div t-else="" class="ia-empty"><h3>No payments yet</h3><p>Payments you mark as paid are kept here.</p></div>
             </t>
             <section class="ia-block"><h2 class="ia-h2">For the books</h2><p class="ia-quiet">What brands paid in one month, with refunds, creator fees and margin.</p>
@@ -680,7 +694,7 @@
             <p class="ia-lede"><b t-out="money(run.total, 2)"/> to <t t-out="run.count"/> <t t-out="'creator' if run.count == 1 else 'creators'"/>.</p>
             <div class="ia-scroll"><table class="ia-table"><thead><tr><th>Creator</th><th>Campaign</th><th>Bank</th><th>Account</th><th>Reference</th><th class="n">Amount</th></tr></thead><tbody><tr t-foreach="rows" t-as="r"><t t-set="b" t-value="r['b']"/>
                 <td><a t-attf-href="/app/k/#{b.partner_id.id}"><strong t-out="b.payout_account_holder or b.partner_id.name"/></a><small t-if="b.partner_id.name != (b.payout_account_holder or b.partner_id.name)" t-out="b.partner_id.name"/><small t-if="r['stop']" class="kp-late">Can't be paid: <t t-out="r['stop']"/></small><small t-foreach="r['look']" t-as="note" class="ia-soon" t-out="note"/></td>
-                <td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}" t-out="b.campaign_id.name"/></td><td data-label="Bank" t-out="b.payout_bank_name or '-'"/><td data-label="Account" class="ia-mono" t-out="('ends ' + b.payout_account_number[-4:]) if b.payout_account_number else '-'"/><td data-label="Reference" class="ia-mono" t-out="b._payout_ref()"/><td class="n" data-label="Amount"><b t-out="money(b.agreed_fee, 2)"/></td></tr></tbody></table></div>
+                <td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}" t-out="b._job_name()"/></td><td data-label="Bank" t-out="b.payout_bank_name or '-'"/><td data-label="Account" class="ia-mono" t-out="('ends ' + b.payout_account_number[-4:]) if b.payout_account_number else '-'"/><td data-label="Reference" class="ia-mono" t-out="b._payout_ref()"/><td class="n" data-label="Amount"><b t-out="money(b.agreed_fee, 2)"/></td></tr></tbody></table></div>
             <form method="post" class="ia-block" t-if="run.state in ('ready', 'approved')"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                 <t t-if="run.state == 'ready'"><p t-if="not allowed" class="ia-quiet"><t t-out="why"/> <t t-if="others">Ask <t t-out="', '.join(others)"/>.</t></p>
                     <div class="ia-do"><button t-if="allowed" class="kp-btn kp-btn-hot" name="action" value="approve">Approve this run</button><button class="kp-btn kp-btn-quiet" name="action" value="cancel" data-ia-confirm="Cancel this run? The payments go back to the list.">Cancel it</button></div></t>
@@ -713,7 +727,8 @@
                     <td class="ia-acts"><button t-if="invites.get(u.id)" type="button" t-attf-data-ia-copy="inv_#{u.id}">Copy invite link</button><button t-if="u != user" name="action" t-attf-value="team_toggle:#{u.id}" t-attf-class="#{'is-bad' if u.active else ''}"><t t-out="'Switch off' if u.active else 'Switch on'"/></button></td></tr></tbody></table></div></form>
                 <form method="post" action="/app/settings/do" class="ia-inline"><input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="text" name="name" placeholder="Name" aria-label="Name" required="required"/><input type="email" name="email" placeholder="Work email" aria-label="Work email" required="required"/><select name="role" aria-label="Role"><option value="staff">Campaign staff</option><option value="manager">Campaign manager</option></select><button class="kp-btn kp-btn-quiet" name="action" value="team_add">Add person</button></form>
                 <p class="ia-quiet">Campaign staff run campaigns. Only campaign managers see bank and IC details and pay creators.</p></section>
-            <section class="ia-block"><h2 class="ia-h2">Backups</h2><p class="ia-quiet">A copy of the database is written every night. Last one: <t t-out="last_backup or 'none yet'"/>.</p>
+            <section class="ia-block" id="storage"><h2 class="ia-h2">Backups and storage</h2><p class="ia-quiet">A copy of the database is written every night. Last one: <t t-out="last_backup or 'none yet'"/>. Uploads, drafts and backups use <t t-out="disk['text']"/>.</p>
+                <p t-if="disk['low']" class="kp-flash kp-flash-warn">That's almost full. Make the volume bigger in Railway. When there's no room left, creators can only send drafts as links.</p>
                 <form method="post" action="/app/settings/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn kp-btn-quiet" name="action" value="backup">Back up now</button><a t-if="last_backup" class="kp-btn kp-btn-quiet" href="/instakol/backup/latest">Download the latest</a></form></section>
             <section class="ia-block"><h2 class="ia-h2">Advanced</h2><p class="ia-quiet">Accounting, invoices and technical settings live in the Odoo back office underneath. <a href="/odoo">Open Odoo</a></p></section>
         </t>

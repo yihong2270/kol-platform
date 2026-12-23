@@ -77,12 +77,19 @@ class KolCampaign(models.Model):
         """The campaign's creators or posts, archived ones too: a practice campaign keeps everything archived."""
         return self.with_context(active_test=False)[name]
 
-    @api.depends("budget", "booking_ids.state", "booking_ids.agreed_fee", "booking_ids.proposed_rate",
+    def _counted(self):
+        """The bookings that make up this campaign's money. Left out: whoever is gone, a stage that was added and isn't paid yet, and the
+        company's own creators on a campaign it bought, because it pays those itself."""
+        self.ensure_one()
+        open_plan = self.state in ("draft", "proposed") or not self.is_self_serve
+        return self._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined") and (open_plan or self.is_own or b.state != "shortlisted") and (self.is_own or not b.is_own))
+
+    @api.depends("budget", "state", "booking_ids.state", "booking_ids.agreed_fee", "booking_ids.proposed_rate", "booking_ids.is_own",
                  "booking_ids.fee_locked", "booking_ids.client_price", "post_ids.views", "post_ids.engagements")
     def _compute_totals(self):
         for campaign in self:
-            bookings = campaign._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined"))
-            campaign.booking_count = len(bookings)
+            bookings = campaign._counted()
+            campaign.booking_count = len(campaign._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined")).partner_id)
             campaign.total_client = sum(bookings.mapped("client_price"))
             campaign.total_fees = sum(b.agreed_fee if b.fee_locked else b.proposed_rate for b in bookings)
             campaign.margin = campaign.total_client - campaign.total_fees
@@ -91,7 +98,8 @@ class KolCampaign(models.Model):
             posts = campaign._all("post_ids").filtered(lambda p: p.booking_id.state not in ("cancelled", "declined"))
             campaign.total_views = sum(posts.mapped("views"))
             campaign.total_engagements = sum(posts.mapped("engagements"))
-            campaign.cost_per_view = campaign.total_client / campaign.total_views if campaign.total_views else 0.0
+            bought = sum(posts.filtered(lambda p: p.booking_id in bookings).mapped("views"))
+            campaign.cost_per_view = campaign.total_client / bought if bought else 0.0
 
     @api.depends("booking_ids.state", "booking_ids.insights_due_date", "booking_ids.submission_ids.state")
     def _compute_progress(self):
@@ -104,8 +112,7 @@ class KolCampaign(models.Model):
                 [("booking_id.campaign_id", "=", campaign.id), ("state", "=", "review")])
             campaign.overdue_count = len(bookings.filtered("insights_overdue"))
             campaign.posts_missing = sum(
-                max(max(b.posts_expected, 1) - len(b.post_ids), 0)
-                for b in bookings if b.state in ("approved", "posted") and campaign.state == "running")
+                b._missing() for b in bookings if b.state in ("approved", "posted") and campaign.state == "running" and (not b.stage_id or b.stage_id._begun()))
 
     def _expand_states(self, states, domain):
         return [key for key, _label in self._fields["state"].selection]

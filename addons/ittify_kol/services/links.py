@@ -127,7 +127,7 @@ def profile(link):
         handle = external = hit.group(0) if hit else ""
     elif platform == "facebook":
         if first == "profile.php":
-            handle = external = query.get("id", "") if query.get("id", "").isdigit() else ""
+            handle = external = query.get("id", "") if query.get("id", "").isdecimal() else ""
         elif first in ("people", "pages", "p"):  # /people/Name/1000..., /pages/Name/123, /p/Name-1000...
             hit = re.search(r"(\d{5,})$", path[-1])
             handle = external = hit.group(1) if hit else ""

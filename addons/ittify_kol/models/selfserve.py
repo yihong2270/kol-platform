@@ -14,8 +14,10 @@ from odoo.addons.queue_job.job import identity_exact
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import format_datetime
 
-from ..services import ai, config, mix, notes, words
+from ..services import ai, config, makes, mix, notes, words
+from .reference import TIMEZONE
 
 _logger = logging.getLogger(__name__)
 
@@ -65,14 +67,14 @@ class KolCampaignSelfServe(models.Model):
     amount_free = fields.Monetary("Paid but not yet placed", compute="_compute_committed")
     est_views = fields.Integer("Expected views", compute="_compute_committed")
 
-    @api.depends("booking_ids.state", "booking_ids.client_price", "amount_paid", "amount_refunded")
+    @api.depends("state", "booking_ids.state", "booking_ids.client_price", "amount_paid", "amount_refunded")
     def _compute_committed(self):
         for campaign in self:
-            live = campaign._all("booking_ids").filtered(lambda b: b.state in COMMITTED)
+            live = campaign._counted().filtered(lambda b: b.state in COMMITTED)
             campaign.amount_committed = sum(live.mapped("client_price"))
             campaign.amount_free = max(0.0, campaign.amount_paid - campaign.amount_refunded - campaign.amount_committed) \
                 if campaign.amount_paid else 0.0
-            campaign.est_views = sum(live.mapped("median_views"))
+            campaign.est_views = sum(b._expected_views() for b in campaign._all("booking_ids").filtered(lambda b: b.state in COMMITTED))
 
     # ------------------------------------------------------------ planning
 
@@ -121,9 +123,13 @@ class KolCampaignSelfServe(models.Model):
         views = views or reactions * UNSEEN
         return ((reactions or views * REACTING) if objective == "engagement" else views) ** SPREAD
 
-    def _worth(self, partner, account):
-        """What this account should bring this brand. Proved accounts come first when the numbers are close."""
-        return self._brings(self.objective, account.followers, account.median_views, account.engagement_rate) * (1.1 if account.verified_by else 1.0)
+    def _worth(self, partner, account, make="any"):
+        """What one post on this account should bring this brand. Proved accounts come first when the numbers are close."""
+        if make == "story":  # nobody outside can see how many people watch a Story, so this goes by the followers
+            brings = self._brings(self.objective, 0, account.followers * makes.STORY_SEEN, 0)
+        else:
+            brings = self._brings(self.objective, account.followers, account.median_views, account.engagement_rate)
+        return brings * (1.1 if account.verified_by else 1.0)
 
     def _offers(self, partner):
         """[(account, price, what they make)]: every way this campaign could book them. Someone with only a Story price isn't planned by itself:
@@ -132,9 +138,9 @@ class KolCampaignSelfServe(models.Model):
         rates = {code: rate for code, rate in self._rates(partner).items() if (not wanted or code in wanted) and not rate._is_story()}
         return [(a, rates[a.platform].price, rates[a.platform].content_format or "") for a in partner.kol_account_ids if a.platform in rates]
 
-    def _options(self, taken):
-        """Every creator still bookable for this brief, once for each account, the way services/mix.py wants them."""
-        cache, Booking, found = self.match_cache or {}, self.env["kol.booking"], []
+    def _fitting(self, taken):
+        """[(creator, how well they suit the brief, 0 to 1)]: everyone who can still be booked for it."""
+        cache, found = self.match_cache or {}, []
         read = any(isinstance(hit.get("fit"), (int, float)) for hit in cache.values())
         for partner in self.env["res.partner"].browse([int(k) for k in cache]).exists() - taken:
             hit = cache[str(partner.id)]
@@ -148,11 +154,14 @@ class KolCampaignSelfServe(models.Model):
                 weight *= UNREAD
             elif self.niche_ids and not (partner.kol_niche_ids & self.niche_ids or self._keen(partner)):
                 weight *= OFF_NICHE
-            for account, fee, kind in self._offers(partner):
-                worth = weight * self._worth(partner, account)
-                if worth > 0:
-                    found.append((worth, Booking._with_markup(fee), partner.id, account, fee, kind))
+            found.append((partner, weight))
         return found
+
+    def _options(self, taken):
+        """Everyone who fits, once for each account, the way services/mix.py wants them: (worth, price, who, account, fee, what they call it)."""
+        marked = self.env["kol.booking"]._with_markup
+        found = [(weight * self._worth(partner, account), marked(fee), partner.id, account, fee, kind) for partner, weight in self._fitting(taken) for account, fee, kind in self._offers(partner)]
+        return [option for option in found if option[0] > 0]
 
     def _keen(self, partner):
         """Filled in by models/deals.py: they asked for this job themselves."""
@@ -176,6 +185,8 @@ class KolCampaignSelfServe(models.Model):
         keep = keep if keep is not None else self.booking_ids.filtered(lambda b: b.state == "shortlisted")
         (self.booking_ids.filtered(lambda b: b.state == "shortlisted") - keep).unlink()
         self._rank_roster(explain=False)
+        if self.group_ids:
+            return self._cast(keep)
         options = self._options(keep.partner_id)
         money, places = self.budget - sum(keep.mapped("client_price")), config.get_int(self.env, "max_creators", 12) - len(keep)
         if self._explain(mix.closest(options, money, places, 50)):
@@ -319,7 +330,9 @@ class KolCampaignSelfServe(models.Model):
             if campaign.payment_state not in ("paid", "partly_refunded") or campaign.is_own or campaign.money_hold or campaign.amount_free < 1:
                 continue
             today = fields.Date.context_today(self)
-            if campaign.state == "approved" and not campaign.cancelled_on and (not campaign.start_date or campaign.start_date > today):
+            if campaign.group_ids:
+                campaign._recast()
+            elif campaign.state == "approved" and not campaign.cancelled_on and (not campaign.start_date or campaign.start_date > today):
                 # One for each creator lost, never five small ones for a big one. Once posting starts it is too late to brief someone new.
                 everyone = campaign._all("booking_ids")
                 gone = everyone.filtered(lambda b: b.state in ("declined", "cancelled"))
@@ -382,8 +395,8 @@ class KolCampaignSelfServe(models.Model):
     def _brand_letter(self, booking):
         """Creators stay anonymous to the brand until they accept: Creator A, B, C..."""
         self.ensure_one()
-        order = self.booking_ids.sorted("id")
-        index = list(order.ids).index(booking.id) if booking.id in order.ids else 0
+        people = list(dict.fromkeys(self.booking_ids.filtered(lambda b: not b.is_own or self.is_own).sorted("id").partner_id.ids))
+        index = people.index(booking.partner_id.id) if booking.partner_id.id in people else 0
         letters = string.ascii_uppercase
         return letters[index % 26] + (str(index // 26 + 1) if index >= 26 else "")
 
@@ -399,10 +412,17 @@ class KolBookingOffer(models.Model):
     ended_how = fields.Selection([("no", "Said no"), ("late", "Didn't answer"), ("withdrew", "Withdrew"), ("missed", "Didn't post")],
                                  string="Why it ended", readonly=True, copy=False, index=True)
 
+    def _expected_views(self):
+        """What this booking should bring. A Story's viewers can't be known beforehand, so it adds nothing here."""
+        self.ensure_one()
+        return 0 if self.stage_id.make == "story" else (self.median_views or 0) * max(self.posts_expected if self.stage_id else 1, 1)
+
     def _send_offer(self):
+        """One offer for each creator, whatever they'd do on the campaign."""
         hours = config.get_int(self.env, "offer_hours", 48)
         template = self.env.ref("ittify_kol.mail_template_kol_offer", raise_if_not_found=False)
-        for booking in self.sudo():
+        for pack in self.sudo()._packs():
+            booking = pack[:1]
             partner = booking.partner_id
             if not partner.kol_sample and not partner.with_context(active_test=False).user_ids:
                 try:
@@ -410,40 +430,49 @@ class KolBookingOffer(models.Model):
                 except UserError as exc:
                     _logger.warning("No portal login for %s: %s", partner.name, exc)
             deadline = fields.Datetime.now() + timedelta(hours=hours)
-            if booking.campaign_id.is_own:  # nobody else is waiting for this one
-                deadline = max(deadline, fields.Datetime.to_datetime(booking.campaign_id.end_date) + timedelta(hours=16))
-            booking.write({"state": "offered", "offer_deadline": deadline})
+            if booking.is_own:  # nobody else is waiting for this one
+                deadline = max(deadline, fields.Datetime.to_datetime(booking._by()) + timedelta(hours=16))
+            elif booking.stage_id:  # an answer has to come before the last day of what they'd do first
+                deadline = min(deadline, max(fields.Datetime.to_datetime(booking._by()) - timedelta(hours=8), fields.Datetime.now() + timedelta(hours=6)))
+            pack.write({"state": "offered", "offer_deadline": deadline})
             if template and partner.email:
                 template.send_mail(booking.id, force_send=False)
-            notes.post(booking, _("Offer sent; answer due within %s hours.", hours))
+            notes.post(booking, _("Offer sent. An answer is due by %s.", format_datetime(self.env, deadline, tz=TIMEZONE, dt_format="d MMM, HH:mm")))
+
+    def _offer(self):
+        """Everything this creator is being offered on the campaign: they say yes or no to all of it."""
+        self.ensure_one()
+        offer = self._mine().filtered(lambda b: b.state == "offered")
+        if self not in offer:
+            raise UserError(_("This offer is no longer open."))
+        return offer
 
     def action_kol_accept(self):
-        for booking in self.sudo():
-            if booking.state != "offered":
-                raise UserError(_("This offer is no longer open."))
-            booking.write({"agreed_fee": booking.proposed_rate, "fee_locked": True, "state": "approved"})
-            notes.post(booking, _("%s accepted the offer.", booking.partner_id.name))
-            campaign = booking.campaign_id
-            if not campaign.is_own and not campaign.booking_ids.filtered(lambda b: b.state in OPEN_OFFER):
+        for pack in self.sudo()._packs():
+            offer = pack[:1]._offer()
+            for booking in offer:
+                booking.write({"agreed_fee": booking.proposed_rate, "fee_locked": True, "state": "approved"})
+            notes.post(offer[:1], _("%s accepted the offer.", offer[:1].partner_id.name))
+            campaign = offer.campaign_id
+            if not campaign.is_own and not campaign.booking_ids.filtered(lambda b: b.state in OPEN_OFFER and not b.is_own):
                 campaign._notify_brand("mail_template_brand_confirmed")
         return True
 
     def action_kol_decline(self, reason="", how="no"):
-        for booking in self.sudo():
-            if booking.state != "offered":
-                raise UserError(_("This offer is no longer open."))
-            booking._end(how, reason)
-            notes.post(booking, _("%(name)s declined the offer. %(reason)s", name=booking.partner_id.name, reason=reason or ""))
+        for pack in self.sudo()._packs():
+            offer = pack[:1]._offer()
+            offer._end(how, reason)
+            notes.post(offer[:1], _("%(name)s declined the offer. %(reason)s", name=offer[:1].partner_id.name, reason=reason or ""))
         return True
 
     def _end(self, how, reason=""):
         """This creator won't do the job. Their share is free again: for someone else, or for the brand."""
-        for booking in self.sudo():
-            booking.write({"state": "declined", "ended_how": how, "decline_reason": (reason or "")[:200]})
-            booking.campaign_id._fill_or_refund()
+        self.sudo().write({"state": "declined", "ended_how": how, "decline_reason": (reason or "")[:200]})
+        self.sudo().campaign_id._fill_or_refund()
 
     @api.model
     def _cron_expire_offers(self):
         expired = self.sudo().search([("state", "=", "offered"), ("offer_deadline", "<", fields.Datetime.now())])
-        self.env["kol.campaign"]._each(expired, lambda b: b.action_kol_decline(_("No answer before the deadline."), "late") if b.state == "offered" else None)
+        why = _("No answer before the deadline.")
+        self.env["kol.campaign"]._each(expired, lambda b: b.action_kol_decline(why, "late") if b.state == "offered" else None)
         return True

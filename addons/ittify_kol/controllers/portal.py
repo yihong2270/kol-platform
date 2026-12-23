@@ -6,19 +6,23 @@ The pages use their own light layout (no Odoo web client), so they load fast on 
 """
 import base64
 import re
+from datetime import datetime, timedelta
 from urllib.parse import quote
 
 from odoo import _, fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
-from ..services import connect, notes
+from ..services import connect, dates, makes, notes
+from ..services.roster_csv import ints
 from odoo.tools import format_date
 
 from odoo.addons.portal.controllers.portal import CustomerPortal
 
 MAX_FILES = 10
 MAX_BYTES = 15 * 1024 * 1024
+DRAFT_BYTES = 100 * 1024 * 1024  # a minute of video from a phone; bigger ones go in as a link
+MOST_AT_ONCE = 160 * 1024 * 1024  # what odoo/Caddyfile lets through to these two addresses. Odoo stops at 128 by itself
 ALLOWED_TYPES = ("image/png", "image/jpeg", "image/webp", "image/heic", "video/mp4", "video/quicktime")
 IC_PATTERN = re.compile(r"^\d{6}-?\d{2}-?\d{4}$")
 VISIBLE_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed", "paid")
@@ -86,14 +90,7 @@ class KolPortal(CustomerPortal):
             return f"{currency.symbol} {amount:,.{digits}f}"
 
         def day(date, pattern="EEE d MMM"):
-            if not date:
-                return ""
-            other_year = date.year != fields.Date.context_today(partner).year
-            if (env.lang or "").startswith("zh"):  # the year first, the weekday last
-                pattern = ("y年" if other_year else "") + "M月d日" + (" EEE" if "EEE" in pattern else "")
-            elif other_year:
-                pattern += " y"
-            return format_date(env, date, date_format=pattern)
+            return self._day(partner, date, pattern)
 
         active = env["res.lang"].sudo().search([("code", "in", [code for code, _label in LANGUAGES])]).mapped("code")
         practice = values["campaign"] if values.get("campaign") and values["campaign"].is_practice else False
@@ -113,64 +110,83 @@ class KolPortal(CustomerPortal):
         )
         return request.render(template, values)
 
+    @staticmethod
+    def _day(partner, date, pattern="EEE d MMM"):
+        if not date:
+            return ""
+        if isinstance(date, datetime):  # a moment is stored in UTC, and people read it on their own day
+            date = fields.Datetime.context_timestamp(partner, date - timedelta(seconds=1)).date()
+        other_year = dates.far(date, fields.Date.context_today(partner))
+        if (request.env.lang or "").startswith("zh"):  # the year first, the weekday last
+            pattern = ("y年" if other_year else "") + "M月d日" + (" EEE" if "EEE" in pattern else "")
+        elif other_year:
+            pattern += " y"
+        return format_date(request.env, date, date_format=pattern)
+
+    def _jobs(self, bookings):
+        """One row for each campaign, however many stages: (what comes next on it, what all of it pays)."""
+        return [{"next": pack._next_job(), "all": pack, "fee": sum(b.proposed_rate if b.state == "offered" else b.agreed_fee for b in pack)} for pack in bookings._packs()]
+
     def _todos(self, partner, bookings):
         """What the KOL needs to do next, most urgent first."""
         today = fields.Date.context_today(partner)
-        todos = []
+        todos, seen = [], set()
+
+        def add(kind, booking, title, cta, anchor, due=False, days=None, urgency="normal", note=False):
+            days = days if days is not None else (due - today).days if due else 99
+            todos.append({"kind": kind, "booking": booking, "url": f"/my/kol/booking/{booking.id}#{anchor}", "title": title, "cta": cta, "due": due, "days": days, "urgency": urgency, "note": note})
+
         for booking in bookings:
-            campaign = booking.campaign_id
-            url = f"/my/kol/booking/{booking.id}"
+            campaign, stage = booking.campaign_id, booking.stage_id
+            who, job, here = campaign.client_id.commercial_partner_id.name, stage.name if stage and len(booking._mine()) > 1 else "", f"s{booking.id}" if stage else ""
             if booking.state == "offered":
-                hours = max(0, int((booking.offer_deadline - fields.Datetime.now()).total_seconds() // 3600)) \
-                    if booking.offer_deadline else 48
-                todos.append({
-                    "kind": "offer", "booking": booking, "url": url + "#offer",
-                    "title": _("New offer: %s", campaign.name), "cta": _("See the offer"),
-                    "due": booking.offer_deadline.date() if booking.offer_deadline else False, "days": -1,
-                    "urgency": "soon",
-                    "note": _("Answer within %s hours, or it goes to another creator.", hours),
-                })
+                if (campaign.id, "offer") not in seen or not stage:
+                    seen.add((campaign.id, "offer"))
+                    offered = booking._mine().filtered(lambda b: b.state == "offered")
+                    more = stage and booking._mine().filtered(lambda b: b.state not in ("offered", "declined", "cancelled"))
+                    hours = max(0, int((booking.offer_deadline - fields.Datetime.now()).total_seconds() // 3600)) if booking.offer_deadline else 48
+                    title = _("One more stage: %s", stage.name) if more and len(offered) == 1 else _("More stages: %s", campaign.name) if more else _("New offer: %s", campaign.name)
+                    note = _("Answer within %s hours, or it goes to another creator.", hours) if hours <= 72 and not booking.is_own else _("Answer by %s.", self._day(partner, booking.offer_deadline))
+                    add("offer", booking, title, _("See the offer"), "offer", booking.offer_deadline, -1, "soon", note)
                 continue
             if booking.state == "insights_due" and not booking.post_ids:
                 last = booking._last_day()
-                todos.append({
-                    "kind": "post", "booking": booking, "url": url + "#post", "title": _("Add your post link"), "cta": _("Add post link"), "due": last, "days": (last - today).days,
-                    "urgency": "late" if last < today else "soon", "note": _("The campaign is over. Without a link by then, the job closes without payment.")})
+                add("post", booking, _("Add your post link"), _("Add post link"), "post", last, None, "late" if last < today else "soon", _("The campaign is over. Without a link by then, the job closes without payment."))
                 continue
             if booking.ship_state == "ask" and booking.state == "approved":
-                todos.append({
-                    "kind": "address", "booking": booking, "url": url + "#product", "title": _("Say where to send the product"), "cta": _("Add your address"), "due": False, "days": 0,
-                    "urgency": "soon", "note": _("%s needs an address before it can send anything.", campaign.client_id.commercial_partner_id.name)})
+                add("address", booking, _("Say where to send the product"), _("Add your address"), "product", False, 0, "soon", _("%s needs an address before it can send anything.", who))
+            if booking.move_ok == "ask" and stage.move_to:
+                add("move", booking, _("New dates for %s?", stage.name), _("Answer"), here, stage.move_by, 0, "soon", _("%s would like to move it. Your fee stays the same.", who))
             if booking.state == "insights_due":
                 rejected = booking.submission_ids.filtered(lambda s: s.state == "rejected")
-                waiting = booking.post_ids.filtered(
+                waiting = booking.post_ids.filtered(lambda p: p._waits_for_creator()) if stage else booking.post_ids.filtered(
                     lambda p: not booking.submission_ids.filtered(lambda s: s.post_id == p and s.state != "rejected"))
-                if waiting or not booking.post_ids:
-                    days = (booking.insights_due_date - today).days if booking.insights_due_date else 0
-                    todos.append({
-                        "kind": "insights", "booking": booking, "url": url + "#insights",
-                        "title": _("Send clearer screenshots") if rejected and waiting else _("Upload your insight screenshots"),
-                        "cta": _("Upload screenshots"),
-                        "due": booking.insights_due_date, "days": days,
-                        "urgency": "late" if days < 0 else ("soon" if days <= 3 else "normal"),
-                        "note": rejected[:1].reject_reason if rejected and waiting else False,
-                    })
-            elif booking.state in ("approved", "posted") and campaign.state == "running":
-                missing = max(booking.posts_expected, 1) - len(booking.post_ids)
-                if missing > 0:
-                    todos.append({
-                        "kind": "post", "booking": booking, "url": url + "#post",
-                        "title": _("Add your post link"), "cta": _("Add post link"),
-                        "due": campaign.end_date, "days": (campaign.end_date - today).days if campaign.end_date else 99,
-                        "urgency": "normal", "note": False,
-                    })
+                if waiting:
+                    due = min(waiting.mapped("due_on")) if stage else booking.insights_due_date
+                    days = (due - today).days if due else 0
+                    add("insights", booking, (_("Send clearer screenshots") if rejected else _("Upload your insight screenshots")) + (f": {job}" if job else ""), _("Upload screenshots"), here or "insights", due, days,
+                        "late" if days < 0 else "soon" if days <= 3 else "normal", rejected[:1].reject_reason if rejected else False)
+            draft = booking._draft_now() if booking.state == "approved" and not booking.post_ids else ""
+            if draft == "none" and booking._product_here():
+                due = booking._draft_due()
+                if (due - today).days <= 7:
+                    add("draft", booking, _("Send your draft: %s", job or campaign.name), _("Send my draft"), here, due, None, "late" if due < today else "soon" if (due - today).days <= 3 else "normal", _("%s wants to see it before it goes up.", who))
+            elif draft == "change":
+                add("draft", booking, _("One change: %s", job or campaign.name), _("See what they asked"), here, booking._by(), None, "soon", booking.draft_ids.sorted("id")[-1:].said)
+            missing = booking._missing()
+            if missing and booking.state in ("approved", "posted", "insights_due") and (stage and stage._begun() and draft in ("", "ok") or not stage and campaign.state == "running"):
+                last, due = booking._last_day(), booking._by()
+                over = bool(stage and due and today > due)
+                add("post", booking, (_("Post it and add the link: %s", job) if job else _("Add your post link")), _("Add post link"), here or "post", last if over else due, None if due else 99,
+                    "late" if over and last < today else "soon" if over or stage and (due - today).days <= 1 else "normal",
+                    (_("Its time is over. Without a link by then, what's missing isn't paid.") if booking.post_ids else _("Its time is over. Without a link by then, it closes without payment.")) if over else False)
         if partner.kol_account_ids and not partner._kol_verified() and not partner.kol_account_ids.filtered("verify_asked"):
             todos.append({
                 "kind": "verify", "booking": False, "url": "/my/kol/me#accounts",
                 "title": _("Show that your accounts are yours"), "cta": _("Verify my accounts"),
                 "due": False, "days": 98, "urgency": "normal", "note": _("It takes a minute, and brands see a verified mark."),
             })
-        if (bookings.filtered(lambda b: not b.campaign_id.is_own) or partner.kol_application == "new") and not partner.kol_details_received:
+        if (bookings.filtered(lambda b: not b.is_own) or partner.kol_application == "new") and not partner.kol_details_received:
             todos.append({
                 "kind": "details", "booking": False, "url": "/my/kol/me#payment",
                 "title": _("Add your payment details"), "cta": _("Add payment details"),
@@ -210,9 +226,9 @@ class KolPortal(CustomerPortal):
             "partner": partner,
             "todos": self._todos(partner, open_bookings),
             "deal_count": len(request.env["kol.campaign"].sudo()._deals_for(partner)),
-            "open_bookings": open_bookings,
-            "on_the_way": sum(open_bookings.filtered(lambda b: not b.campaign_id.is_own).mapped("agreed_fee")),
-            "paid_total": sum(bookings.filtered(lambda b: b.state == "paid" and not b.campaign_id.is_own).mapped("agreed_fee")),
+            "open_jobs": self._jobs(open_bookings),
+            "on_the_way": sum(open_bookings.filtered(lambda b: not b.is_own).mapped("agreed_fee")),
+            "paid_total": sum(bookings.filtered(lambda b: b.state == "paid" and not b.is_own).mapped("agreed_fee")),
         })
 
     @http.route("/my/kol/campaigns", type="http", auth="user")
@@ -220,11 +236,11 @@ class KolPortal(CustomerPortal):
         partner = self._kol_partner()
         if not partner:
             return request.redirect("/my")
-        bookings = self._kol_bookings(partner)
+        jobs = self._jobs(self._kol_bookings(partner))
         return self._kol_render("ittify_kol.portal_campaigns", "campaigns", {
             "partner": partner.sudo(),
-            "open_bookings": bookings.filtered(lambda b: b.state in OPEN_STATES),
-            "past_bookings": bookings.filtered(lambda b: b.state == "paid"),
+            "open_jobs": [j for j in jobs if j["all"].filtered(lambda b: b.state in OPEN_STATES)],
+            "past_jobs": [j for j in jobs if not j["all"].filtered(lambda b: b.state in OPEN_STATES)],
         })
 
     @http.route("/my/kol/money", type="http", auth="user")
@@ -234,13 +250,13 @@ class KolPortal(CustomerPortal):
             return request.redirect("/my")
         partner = partner.sudo()
         bookings = self._kol_bookings(partner)
-        direct = bookings.filtered(lambda b: b.campaign_id.is_own and b.state != "offered")
-        bookings = bookings.filtered(lambda b: not b.campaign_id.is_own and b.state != "offered")
+        direct = bookings.filtered(lambda b: b.is_own and b.state != "offered")
+        bookings = bookings.filtered(lambda b: not b.is_own and b.state != "offered")
         paid = bookings.filtered(lambda b: b.state == "paid")
         year = fields.Date.context_today(partner).year
         return self._kol_render("ittify_kol.portal_money", "money", {
             "partner": partner, "direct": direct,
-            "pending": bookings - paid,
+            "pending": (bookings - paid).sorted(lambda b: b.payment_due_date or fields.Date.today()),
             "paid": paid.sorted(lambda b: b.paid_on or b.write_date.date(), reverse=True),
             "on_the_way": sum((bookings - paid).mapped("agreed_fee")),
             "paid_year": sum(b.agreed_fee for b in paid if (b.paid_on or b.write_date.date()).year == year),
@@ -251,6 +267,7 @@ class KolPortal(CustomerPortal):
 
     @http.route(["/my/kol/me", "/my/kol/details"], type="http", auth="user", methods=["GET", "POST"])
     def kol_me(self, **post):
+        """Their profile: accounts and prices, their numbers, and how they're paid."""
         partner = self._kol_partner()
         if not partner:
             return request.redirect("/my")
@@ -263,7 +280,7 @@ class KolPortal(CustomerPortal):
                 return request.redirect("/my/kol/me?message=" + quote(_("Payment details saved.")))
         bank = partner.bank_ids[:1]
         return self._kol_render("ittify_kol.portal_me", "me", {
-            "partner": partner, "accounts": partner.with_context(active_test=False).kol_account_ids,
+            "partner": partner, "accounts": partner.with_context(active_test=False).kol_account_ids, **self._story_price(partner),
             "stories": [a._story() for a in partner.kol_account_ids if a.last_tracked or a.followers],
             "errors": errors,
             "form": {k: v for k, v in post.items() if k in ("email", "phone", "bank_name", "acc_holder")} if errors else {},
@@ -275,6 +292,16 @@ class KolPortal(CustomerPortal):
             "niches": request.env["kol.niche"].sudo().search([]), "talk": request.env["kol.language"].sudo().search([]),
             "codes": {a.id: a._code() for a in partner.with_context(active_test=False).kol_account_ids if not a.verified_by},
         })
+
+    @staticmethod
+    def _story_price(partner):
+        """A Story has its own price. Whoever never gave one is asked for it, and sees what offers go by until then."""
+        accounts = partner.with_context(active_test=False).kol_account_ids.filtered(lambda a: a.platform == "instagram")
+        rates = partner.kol_rate_ids.filtered(lambda r: r.platform == "instagram" and r.price > 0)
+        if not accounts or rates.filtered(lambda r: makes.kind("instagram", r.content_format) == "story"):
+            return {"story_on": 0, "story_guess": 0}
+        usual = min(rates.filtered(lambda r: makes.kind("instagram", r.content_format) == "reel").mapped("price"), default=0)
+        return {"story_on": accounts[0].id, "story_guess": makes.story_guess(usual) if usual else 0}
 
     @http.route("/my/kol/lang/<string:code>", type="http", auth="user")
     def kol_language(self, code, back="/my/kol", **kw):
@@ -340,16 +367,18 @@ class KolPortal(CustomerPortal):
             return request.redirect("/my/kol")
         partner = booking.partner_id
         env = request.env
+        jobs = booking._mine().filtered(lambda b: b.state in VISIBLE_STATES)
+        offer = jobs.filtered(lambda b: b.state == "offered")
         return self._kol_render("ittify_kol.portal_booking", "campaigns", {
             "partner": partner,
-            "booking": booking,
+            "booking": booking, "offer": offer, "jobs": jobs - offer, "gone": booking._mine() - jobs if booking.stage_id else booking.browse(), "parcel": booking._parcel_booking(), "next_job": (jobs - offer)._next_job() if jobs - offer else booking,
             "campaign": booking.campaign_id,
             "bank": partner.bank_ids[:1],
             "bank_tail": (partner.bank_ids[:1].acc_number or "")[-4:],
             "platforms": dict(env["kol.post"]._fields["platform"]._description_selection(env)),
-            "last_day": booking._last_day() if booking.state == "insights_due" and not booking.post_ids and not booking.campaign_id.is_own else False,
+            "last_day": booking._last_day() if booking.state == "insights_due" and not booking.post_ids and not booking.is_own else False,
             "max_files": MAX_FILES,
-            "max_mb": MAX_BYTES // (1024 * 1024),
+            "max_mb": MAX_BYTES // (1024 * 1024), "draft_mb": DRAFT_BYTES // (1024 * 1024),
         })
 
     # ------------------------------------------------------------ actions
@@ -359,14 +388,15 @@ class KolPortal(CustomerPortal):
         booking = self._kol_booking(booking_id)
         if not booking or booking.state != "offered":
             return request.redirect("/my/kol?error=" + quote(_("This offer is no longer open.")))
+        booking = booking._offer()[:1]
         if answer == "accept":
-            if booking.campaign_id.delivery == "ship":
+            if booking.campaign_id.delivery == "ship" and not booking._parcel_booking().ship_state:
                 if len((kw.get("ship_to") or "").strip()) < 12:
                     return request.redirect(f"/my/kol/booking/{booking.id}?error=" + quote(_("Add the address the product should go to, then accept.")) + "#offer")
                 booking.ship_to = kw["ship_to"].strip()[:600]
             booking.action_kol_accept()
             return request.redirect(f"/my/kol/booking/{booking.id}?message=" + quote(
-                _("You're booked. Post between the campaign dates, then paste your link here.")))
+                _("You're booked. Everything you have to do is on this page, with its date.") if booking.stage_id else _("You're booked. Post between the campaign dates, then paste your link here.")))
         booking.action_kol_decline((reason or "")[:200])
         if booking.campaign_id.is_practice:
             return request.redirect(f"/brand/c/{booking.campaign_id.id}")
@@ -377,31 +407,68 @@ class KolPortal(CustomerPortal):
         booking = self._kol_booking(booking_id)
         if not booking:
             return request.redirect("/my/kol")
-        back = f"/my/kol/booking/{booking.id}"
+        back, anchor = f"/my/kol/booking/{booking.id}", f"#s{booking.id}" if booking.stage_id else "#post"
         try:
             if take_off:
                 booking.post_ids.filtered(lambda p: str(p.id) == take_off)._take_off()
-                return request.redirect(back + "?message=" + quote(_("Link removed.")) + "#post")
+                return request.redirect(back + "?message=" + quote(_("Link removed.")) + anchor)
             if booking.state not in ("approved", "posted", "insights_due"):
                 raise UserError(_("This job isn't waiting for a post."))
             request.env["kol.security.event"].sudo()._limit("post links", 60, 3600, f"user{request.env.uid}")
             post = booking._add_post(url, "story" if content_format == "story" else "")
         except UserError as exc:
-            return request.redirect(back + "?error=" + quote(exc.args[0]) + "#post")
+            return request.redirect(back + "?error=" + quote(exc.args[0]) + anchor)
+        if post.early:
+            return request.redirect(back + "?error=" + quote(_("Saved, but the brand hadn't seen a draft yet. Our team looks at it before you're paid.")) + anchor)
         if post.odd:
-            return request.redirect(back + "?error=" + quote(_("Saved, but it looks like someone else's post. If you pasted the wrong link, remove it and add yours.")) + "#post")
-        return request.redirect(back + "?message=" + quote(_("Post link saved.")) + "#post")
+            return request.redirect(back + "?error=" + quote(_("Saved, but it looks like someone else's post. If you pasted the wrong link, remove it and add yours.")) + anchor)
+        return request.redirect(back + "?message=" + quote(_("Post link saved.")) + anchor)
+
+    @http.route("/my/kol/booking/<int:booking_id>/draft", type="http", auth="user", methods=["POST"], max_content_length=MOST_AT_ONCE)
+    def kol_draft(self, booking_id, link="", words="", **kw):
+        """What they made, for the brand to see before it goes up: a file from the phone, or a link to it."""
+        booking = self._kol_booking(booking_id)
+        if not booking:
+            return request.redirect("/my/kol")
+        back = f"/my/kol/booking/{booking.id}"
+        request.env["kol.security.event"].sudo()._limit("drafts", 30, 3600, f"user{request.env.uid}")
+        try:
+            files, uploads = [], [f for f in request.httprequest.files.getlist("files") if f and f.filename][:5]
+            if uploads and request.env["kol.setup"].sudo()._storage()["full"]:
+                raise UserError(_("Files can't be taken right now. Paste a link to it instead."))
+            for upload in uploads:
+                data = upload.read(DRAFT_BYTES + 1)
+                if len(data) + sum(len(f[2]) for f in files) > DRAFT_BYTES or (upload.mimetype or "") not in ALLOWED_TYPES or not looks_like(data, upload.mimetype):
+                    raise UserError(_("Send a video or picture under %s MB, or paste a link to it.", DRAFT_BYTES // (1024 * 1024)))
+                files.append((upload.filename[:120], upload.mimetype, data))
+            draft = booking._send_draft(link, words, files)
+        except UserError as exc:
+            return request.redirect(back + "?error=" + quote(exc.args[0]) + f"#s{booking.id}")
+        return request.redirect(back + "?message=" + quote(_("Sent. Post it on the dates below.") if draft.state == "shown" else _("Sent. We tell you as soon as they answer.")) + f"#s{booking.id}")
+
+    @http.route("/my/kol/booking/<int:booking_id>/move", type="http", auth="user", methods=["POST"])
+    def kol_move(self, booking_id, answer="", **kw):
+        """The brand wants other dates for a stage."""
+        booking = self._kol_booking(booking_id)
+        if not booking:
+            return request.redirect("/my/kol")
+        back = f"/my/kol/booking/{booking.id}"
+        try:
+            booking._answer_move(answer == "yes")
+        except UserError as exc:
+            return request.redirect(back + "?error=" + quote(exc.args[0]))
+        return request.redirect(back + "?message=" + quote(_("Thanks. We tell you once everyone has answered.") if booking.move_ok else _("Thanks. The dates below are final.")) + f"#s{booking.id}")
 
     @http.route("/my/kol/booking/<int:booking_id>/product", type="http", auth="user", methods=["POST"])
     def kol_product(self, booking_id, action="", ship_to="", **kw):
         """Where the parcel goes, and that it arrived."""
         booking = self._kol_booking(booking_id)
-        if not booking or booking.state not in ("approved", "posted"):
+        if not booking or not booking._mine().filtered(lambda b: b.state in ("approved", "posted")):
             return request.redirect("/my/kol")
-        back = f"/my/kol/booking/{booking.id}?"
+        back, booking = f"/my/kol/booking/{booking.id}?", booking._parcel_booking()
         if action == "got":
             booking._got()
-            return request.redirect(back + "message=" + quote(_("Good. Now make your post.")) + "#post")
+            return request.redirect(back + "message=" + quote(_("Good. Now make your post.")))
         if len(ship_to.strip()) < 12:
             return request.redirect(back + "error=" + quote(_("Type the full address, with the postcode.")) + "#product")
         booking._send_to(ship_to)
@@ -427,25 +494,29 @@ class KolPortal(CustomerPortal):
         form, env = request.httprequest.form, request.env
 
         def picked(model, field):
-            return env[model].sudo().browse([int(v) for v in form.getlist(field) if v.isdigit()][:8]).exists().ids
+            return env[model].sudo().browse(ints(form.getlist(field))[:8]).exists().ids
         partner.sudo().write({
             "name": name.strip()[:80] or partner.sudo().name, "kol_location": location.strip()[:80] or False, "kol_ship_to": ship_to.strip()[:600] or False,
             "kol_niche_ids": [(6, 0, picked("kol.niche", "niche"))], "kol_language_ids": [(6, 0, picked("kol.language", "language"))], "kol_niche_locked": True})
         return request.redirect("/my/kol/me?message=" + quote(_("Saved.")) + "#about")
 
-    @http.route("/my/kol/booking/<int:booking_id>/upload", type="http", auth="user", methods=["POST"])
+    @http.route("/my/kol/booking/<int:booking_id>/upload", type="http", auth="user", methods=["POST"], max_content_length=MOST_AT_ONCE)
     def kol_upload(self, booking_id, post_id=None, consent=None, **kw):
         booking = self._kol_booking(booking_id)
         if not booking:
             return request.redirect("/my/kol")
         back = f"/my/kol/booking/{booking.id}"
 
+        anchor = f"#s{booking.id}" if booking.stage_id else "#insights"
+
         def fail(message):
-            return request.redirect(back + "?error=" + quote(message) + "#insights")
+            return request.redirect(back + "?error=" + quote(message) + anchor)
 
         post = booking.post_ids.filtered(lambda p: str(p.id) == str(post_id))
         if not post:
             return fail(_("Choose which post these screenshots are for."))
+        if booking.stage_id and not post.asked_on:
+            return fail(_("It's too early for this one. We ask for its numbers on the day they count."))
         if not consent:
             return fail(_("Please agree to share these numbers with the client."))
         files = [f for f in request.httprequest.files.getlist("screenshots") if f and f.filename][:MAX_FILES]
@@ -468,4 +539,4 @@ class KolPortal(CustomerPortal):
         if not booking.campaign_id.is_practice:
             submission.with_delay(priority=5, description="Read insight screenshots")._read_with_ai()
         return request.redirect(back + "?message=" + quote(
-            _("Screenshots received. We'll tell you here if anything is unclear.")) + "#insights")
+            _("Screenshots received. We'll tell you here if anything is unclear.")) + anchor)

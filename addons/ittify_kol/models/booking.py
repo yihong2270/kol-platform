@@ -218,8 +218,8 @@ class KolBooking(models.Model):
 
     @api.model
     def _cron_insight_reminders(self):
-        today = fields.Date.context_today(self)
-        for booking in self.search([("state", "=", "insights_due"), ("campaign_id.end_date", "!=", False)]):
+        today = fields.Date.context_today(self)  # campaigns with stages remind post by post: models/stages.py
+        for booking in self.search([("state", "=", "insights_due"), ("campaign_id.end_date", "!=", False), ("stage_id", "=", False)]):
             days = (today - booking.campaign_id.end_date).days
             if days in REMINDER_DAYS and booking.reminders_sent < REMINDER_DAYS.index(days) + 1:
                 booking._send_insight_request()
@@ -239,9 +239,12 @@ class KolBooking(models.Model):
         for booking in self.filtered(lambda b: b.state == "insights_due"):
             posts = booking.post_ids
             approved_posts = booking.submission_ids.filtered(lambda s: s.state == "approved").post_id | posts.filtered("official")
+            if booking.stage_id and (booking._missing() or posts.filtered(lambda p: not p.asked_on)):
+                continue  # more is coming, or it's too early to count this one
             if posts and not (posts - approved_posts):
                 booking.state = "insights_ok"
-                if booking.campaign_id.is_own:  # the company pays its creator itself
+                booking._results_in()
+                if booking.is_own:  # the company pays its creator itself
                     if booking.own_paid_on:
                         booking.write({"state": "paid", "paid_on": booking.own_paid_on})
                     continue
@@ -256,7 +259,7 @@ class KolBooking(models.Model):
 
     @api.model
     def _cron_create_bills(self):
-        for booking in self.search([("state", "=", "insights_ok"), ("bill_id", "=", False), ("campaign_id.is_own", "=", False)]):
+        for booking in self.search([("state", "=", "insights_ok"), ("bill_id", "=", False), ("is_own", "=", False)]):
             try:
                 booking._create_bill()
                 self.env.cr.commit()
@@ -266,7 +269,7 @@ class KolBooking(models.Model):
 
     def _create_bill(self):
         self.ensure_one()
-        if self.campaign_id.is_own:
+        if self.is_own:
             return
         partner = self.partner_id
         bank = partner.sudo().bank_ids[:1]
@@ -278,7 +281,7 @@ class KolBooking(models.Model):
             "ref": f"{self.campaign_id.name} / {partner.name}",
             "partner_bank_id": bank.id if bank else False,
             "invoice_line_ids": [(0, 0, {
-                "name": f"KOL fee: {self.campaign_id.name} ({self.deliverables or 'deliverables as agreed'})",
+                "name": f"KOL fee: {self.campaign_id.name}{f', {self.stage_id.name}' if self.stage_id else ''} ({self.deliverables or 'deliverables as agreed'})",
                 "quantity": 1,
                 "price_unit": self.agreed_fee,
             })],
@@ -289,7 +292,7 @@ class KolBooking(models.Model):
         """Chase the KOL now for whatever they owe: a post link while the campaign runs, insights after it ends."""
         template = self.env.ref("ittify_kol.mail_template_post_reminder", raise_if_not_found=False)
         sent = 0
-        for booking in self:
+        for booking in self.filtered(lambda b: not b.stage_id or b.stage_id._begun()):
             if booking.state == "insights_due":
                 booking._send_insight_request()
                 notes.post(booking, _("Insights reminder sent by %s.", self.env.user.name))
@@ -325,6 +328,6 @@ class KolBooking(models.Model):
             template = self.env.ref("ittify_kol.mail_template_kol_paid", raise_if_not_found=False)
             if template and booking.partner_id.email:
                 template.sudo().send_mail(booking.id, force_send=False)
-        for campaign in self.campaign_id:
-            if all(b.state in ("paid", "cancelled", "declined") for b in campaign.booking_ids):
+        for campaign in self.campaign_id:  # with stages, people are paid while the campaign still runs: it closes after its report
+            if all(b.state in ("paid", "cancelled", "declined") for b in campaign.booking_ids) and (campaign.state == "reporting" or not campaign.group_ids):
                 campaign.state = "done"

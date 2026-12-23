@@ -71,8 +71,8 @@ class KolExplore(models.AbstractModel):
         filters = filters or {}
         domain = [("is_kol", "=", True)]
         if filters.get("q"):
-            q = filters["q"]
-            domain += ["|", "|", ("name", "ilike", q), ("kol_account_ids.handle", "ilike", q), ("kol_location", "ilike", q)]
+            q = filters["q"].lstrip("@")
+            domain += ["|", "|", "|", ("name", "ilike", q), ("kol_account_ids.handle", "ilike", q), ("kol_location", "ilike", q), ("email", "ilike", q if "@" in q else f"{q}@")]
         if filters.get("platforms"):
             domain.append(("kol_account_ids.platform", "in", filters["platforms"]))
         if filters.get("niches"):
@@ -127,7 +127,7 @@ class KolExplore(models.AbstractModel):
             "best_views": partner.kol_best_median_views, "views_text": compact(partner.kol_best_median_views),
             "best_er": max(accounts.mapped("engagement_rate") or [0.0]),
             "rate": rates[:1].price or 0.0, "rate_text": self._money(rates[:1].price) if rates else "",
-            "campaigns": len(partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)),
+            "campaigns": len(partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING).campaign_id),
             "details": partner.kol_details_received, "prospect": partner.kol_stage == "prospect",
             "fit": hit.get("score"), "reason": hit.get("reason") or "", "concerns": hit.get("concerns") or "",
             "in_campaign": states.get(booking.state) if booking else False,
@@ -154,10 +154,10 @@ class KolExplore(models.AbstractModel):
             "rates": [{"platform": labels.get(r.platform), "format": r.content_format or "", "price": self._money(r.price)}
                       for r in partner.kol_rate_ids],
             "history": [{
-                "id": b.id, "campaign": b.campaign_id.name, "client": b.campaign_id.client_id.commercial_partner_id.name,
-                "state": states.get(b.state), "fee": self._money(b.agreed_fee or b.proposed_rate),
-                "views": compact(sum(b.post_ids.mapped("views"))),
-            } for b in partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)[:8]],
+                "id": pack[:1].id, "campaign": pack.campaign_id.name, "client": pack.campaign_id.client_id.commercial_partner_id.name,
+                "state": states.get(pack._next_job().state), "fee": self._money(sum(b.agreed_fee or b.proposed_rate for b in pack)),
+                "views": compact(sum(pack.post_ids.mapped("views"))),
+            } for pack in partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)._packs()[:8]],
             "trend": [{"date": fields.Date.to_string(s.captured_at.date()), "followers": s.followers} for s in snapshots],
             "trend_account": f"{labels.get(main.platform)} @{(main.handle or '').lstrip('@')}" if main else "",
             "posts": [{

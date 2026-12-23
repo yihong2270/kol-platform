@@ -1,12 +1,15 @@
 """The team's view of the companies that signed up: who they are, what they spend, and who still needs a hello. And the sales file for finance."""
-from datetime import date
+from datetime import date, datetime
 
+import pytz
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, fields, http
 from odoo.http import request
 
+from ..models.reference import TIMEZONE
 from ..services.messaging import normalise_phone
+from ..services.roster_csv import ints
 from .app import MANAGER, StaffApp, guard
 from .excel import _Book
 
@@ -78,7 +81,7 @@ class Brands(StaffApp):
                 brand.write({"kol_brand_note": note.strip()[:4000] or False, "kol_brand_seen": True})
                 return _("Note saved.")
             if verb == "link":
-                user = request.env["res.users"].sudo().search([("partner_id.commercial_partner_id", "=", brand.id), ("share", "=", True), ("id", "=", int(target) if target.isdigit() else 0)])
+                user = request.env["res.users"].sudo().search([("partner_id.commercial_partner_id", "=", brand.id), ("share", "=", True), ("id", "in", ints([target]))])
                 return self._new_password_link(user)
             return _("Nothing changed.")
         return self._run(f"/app/brands/{brand.id}", act)
@@ -94,17 +97,20 @@ class Brands(StaffApp):
             first = date.fromisoformat(f"{month}-01")
         except ValueError:
             first = fields.Date.context_today(env.user).replace(day=1)
-        rows = env["kol.campaign"].search([("paid_at", ">=", first), ("paid_at", "<", first + relativedelta(months=1)), ("amount_paid", ">", 0)], order="paid_at")
+        zone, after = pytz.timezone(TIMEZONE), first + relativedelta(months=1)
+        begins, ends = (zone.localize(datetime(d.year, d.month, 1)).astimezone(pytz.utc).replace(tzinfo=None) for d in (first, after))  # a month here, not in London
+        found = env["kol.campaign"].search([("amount_paid", ">", 0), ("is_practice", "=", False), "|", "&", ("paid_at", ">=", begins), ("paid_at", "<", ends), "&", ("payment_ids.paid_at", ">=", begins), ("payment_ids.paid_at", "<", ends)])
+        rows = sorted(((c, p) for c in found for p in c._payments() if p["on"] and begins <= p["on"] < ends), key=lambda r: r[1]["on"])
         env["kol.security.event"].sudo()._note("export", f"Sales {first:%Y-%m}: {len(rows)} payments", env.user.login)
         x = _Book()
         sheet = x.book.add_worksheet(f"{first:%Y-%m}")
         x.table(sheet, 0, [("Paid on", 13), ("Campaign", 14), ("Name", 28), ("Company", 28), ("Registration or TIN", 20), ("Address", 34), ("Email", 26), ("Paid (RM)", 13), ("Refunded (RM)", 13),
                            ("Kept (RM)", 13), ("Creator fees (RM)", 15), ("Margin (RM)", 13), ("Stripe payment", 30), ("Status", 14)])
-        for n, c in enumerate(rows, 1):
-            brand = c.client_id.commercial_partner_id
-            values = [(c.paid_at.date(), x.date), (c.code, x.cell), (c.name, x.cell), (brand.name, x.cell), (brand.vat or "", x.text), (brand.street or "", x.cell), (c.client_id.email or brand.email or "", x.cell),
-                      (c.amount_paid, x.money), (c.amount_refunded, x.money), (c.amount_paid - c.amount_refunded, x.money), (c.total_fees, x.money), (c.amount_paid - c.amount_refunded - c.total_fees, x.money),
-                      (c.stripe_payment_intent or "", x.text), (dict(c._fields["state"].selection).get(c.state), x.cell)]
+        for n, (c, p) in enumerate(rows, 1):
+            brand, kept = c.client_id.commercial_partner_id, p["paid"] - p["back"]
+            values = [(pytz.utc.localize(p["on"]).astimezone(zone).date(), x.date), (c.code, x.cell), (f"{c.name}: {p['what']}" if p["what"] else c.name, x.cell), (brand.name, x.cell), (brand.vat or "", x.text), (brand.street or "", x.cell), (c.client_id.email or brand.email or "", x.cell),
+                      (p["paid"], x.money), (p["back"], x.money), (kept, x.money), (p["fees"], x.money), (kept - p["fees"], x.money),
+                      (p["intent"], x.text), (dict(c._fields["state"].selection).get(c.state), x.cell)]
             for col, (value, look) in enumerate(values):
                 sheet.write(n, col, value, look)
         if rows:

@@ -11,15 +11,22 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 SAMPLES = [  # name, city, niches, languages, [(platform, handle, followers, typical views, engagement, format, fee)]
-    ("Mira", "Kuala Lumpur", "Beauty", "Malay, English", [("tiktok", "sample.mira", 182_000, 68_000, 6.4, "Video", 1_700)]),
-    ("Jun Hao", "Penang", "Food, Lifestyle", "Chinese, English", [("instagram", "sample.junhao", 64_000, 31_000, 5.1, "Reel", 900)]),
-    ("Farah", "Johor Bahru", "Beauty, Fashion", "Malay", [("tiktok", "sample.farah", 47_000, 26_000, 8.2, "Video", 700)]),
+    ("Mira", "Kuala Lumpur", "Beauty", "Malay, English", [("tiktok", "sample.mira", 182_000, 68_000, 6.4, "Video", 1_700), ("instagram", "sample.mira", 121_000, 44_000, 4.4, "Reel", 1_900)]),
+    ("Jun Hao", "Penang", "Food, Lifestyle", "Chinese, English", [("instagram", "sample.junhao", 64_000, 31_000, 5.1, "Reel", 900), ("tiktok", "sample.junhao", 58_000, 27_000, 5.8, "Video", 850)]),
+    ("Farah", "Johor Bahru", "Beauty, Fashion", "Malay", [("tiktok", "sample.farah", 47_000, 26_000, 8.2, "Video", 700), ("instagram", "sample.farah", 38_000, 15_000, 5.5, "Reel", 650)]),
     ("Suresh", "Ipoh", "Food", "English, Malay", [("facebook", "sample.suresh", 88_000, 18_000, 2.9, "Post", 500)]),
     ("Hui Min", "Petaling Jaya", "Beauty, Lifestyle", "Chinese", [("xhs", "sample.huimin", 39_000, 24_000, 9.4, "Note", 800)]),
     ("Danish", "Shah Alam", "Comedy, Lifestyle", "Malay", [("tiktok", "sample.danish", 410_000, 150_000, 7.0, "Video", 5_000)]),
-    ("Priya", "Kuala Lumpur", "Fashion, Beauty", "English", [("instagram", "sample.priya", 120_000, 52_000, 4.8, "Reel", 2_000)]),
+    ("Priya", "Kuala Lumpur", "Fashion, Beauty", "English", [("instagram", "sample.priya", 82_000, 52_000, 4.8, "Reel", 2_000), ("tiktok", "sample.priya", 71_000, 39_000, 6.0, "Video", 1_300)]),
     ("Wei Ling", "Melaka", "Parenting, Food", "Chinese, English", [("youtube", "sample.weiling", 95_000, 40_000, 5.6, "Video", 1_900)]),
-    ("Amirul", "Kota Kinabalu", "Fitness", "Malay, English", [("tiktok", "sample.amirul", 73_000, 35_000, 6.1, "Video", 1_100)]),
+    ("Amirul", "Kota Kinabalu", "Fitness", "Malay, English", [("tiktok", "sample.amirul", 73_000, 35_000, 6.1, "Video", 1_100), ("instagram", "sample.amirul", 52_000, 19_000, 4.9, "Reel", 950)]),
+    ("Xin Yi", "Kuala Lumpur", "Beauty", "Chinese, English", [("xhs", "sample.xinyi", 12_400, 7_800, 8.8, "Note", 350)]),
+    ("Jia En", "Penang", "Beauty, Lifestyle", "Chinese", [("xhs", "sample.jiaen", 8_900, 6_100, 9.9, "Note", 300)]),
+    ("Kai Wen", "Subang Jaya", "Lifestyle, Beauty", "Chinese, English", [("xhs", "sample.kaiwen", 17_600, 9_400, 7.6, "Note", 420)]),
+    ("Mei Yan", "Ipoh", "Beauty, Food", "Chinese", [("xhs", "sample.meiyan", 6_200, 4_700, 10.4, "Note", 260)]),
+    ("Shu Ting", "Johor Bahru", "Fashion, Beauty", "Chinese, English", [("xhs", "sample.shuting", 14_100, 8_300, 8.1, "Note", 380)]),
+    ("Yee Ling", "Melaka", "Beauty", "Chinese", [("xhs", "sample.yeeling", 10_800, 6_900, 9.2, "Note", 330)]),
+    ("Sook Mun", "Klang", "Lifestyle, Beauty", "Chinese, English", [("xhs", "sample.sookmun", 9_700, 5_800, 8.5, "Note", 310)]),
 ]
 POST_URL = {
     "tiktok": "https://www.tiktok.com/@{h}/video/practice", "instagram": "https://www.instagram.com/reel/practice-{h}",
@@ -94,10 +101,12 @@ class KolCampaignPractice(models.Model):
         env = self.with_context(active_test=False, kol_practice=True).sudo().env
         Partner = env["res.partner"]
         known = Partner.search([("kol_sample", "=", True), ("is_kol", "=", True)])
-        if known:
-            return known
+        have = {partner.name: partner for partner in known}
         for name, city, niches, languages, accounts in SAMPLES:
-            partner = Partner.create({
+            partner = have.get(f"{name} (sample)")
+            if partner and len(partner.kol_account_ids) >= len(accounts):
+                continue
+            partner = partner or Partner.create({
                 "name": f"{name} (sample)", "is_kol": True, "kol_sample": True, "active": False, "kol_stage": "roster",
                 "email": f"{accounts[0][1]}@example.com", "kol_location": city, "kol_niche_locked": True,
                 "kol_niche_ids": [(6, 0, env["kol.niche"].search([("name", "in", niches.split(", "))]).ids)],
@@ -105,6 +114,8 @@ class KolCampaignPractice(models.Model):
                 "kol_details_received_at": fields.Datetime.now(),
             })
             for platform, handle, followers, views, rate, kind, fee in accounts:
+                if platform in partner.kol_account_ids.mapped("platform"):
+                    continue
                 env["kol.account"].create({"partner_id": partner.id, "platform": platform, "handle": handle, "followers": followers,
                                            "median_views": views, "engagement_rate": rate})
                 env["kol.rate"].create({"partner_id": partner.id, "platform": platform, "content_format": kind, "price": fee})
@@ -112,7 +123,7 @@ class KolCampaignPractice(models.Model):
         return known
 
     @api.model
-    def _practice_start(self, product, budget):
+    def _practice_start(self, product, budget, shape="once"):
         """A new practice campaign with its plan ready, as if a brand had just sent the brief."""
         self._practice_creators()
         Campaign = self.with_context(active_test=False, kol_practice=True).sudo()
@@ -124,10 +135,12 @@ class KolCampaignPractice(models.Model):
             "name": product, "product_name": product, "code": "Practice", "is_practice": True, "is_self_serve": True,
             "brief": _("%s, a new product. We want people in Malaysia to see it, try it and talk about it.", product),
             "objective": "awareness", "budget": budget, "client_id": brand.id, "user_id": self.env.user.id,
-            "start_date": today + timedelta(days=5), "end_date": today + timedelta(days=18),
-            "platform_ids": [(6, 0, Campaign.env["kol.platform"].search([]).ids)],
+            "start_date": today + timedelta(days=5), "end_date": today + timedelta(days=18 if shape == "once" else 40),
+            "platform_ids": [(6, 0, Campaign.env["kol.platform"].search([]).ids)], "designing": shape != "once",
         })
-        campaign._plan_now()
+        campaign._lay_out(shape, campaign.start_date, campaign.end_date)
+        if shape == "once":
+            campaign._plan_now()
         return campaign
 
     def _candidate_domain(self):
@@ -142,6 +155,8 @@ class KolCampaignPractice(models.Model):
         """(what happens next, the method that does it), or None when the campaign is finished."""
         self.ensure_one()
         offered = self.booking_ids.filtered(lambda b: b.state == "offered")
+        if self.group_ids and self.state not in ("draft", "reporting", "done") and not offered:
+            return self._practice_calendar()
         booked = self.booking_ids.filtered(lambda b: b.state in ("approved", "posted"))
         if self.state == "draft":
             return (_("The brand pays"), self._practice_pay) if self.booking_ids else None
@@ -175,25 +190,90 @@ class KolCampaignPractice(models.Model):
             raise UserError(_("The plan has no creators yet."))
         self.write({"payment_state": "paid", "paid_at": fields.Datetime.now(), "amount_paid": sum(plan.mapped("client_price")),
                     "stripe_payment_intent": "practice", "state": "approved"})
+        self._sell()
         plan._send_offer()
 
     def _practice_answer(self):
         """The first time round one creator says no, so the replacement or refund can be seen."""
-        offers = self.booking_ids.filtered(lambda b: b.state == "offered")
-        says_no = offers[-1:] if len(offers) > 1 and not self.booking_ids.filtered(lambda b: b.state == "declined") else offers.browse()
-        (offers - says_no).action_kol_accept()
+        offers = self.booking_ids.filtered(lambda b: b.state == "offered")._packs()
+        says_no = offers.pop() if len(offers) > 1 and not self.booking_ids.filtered(lambda b: b.state == "declined") else None
+        for offer in offers:
+            offer.action_kol_accept()
         if says_no:
             says_no.action_kol_decline(_("Travelling that week"))
 
-    def _practice_post(self):
-        for booking in self.booking_ids.filtered(lambda b: b.state in ("approved", "posted") and not b.post_ids):
-            account = booking.account_id
-            views = int(account.median_views * random.uniform(0.82, 1.4))
-            likes = int(views * account.engagement_rate / 100 * 0.8)
-            self.env["kol.post"].create({
-                "booking_id": booking.id, "platform": account.platform, "content_format": FORMATS[account.platform],
-                "url": POST_URL[account.platform].format(h=account.handle), "views": views, "likes": likes,
-                "comments": likes // 14, "shares": likes // 22, "saves": likes // 9, "last_tracked": fields.Datetime.now()})
+    # ------------------------------------------------------------ a campaign with a calendar: the next thing on it, whenever that is
+
+    def _practice_calendar(self):
+        """(what happens next, the method that does it): time jumps to that day."""
+        live, soon = self.booking_ids.filtered(lambda b: b.state in ("approved", "posted", "insights_due")), []
+        for stage in self.stage_ids.filtered(lambda s: s.sold and not s.removed_on):
+            here = live.filtered(lambda b, s=stage: b.stage_id == s)
+            to_draft, shown = here.filtered(lambda b: b._draft_now() == "none"), here.filtered(lambda b: b._draft_now() == "sent")
+            to_post, up = here.filtered(lambda b: b._missing() and b._may_post()), here.filtered("post_ids")
+            if to_draft:
+                soon.append((stage._draft_by(), 0, _("Creators send their drafts for %s", stage.name), lambda b=to_draft: self._practice_drafts(b)))
+            elif shown:
+                soon.append((stage._draft_by(), 1, _("You answer the drafts for %s", stage.name), lambda b=shown: self._practice_look(b)))
+            elif to_post:
+                soon.append((stage.end_date, 2, _("%s goes up", stage.name), lambda b=to_post: self._practice_post(b)))
+            elif up:
+                soon.append((max(up.post_ids.mapped("ask_on")), 3, _("%s: the results come in", stage.name), lambda b=up: self._practice_results(b)))
+        if soon:
+            day, _order, what, how = min(soon, key=lambda s: s[:2])
+            return what, lambda: self._practice_jump(day, how)
+        return _("The report goes out"), self._practice_report
+
+    def _days_pass(self, count):
+        """As if this many days went by: every date on the campaign moves back. Only for practice, and for scripts/stage_test.py."""
+        self.ensure_one()
+        if not self.is_practice and not self.env.context.get("kol_test"):
+            raise UserError(_("This is a real campaign."))
+        days = timedelta(days=count)
+        for records, names in ((self.stage_ids, ("start_date", "end_date", "first_start", "move_to", "move_by")), (self.booking_ids.post_ids, ("posted_on", "asked_on", "due_on")),
+                               (self.booking_ids.draft_ids, ("answer_by",)), (self.booking_ids, ("results_on", "sent_on", "got_on", "offer_deadline"))):
+            for record in records:
+                record.write({f: record[f] - days for f in names if record[f]})
+        self._sync_dates()
+
+    def _practice_jump(self, day, how):
+        """Wait until that day, then do it."""
+        self._days_pass(max(0, (day - fields.Date.context_today(self)).days))
+        if self.state == "approved" and self.start_date <= fields.Date.context_today(self):
+            self.action_start()
+        how()
+
+    def _practice_drafts(self, bookings):
+        for booking in bookings:
+            booking._send_draft("https://drive.google.com/file/d/practice", _("Caption: tried it for a week, here is what changed."))
+
+    def _practice_look(self, bookings):
+        for i, draft in enumerate(bookings.draft_ids.filtered(lambda d: d.state == "sent")):
+            draft._answer(i > 0 or len(bookings) == 1, "" if i or len(bookings) == 1 else _("Please show the box in the first three seconds."))
+
+    def _practice_results(self, bookings):
+        for post in bookings.post_ids:
+            post._today()
+        self._practice_insights()
+
+    def _practice_report(self):
+        if self.state == "approved":
+            self.action_start()
+        if self.state == "running":
+            self.action_end()
+        self.action_mark_reported()
+
+    def _practice_post(self, bookings=None):
+        for booking in bookings or self.booking_ids.filtered(lambda b: b.state in ("approved", "posted") and not b.post_ids):
+            account, story = booking.account_id, booking.stage_id.make == "story"
+            for n in range(booking._missing()):
+                views = int((account.followers * 0.05 if story else account.median_views) * random.uniform(0.82, 1.4))
+                likes = 0 if story else int(views * account.engagement_rate / 100 * 0.8)
+                self.env["kol.post"].create({
+                    "booking_id": booking.id, "platform": account.platform, "content_format": "story" if story else FORMATS[account.platform],
+                    "url": POST_URL[account.platform].format(h=f"{account.handle}-{booking.id}-{n}"), "views": views, "likes": likes, "story_views": views if story else 0,
+                    "comments": likes // 14, "shares": likes // 22, "saves": likes // 9, "last_tracked": fields.Datetime.now(),
+                    "posted_on": random.choice([booking._from(), fields.Date.context_today(self)]) if booking.stage_id else fields.Date.context_today(self)})
 
     def _practice_end(self):
         today = fields.Date.context_today(self)
@@ -201,11 +281,11 @@ class KolCampaignPractice(models.Model):
         self.action_end()
 
     def _practice_insights(self):
-        for post in self.booking_ids.filtered(lambda b: b.state == "insights_due").post_ids:
+        for post in self.booking_ids.filtered(lambda b: b.state == "insights_due").post_ids.filtered(lambda p: not p._settled() and (p.asked_on or not p.booking_id.stage_id)):
             submission = self.env["kol.submission"].with_context(kol_no_autoread=True).create({
                 "booking_id": post.booking_id.id, "post_id": post.id, "consent_at": fields.Datetime.now(), "views": post.views,
                 "reach": int(post.views * 0.74), "impressions": int(post.views * 1.12), "likes": post.likes,
-                "comments": post.comments, "shares": post.shares, "saves": post.saves, "ai_confidence": "high",
+                "comments": post.comments, "shares": post.shares, "saves": post.saves, "story_views": post.story_views, "ai_confidence": "high",
                 "check_notes": _("All checks passed.")})
             submission._approve()
 

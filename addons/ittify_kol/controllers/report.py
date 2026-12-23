@@ -5,10 +5,12 @@ from odoo.http import request
 from odoo.tools import format_date
 
 from ..models.guard import visitor
+from ..services import makes
 from .excel import client_safe
 from .portal import compact
 
 REPORT_STATES = ("running", "insights", "reporting", "done")
+MOST_POSTS = 100
 
 
 class KolClientReport(http.Controller):
@@ -71,6 +73,28 @@ class KolClientReport(http.Controller):
             "decided": campaign.state not in ("draft", "proposed"),
         }, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, max-age=120"})
 
+    @staticmethod
+    def _stages(campaign, bookings, rate):
+        """Every stage next to the others. Their posts are all measured the same number of days after they went up, so a stage that ran first
+        doesn't look better only because it has been up for longer."""
+        found = campaign.stage_ids.filtered(lambda s: s.sold and not s.removed_on).sorted(lambda s: (s.start_date, s.id))
+        if len(found) < 2:
+            return []
+        rows = []
+        for stage in found:
+            here = bookings.filtered(lambda b, s=stage: b.stage_id == s)
+            made = here.post_ids
+            done = made.filtered("asked_on")
+            views, eng = sum(done.mapped("at_views")), sum(done.mapped("at_engagements"))
+            rows.append({
+                "name": stage.name, "who": stage.group_id.name, "dates": campaign._dates_text(stage.start_date, stage.end_date), "made": makes.says(stage.make, stage.qty), "creators": len(here.partner_id),
+                "posts": len(made), "owed": sum(here.mapped("posts_expected")), "after": stage.after_days, "counted": len(done), "views": views, "views_text": compact(views) if views else "0",
+                "each": compact(round(views / len(done))) if done and views else "", "rate": rate(eng, views) if eng and views else ""})
+        most = max((r["views"] for r in rows), default=0)
+        for row in rows:
+            row["share"] = round(100.0 * row["views"] / most) if most else 0
+        return rows if any(r["posts"] for r in rows) else []
+
     @http.route("/report/<string:token>", type="http", auth="public", sitemap=False)
     def client_report(self, token, **kw):
         self._slow()
@@ -99,48 +123,47 @@ class KolClientReport(http.Controller):
             platforms.append({
                 "code": code, "name": labels.get(code, code), "posts": len(subset), "views": compact(platform_views),
                 "share": round(100.0 * platform_views / views) if views else 0,
-                "rate": rate(sum(subset.mapped("engagements")), platform_views),
+                "rate": rate(sum(subset.mapped("engagements")), platform_views) if platform_views and any(subset.mapped("engagements")) else "",
             })
         creators = []
-        for booking in bookings.sorted(lambda b: -sum(b.post_ids.mapped("views"))):
-            creator_views = sum(booking.post_ids.mapped("views"))
-            creator_eng = sum(booking.post_ids.mapped("engagements"))
+        for pack in sorted(bookings._packs(), key=lambda p: -sum(p.post_ids.mapped("views"))):  # one row for each creator, however many stages
+            creator_views, creator_eng = sum(pack.post_ids.mapped("views")), sum(pack.post_ids.mapped("engagements"))
             creators.append({
-                "name": booking.partner_id.name,
-                "handle": booking.account_id.handle.lstrip("@") if booking.account_id else "",
-                "platform": labels.get(booking.account_id.platform, "") if booking.account_id else "",
-                "followers": compact(booking.account_id.followers) if booking.account_id.followers else "",
-                "posts": len(booking.post_ids), "views": compact(creator_views) if creator_views else "0",
+                "name": pack.partner_id.name,
+                "accounts": [{"handle": a.handle.lstrip("@"), "platform": labels.get(a.platform, "")} for a in pack.account_id],
+                "followers": compact(max(pack.account_id.mapped("followers"))) if any(pack.account_id.mapped("followers")) else "",
+                "posts": len(pack.post_ids), "views": compact(creator_views) if creator_views else "0",
                 "engagements": compact(creator_eng) if creator_eng else "0", "rate": rate(creator_eng, creator_views),
             })
+        stages = self._stages(campaign, bookings, rate)
         last = max(posts.filtered("last_tracked").mapped("last_tracked"), default=False)
-        cost = campaign.total_client
+        cost, paid_for = campaign.total_client, campaign._counted().post_ids  # a company's own creators on a campaign it bought cost it something else
+        cost_views, cost_eng = sum(paid_for.mapped("views")), sum(paid_for.mapped("engagements"))
         return request.render("ittify_kol.client_report", {
             "campaign": campaign,
             "company": env.company.sudo(),
             "dates": " to ".join(format_date(env, d, date_format="d MMM y") for d in (campaign.start_date, campaign.end_date) if d),
             "is_final": campaign.state in ("reporting", "done"),
-            "creator_count": len(bookings), "post_count": len(posts),
+            "creator_count": len(bookings.partner_id), "post_count": len(posts), "stages": stages,
             "views": views, "views_text": f"{views:,}", "target": campaign.target_views,
             "target_percent": round(100.0 * views / campaign.target_views) if campaign.target_views else 0,
             "figures": [f for f in (
-                ("Views", compact(views), "public counts"),
+                ("Views", compact(views), "public counts, Stories from insights" if posts.filtered(lambda p: p.content_format == "story") else "public counts"),
                 ("Reach", compact(reach), "accounts reached, from creators' insights") if reach else None,
                 ("Engagements", compact(engagements), "likes, comments, shares, saves"),
                 ("Engagement rate", rate(engagements, views), "engagements per view"),
             ) if f],
             "costs": [
                 ("Campaign cost", money(cost)),
-                ("Cost per view", money(cost / views, 3) if views else "n/a"),
-                ("Cost per engagement", money(cost / engagements, 2) if engagements else "n/a"),
+                ("Cost per view", money(cost / cost_views, 3) if cost_views else "n/a"),
+                ("Cost per engagement", money(cost / cost_eng, 2) if cost_eng else "n/a"),
             ] if campaign.report_show_cost and cost else [],
             "platforms": platforms, "creators": creators,
             "posts": [{
                 "url": p.url, "creator": p.partner_id.name, "platform": labels.get(p.platform), "code": p.platform,
-                "format": p._kind(),
+                "format": p._kind(), "stage": p.booking_id.stage_id.name or "",
                 "date": format_date(env, p.posted_on, date_format="d MMM") if p.posted_on else "",
-                "views": compact(p.views) if p.views else "0", "likes": compact(p.likes), "comments": compact(p.comments),
-                "shares": compact(p.shares), "saves": compact(p.saves),
-            } for p in posts[:20]],
+                "views": compact(p.views) if p.views else "-", **{f: compact(p[f]) if p[f] or p.content_format != "story" else "-" for f in ("likes", "comments", "shares", "saves")},
+            } for p in posts[:MOST_POSTS]], "more": max(0, len(posts) - MOST_POSTS),
             "updated": format_date(env, (last or fields.Datetime.now()).date(), date_format="d MMM y"),
         }, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, max-age=300"})

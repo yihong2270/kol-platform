@@ -54,7 +54,7 @@ class KolReportPost(models.Model):
                   JOIN kol_campaign c ON c.id = b.campaign_id
                   JOIN res_partner kol ON kol.id = b.partner_id
                   LEFT JOIN res_partner client ON client.id = c.client_id
-                 WHERE b.state != 'cancelled' AND c.active
+                 WHERE b.state NOT IN ('cancelled', 'declined') AND c.active
             )""")
 
 
@@ -84,21 +84,21 @@ class KolReportCampaign(models.Model):
                        c.name AS campaign_name,
                        client.name AS client_name,
                        c.start_date, c.end_date, c.target_views,
-                       COUNT(DISTINCT b.id) AS kol_count,
+                       COUNT(DISTINCT b.partner_id) AS kol_count,
                        (SELECT COALESCE(SUM(COALESCE(b2.agreed_fee, b2.proposed_rate)), 0)
-                          FROM kol_booking b2 WHERE b2.campaign_id = c.id AND b2.state != 'cancelled') AS total_fees,
+                          FROM kol_booking b2 WHERE b2.campaign_id = c.id AND b2.state NOT IN ('cancelled', 'declined')) AS total_fees,
                        COALESCE(SUM(p.views), 0) AS views,
                        COALESCE(SUM(p.reach), 0) AS reach,
                        COALESCE(SUM(p.engagements), 0) AS engagements,
                        (SELECT COALESCE(SUM(COALESCE(b2.agreed_fee, b2.proposed_rate)), 0)
-                          FROM kol_booking b2 WHERE b2.campaign_id = c.id AND b2.state != 'cancelled')
+                          FROM kol_booking b2 WHERE b2.campaign_id = c.id AND b2.state NOT IN ('cancelled', 'declined'))
                            / NULLIF(SUM(p.views), 0) AS cost_per_view,
                        (SELECT COALESCE(SUM(COALESCE(b2.agreed_fee, b2.proposed_rate)), 0)
-                          FROM kol_booking b2 WHERE b2.campaign_id = c.id AND b2.state != 'cancelled')
+                          FROM kol_booking b2 WHERE b2.campaign_id = c.id AND b2.state NOT IN ('cancelled', 'declined'))
                            / NULLIF(SUM(p.engagements), 0) AS cost_per_engagement
                   FROM kol_campaign c
                   LEFT JOIN res_partner client ON client.id = c.client_id
-                  LEFT JOIN kol_booking b ON b.campaign_id = c.id AND b.state != 'cancelled'
+                  LEFT JOIN kol_booking b ON b.campaign_id = c.id AND b.state NOT IN ('cancelled', 'declined')
                   LEFT JOIN kol_post p ON p.booking_id = b.id
                  WHERE c.active
                  GROUP BY c.id, client.name

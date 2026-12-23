@@ -16,3 +16,4 @@ from . import mcp
 from . import company
 from . import brands
 from . import reset
+from . import stages

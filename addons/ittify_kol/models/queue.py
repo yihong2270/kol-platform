@@ -12,7 +12,7 @@ QUEUES = {
     "running": ("kol.campaign", lambda env, today: [("state", "=", "running")],
                 "Running campaigns", "list,kanban,form", {}),
     "not_posted": ("kol.booking", lambda env, today: [
-        ("state", "=", "approved"), ("campaign_id.state", "=", "running")],
+        ("state", "=", "approved"), ("campaign_id.state", "=", "running"), "|", ("stage_id", "=", False), ("stage_id.start_date", "<=", today)],
         "Approved KOLs with no post link yet", "list,form", {}),
     "details_missing": ("kol.booking", lambda env, today: [
         ("state", "in", ("approved", "posted", "insights_due", "insights_ok")),
@@ -76,7 +76,7 @@ class KolQueue(models.Model):
     def _domain(self):
         self.ensure_one()
         model, domain = QUEUES[self.key][:2]
-        own = {"kol.campaign": [("is_own", "=", False)], "kol.booking": [("campaign_id.is_own", "=", False)], "kol.post": [("booking_id.campaign_id.is_own", "=", False)]}.get(model, [])  # companies run their own
+        own = {"kol.campaign": [("is_own", "=", False)], "kol.booking": [("is_own", "=", False)], "kol.post": [("booking_id.is_own", "=", False)]}.get(model, [])  # companies run their own
         return domain(self.env, fields.Date.context_today(self)) + own
 
     def _compute_count(self):
