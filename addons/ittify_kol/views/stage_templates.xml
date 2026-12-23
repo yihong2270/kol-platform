@@ -11,7 +11,7 @@
                     <div class="kc-lane" t-attf-style="height:#{r['lines'] * 50 + 12}px"><t t-foreach="r['bars']" t-as="b">
                         <span class="kc-bar" role="img" t-att-aria-label="b['title']" t-att-title="b['title']" t-attf-style="left:#{b['left']}%;width:#{b['width']}%;top:#{b['line'] * 50 + 10}px"><b t-if="b['inside']" t-out="b['name']"/><span t-if="b['both']" t-out="b['made']"/><u t-if="b['done']" t-attf-style="width:#{b['done']}%"/></span>
                         <span class="kc-tail" t-attf-style="left:#{b['tail']}%;width:#{b['tail_width']}%;top:#{b['line'] * 50 + 10}px" t-out="b['tail_text']"/>
-                        <span t-if="not b['inside']" class="kc-out" aria-hidden="true" t-attf-style="left:calc(#{b['end']}% + 7px);top:#{b['line'] * 50 + 10}px" t-out="b['name']"/></t></div></div>
+                        <span t-if="not b['inside']" class="kc-out" aria-hidden="true" t-attf-style="#{b['beside']};top:#{b['line'] * 50 + 10}px" t-out="b['name']"/></t></div></div>
             </div>
         </div>
     </template>

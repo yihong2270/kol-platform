@@ -92,7 +92,8 @@ div.kc-tail { touch-action: none; }
     li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px 34px; align-items: center; padding: 17px 0; border-bottom: 1px solid $line; } ul { margin-top: 12px; border-top: 1.5px solid $ink; }
     h3 { font: 700 19px/1.3 $display; letter-spacing: -.01em; } p { font-size: 15px; color: $muted; } @media (max-width: 700px) { li { grid-template-columns: 1fr; } }
 }
-.kc-narrow { display: none; } @media (max-width: 760px) { .kc-wide { display: none; } .kc-narrow { display: block; margin-top: 12px; border-top: 1.5px solid $ink; } }
+@mixin kc-listed { .kc-wide { display: none; } .kc-narrow { display: block; margin-top: 12px; border-top: 1.5px solid $ink; } }
+.kc-narrow { display: none; } @media (max-width: 760px) { @include kc-listed; } @media (min-width: 960px) and (max-width: 1140px) { .is-plan { @include kc-listed; } }  // next to the price on a tablet there's no room to draw it
 .kc-changes + .kc-changes { margin-top: 0; }
 .kc-changes { margin-top: 26px; @media (max-width: 760px) { .kc-mine + & { margin-top: 0; border-top: 0; } } .kc-stages { margin-top: 0; li:first-child { padding-top: 6px; } li:last-child { border-bottom: 0; } } } .kc-far { min-width: 0; }
 .kc-meter { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: $bar-open; i { display: block; transition: width .3s; } .is-in { background: $lime; } .is-up { background: $ink; } & + p { margin-top: 5px; } }

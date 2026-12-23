@@ -274,16 +274,17 @@ class KolCampaignLayout(models.Model):
     # ------------------------------------------------------------ the drawing
 
     def _board(self, live=False):
-        """This campaign's calendar as bars. `live`: with how many have posted."""
+        """This campaign's calendar as bars. `live`: with how many have posted. A plan stands next to its price, so it gets less room."""
         self.ensure_one()
-        stages = self.stage_ids.filtered(lambda s: not s.removed_on and (not live or s.sold))
+        stages, size = self.stage_ids.filtered(lambda s: not s.removed_on and (not live or s.sold)), {} if live else {"room": 540, "least": 10}
         return self._draw([{"name": group.name, "note": group._note(live), "stages": [
             {"name": s.name, "make": s.make, "qty": s.qty, "from": s.start_date, "to": s.end_date, "after": s.after_days, "send": s.send_days, "tally": s._tally() if live else {}}
-            for s in stages.filtered(lambda s, g=group: s.group_id == g).sorted(lambda s: (s.start_date, s.end_date))]} for group in self.group_ids])
+            for s in stages.filtered(lambda s, g=group: s.group_id == g).sorted(lambda s: (s.start_date, s.end_date))]} for group in self.group_ids], **size)
 
     @api.model
-    def _draw(self, groups, least=PER_DAY):
-        """Rows of stages as bars, every position in hundredths of the calendar's width. `least`: pixels a day gets at least."""
+    def _draw(self, groups, room=620, least=PER_DAY):
+        """Rows of stages as bars, every position in hundredths of the calendar's width. `room`: the pixels there are for all days on a small laptop.
+        `least`: what a day gets at least; it scrolls sideways when that doesn't fit."""
         stages = [s for group in groups for s in group["stages"]]
         if not stages:
             return None
@@ -293,10 +294,18 @@ class KolCampaignLayout(models.Model):
         today, begins, ends = fields.Date.context_today(self), min(s["from"] for s in stages), max(results(s) for s in stages)
         first = min(begins - timedelta(days=2), max(today, begins - timedelta(days=21)))
         last = max(ends + timedelta(days=3), first + timedelta(days=27))
-        for _again in range(2):  # a short block has its name after it, and that needs room too
+
+        def words(s):
+            """The days a name takes beside its block."""
+            return timedelta(days=-(-(len(s["name"]) * 8 + 14) // wide))
+
+        def before(s):
+            """At the far end the name of a short block stands in front of it."""
+            return results(s) + words(s) > last and s["from"] - words(s) >= first
+        for _again in range(3):  # a short block has its name after it, and that needs room too
             count = (last - first).days + 1
-            wide = max(least, round(620 / count))
-            last = max([last] + [results(s) + timedelta(days=1 - (-(len(s["name"]) * 8 + 14) // wide)) for s in stages if ((s["to"] - s["from"]).days + 1) * wide <= 24 + len(s["name"]) * 7.7])
+            wide = max(least, room // count)
+            last = max([last] + [results(s) + timedelta(days=1) + words(s) for s in stages if ((s["to"] - s["from"]).days + 1) * wide <= 24 + len(s["name"]) * 7.7 and not before(s)])
         count = (last - first).days + 1
 
         def at(day):
@@ -318,14 +327,14 @@ class KolCampaignLayout(models.Model):
                 name, days, tally, wait = s["name"], (s["to"] - s["from"]).days + 1, s["tally"], s["after"] + s["send"]
                 made = f"{tally['posted']} of {tally['all']} posted" if tally.get("all") else makes.says(s["make"], s["qty"])
                 inside, both = days * wide > 24 + len(name) * 7.7, days * wide > 34 + (len(name) + len(made)) * 7.4
-                done = results(s) + timedelta(days=1)
-                until = done if inside else done + timedelta(days=-(-(len(name) * 8 + 14) // wide))
-                line = next((i for i, busy in enumerate(lines) if busy <= s["from"]), len(lines))
+                done, ahead = results(s) + timedelta(days=1), not inside and before(s)
+                until = done if inside or ahead else done + words(s)
+                line = next((i for i, busy in enumerate(lines) if busy <= (s["from"] - words(s) if ahead else s["from"])), len(lines))
                 lines[line:line + 1] = [until]
                 tail = wait * wide
                 bars.append({
                     "name": name, "made": made, "inside": inside, "both": both, "line": line, "left": at(s["from"]), "width": round(100.0 * days / count, 3), "tail": at(s["to"] + timedelta(days=1)),
-                    "tail_width": round(100.0 * wait / count, 3), "end": at(done), "done": round(100.0 * tally["posted"] / tally["all"]) if tally.get("all") else 0,
+                    "tail_width": round(100.0 * wait / count, 3), "beside": f"right:calc({round(100 - at(s['from']), 3)}% + 7px)" if ahead else f"left:calc({at(done)}% + 7px)", "done": round(100.0 * tally["posted"] / tally["all"]) if tally.get("all") else 0,
                     "tail_text": (f"{tally['results']} of {tally['all']} results in" if tail > 150 else f"{tally['results']} in" if tail > 60 else "") if tally.get("results") else "Results" if tail > 72 else "",
                     "title": f"{name}: {makes.says(s['make'], s['qty'])}, {self._dates_text(s['from'], s['to'])}. Results {s['after']} {'day' if s['after'] == 1 else 'days'} after each post."})
             if bars:
