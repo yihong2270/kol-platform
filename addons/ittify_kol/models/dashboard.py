@@ -39,16 +39,20 @@ class KolDashboard(models.AbstractModel):
         currency = self.env.company.currency_id
         return f"{currency.symbol} {amount:,.0f}"
 
+    THEIR_TURN = ("with_client", "details_missing", "not_posted", "insights_due")  # a brand or a creator has to move first
+
     def _needs(self):
         queues = self.env["kol.queue"].search([("key", "!=", "running")])
-        rows = [{"id": q.id, "key": q.key, "name": q.name, "description": q.description, "count": q.count, "alert": q.is_alert}
+        rows = [{"id": q.id, "key": q.key, "name": q.name, "description": q.description, "count": q.count, "alert": q.is_alert, "waits": q.key in self.THEIR_TURN}
                 for q in queues]
+        if any(r["key"] == "pay_soon" and r["count"] for r in rows):  # the same payments, seen twice
+            rows = [r for r in rows if r["key"] != "to_pay"]
         if self.env.user.has_group("base.group_system"):
             disk = self.env["kol.setup"].sudo()._storage()
             if disk["low"]:
-                rows.append({"id": 0, "key": "storage", "name": _("Storage is almost full"), "description": _("%s used. Make the volume bigger in Railway.", disk["text"]), "count": 1, "alert": True})
+                rows.append({"id": 0, "key": "storage", "name": _("Storage is almost full"), "description": _("%s used. Make the volume bigger in Railway.", disk["text"]), "count": 1, "alert": True, "waits": False})
         # Problems first, then the rest of the open work; empty queues are left out.
-        return sorted((r for r in rows if r["count"]), key=lambda r: (not r["alert"], -r["count"]))
+        return sorted((r for r in rows if r["count"]), key=lambda r: (r["waits"], not r["alert"], -r["count"]))
 
     def _board(self, today, weeks=8, limit=16):
         """The schedule board: open campaigns on an eight-week strip, starting last week."""

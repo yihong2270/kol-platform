@@ -29,6 +29,9 @@
     window.addEventListener("hashchange", open);
     open();
 
+    // A way to save shows once there's something to save.
+    document.querySelectorAll("[data-kp-changed]").forEach((button) => { button.hidden = true; button.form.addEventListener("input", () => { button.hidden = false; }); });
+
     // Screenshot upload: previews, limits checked before sending, drag and drop.
     document.querySelectorAll("[data-kp-upload]").forEach((form) => {
         const input = form.querySelector("input[type=file]");

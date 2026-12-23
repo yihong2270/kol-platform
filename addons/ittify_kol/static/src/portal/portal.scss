@@ -131,7 +131,7 @@ body.kp {
     display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font-size: 14px; font-weight: 600; color: $muted; text-decoration: none;
     &::before { content: ""; width: 8px; height: 8px; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); }
 }
-.kp-out { margin-top: 44px; a { color: $muted; font-weight: 600; } }
+.kp-out { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 34px; a { color: $muted; font-weight: 600; } }
 
 .kp-flash {
     margin: 0 0 20px; padding: 12px 16px; border-radius: 12px; background: $ok-bg; color: $ok; font-weight: 600; list-style: none;
@@ -140,6 +140,7 @@ body.kp {
 }
 // Something small to finish, on top of every page until it's done.
 .kp-mind { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 18px; padding: 11px 20px; background: #fff; border-bottom: 1px solid $line; font-size: 15px; p { margin: 0; } b { overflow-wrap: anywhere; } a { font-weight: 600; color: $ink; } }
+.kp-figures + p .kp-btn { margin-top: 18px; }
 .kp-saved { padding: 12px 16px; border-radius: 12px; background: $ok-bg; color: $ok; margin-bottom: 14px; }
 
 // ------------------------------------------------------------ the track
@@ -274,6 +275,8 @@ a.kp-row:hover { background: $paper; }
 .kp-insight {
     margin-top: 16px; padding: 18px; background: $surface; border: 1px solid $line; border-radius: 10px;
     h2, h3 { font: 600 16px/1.3 $text; letter-spacing: 0; }
+    > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -18px; padding: 16px 18px; cursor: pointer; &::-webkit-details-marker { display: none; } &:not(:has(.kp-chip))::after { content: ""; flex: none; width: 9px; height: 9px; margin-top: -5px; border-right: 2px solid $ink; border-bottom: 2px solid $ink; transform: rotate(45deg); } }
+    &[open] > summary { margin-bottom: 0; &::after { transform: translateY(5px) rotate(225deg); } }
 }
 .kp-subs {
     margin-top: 10px;
@@ -376,6 +379,20 @@ a.kp-row:hover { background: $paper; }
 .kp-account-add { padding: 0 16px 18px; }
 
 // Deals and numbers.
+.kp-btn[hidden] { display: none; }
+// Things that can be opened: one card, a line for each, saying what's inside.
+.kp-folds {
+    margin-top: 26px; background: $surface; border: 1px solid $line; border-radius: 14px;
+    > details {
+        & + details { border-top: 1px solid $line; } > :not(summary) { margin-left: 20px; margin-right: 20px; } > :last-child:not(summary) { margin-bottom: 22px; }
+        > summary {
+            list-style: none; position: relative; padding: 16px 48px 16px 20px; font: 600 17px/1.35 $text; cursor: pointer; &::-webkit-details-marker { display: none; } small { display: block; margin-top: 1px; font-size: 14.5px; font-weight: 400; color: $muted; } .kp-chip { margin-left: 9px; }
+            &::after { content: ""; position: absolute; right: 22px; top: 50%; width: 9px; height: 9px; margin-top: -8px; border-right: 2px solid $ink; border-bottom: 2px solid $ink; transform: rotate(45deg); }
+        }
+        &[open] > summary::after { transform: translateY(5px) rotate(225deg); }
+    }
+}
+.kp-textbtn.is-quiet { color: $muted !important; font-weight: 500; text-decoration-color: transparent; &:hover, &:focus-visible { color: $bad !important; text-decoration-color: currentColor; } }
 .kp-textbtn { border: 0; background: none; padding: 6px 0; font: 600 14px/1.2 $text; color: $ink; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .kp-facts { margin-top: 22px; border-top: 1px solid $line; > div { display: flex; gap: 18px; padding: 11px 0; border-bottom: 1px solid $line; } dt { flex: 0 0 120px; color: $muted; } dd { font-weight: 600; } }
 .kp-brief { margin-top: 20px; font-size: 17px; white-space: pre-line; max-width: 60ch; }
@@ -385,7 +402,7 @@ a.kp-row:hover { background: $paper; }
 @media (max-width: 719px) { .kp-nav { grid-template-columns: repeat(5, 1fr) !important; } .kp-nav a { font-size: 11.5px !important; } }
 
 // Proving an account.
-.kp-proof { margin-top: 16px; padding: 20px; background: $surface; border: 1px solid $line; border-radius: 14px; h3 { font: 700 20px/1.2 $display; letter-spacing: -.015em; } > p { margin-top: 5px; color: $muted; } details { border-top: 1px solid $line; padding: 12px 0; &:first-of-type { margin-top: 16px; } summary { cursor: pointer; font-weight: 600; } ol { list-style: decimal; padding-left: 20px; margin: 10px 0 14px; li { padding: 3px 0; } } } }
+.kp-proof details { border-top: 1px solid $line; padding: 12px 0; summary { cursor: pointer; font-weight: 600; } ol { list-style: decimal; padding-left: 20px; margin: 10px 0 14px; li { padding: 3px 0; } } } .kp-proof > .kp-proof-go { margin-top: 4px; margin-bottom: 14px; }
 .kp-proof-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; .kp-btn { width: auto; } }
 .kp-code { font: 700 19px/1.2 $display; letter-spacing: .02em; background: $lime; padding: 2px 9px; border-radius: 6px; user-select: all; }
 .kp-off { margin-left: 10px; font-size: 13px; color: $muted; }
@@ -396,6 +413,12 @@ a.kp-row:hover { background: $paper; }
 .kp-next textarea { background: #fff; color: $ink; } .kp-next .kp-field small { color: rgba(#fff, .7); }
 
 // A job with several stages: what an offer asks for, and one fold for each stage after that.
+// An offer, as facts: the money first, then what, when, and until when to answer.
+.kp-facts {
+    margin-top: 16px; border-top: 1px solid rgba(#fff, .22); > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 2px 14px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid rgba(#fff, .22); }
+    dt { font-size: 15px; color: rgba(#fff, .7); } dd { font-weight: 600; p { font-size: 14.5px; font-weight: 400; color: rgba(#fff, .7); } } .is-big dd { font: 700 34px/1.1 $display; letter-spacing: -.025em; color: $lime; font-variant-numeric: tabular-nums; }
+    & + .kp-facts, .kp-parts + & { margin-top: 0; border-top: 0; } & + .kp-parts { margin-top: 0; border-top: 0; }
+}
 .kp-parts { margin-top: 14px; border-top: 1px solid rgba(#fff, .22); li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; padding: 12px 0; border-bottom: 1px solid rgba(#fff, .22); } span { grid-row: 2; font-size: 15px; color: rgba(#fff, .78); } em { font: 600 17px/1.3 $display; font-style: normal; font-variant-numeric: tabular-nums; } }
 .kp-next .kp-two-ways { flex-direction: row; flex-wrap: wrap; .kp-btn { margin-top: 6px; } .kp-btn-quiet { color: #fff; box-shadow: inset 0 0 0 1.5px rgba(#fff, .7); } }
 .kp-stage {

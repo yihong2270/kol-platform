@@ -65,6 +65,11 @@
         refresh();
     });
 
+    // A part of the page that is folded opens when a link points at it.
+    const reveal = () => { const spot = location.hash.length > 1 && document.getElementById(location.hash.slice(1)), fold = spot && (spot.matches("details") ? spot : spot.querySelector(":scope > details")); if (fold) { fold.open = true; spot.scrollIntoView(); } };
+    window.addEventListener("hashchange", reveal);
+    reveal();
+
     // A way to save shows once there's something to save.
     document.querySelectorAll("[data-ia-changed]").forEach((box) => {
         box.hidden = true;

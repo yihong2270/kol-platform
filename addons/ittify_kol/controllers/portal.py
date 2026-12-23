@@ -182,7 +182,7 @@ class KolPortal(CustomerPortal):
                     (_("Its time is over. Without a link by then, what's missing isn't paid.") if booking.post_ids else _("Its time is over. Without a link by then, it closes without payment.")) if over else False)
         if partner.kol_account_ids and not partner._kol_verified() and not partner.kol_account_ids.filtered("verify_asked"):
             todos.append({
-                "kind": "verify", "booking": False, "url": "/my/kol/me#accounts",
+                "kind": "verify", "booking": False, "url": "/my/kol/me#verify",
                 "title": _("Show that your accounts are yours"), "cta": _("Verify my accounts"),
                 "due": False, "days": 98, "urgency": "normal", "note": _("It takes a minute, and brands see a verified mark."),
             })

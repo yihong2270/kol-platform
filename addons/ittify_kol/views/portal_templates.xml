@@ -221,20 +221,22 @@
 
             <section t-if="offer" id="offer" class="kp-next is-soon">
                 <t t-set="first" t-value="offer[0]"/>
-                <p class="kp-next-where" t-out="who"/>
                 <h2 t-if="not jobs">Will you take this job?</h2><h2 t-elif="len(offer) == 1">Will you do one more stage?</h2><h2 t-else="">Will you do <t t-out="len(offer)"/> more stages?</h2>
-                <t t-if="len(offer) == 1">
-                    <p class="kp-next-due">You'd be paid <b t-out="money(first.proposed_rate)"/> for <t t-out="first._you_make()"/><t t-if="first._from() == first._by()">, posted on <t t-out="day(first._from())"/></t><t t-else="">, posted between <t t-out="day(first._from())"/> and <t t-out="day(first._by())"/></t>.</p>
-                    <p class="kp-next-due" t-if="first.stage_id.draft">They'd like to see a draft first, by <t t-out="day(first._draft_due())"/>.</p>
-                </t>
-                <t t-else="">
-                    <p class="kp-next-due">You'd be paid <b t-out="money(sum(offer.mapped('proposed_rate')))"/> for all of this:</p>
-                    <ol class="kp-parts"><li t-foreach="offer" t-as="job"><b t-out="job.stage_id.name"/><span><t t-out="job._you_make()"/>, <t t-if="job._from() == job._by()"><t t-out="day(job._from(), 'd MMM')"/></t><t t-else=""><t t-out="day(job._from(), 'd MMM')"/> to <t t-out="day(job._by(), 'd MMM')"/></t><t t-if="job.stage_id.draft">. Draft by <t t-out="day(job._draft_due(), 'd MMM')"/></t></span><em t-out="money(job.proposed_rate)"/></li></ol>
-                </t>
-                <p class="kp-next-due" t-if="not first.is_own and first.payment_due_date"><t t-if="len(offer) == 1">The money is in your bank by <b t-out="day(first.payment_due_date)"/>, once your results are approved.</t><t t-else="">You're paid part by part, once its results are approved. The first is in your bank by <b t-out="day(first.payment_due_date)"/>, the last by <b t-out="day(max(offer.mapped('payment_due_date')))"/>.</t></p>
+                <dl class="kp-facts">
+                    <div class="is-big"><dt>You get</dt><dd t-out="money(sum(offer.mapped('proposed_rate')))"/></div>
+                    <t t-if="len(offer) == 1">
+                        <div><dt>You make</dt><dd t-out="first._you_make()"/></div>
+                        <div><dt>You post</dt><dd><t t-out="day(first._from())"/><t t-if="first._from() != first._by()"> to <t t-out="day(first._by())"/></t></dd></div>
+                        <div t-if="first.stage_id.draft"><dt>Draft by</dt><dd><t t-out="day(first._draft_due())"/><p>They'd like to see it first</p></dd></div>
+                    </t>
+                </dl>
+                <ol t-if="len(offer) &gt; 1" class="kp-parts"><li t-foreach="offer" t-as="job"><b t-out="job.stage_id.name"/><span><t t-out="job._you_make()"/>, <t t-if="job._from() == job._by()"><t t-out="day(job._from(), 'd MMM')"/></t><t t-else=""><t t-out="day(job._from(), 'd MMM')"/> to <t t-out="day(job._by(), 'd MMM')"/></t><t t-if="job.stage_id.draft">. Draft by <t t-out="day(job._draft_due(), 'd MMM')"/></t></span><em t-out="money(job.proposed_rate)"/></li></ol>
+                <dl class="kp-facts">
+                    <div t-if="first.is_own"><dt>Who pays</dt><dd><t t-out="who"/><p>Directly, not through InstaKOL</p></dd></div>
+                    <div t-elif="first.payment_due_date"><dt>In your bank by</dt><dd><t t-out="day(first.payment_due_date)"/><p t-if="len(offer) == 1">Once your results are approved</p><p t-else="">For the first part, and by <t t-out="day(max(offer.mapped('payment_due_date')))"/> for the last. Each once its results are approved</p></dd></div>
+                    <div t-if="first.offer_deadline"><dt>Answer by</dt><dd><t t-out="day(first.offer_deadline)"/><p t-if="not first.is_own">After that it goes to another creator</p></dd></div>
+                </dl>
                 <div class="kp-next-note"><t t-call="ittify_kol.portal_brief"/><t t-foreach="offer.filtered(lambda b: b.stage_id.words)" t-as="job"><p><b t-out="job.stage_id.name"/></p><p class="kp-lines" t-out="job.stage_id.words"/></t></div>
-                <p class="kp-next-due" t-if="first.is_own"><t t-out="who"/> pays you directly, not through InstaKOL.<t t-if="first.offer_deadline"> Please answer by <t t-out="day(first.offer_deadline)"/>.</t></p>
-                <p class="kp-next-due" t-elif="first.offer_deadline">Please answer by <t t-out="day(first.offer_deadline)"/>. After that the offer goes to another creator.</p>
                 <form method="post" t-attf-action="/my/kol/booking/#{first.id}/answer" class="kp-form">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div t-if="campaign.delivery == 'ship' and not parcel.ship_state" class="kp-field"><label for="kp-ship">Where should they send the product?</label>
@@ -334,7 +336,7 @@
                     </span>
                     <p t-if="post.odd and not post.odd_ok and post.early" class="kp-late">The brand hadn't seen a draft of this one, so our team is looking at it first.</p>
                     <p t-elif="post.odd and not post.odd_ok" class="kp-late">Our team is checking this one: it doesn't look like your own post for this campaign. Wrong link? Remove it and add yours.</p>
-                    <form t-if="job.state in ('approved', 'posted', 'insights_due') and not job.submission_ids.filtered_domain([('post_id', '=', post.id), ('state', '=', 'approved')])" method="post" t-attf-action="/my/kol/booking/#{job.id}/post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn" name="take_off" t-att-value="post.id">Remove this link</button></form>
+                    <form t-if="job.state in ('approved', 'posted', 'insights_due') and not job.submission_ids.filtered_domain([('post_id', '=', post.id), ('state', '=', 'approved')])" method="post" t-attf-action="/my/kol/booking/#{job.id}/post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn is-quiet" name="take_off" t-att-value="post.id">Remove this link</button></form>
                 </li>
             </ul>
             <t t-if="job.stage_id and job.state in ('approved', 'posted', 'insights_due') and job._missing()">
@@ -382,14 +384,16 @@
                         <dt>XiaoHongShu</dt><dd>Open the note, tap the three dots, then Data analysis (数据分析).</dd>
                     </dl>
                 </details>
-                <t t-foreach="job.post_ids.filtered('asked_on') if job.stage_id else job.post_ids" t-as="post">
+                <t t-set="asked" t-value="job.post_ids.filtered('asked_on') if job.stage_id else job.post_ids"/>
+                <t t-set="to_send" t-value="asked.filtered(lambda p: not job.submission_ids.filtered_domain([('post_id', '=', p.id), ('state', '!=', 'rejected')]))"/>
+                <t t-foreach="asked" t-as="post">
                     <t t-set="subs" t-value="job.submission_ids.filtered_domain([('post_id', '=', post.id)])"/>
                     <t t-set="settled" t-value="subs.filtered_domain([('state', '!=', 'rejected')])"/>
-                    <div class="kp-insight">
-                        <h3>
+                    <details class="kp-insight" t-att-open="'open' if post == to_send[:1] else None">
+                        <summary><h3>
                             <span t-attf-class="kp-plat is-#{post.platform}" t-out="platforms.get(post.platform)"/>
                             <t t-out="post._kind()"/>, <t t-out="day(post.posted_on, 'd MMM')"/>
-                        </h3>
+                        </h3><span t-if="settled" t-attf-class="kp-chip#{' is-ok' if settled[:1].state == 'approved' else ''}"><t t-if="settled[:1].state == 'approved'">Approved</t><t t-elif="settled[:1].state == 'review'">With our team</t><t t-else="">Checking</t></span></summary>
                         <ul t-if="subs" class="kp-subs">
                             <li t-foreach="subs" t-as="sub">
                                 <span><t t-out="len(sub.attachment_ids)"/> <t t-if="len(sub.attachment_ids) == 1">file</t><t t-else="">files</t>, sent <t t-out="day(sub.create_date.date(), 'd MMM')"/></span>
@@ -420,7 +424,7 @@
                             </label>
                             <button class="kp-btn" type="submit">Send screenshots</button>
                         </form>
-                    </div>
+                    </details>
                 </t>
             </t>
         </li>
@@ -567,11 +571,14 @@
                         </div>
                     </div>
                     <p t-if="story_on and story_guess" class="kp-hint">Brands ask for Stories too. Until you give a price for one, offers go by <t t-out="money(story_guess)"/>.</p>
-                    <button t-if="partner.kol_rate_ids or story_on" class="kp-btn kp-btn-quiet kp-account-save" type="submit">Save prices</button>
+                    <button t-if="partner.kol_rate_ids or story_on" class="kp-btn kp-account-save" type="submit" data-kp-changed="1">Save prices</button>
                 </form>
+            </section>
+
+            <div class="kp-folds">
                 <t t-call="ittify_kol.portal_proof"/>
-                <details class="kp-help">
-                    <summary>Add an account</summary>
+                <details id="add" t-att-open="None if accounts else 'open'">
+                    <summary>Add an account<small>Another profile you post on</small></summary>
                     <form class="kp-form kp-account-add" method="post" action="/my/kol/accounts">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <t t-set="must" t-value="True"/><t t-set="i" t-value="1"/>
@@ -579,13 +586,8 @@
                         <button class="kp-btn" name="action" value="add">Add account</button>
                     </form>
                 </details>
-            </section>
-
-            <t t-call="ittify_kol.portal_numbers"/>
-
-            <section id="about" class="kp-block">
-                <h2 class="kp-h">About you</h2>
-                <details class="kp-help"><summary>What brands go by when they look for you</summary>
+                <t t-call="ittify_kol.portal_numbers"/>
+                <details id="about"><summary>About you<small>What brands go by when they look for you</small></summary>
                     <form class="kp-form" method="post" action="/my/kol/about">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                         <div class="kp-field"><label for="a-name">Name brands will see</label><input id="a-name" name="name" type="text" required="required" maxlength="80" t-att-value="partner.name"/></div>
@@ -596,14 +598,9 @@
                             <small>For products brands send you. A brand sees it only after you accept its job.</small></div>
                         <button class="kp-btn" type="submit">Save</button>
                     </form></details>
-            </section>
-
-            <section id="payment" class="kp-block">
-                <h2 class="kp-h">Payment details</h2>
-                <p t-if="partner.kol_details_received and bank" class="kp-saved">
-                    Saved. We pay to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>. To change anything, fill in the form again.
-                </p>
-                <p t-else="" class="kp-hint">We need these once, to pay you and to meet Malaysian tax rules.</p>
+                <t t-set="paid_to" t-value="partner.kol_details_received and bank"/>
+                <details id="payment" t-att-open="'open' if errors else None"><summary>Payment details<span t-if="not paid_to" class="kp-chip is-soon">To fill in</span><small t-if="paid_to">Saved. We pay to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>.</small><small t-else="">We need these once, to pay you and to meet Malaysian tax rules.</small></summary>
+                <p t-if="paid_to" class="kp-hint">To change anything, fill in the form again.</p>
                 <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert">
                     <li t-foreach="errors" t-as="error" t-out="error"/>
                 </ul>
@@ -651,8 +648,8 @@
                         <span>I agree that InstaKOL may keep these details to pay me and for tax records, under Malaysia's Personal Data Protection Act.</span>
                     </label>
                     <button class="kp-btn" type="submit">Save payment details</button>
-                </form>
-            </section>
+                </form></details>
+            </div>
 
             <p class="kp-out"><a href="/account">Password and security</a> <a href="/web/session/logout?redirect=/creator/login">Sign out</a></p>
         </t>
@@ -721,25 +718,23 @@
 
     <template id="portal_proof" name="KOL portal: prove an account">
         <t t-set="left" t-value="[a for a in accounts if not a.verified_by]"/>
-        <section t-if="left or can_connect" class="kp-proof" id="verify">
-            <h3>Verify your accounts</h3>
-            <p>Brands see a verified mark, and it stops anyone else using your name.</p>
+        <details t-if="left or can_connect" class="kp-proof" id="verify"><summary>Verify your accounts<small>Brands see a verified mark, and it stops anyone else using your name.</small></summary>
             <div t-if="can_connect" class="kp-proof-go"><a t-foreach="can_connect" t-as="p" class="kp-btn kp-btn-quiet" t-attf-href="/my/kol/connect/#{p}">Sign in with <t t-out="platforms.get(p)"/></a></div>
             <p t-if="can_connect" class="kp-hint">We read your numbers and never post anything. With Instagram connected you don't need to send screenshots. Paste a Story's link while it's still up.</p>
             <details t-foreach="left" t-as="a" t-att-open="'open' if len(left) == 1 and not can_connect else None"><summary>@<t t-out="a.handle.lstrip('@')"/> on <t t-out="platforms.get(a.platform)"/></summary>
                 <p t-if="a.verify_asked" class="kp-chip is-soon">Our team is checking this one</p>
                 <ol><li>Put this code anywhere in your bio: <b class="kp-code" t-out="codes.get(a.id)"/></li><li>Save your profile and wait a minute.</li><li>Press Check. You can take the code out afterwards.</li></ol>
                 <form method="post" action="/my/kol/verify"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn" name="action" t-attf-value="bio:#{a.id}">Check my bio</button></form></details>
-        </section>
+        </details>
     </template>
 
     <template id="portal_numbers" name="KOL portal: my numbers">
-        <section t-if="stories" class="kp-block" id="numbers"><h2 class="kp-h">Your numbers</h2>
+        <details t-if="stories" id="numbers"><summary>Your numbers<small>Followers and what your posts usually get</small></summary>
             <article t-foreach="stories" t-as="story" class="kp-story"><t t-set="a" t-value="story['account']"/>
                 <h3><span t-attf-class="kp-plat is-#{a.platform}" t-out="platforms.get(a.platform)"/> @<t t-out="a.handle.lstrip('@')"/></h3>
                 <dl><div><dt>Followers</dt><dd t-out="compact(a.followers)"/></div><div t-if="a.growth_30d"><dt>30 days</dt><dd><t t-out="'%+.1f' % a.growth_30d"/>%</dd></div><div t-if="a.median_views"><dt>Views a post</dt><dd t-out="compact(a.median_views)"/></div>
                     <div t-if="a.avg_likes"><dt>Likes</dt><dd t-out="compact(a.avg_likes)"/></div><div t-if="a.avg_comments"><dt>Comments</dt><dd t-out="compact(a.avg_comments)"/></div><div t-if="a.avg_shares"><dt>Shares</dt><dd t-out="compact(a.avg_shares)"/></div><div t-if="a.avg_saves"><dt>Saves</dt><dd t-out="compact(a.avg_saves)"/></div></dl>
                 <svg t-if="story['trend']" viewBox="0 0 640 96" preserveAspectRatio="none" aria-hidden="true"><path t-att-d="story['trend']"/></svg>
-            </article></section>
+            </article></details>
     </template>
 </odoo>

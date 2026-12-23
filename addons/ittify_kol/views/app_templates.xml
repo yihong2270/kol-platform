@@ -59,7 +59,7 @@
     <template id="app_board" name="Staff app: schedule board">
         <div class="ia-board" t-if="board['rows']">
             <div class="ia-board-head" aria-hidden="true">
-                <span t-foreach="board['weeks']" t-as="week" t-attf-class="#{'is-today' if week['now'] else ''}" t-attf-style="left:#{week['left']}%" t-out="week['label']"/>
+                <span t-foreach="board['weeks']" t-as="week" t-attf-class="#{'is-today' if week['now'] else 'is-near' if abs(week['left'] - board['today']) &lt; 17 else ''}" t-attf-style="left:#{week['left']}%" t-out="week['label']"/>
             </div>
             <ul class="ia-board-rows" t-attf-style="--now: #{board['today']}">
                 <li t-foreach="board['rows']" t-as="row">
@@ -96,18 +96,18 @@
             </div>
             <details t-if="opening" class="ia-fold ia-opening"><summary><h2 class="ia-h2">Before you open: <t t-out="len([o for o in opening if not o['done']])"/> of <t t-out="len(opening)"/> left</h2></summary>
                 <ul class="ia-checks"><li t-foreach="opening" t-as="o" t-attf-class="#{'is-on' if o['done'] else ''}"><strong t-out="o['name']"/><span><t t-out="o['why']"/> <a t-if="not o['done'] and o['url']" t-att-href="o['url']" t-out="o['go']"/></span></li></ul></details>
-            <t t-call="ittify_kol.app_board"><t t-set="board" t-value="d['board']"/></t>
-            <div class="ia-cols">
-                <section>
+            <div class="ia-cols is-first">
+                <section><t t-set="todo" t-value="[n for n in d['needs'] if not n['waits']]"/><t t-set="waits" t-value="[n for n in d['needs'] if n['waits']]"/>
                     <h2 class="ia-h">Needs you</h2>
-                    <ul class="ia-needs" t-if="d['needs']">
-                        <li t-foreach="d['needs']" t-as="need">
+                    <ul class="ia-needs" t-if="todo">
+                        <li t-foreach="todo" t-as="need">
                             <a t-attf-href="#{need['url']}" t-attf-class="#{'is-alert' if need['alert'] else ''}">
                                 <b t-out="need['count']"/><span><strong t-out="need['name']"/><small t-if="need['description']" t-out="need['description']"/></span>
                             </a>
                         </li>
                     </ul>
                     <div t-else="" class="ia-idle"><p>Nothing is waiting on you.</p></div>
+                    <p t-if="waits" class="ia-waits"><span>Waiting for others:</span> <t t-foreach="waits" t-as="need"><a t-attf-href="#{need['url']}" t-att-title="need['description']"><t t-out="need['name'].lower()"/> <b t-out="need['count']"/></a></t></p>
                 </section>
                 <section>
                     <h2 class="ia-h">Next 14 days</h2>
@@ -122,6 +122,7 @@
                     <p t-else="" class="ia-quiet">No dates coming up.</p>
                 </section>
             </div>
+            <t t-call="ittify_kol.app_board"><t t-set="board" t-value="d['board']"/></t>
             <section class="ia-cols ia-money">
                 <div>
                     <h2 class="ia-h">Money, <t t-out="d['money']['period']"/></h2>
@@ -185,18 +186,18 @@
                 <select name="kind" aria-label="How it was sold"><option value="">Online and managed</option><option value="self" t-att-selected="kind == 'self' or None">Bought online</option><option value="managed" t-att-selected="kind == 'managed' or None">Managed by us</option><option value="own" t-att-selected="kind == 'own' or None">Companies' own creators</option></select>
                 <button class="kp-btn kp-btn-quiet">Search</button>
             </form>
-            <div class="ia-scroll" t-if="campaigns"><table class="ia-table">
+            <div class="ia-scroll" t-if="campaigns"><table class="ia-table is-short">
                 <thead><tr><th>Campaign</th><th>Stage</th><th>Dates</th><th class="n">Creators</th><th class="n">Posts in</th><th class="n">Insights in</th><th class="n">Client total</th><th class="n">Margin</th></tr></thead>
                 <tbody><tr t-foreach="campaigns" t-as="c">
                     <td><a t-attf-href="/app/c/#{c.id}"><strong t-out="c.name"/></a><small><t t-out="c.client_id.commercial_partner_id.name"/><t t-if="c.is_own">, own creators</t><t t-elif="c.is_self_serve">, bought online</t></small><small t-if="c.money_hold" class="kp-late">Payouts on hold</small></td>
                     <td data-label="Stage"><span t-attf-class="ia-stage is-#{c.state}" t-out="stage_labels.get(c.state)"/></td>
                     <td data-label="Dates"><t t-if="c.start_date"><t t-out="day(c.start_date)"/> to <t t-out="day(c.end_date) or 'open'"/></t><t t-else="">Not set</t></td>
-                    <td data-label="Creators" class="n" t-out="c.booking_count"/>
+                    <td data-label="Creators" t-attf-class="n#{'' if c.booking_count else ' is-nil'}" t-out="c.booking_count"/>
                     <t t-set="posts_in" t-value="sum(c.booking_ids.mapped('post_count'))"/>
-                    <td data-label="Posts in" class="n" t-out="posts_in or '-'"/>
-                    <td data-label="Insights in" class="n"><t t-if="c.state in ('insights', 'reporting', 'done')"><t t-out="round(c.insights_progress)"/>%</t><t t-else="">-</t></td>
-                    <td data-label="Client total" class="n" t-out="money(c.total_client)"/>
-                    <td data-label="Margin" class="n"><t t-out="money(c.margin)"/> <small class="ia-in" t-if="c.total_client"><t t-out="round(c.margin_percent)"/>%</small></td>
+                    <td data-label="Posts in" t-attf-class="n#{'' if posts_in else ' is-nil'}" t-out="posts_in or '-'"/>
+                    <td data-label="Insights in" t-attf-class="n#{'' if c.state in ('insights', 'reporting', 'done') else ' is-nil'}"><t t-if="c.state in ('insights', 'reporting', 'done')"><t t-out="round(c.insights_progress)"/>%</t><t t-else="">-</t></td>
+                    <td data-label="Client total" t-attf-class="n#{'' if c.total_client else ' is-nil'}" t-out="money(c.total_client)"/>
+                    <td data-label="Margin" t-attf-class="n#{'' if c.margin else ' is-nil'}"><t t-out="money(c.margin)"/> <small class="ia-in" t-if="c.total_client"><t t-out="round(c.margin_percent)"/>%</small></td>
                 </tr></tbody>
             </table></div>
             <div class="ia-empty" t-else=""><h3>No campaigns here</h3>
@@ -233,12 +234,13 @@
                     <div class="kp-field"><label for="end_date">Last day to post</label><input id="end_date" name="end_date" type="date" t-att-value="form.get('end_date')"/></div>
                     <div class="kp-field"><label for="payment_term_days">Pay creators within</label><select id="payment_term_days" name="payment_term_days"><option value="30">30 days</option><option value="60" t-att-selected="form.get('payment_term_days') == '60' or None">60 days</option></select></div>
                 </div>
+                <details class="kb-fold ia-plus" t-att-open="'open' if any(picked.values()) or form.get('target_location') or form.get('avoid_brands') or form.get('target_views') else None"><summary>Who should post<small>Platforms, languages, niches, audience. Optional</small></summary>
                 <t t-call="ittify_kol.app_brief_fields"/>
                 <div class="ia-grid3">
                     <div class="kp-field"><label for="target_location">Audience is in</label><input id="target_location" name="target_location" type="text" t-att-value="form.get('target_location')" placeholder="Klang Valley"/></div>
                     <div class="kp-field"><label for="avoid_brands">Competitors to avoid</label><input id="avoid_brands" name="avoid_brands" type="text" t-att-value="form.get('avoid_brands')"/></div>
                     <div class="kp-field"><label for="target_views">Target views</label><input id="target_views" name="target_views" inputmode="numeric" type="text" t-att-value="form.get('target_views')"/></div>
-                </div>
+                </div></details>
                 <div class="ia-do"><button class="kp-btn kp-btn-hot">Create and pick creators</button></div>
             </form>
         </t>
@@ -319,7 +321,7 @@
                 <form t-if="bookings" method="post" t-attf-action="/app/c/#{c.id}/sheet">
                     <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <button class="ia-default" tabindex="-1" aria-hidden="true">Save sheet</button>
-                    <div class="ia-scroll"><table class="ia-table ia-sheet">
+                    <div class="ia-scroll"><table t-attf-class="ia-table ia-sheet#{'' if editable else ' is-short'}">
                         <thead><tr><th>Creator</th><th><t t-if="staged">Stage</t><t t-else="">Deliverables</t></th><th class="n">Posts</th><th class="n">Fee</th><th class="n">Client price</th><th class="n">Margin</th><th>Status</th><th><span class="kp-sr">What to do</span></th></tr></thead>
                         <tbody t-foreach="packs" t-as="pack" t-attf-class="#{'is-pack' if len(pack) &gt; 1 else ''}"><tr t-foreach="pack" t-as="b" t-attf-class="#{'is-out' if b.state in ('cancelled', 'declined') else ''}">
                             <t t-set="open_row" t-value="editable and not b.fee_locked and b.state in ('shortlisted', 'proposed')"/>
@@ -328,16 +330,16 @@
                             <td t-att-data-label="'Stage' if staged else 'Deliverables'"><input t-if="open_row" type="text" t-attf-name="deliver_#{b.id}" t-att-value="b.deliverables" t-attf-aria-label="Deliverables for #{b.partner_id.name}" placeholder="1 Reel"/><t t-elif="staged and b.stage_id"><strong t-out="b.stage_id.name"/><small><t t-out="b.deliverables"/>, <t t-out="c._dates_text(b._from(), b._by())"/></small></t><t t-else="" t-out="b.deliverables or '-'"/><small t-if="b.ship_state">Product: <t t-out="ship_names.get(b.ship_state).lower()"/><t t-if="b.ship_ref">, <t t-out="b.ship_with or ''"/> <t t-out="b.ship_ref"/></t></small></td>
                             <td data-label="Posts" class="n"><input t-if="open_row" class="ia-tiny" inputmode="numeric" type="text" t-attf-name="posts_#{b.id}" t-att-value="b.posts_expected" t-attf-aria-label="Posts agreed with #{b.partner_id.name}"/><t t-else=""><t t-out="b.post_count"/> of <t t-out="b.posts_expected"/></t></td>
                             <td data-label="Fee" class="n"><input t-if="open_row" class="ia-num" inputmode="decimal" type="text" t-attf-name="fee_#{b.id}" t-att-value="'%.0f' % (b.proposed_rate or 0)" t-attf-aria-label="Fee for #{b.partner_id.name}"/><t t-else="" t-out="money(b.agreed_fee or b.proposed_rate)"/></td>
-                            <td data-label="Client price" class="n"><input t-if="open_row" class="ia-num" inputmode="decimal" type="text" t-attf-name="price_#{b.id}" t-att-value="'%.0f' % (b.client_price or 0)" t-attf-aria-label="Client price for #{b.partner_id.name}"/><t t-else="" t-out="money(b.client_price)"/></td>
-                            <td data-label="Margin" class="n"><span t-attf-class="#{'kp-late' if b.margin &lt; 0 else ''}" t-out="money(b.margin)"/></td>
+                            <td data-label="Client price" t-attf-class="n#{'' if open_row else ' is-extra'}"><input t-if="open_row" class="ia-num" inputmode="decimal" type="text" t-attf-name="price_#{b.id}" t-att-value="'%.0f' % (b.client_price or 0)" t-attf-aria-label="Client price for #{b.partner_id.name}"/><t t-else="" t-out="money(b.client_price)"/></td>
+                            <td data-label="Margin" class="n is-extra"><span t-attf-class="#{'kp-late' if b.margin &lt; 0 else ''}" t-out="money(b.margin)"/></td>
                             <td data-label="Status"><span t-attf-class="ia-status is-#{b.state}#{' is-overdue' if b.insights_overdue else ''}" t-out="status(b)"/><small t-if="b.state == 'declined' and b.decline_reason" t-out="b.decline_reason"/><small t-if="b.more_time and b.more_time &gt;= today and not b.post_ids">Can post until <t t-out="day(b.more_time)"/></small><small t-if="b.move_ok == 'ask'">Asked about other dates</small></td>
                             <td class="ia-acts">
                                 <button t-if="not c.is_self_serve and b.state in ('shortlisted', 'proposed') and c.state in ('draft', 'proposed')" name="do" t-attf-value="approve:#{b.id}">Approve</button>
                                 <button t-if="b.fee_locked and b.state == 'approved' and editable" name="do" t-attf-value="unlock:#{b.id}">Unlock</button>
                                 <button t-if="b.state in ('approved', 'insights_due') and c.state in ('running', 'insights') and (not b.stage_id or b.stage_id._begun())" name="do" t-attf-value="remind:#{b.id}">Remind</button>
-                                <t t-if="not b.post_ids and not b.is_own and (b.state == 'insights_due' or b.stage_id and b.state == 'approved' and b._by() &lt; today)"><button name="do" t-attf-value="time:#{b.id}">7 more days</button><button name="do" t-attf-value="missed:#{b.id}" class="is-bad" t-attf-data-ia-confirm="Close #{b.partner_id.name}'s job without payment?#{' Their share goes back to the brand.' if c.is_self_serve else ''}">Didn't post</button></t>
-                                <button t-if="c.is_self_serve and not b.is_own and b == pack.filtered(lambda x: not x.post_ids and x.state in ('offered', 'approved'))[:1]" name="do" t-attf-value="off:#{b.id}" class="is-bad" t-attf-data-ia-confirm="Take #{b.partner_id.name} off#{' every stage they haven\'t posted for' if len(pack) &gt; 1 else ''}? Their share goes to a replacement or back to the brand.">Take off</button>
-                                <button t-if="not c.is_self_serve and b.state in ('shortlisted', 'proposed', 'approved') and c.state != 'done'" name="do" t-attf-value="drop:#{b.id}" class="is-bad" t-attf-data-ia-confirm="Drop #{b.partner_id.name} from this campaign?">Drop</button>
+                                <t t-if="not b.post_ids and not b.is_own and (b.state == 'insights_due' or b.stage_id and b.state == 'approved' and b._by() &lt; today)"><button name="do" t-attf-value="time:#{b.id}">7 more days</button><button name="do" t-attf-value="missed:#{b.id}" class="is-quiet" t-attf-data-ia-confirm="Close #{b.partner_id.name}'s job without payment?#{' Their share goes back to the brand.' if c.is_self_serve else ''}">Didn't post</button></t>
+                                <button t-if="c.is_self_serve and not b.is_own and b == pack.filtered(lambda x: not x.post_ids and x.state in ('offered', 'approved'))[:1]" name="do" t-attf-value="off:#{b.id}" class="is-quiet" t-attf-data-ia-confirm="Take #{b.partner_id.name} off#{' every stage they haven\'t posted for' if len(pack) &gt; 1 else ''}? Their share goes to a replacement or back to the brand.">Take off</button>
+                                <button t-if="not c.is_self_serve and b.state in ('shortlisted', 'proposed', 'approved') and c.state != 'done'" name="do" t-attf-value="drop:#{b.id}" class="is-quiet" t-attf-data-ia-confirm="Drop #{b.partner_id.name} from this campaign?">Drop</button>
                             </td>
                         </tr></tbody>
                     </table></div>
@@ -350,21 +352,20 @@
             <!-- posts -->
             <section id="posts" class="ia-block" t-if="live">
                 <h2 class="ia-h2">Posts</h2>
-                <form method="post" t-attf-action="/app/c/#{c.id}/post" class="ia-scroll" t-if="c.post_ids"><input type="hidden" name="csrf_token" t-att-value="csrf"/><table class="ia-table">
+                <form method="post" t-attf-action="/app/c/#{c.id}/post" class="ia-scroll" t-if="c.post_ids"><input type="hidden" name="csrf_token" t-att-value="csrf"/><table class="ia-table is-short">
                     <thead><tr><th>Post</th><th>Creator</th><th>Posted</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Shares</th><th class="n">Saves</th><th class="n">Reach</th><th><span class="kp-sr">What to do</span></th></tr></thead>
                     <tbody><tr t-foreach="c.post_ids" t-as="p">
                         <td><a t-att-href="p.url" target="_blank" rel="noopener"><span t-attf-class="kp-plat is-#{p.platform}" t-out="platform_names.get(p.platform)"/> <t t-out="p._kind()"/></a><small t-if="p.odd and not p.odd_ok" class="kp-late" t-out="p.odd"/><small t-elif="p.last_error" class="kp-late" t-out="p.last_error"/></td>
                         <td data-label="Creator"><t t-out="p.partner_id.name"/><small t-if="staged and p.booking_id.stage_id" t-out="p.booking_id.stage_id.name"/></td><td data-label="Posted"><t t-out="day(p.posted_on)"/><small t-if="p.ask_on and not p.asked_on">Results <t t-out="day(p.ask_on)"/></small></td>
-                        <td data-label="Views" class="n" t-out="compact(p.views)"/><td data-label="Likes" class="n" t-out="compact(p.likes)"/><td data-label="Comments" class="n" t-out="compact(p.comments)"/><td data-label="Shares" class="n" t-out="compact(p.shares)"/><td data-label="Saves" class="n" t-out="compact(p.saves)"/><td data-label="Reach" class="n" t-out="compact(p.reach)"/>
-                        <td class="ia-acts"><button t-if="p.odd and not p.odd_ok" name="do" t-attf-value="fine:#{p.id}">It's fine</button><button t-if="p.booking_id.state in ('approved', 'posted', 'insights_due')" name="do" t-attf-value="off:#{p.id}" class="is-bad" data-ia-confirm="Remove this post from the campaign?">Remove</button></td>
+                        <td t-foreach="[('Views', p.views), ('Likes', p.likes), ('Comments', p.comments), ('Shares', p.shares), ('Saves', p.saves), ('Reach', p.reach)]" t-as="x" t-att-data-label="x[0]" t-attf-class="n#{'' if x[1] else ' is-nil'}" t-out="compact(x[1]) if x[1] else '-'"/>
+                        <td class="ia-acts"><button t-if="p.odd and not p.odd_ok" name="do" t-attf-value="fine:#{p.id}">It's fine</button><button t-if="p.booking_id.state in ('approved', 'posted', 'insights_due')" name="do" t-attf-value="off:#{p.id}" class="is-quiet" data-ia-confirm="Remove this post from the campaign?">Remove</button></td>
                     </tr></tbody>
                 </table></form>
-                <form method="post" t-attf-action="/app/c/#{c.id}/post" class="ia-inline" t-if="c.state in ('approved', 'running', 'insights')">
+                <details class="kb-fold ia-plus" t-if="c.state in ('approved', 'running', 'insights')"><summary>Add a post link<small>Creators add their own. For when they send one to you instead</small></summary><form method="post" t-attf-action="/app/c/#{c.id}/post" class="ia-inline">
                     <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <select name="booking_id" aria-label="Creator" required="required"><option value="">Creator</option><option t-foreach="live" t-as="b" t-att-value="b.id"><t t-out="b.partner_id.name"/><t t-if="staged and b.stage_id">, <t t-out="b.stage_id.name"/></t></option></select>
                     <input type="text" inputmode="url" autocomplete="off" name="url" required="required" placeholder="Post link" aria-label="Post link"/><button class="kp-btn kp-btn-quiet">Add post</button>
-                </form>
-                <p class="ia-quiet">Creators add their own links in their portal. Use this when they send one to you instead.</p>
+                </form></details>
             </section>
 
             <section id="drafts" class="ia-block" t-if="drafts">
@@ -403,8 +404,8 @@
                 </details>
             </section>
 
-            <section class="ia-block" t-if="c.is_self_serve">
-                <h2 class="ia-h2"><t t-if="c.is_own">The company</t><t t-else="">Brand and payment</t></h2>
+            <section class="ia-block" t-if="c.is_self_serve"><details class="ia-fold" t-att-open="'open' if c.refund_ids.filtered(lambda r: r.state == 'failed') else None">
+                <summary><h2 class="ia-h2"><t t-if="c.is_own">The company</t><t t-else="">Brand and payment</t></h2><small><t t-if="not c.is_own"><t t-out="money(c.amount_paid)"/> paid<t t-if="c.amount_refunded">, <t t-out="money(c.amount_refunded)"/> refunded</t>, </t><t t-out="c.client_id.name"/></small></summary>
                 <dl class="ia-facts">
                     <div t-if="not c.is_own"><dt>Payment</dt><dd t-out="{'unpaid': 'Not paid', 'pending': 'Payment started', 'paid': 'Paid', 'partly_refunded': 'Paid, part refunded', 'refunded': 'Refunded'}.get(c.payment_state)"/></div>
                     <t t-if="not c.is_own"><div><dt>Paid</dt><dd t-out="money(c.amount_paid, 2)"/></div><div><dt>Refunded</dt><dd t-out="money(c.amount_refunded, 2)"/></div><div><dt>Placed with creators</dt><dd t-out="money(c.amount_committed, 2)"/></div></t>
@@ -416,12 +417,11 @@
                     <table class="ia-table"><thead><tr><th>Refund</th><th class="n">Amount</th><th>Status</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody>
                         <tr t-foreach="c.refund_ids" t-as="r"><td><t t-out="(r.note or '').capitalize()"/><small t-out="day(r.sent_at or r.create_date)"/></td><td class="n" data-label="Amount" t-out="money(r.amount, 2)"/><td data-label="Status"><span t-attf-class="ia-status is-#{'paid' if r.state == 'sent' else 'insights_due' if r.state == 'failed' else 'offered'}" t-out="{'due': 'On its way', 'sent': 'Sent', 'failed': 'Turned down'}.get(r.state)"/><small t-if="r.error" class="kp-late" t-out="r.error"/></td>
                             <td class="ia-acts"><t t-if="r.state != 'sent' and is_manager"><button name="action" t-attf-value="refund_again:#{r.id}">Try again</button><button name="action" t-attf-value="refund_done:#{r.id}" data-ia-confirm="Did you already pay this back another way?">Paid back another way</button></t></td></tr></tbody></table></form>
-            </section>
+            </details></section>
 
             <!-- what the client can open -->
             <section id="share" class="ia-block">
-                <h2 class="ia-h2">Client pages</h2>
-                <p class="ia-quiet">These pages never show fees or margin.</p>
+                <details class="ia-fold" t-att-open="'open' if not c.is_self_serve and c.state in ('draft', 'proposed') else None"><summary><h2 class="ia-h2">Client pages</h2><small>Links and Excel for the client. Never with fees or margin</small></summary>
                 <form method="post" t-attf-action="/app/c/#{c.id}/do" class="ia-shares">
                     <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <t t-if="not c.is_self_serve">
@@ -438,7 +438,7 @@
                     <div class="kp-field"><label for="report_note">Opening words of the report</label><textarea id="report_note" name="report_note" rows="3" placeholder="Two or three sentences on how it went."><t t-out="c.report_note or ''"/></textarea></div>
                     <label class="kp-check"><input type="checkbox" name="report_show_cost" value="1" t-att-checked="c.report_show_cost or None"/> Show the campaign cost in the report</label>
                     <div class="ia-do"><button class="kp-btn kp-btn-quiet">Save report settings</button></div>
-                </form>
+                </form></details>
             </section>
 
             <section class="ia-block" t-if="is_manager and not c.is_own and not c.is_practice and c.state in ('proposed', 'approved', 'running') and not c.cancelled_on">
@@ -468,17 +468,20 @@
                 <input type="hidden" name="filtered" value="1"/>
                 <input t-if="campaign" type="hidden" name="campaign" t-att-value="campaign.id"/>
                 <input t-if="flag" type="hidden" name="flag" t-att-value="flag"/>
-                <div class="ia-filter-row">
+                <div class="ia-filter-row is-main">
                     <input type="text" name="q" t-att-value="f['q']" placeholder="Name, handle, email or place" aria-label="Search creators"/>
-                    <select name="size" aria-label="Followers"><option value="">Any size</option><option value="nano" t-att-selected="f['size'] == 'nano' or None">Under 10k</option><option value="micro" t-att-selected="f['size'] == 'micro' or None">10k to 100k</option><option value="mid" t-att-selected="f['size'] == 'mid' or None">100k to 500k</option><option value="macro" t-att-selected="f['size'] == 'macro' or None">500k and up</option></select>
-                    <input type="text" name="max_rate" inputmode="numeric" t-att-value="'%.0f' % f['max_rate'] if f['max_rate'] else ''" placeholder="Rate up to RM" aria-label="Rate up to"/>
-                    <select name="stage" aria-label="Stage"><option value="">Roster and prospects</option><option value="roster" t-att-selected="f['stage'] == 'roster' or None">Roster only</option><option value="prospect" t-att-selected="f['stage'] == 'prospect' or None">Prospects only</option></select>
                     <select name="sort" aria-label="Sort by"><option t-if="campaign" value="fit">Best fit</option><option value="followers" t-att-selected="f['sort'] == 'followers' or None">Most followers</option><option value="views" t-att-selected="f['sort'] == 'views' or None">Most views</option><option value="engagement" t-att-selected="f['sort'] == 'engagement' or None">Best engagement</option><option value="rate" t-att-selected="f['sort'] == 'rate' or None">Lowest rate</option><option value="value" t-att-selected="f['sort'] == 'value' or None">Most views per ringgit</option></select>
                     <button class="kp-btn kp-btn-quiet">Search</button>
                 </div>
-                <div class="ia-chips"><label t-foreach="platforms" t-as="item"><input type="checkbox" name="platform" t-att-value="item.code" t-att-checked="item.code in f['platforms'] or None"/><span t-out="item.name"/></label>
-                    <i class="ia-chips-gap"/><label t-foreach="languages" t-as="item"><input type="checkbox" name="language" t-att-value="item.id" t-att-checked="item.id in f['languages'] or None"/><span t-out="item.name"/></label></div>
-                <details class="ia-more" t-att-open="'open' if f['niches'] else None"><summary>Niches<t t-if="f['niches']"> (<t t-out="len(f['niches'])"/>)</t></summary><div class="ia-chips"><label t-foreach="niches" t-as="item"><input type="checkbox" name="niche" t-att-value="item.id" t-att-checked="item.id in f['niches'] or None"/><span t-out="item.name"/></label></div></details>
+                <div class="ia-chips"><label t-foreach="platforms" t-as="item"><input type="checkbox" name="platform" t-att-value="item.code" t-att-checked="item.code in f['platforms'] or None"/><span t-out="item.name"/></label></div>
+                <t t-set="used" t-value="[x for x in (f['size'], f['max_rate'], f['stage'], f['languages'], f['niches']) if x]"/>
+                <details class="ia-more" t-att-open="'open' if used else None"><summary>More filters<t t-if="used"> (<t t-out="len(used)"/>)</t></summary><div class="ia-filter-row">
+                    <select name="size" aria-label="Followers"><option value="">Any size</option><option value="nano" t-att-selected="f['size'] == 'nano' or None">Under 10k</option><option value="micro" t-att-selected="f['size'] == 'micro' or None">10k to 100k</option><option value="mid" t-att-selected="f['size'] == 'mid' or None">100k to 500k</option><option value="macro" t-att-selected="f['size'] == 'macro' or None">500k and up</option></select>
+                    <input type="text" name="max_rate" inputmode="numeric" t-att-value="'%.0f' % f['max_rate'] if f['max_rate'] else ''" placeholder="Rate up to RM" aria-label="Rate up to"/>
+                    <select name="stage" aria-label="Stage"><option value="">Roster and prospects</option><option value="roster" t-att-selected="f['stage'] == 'roster' or None">Roster only</option><option value="prospect" t-att-selected="f['stage'] == 'prospect' or None">Prospects only</option></select>
+                </div>
+                <div class="ia-chips"><label t-foreach="languages" t-as="item"><input type="checkbox" name="language" t-att-value="item.id" t-att-checked="item.id in f['languages'] or None"/><span t-out="item.name"/></label></div>
+                <div class="ia-chips"><label t-foreach="niches" t-as="item"><input type="checkbox" name="niche" t-att-value="item.id" t-att-checked="item.id in f['niches'] or None"/><span t-out="item.name"/></label></div></details>
             </form>
             <form t-if="rows" method="post" action="/app/creators/shortlist" class="ia-listform">
                 <input type="hidden" name="csrf_token" t-att-value="csrf"/>
@@ -497,8 +500,8 @@
                         <td data-label="From" class="n" t-out="r['rate_text'] or 'No rate'"/><td data-label="Campaigns" class="n" t-out="r['campaigns'] or '-'"/>
                     </tr></tbody>
                 </table></div>
-                <div class="ia-stickybar"><t t-if="campaign"><input type="hidden" name="campaign_id" t-att-value="campaign.id"/><button class="kp-btn kp-btn-hot">Add to shortlist</button><a t-attf-href="/app/c/#{campaign.id}">Back to the campaign</a></t>
-                    <t t-elif="open_campaigns"><select name="campaign_id" aria-label="Campaign"><option value="">Add ticked creators to</option><option t-foreach="open_campaigns" t-as="item" t-att-value="item.id" t-out="item.name"/></select><button class="kp-btn">Add</button></t></div>
+                <div class="ia-stickybar" t-att-data-ia-ticked="None if campaign else 'ids'"><t t-if="campaign"><input type="hidden" name="campaign_id" t-att-value="campaign.id"/><button class="kp-btn kp-btn-hot">Add to shortlist</button><a t-attf-href="/app/c/#{campaign.id}">Back to the campaign</a></t>
+                    <t t-elif="open_campaigns"><b data-ia-count="1">Ticked creators</b><select name="campaign_id" aria-label="Campaign"><option value="">Add them to</option><option t-foreach="open_campaigns" t-as="item" t-att-value="item.id" t-out="item.name"/></select><button class="kp-btn">Add</button></t></div>
             </form>
             <div t-else="" class="ia-empty">
                 <t t-if="roster_total"><h3>No creators match</h3><p>Loosen a filter: fewer platforms, any size, or no maximum rate.</p><a class="kp-btn kp-btn-quiet" t-attf-href="/app/creators#{'?filtered=1&amp;campaign=%s' % campaign.id if campaign else ''}">Clear filters</a></t>
@@ -558,7 +561,24 @@
             <section class="ia-block" t-if="stories"><h2 class="ia-h2">Numbers</h2>
                 <t t-foreach="stories" t-as="story"><t t-call="ittify_kol.account_story"/></t></section>
 
-            <section class="ia-block"><h2 class="ia-h2">Accounts</h2>
+            <section class="ia-block"><h2 class="ia-h2">Usual rates</h2><p class="ia-quiet">What the creator charges you. Brands see your price, never this one.</p>
+                <form method="post" t-attf-action="/app/k/#{k.id}/do" t-if="k.kol_rate_ids"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <ul class="ia-rates"><li t-foreach="k.kol_rate_ids" t-as="r"><span t-attf-class="kp-plat is-#{r.platform}" t-out="platform_names.get(r.platform)"/><span t-out="r.content_format"/><b t-out="money(r.price)"/><button name="action" t-attf-value="rate_del:#{r.id}" class="ia-text is-quiet">Remove</button></li></ul></form>
+                <details class="kb-fold ia-plus" t-att-open="None if k.kol_rate_ids else 'open'"><summary>Add a rate</summary><form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-inline"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <select name="platform" aria-label="Platform"><option t-foreach="platform_names.items()" t-as="item" t-att-value="item[0]" t-out="item[1]"/></select>
+                    <input type="text" name="content_format" placeholder="Reel, video, note" aria-label="Format" required="required"/><input class="ia-num" type="text" inputmode="decimal" name="price" placeholder="RM" aria-label="Price" required="required"/>
+                    <button class="kp-btn kp-btn-quiet" name="action" value="rate_add">Add rate</button></form></details>
+            </section>
+
+            <section class="ia-block" t-if="record['done'] or record['missed'] or record['withdrew']"><h2 class="ia-h2">Track record</h2>
+                <dl class="ia-facts"><div><dt>Jobs finished</dt><dd t-out="record['done']"/></div><div t-if="record['missed']"><dt>Never posted</dt><dd class="kp-late" t-out="record['missed']"/></div><div t-if="record['withdrew']"><dt>Handed back</dt><dd t-out="record['withdrew']"/></div></dl>
+                <p t-if="record['missed']" class="ia-quiet">Plans rank them lower because of this.</p></section>
+
+            <section class="ia-block" t-if="d['history']"><h2 class="ia-h2">Campaigns</h2>
+                <div class="ia-scroll"><table class="ia-table"><thead><tr><th>Campaign</th><th>Client</th><th>Status</th><th class="n">Fee</th><th class="n">Views</th></tr></thead>
+                    <tbody><tr t-foreach="d['history']" t-as="h"><td><strong t-out="h['campaign']"/></td><td data-label="Client" t-out="h['client']"/><td data-label="Status" t-out="h['state']"/><td data-label="Fee" class="n" t-out="h['fee']"/><td data-label="Views" class="n" t-out="h['views']"/></tr></tbody></table></div></section>
+
+            <section class="ia-block"><details class="ia-fold" t-att-open="'open' if not k.kol_account_ids or k.kol_application == 'new' or k.kol_account_ids.filtered(lambda a: a.verify_asked or not a.active) else None"><summary><h2 class="ia-h2">Accounts</h2><small><t t-if="k.kol_account_ids"><t t-out="len(k.kol_account_ids)"/> <t t-out="'account' if len(k.kol_account_ids) == 1 else 'accounts'"/>. </t>Add one, or type numbers by hand</small></summary>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <div class="ia-scroll" t-if="k.kol_account_ids"><table class="ia-table ia-sheet"><thead><tr><th>Account</th><th class="n">Followers</th><th class="n">Median views</th><th class="n">Engagement %</th><th>Updated</th><th><span class="kp-sr">What to do</span></th></tr></thead>
                         <tbody><tr t-foreach="k.kol_account_ids" t-as="a">
@@ -567,51 +587,32 @@
                             <td data-label="Median views" class="n"><input class="ia-num" type="text" inputmode="numeric" t-attf-name="median_views_#{a.id}" t-att-value="a.median_views or ''" t-attf-aria-label="Median views of #{a.handle}"/></td>
                             <td data-label="Engagement %" class="n"><input class="ia-num" type="text" inputmode="decimal" t-attf-name="engagement_rate_#{a.id}" t-att-value="round(a.engagement_rate, 2) or ''" t-attf-aria-label="Engagement of #{a.handle}"/></td>
                             <td data-label="Updated"><t t-if="a.active" t-out="day(a.last_tracked) or 'By hand'"/><span t-else="" class="kp-chip is-soon">To check</span></td>
-                            <td class="ia-acts"><button name="action" t-attf-value="account_save:#{a.id}">Save</button><button t-if="not a.verified_by" name="action" t-attf-value="account_verify:#{a.id}">Mark verified</button><button name="action" t-attf-value="account_del:#{a.id}" class="is-bad" t-attf-data-ia-confirm="Remove @#{a.handle}?">Remove</button></td>
+                            <td class="ia-acts"><button name="action" t-attf-value="account_save:#{a.id}">Save</button><button t-if="not a.verified_by" name="action" t-attf-value="account_verify:#{a.id}">Mark verified</button><button name="action" t-attf-value="account_del:#{a.id}" class="is-quiet" t-attf-data-ia-confirm="Remove @#{a.handle}?">Remove</button></td>
                         </tr></tbody></table></div>
                 </form>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-inline"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <select name="platform" aria-label="Platform"><option t-foreach="platform_names.items()" t-as="item" t-att-value="item[0]" t-out="item[1]"/></select>
                     <input type="text" name="handle" required="required" placeholder="Handle or profile link" aria-label="Handle or profile link"/><input class="ia-num" type="text" inputmode="numeric" name="followers" placeholder="Followers" aria-label="Followers"/><input class="ia-num" type="text" inputmode="numeric" name="median_views" placeholder="Median views" aria-label="Median views"/>
                     <button class="kp-btn kp-btn-quiet" name="action" value="account_add">Add account</button></form>
-            </section>
+            </details></section>
 
-            <section class="ia-block"><h2 class="ia-h2">Usual rates</h2><p class="ia-quiet">What the creator charges you. Brands see your price, never this one.</p>
-                <form method="post" t-attf-action="/app/k/#{k.id}/do" t-if="k.kol_rate_ids"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
-                    <ul class="ia-rates"><li t-foreach="k.kol_rate_ids" t-as="r"><span t-attf-class="kp-plat is-#{r.platform}" t-out="platform_names.get(r.platform)"/><span t-out="r.content_format"/><b t-out="money(r.price)"/><button name="action" t-attf-value="rate_del:#{r.id}" class="ia-text is-bad">Remove</button></li></ul></form>
-                <form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-inline"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
-                    <select name="platform" aria-label="Platform"><option t-foreach="platform_names.items()" t-as="item" t-att-value="item[0]" t-out="item[1]"/></select>
-                    <input type="text" name="content_format" placeholder="Reel, video, note" aria-label="Format" required="required"/><input class="ia-num" type="text" inputmode="decimal" name="price" placeholder="RM" aria-label="Price" required="required"/>
-                    <button class="kp-btn kp-btn-quiet" name="action" value="rate_add">Add rate</button></form>
-            </section>
-
-            <section class="ia-block" t-if="record['done'] or record['missed'] or record['withdrew']"><h2 class="ia-h2">Track record</h2>
-                <dl class="ia-facts"><div><dt>Jobs finished</dt><dd t-out="record['done']"/></div><div t-if="record['missed']"><dt>Never posted</dt><dd class="kp-late" t-out="record['missed']"/></div><div t-if="record['withdrew']"><dt>Handed back</dt><dd t-out="record['withdrew']"/></div></dl>
-                <p t-if="record['missed']" class="ia-quiet">Plans rank them lower because of this.</p></section>
-
-            <section class="ia-block"><h2 class="ia-h2">Portal login</h2>
-                <t t-if="k.kol_portal_state == 'active'"><p class="ia-quiet">They use the portal.<t t-if="unsure"> Their email isn't confirmed yet.</t></p>
+            <section class="ia-block"><details class="ia-fold" t-att-open="None if k.kol_portal_state == 'active' and not link else 'open'"><summary><h2 class="ia-h2">Portal login</h2><small><t t-if="k.kol_portal_state == 'active'">They use the portal</t><t t-else="">Not using it yet</t></small></summary>
+                <t t-if="k.kol_portal_state == 'active'"><p t-if="unsure" class="ia-quiet">Their email isn't confirmed yet.</p>
                     <div t-if="link" class="ia-shares"><div><label for="k-link">New password link</label><input id="k-link" type="text" readonly="readonly" t-att-value="link"/><button type="button" data-ia-copy="k-link">Copy</button></div></div>
                     <form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn kp-btn-quiet" name="action" value="password" t-attf-data-ia-confirm="Make a link that sets a new password for #{k.name}? Send it only to them.">New password link</button></form></t>
                 <t t-else="">
                     <p class="ia-quiet">Creators accept offers, add posts and send insights in their own portal.</p>
                     <div t-if="invite" class="ia-shares"><div><label for="invite">Invite link</label><input id="invite" type="text" readonly="readonly" t-att-value="invite['url']"/><button type="button" data-ia-copy="invite">Copy</button><a t-if="invite['whatsapp']" t-att-href="invite['whatsapp']" target="_blank" rel="noopener">Open WhatsApp</a></div></div>
                     <form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button t-attf-class="kp-btn#{' kp-btn-quiet' if invite else ''}" name="action" value="invite"><t t-if="invite">Make a new link</t><t t-else="">Make invite link</t></button></form>
-                </t></section>
+                </t></details></section>
 
-            <section class="ia-block" id="payment" t-if="is_manager"><h2 class="ia-h2">Payment details</h2>
+            <section class="ia-block" id="payment" t-if="is_manager"><details class="ia-fold" t-att-open="'open' if shown else None"><summary><h2 class="ia-h2">Payment details</h2><small><t t-if="k.kol_details_received">On file</t><t t-else="">Not given yet</t></small></summary>
                 <dl class="ia-facts" t-if="k.kol_details_received"><div><dt>Legal name</dt><dd t-out="k.kol_legal_name or '-'"/></div><div><dt>IC number</dt><dd t-out="(k.kol_ic_number or '-') if shown else 'Hidden'"/></div><div t-if="bank"><dt>Bank</dt><dd t-out="bank.bank_id.name or '-'"/></div><div t-if="bank"><dt>Account</dt><dd t-out="bank.acc_number if shown else 'Ends in ' + (bank.acc_number or '')[-4:]"/></div><div><dt>Consent given</dt><dd t-out="day(k.kol_privacy_consent_at) or '-'"/></div></dl>
                 <p t-if="k.kol_details_received and not shown" class="ia-quiet"><a t-attf-href="/app/k/#{k.id}?private=1#payment">Show the full numbers</a>. Opening them is logged.</p>
-                <p t-else="" class="ia-quiet">Not given yet. Creators enter these themselves in the portal.</p></section>
+                <p t-elif="not k.kol_details_received" class="ia-quiet">Creators enter these themselves in the portal.</p></details></section>
             <section class="ia-block" t-else=""><h2 class="ia-h2">Payment details</h2><p class="ia-quiet"><t t-if="k.kol_details_received">Received. Only campaign managers can see them.</t><t t-else="">Not given yet. Creators enter these themselves in the portal.</t></p></section>
 
-            <section class="ia-block" t-if="d['history']"><h2 class="ia-h2">Campaigns</h2>
-                <div class="ia-scroll"><table class="ia-table"><thead><tr><th>Campaign</th><th>Client</th><th>Status</th><th class="n">Fee</th><th class="n">Views</th></tr></thead>
-                    <tbody><tr t-foreach="d['history']" t-as="h"><td><strong t-out="h['campaign']"/></td><td data-label="Client" t-out="h['client']"/><td data-label="Status" t-out="h['state']"/><td data-label="Fee" class="n" t-out="h['fee']"/><td data-label="Views" class="n" t-out="h['views']"/></tr></tbody></table></div></section>
-
-
-
-            <section class="ia-block"><h2 class="ia-h2">Profile</h2>
+            <section class="ia-block"><details class="ia-fold" t-att-open="None if k.kol_niche_ids and k.kol_language_ids else 'open'"><summary><h2 class="ia-h2">Profile</h2><small>Name, contact, languages, niches, notes</small></summary>
                 <form method="post" t-attf-action="/app/k/#{k.id}/save" class="ia-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <div class="ia-grid4"><div class="kp-field"><label for="name">Name</label><input id="name" name="name" type="text" required="required" t-att-value="k.name"/></div><div class="kp-field"><label for="email">Email</label><input id="email" name="email" type="email" t-att-value="k.email"/></div><div class="kp-field"><label for="phone">WhatsApp number</label><input id="phone" name="phone" type="tel" t-att-value="k.phone"/></div><div class="kp-field"><label for="kol_location">Based in</label><input id="kol_location" name="kol_location" type="text" t-att-value="k.kol_location"/></div></div>
                     <div class="ia-chips"><span class="ia-chips-label">Languages</span><label t-foreach="languages" t-as="item"><input type="checkbox" name="language" t-att-value="item.id" t-att-checked="item.id in k.kol_language_ids.ids or None"/><span t-out="item.name"/></label></div>
@@ -619,7 +620,7 @@
                     <div class="kp-field ia-short"><label for="kol_reliability">Reliability</label><select id="kol_reliability" name="kol_reliability"><option value="">Not rated</option><option t-foreach="[('1', 'Poor'), ('2', 'Fair'), ('3', 'Good'), ('4', 'Very good'), ('5', 'Excellent')]" t-as="item" t-att-value="item[0]" t-att-selected="k.kol_reliability == item[0] or None" t-out="item[1]"/></select></div>
                     <div class="kp-field"><label for="kol_notes">Internal notes</label><textarea id="kol_notes" name="kol_notes" rows="4" placeholder="Only your team sees this."><t t-out="k.kol_notes or ''"/></textarea></div>
                     <div class="ia-do"><button class="kp-btn">Save profile</button></div>
-                </form></section>
+                </form></details></section>
         </t>
     </template>
 
@@ -705,32 +706,34 @@
     <template id="app_settings" name="Staff app: settings">
         <t t-call="ittify_kol.app_shell">
             <h1 class="ia-title">Settings</h1>
-            <section class="ia-block"><div class="ia-block-head"><h2 class="ia-h2">Connections</h2><a class="kp-btn kp-btn-quiet" href="/app/settings?checks=1">Test connections</a></div>
+            <t t-set="off" t-value="[x for x in services if not x['on']]"/>
+            <section class="ia-block"><details class="ia-fold" t-att-open="'open' if off or results else None"><summary><h2 class="ia-h2">Connections</h2><small><t t-if="off"><t t-out="len(services) - len(off)"/> of <t t-out="len(services)"/> added</t><t t-else="">All added</t></small></summary>
                 <p class="ia-quiet">Add each key as a variable on the Railway service, then redeploy. Everything else keeps working until you do.</p>
                 <ul class="ia-services"><li t-foreach="services" t-as="s" t-attf-class="#{'is-on' if s['on'] else ''}"><strong t-out="s['name']"/><span t-out="s['use']"/><b t-if="s['on']">Key added</b><code t-else="" t-out="s['env']"/></li></ul>
-                <ul t-if="results" class="ia-results"><li t-foreach="results" t-as="r" t-attf-class="is-#{r[1]}"><strong t-out="r[0]"/> <t t-out="{'ok': 'Works', 'missing': 'No key', 'failed': 'Failed'}.get(r[1], r[1])"/>: <t t-out="r[2]"/></li></ul></section>
-            <section class="ia-block" id="company"><h2 class="ia-h2">Your company</h2><p class="ia-quiet">Shown at the bottom of every page, in the terms and on receipts. Replies to our emails go to this address.</p>
+                <ul t-if="results" class="ia-results"><li t-foreach="results" t-as="r" t-attf-class="is-#{r[1]}"><strong t-out="r[0]"/> <t t-out="{'ok': 'Works', 'missing': 'No key', 'failed': 'Failed'}.get(r[1], r[1])"/>: <t t-out="r[2]"/></li></ul>
+                <div class="ia-do"><a class="kp-btn kp-btn-quiet" href="/app/settings?checks=1">Test connections</a></div></details></section>
+            <section class="ia-block" id="company"><details class="ia-fold"><summary><h2 class="ia-h2">Your company</h2><small><t t-out="who['legal']"/><t t-if="not (who['email'] or who['whatsapp'])">. No way to reach you yet</t></small></summary><p class="ia-quiet">Shown at the bottom of every page, in the terms and on receipts. Replies to our emails go to this address.</p>
                 <form method="post" action="/app/settings/do" class="ia-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="hidden" name="action" value="company"/>
                     <div class="ia-grid4"><div class="kp-field"><label for="c-legal">Company name</label><input id="c-legal" name="legal" type="text" maxlength="120" t-att-value="who['legal']"/></div><div class="kp-field"><label for="c-reg">Registration number</label><input id="c-reg" name="reg" type="text" maxlength="60" t-att-value="who['reg']"/></div><div class="kp-field"><label for="c-email">Email for brands and creators</label><input id="c-email" name="email" type="email" maxlength="120" t-att-value="who['email']"/></div><div class="kp-field"><label for="c-wa">WhatsApp</label><input id="c-wa" name="whatsapp" type="tel" maxlength="30" placeholder="012 345 6789" t-att-value="who['whatsapp']"/></div></div>
                     <div class="ia-grid2"><div class="kp-field"><label for="c-addr">Address</label><input id="c-addr" name="address" type="text" maxlength="300" t-att-value="who['address']"/></div><div class="kp-field"><label for="c-sst">SST number, if registered</label><input id="c-sst" name="sst" type="text" maxlength="40" t-att-value="who['sst']"/></div></div>
                     <label class="kp-check"><input type="checkbox" name="team_mail" value="1" t-att-checked="team_mail or None"/><span>Email the team each working morning with what's waiting</span></label>
-                    <div class="ia-do"><button class="kp-btn">Save</button></div></form></section>
-            <section class="ia-block"><h2 class="ia-h2">Used this month</h2>
-                <dl class="ia-facts"><div><dt>Creator numbers</dt><dd><t t-out="'{:,}'.format(used.get('tikhub', (0, 0))[0])"/> of <t t-out="'{:,}'.format(cap)"/> TikHub lookups. It stops there, so the bill can't run away.</dd></div><div><dt>Claude</dt><dd><t t-out="'{:,}'.format(used.get('claude', (0, 0))[0])"/> requests, <t t-out="compact(used.get('claude', (0, 0))[1])"/> tokens</dd></div></dl></section>
-            <section class="ia-block"><h2 class="ia-h2">Selling rules</h2>
+                    <div class="ia-do"><button class="kp-btn">Save</button></div></form></details></section>
+            <section class="ia-block"><details class="ia-fold"><summary><h2 class="ia-h2">Used this month</h2><small><t t-out="'{:,}'.format(used.get('tikhub', (0, 0))[0])"/> number lookups, <t t-out="'{:,}'.format(used.get('claude', (0, 0))[0])"/> questions to Claude</small></summary>
+                <dl class="ia-facts"><div><dt>Creator numbers</dt><dd><t t-out="'{:,}'.format(used.get('tikhub', (0, 0))[0])"/> of <t t-out="'{:,}'.format(cap)"/> TikHub lookups. It stops there, so the bill can't run away.</dd></div><div><dt>Claude</dt><dd><t t-out="'{:,}'.format(used.get('claude', (0, 0))[0])"/> requests, <t t-out="compact(used.get('claude', (0, 0))[1])"/> tokens</dd></div></dl></details></section>
+            <section class="ia-block"><details class="ia-fold"><summary><h2 class="ia-h2">Selling rules</h2><small><t t-out="rules['default_markup']"/>% markup, budgets from RM <t t-out="rules['min_budget']"/></small></summary>
                 <form method="post" action="/app/settings/do" class="ia-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="hidden" name="action" value="rules"/>
                     <div class="ia-grid4"><div class="kp-field"><label for="default_markup">Markup on creator fee (%)</label><input id="default_markup" name="default_markup" type="text" inputmode="decimal" t-att-value="rules['default_markup']"/></div><div class="kp-field"><label for="min_budget">Smallest budget (RM)</label><input id="min_budget" name="min_budget" type="text" inputmode="decimal" t-att-value="rules['min_budget']"/></div><div class="kp-field"><label for="offer_hours">Hours to answer an offer</label><input id="offer_hours" name="offer_hours" type="text" inputmode="numeric" t-att-value="rules['offer_hours']"/></div><div class="kp-field"><label for="max_creators">Most creators in a plan</label><input id="max_creators" name="max_creators" type="text" inputmode="numeric" t-att-value="rules['max_creators']"/></div><div class="kp-field"><label for="brand_track_limit">Creators a company can track</label><input id="brand_track_limit" name="brand_track_limit" type="text" inputmode="numeric" t-att-value="rules['brand_track_limit']"/></div><div class="kp-field"><label for="post_grace_days">Days to still post after the end</label><input id="post_grace_days" name="post_grace_days" type="text" inputmode="numeric" t-att-value="rules['post_grace_days']"/></div></div>
-                    <div class="ia-do"><button class="kp-btn">Save rules</button></div></form></section>
-            <section class="ia-block"><h2 class="ia-h2">Team</h2>
+                    <div class="ia-do"><button class="kp-btn">Save rules</button></div></form></details></section>
+            <section class="ia-block" id="team"><details class="ia-fold" t-att-open="'open' if invites else None"><summary><h2 class="ia-h2">Team</h2><small><t t-out="len(team.filtered('active'))"/> <t t-out="'person' if len(team.filtered('active')) == 1 else 'people'"/></small></summary>
                 <form method="post" action="/app/settings/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><div class="ia-scroll"><table class="ia-table"><thead><tr><th>Name</th><th>Role</th><th>Last signed in</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody><tr t-foreach="team" t-as="u" t-attf-class="#{'' if u.active else 'is-out'}"><td><strong t-out="u.name"/><small t-out="u.login"/></td><td data-label="Role" t-out="'Administrator' if u.has_group(admin_group) else 'Campaign manager' if u.has_group(manager_group) else 'Campaign staff'"/>
                     <td data-label="Last signed in"><t t-if="invites.get(u.id)"><input type="text" readonly="readonly" t-attf-id="inv_#{u.id}" t-att-value="invites[u.id]" t-attf-aria-label="Invite link for #{u.name}"/></t><t t-else="" t-out="day(u.login_date) or 'Never'"/></td>
-                    <td class="ia-acts"><button t-if="invites.get(u.id)" type="button" t-attf-data-ia-copy="inv_#{u.id}">Copy invite link</button><button t-if="u != user" name="action" t-attf-value="team_toggle:#{u.id}" t-attf-class="#{'is-bad' if u.active else ''}"><t t-out="'Switch off' if u.active else 'Switch on'"/></button></td></tr></tbody></table></div></form>
+                    <td class="ia-acts"><button t-if="invites.get(u.id)" type="button" t-attf-data-ia-copy="inv_#{u.id}">Copy invite link</button><button t-if="u != user" name="action" t-attf-value="team_toggle:#{u.id}" t-attf-class="#{'is-quiet' if u.active else ''}"><t t-out="'Switch off' if u.active else 'Switch on'"/></button></td></tr></tbody></table></div></form>
                 <form method="post" action="/app/settings/do" class="ia-inline"><input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="text" name="name" placeholder="Name" aria-label="Name" required="required"/><input type="email" name="email" placeholder="Work email" aria-label="Work email" required="required"/><select name="role" aria-label="Role"><option value="staff">Campaign staff</option><option value="manager">Campaign manager</option></select><button class="kp-btn kp-btn-quiet" name="action" value="team_add">Add person</button></form>
-                <p class="ia-quiet">Campaign staff run campaigns. Only campaign managers see bank and IC details and pay creators.</p></section>
-            <section class="ia-block" id="storage"><h2 class="ia-h2">Backups and storage</h2><p class="ia-quiet">A copy of the database is written every night. Last one: <t t-out="last_backup or 'none yet'"/>. Uploads, drafts and backups use <t t-out="disk['text']"/>.</p>
+                <p class="ia-quiet">Campaign staff run campaigns. Only campaign managers see bank and IC details and pay creators.</p></details></section>
+            <section class="ia-block" id="storage"><details class="ia-fold" t-att-open="'open' if disk['low'] else None"><summary><h2 class="ia-h2">Backups and storage</h2><small>Last backup: <t t-out="last_backup or 'none yet'"/></small></summary><p class="ia-quiet">A copy of the database is written every night. Last one: <t t-out="last_backup or 'none yet'"/>. Uploads, drafts and backups use <t t-out="disk['text']"/>.</p>
                 <p t-if="disk['low']" class="kp-flash kp-flash-warn">That's almost full. Make the volume bigger in Railway. When there's no room left, creators can only send drafts as links.</p>
-                <form method="post" action="/app/settings/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn kp-btn-quiet" name="action" value="backup">Back up now</button><a t-if="last_backup" class="kp-btn kp-btn-quiet" href="/instakol/backup/latest">Download the latest</a></form></section>
-            <section class="ia-block"><h2 class="ia-h2">Advanced</h2><p class="ia-quiet">Accounting, invoices and technical settings live in the Odoo back office underneath. <a href="/odoo">Open Odoo</a></p></section>
+                <form method="post" action="/app/settings/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn kp-btn-quiet" name="action" value="backup">Back up now</button><a t-if="last_backup" class="kp-btn kp-btn-quiet" href="/instakol/backup/latest">Download the latest</a></form></details></section>
+            <section class="ia-block"><details class="ia-fold"><summary><h2 class="ia-h2">Advanced</h2><small>Odoo's own back office</small></summary><p class="ia-quiet">Accounting, invoices and technical settings live in the Odoo back office underneath. <a href="/odoo">Open Odoo</a></p></details></section>
         </t>
     </template>
 
@@ -794,9 +797,8 @@
                 <tbody><tr t-foreach="accounts" t-as="a">
                     <td><a t-attf-href="/app/k/#{a.partner_id.id}"><strong t-out="a.partner_id.name"/></a><small><span t-attf-class="kp-plat is-#{a.platform}" t-att-title="platform_names.get(a.platform)" t-out="a.handle.lstrip('@')"/><span t-if="a.verified_by" class="ws-true">Verified</span></small><small t-if="a.flag" class="ia-soon" t-out="a.flag"/><small t-elif="a.last_error" t-out="'Not updating'"/></td>
                     <td class="tk-spark"><svg t-if="trends.get(a.id)" viewBox="0 0 84 24" width="84" height="24" aria-hidden="true"><path t-att-d="trends[a.id]"/></svg></td>
-                    <td class="n" data-label="Followers"><b t-out="compact(a.followers)"/></td><td class="n" data-label="30 days"><t t-if="a.growth_30d"><t t-out="'%+.1f' % a.growth_30d"/>%</t><t t-else="">-</t></td>
-                    <td class="n" data-label="Views" t-out="compact(a.median_views) if a.median_views else '-'"/><td class="n" data-label="Likes" t-out="compact(a.avg_likes) if a.avg_likes else '-'"/><td class="n" data-label="Comments" t-out="compact(a.avg_comments) if a.avg_comments else '-'"/><td class="n" data-label="Shares" t-out="compact(a.avg_shares) if a.avg_shares else '-'"/><td class="n" data-label="Saves" t-out="compact(a.avg_saves) if a.avg_saves else '-'"/>
-                    <td class="n" data-label="Engagement"><t t-if="a.engagement_rate"><t t-out="'%.1f' % a.engagement_rate"/>%</t><t t-else="">-</t></td><td class="n" data-label="Last post" t-out="day(a.last_post_at) or '-'"/></tr></tbody></table></div>
+                    <t t-set="nums" t-value="[('Followers', compact(a.followers) if a.followers else ''), ('30 days', '%+.1f' % a.growth_30d + '%' if a.growth_30d else ''), ('Views', compact(a.median_views) if a.median_views else ''), ('Likes', compact(a.avg_likes) if a.avg_likes else ''), ('Comments', compact(a.avg_comments) if a.avg_comments else ''), ('Shares', compact(a.avg_shares) if a.avg_shares else ''), ('Saves', compact(a.avg_saves) if a.avg_saves else ''), ('Engagement', '%.1f' % a.engagement_rate + '%' if a.engagement_rate else ''), ('Last post', day(a.last_post_at) or '')]"/>
+                    <td t-foreach="nums" t-as="x" t-attf-class="n#{'' if x[1] else ' is-nil'}#{' is-main' if x_first else ''}" t-att-data-label="x[0]" t-out="x[1] or '-'"/></tr></tbody></table></div>
             <p class="ia-quiet" t-if="accounts">Likes, comments, shares, saves and views are the middle value of the last 20 posts. Accounts in a live campaign are read daily, active creators weekly, the rest monthly.</p>
             <div t-else="" class="ia-empty"><h3>Nothing here</h3><p>Accounts show up once creators have a profile link.</p></div>
         </t>

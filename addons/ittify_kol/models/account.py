@@ -101,7 +101,7 @@ class ResUsersEmail(models.Model):
             return
         team = self.sudo().search([("groups_id", "in", self.env.ref("ittify_kol.group_kol_staff").id), ("share", "=", False)]).filtered(lambda u: u.login_date and "@" in (u.partner_id.email or ""))
         for user in team:
-            needs = self.env["kol.dashboard"].with_user(user).with_context(tz=TIMEZONE)._needs()
+            needs = [n for n in self.env["kol.dashboard"].with_user(user).with_context(tz=TIMEZONE)._needs() if not n["waits"]]
             if needs:
                 urgent = sum(n["count"] for n in needs if n["alert"])
                 template.sudo().with_context(needs=needs[:12], headline=_("%s urgent", urgent) if urgent else _("%s things to look at", len(needs))).send_mail(user.partner_id.id, force_send=False)
