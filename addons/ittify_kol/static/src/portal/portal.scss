@@ -271,7 +271,7 @@ a.kp-row:hover { background: $paper; }
     a:hover .kp-plat { text-decoration: underline; }
 }
 .kp-posts-kind, .kp-posts-day { color: $muted; font-size: 14px; }
-.kp-posts-nums { font-size: 14px; color: $muted; b { color: $ink; margin-left: 10px; } }
+.kp-posts-nums { font-size: 14px; color: $muted; b { color: $ink; } b + b { margin-left: 10px; } }
 
 .kp-help {
     margin-top: 14px; border: 1px solid $line; border-radius: 12px; background: $surface;

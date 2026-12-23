@@ -319,7 +319,7 @@ input.ia-num { width: 130px !important; }
     b { color: $muted; font-weight: 600; } .is-ok > b { color: $ok; } .is-part > b, .is-failed > b { color: $bad; }
     .ia-wanted { text-align: right; a { font-weight: 600; font-size: 15px; } code { display: block; font: 500 13px/1.6 ui-monospace, monospace; color: $muted; } } }
 #connections { .ia-services + .ia-quiet { margin-bottom: 4px; } .ia-more { margin-top: 20px; } }
-@media (max-width: 760px) { .ia-services li { grid-template-columns: minmax(0, 1fr) auto; > div:not(.ia-wanted) { grid-row: 2; grid-column: 1 / -1; } } .ia-services .ia-wanted { display: contents; a { grid-column: 2; grid-row: 1; } code { grid-column: 1 / -1; } } .ia .ia-facts > div { grid-template-columns: 130px minmax(0, 1fr); } .ia-rates li { grid-template-columns: 110px 1fr auto; } .ia-next { padding: 18px; margin: 0 -8px; } }
+@media (max-width: 760px) { .ia-services li { grid-template-columns: minmax(0, 1fr) auto; > div:not(.ia-wanted) { grid-row: 2; grid-column: 1 / -1; } } .ia-services .ia-wanted { display: contents; a { grid-column: 2; grid-row: 1; } code { grid-column: 1 / -1; } } .ia .ia-facts > div { grid-template-columns: 130px minmax(0, 1fr); } .ia-rates li { grid-template-columns: auto 1fr auto auto; gap: 14px; } .ia-next { padding: 18px; margin: 0 -8px; } }
 
 // The one main action on a dark strip turns white, not dark, on hover.
 .ia-next, .ia-stickybar, .kp-next, .kb-buy { .kp-btn-hot:hover { background: #fff; color: $ink; } }
