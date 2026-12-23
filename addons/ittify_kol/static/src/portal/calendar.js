@@ -68,7 +68,7 @@
         N = clamp(Math.max(70, ...S.stages.map((s) => finish(s) + 21)), 70, 400);
         W = Math.max(box.clientWidth < 700 ? 13 : 14, (box.clientWidth - side) / N);
         const top = el("div", { class: "kc-lane" }), marks = el("div", { class: "kc-under", "aria-hidden": "true" });
-        for (let i = 0; i < N; i += 7) { top.append(el("span", { class: "kc-week", style: `left:${at(i)}`, text: i ? say(i) : "Today" })); marks.append(el("i", { class: "kc-line", style: `left:${at(i)}` })); }
+        for (let i = 0; i < N; i += 7) { top.append(el("span", { class: "kc-week", style: `left:${at(i)}`, text: !i ? "Today" : (N - i) * W < 46 ? "" : say(i) })); marks.append(el("i", { class: "kc-line", style: `left:${at(i)}` })); }
         let free = -99;
         D.named.forEach(([iso, days, name]) => {
             const i = toDay(iso);
