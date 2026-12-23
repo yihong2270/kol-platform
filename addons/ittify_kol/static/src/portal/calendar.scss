@@ -84,9 +84,7 @@ div.kc-tail { touch-action: none; }
 // ------------------------------------------------------------ shown on the plan and on a running campaign
 
 .kc-mine { margin-top: 26px; .kc-scroll { margin-top: 14px; } .kb-h { margin-top: 0; } } .kb .kc-once { margin-top: 26px; padding: 16px 20px; border-radius: 10px; background: $paper; a { font-weight: 600; margin-left: 4px; } }
-.kc-group { margin-top: 30px; > h3 { font: 700 21px/1.2 $display; letter-spacing: -.015em; small { margin-left: 9px; font: 400 15px/1 $text; letter-spacing: 0; color: $muted; } } > .kc-hint { margin-top: 3px; } .kb-people { border-top: 1.5px solid $ink; margin-top: 12px !important; } .kp-flash { margin: 14px 0 0; font-weight: 500; } }
-.kb-person-price small { display: block; font-size: 13px; color: $muted; }
-.kc-jobs { margin-top: 10px; li { display: grid; grid-template-columns: minmax(74px, 104px) minmax(0, 1fr); gap: 2px 12px; padding: 5px 0; font-size: 14.5px; color: $muted; a { margin-left: 8px; white-space: nowrap; } b { color: $ink; overflow-wrap: anywhere; } &.is-out { opacity: .6; } } }
+.kc-group { margin-top: 30px; > h3 { font: 700 21px/1.2 $display; letter-spacing: -.015em; small { margin-left: 9px; font: 400 15px/1 $text; letter-spacing: 0; color: $muted; } } > .kc-hint { margin-top: 3px; } .kp-flash { margin: 14px 0 0; font-weight: 500; } }
 .kc-stages {
     margin-top: 8px;
     li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 8px 34px; align-items: center; padding: 17px 0; border-bottom: 1px solid $line; } ul { margin-top: 12px; border-top: 1.5px solid $ink; }
@@ -106,4 +104,4 @@ div.kc-tail { touch-action: none; }
 .kc-draft-see { display: grid; gap: 10px; align-content: start; justify-items: start; .kp-btn { width: 100%; } } .kc-said { margin-top: 10px; padding: 12px 16px; border-radius: 10px; background: $paper; } .kc-by { margin-top: 12px; }
 .kc-add .kp-pair { align-items: flex-start; } .kc-newcomers { margin-top: 12px; padding-left: 31px; } .kc-add fieldset:has(input[value="new"]:not(:checked)) .kc-newcomers { display: none; }
 
-@media (max-width: 700px) { .kc-grid { --side: 118px; } .kc-who { padding: 11px 10px; font-size: 15px; } .kc-shapes { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -24px; padding: 2px 24px; scrollbar-width: none; button { flex: none; } } .kb .kc-edit { padding: 20px 18px; } .kc-group .kb-people { margin-top: 8px !important; } }
+@media (max-width: 700px) { .kc-grid { --side: 118px; } .kc-who { padding: 11px 10px; font-size: 15px; } .kc-shapes { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -24px; padding: 2px 24px; scrollbar-width: none; button { flex: none; } } .kb .kc-edit { padding: 20px 18px; } }

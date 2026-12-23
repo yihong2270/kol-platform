@@ -442,7 +442,7 @@ a.kp-row:hover { background: $paper; }
 
 // A thumb needs more room than the word it aims at. The area grows, the layout stays.
 @media (pointer: coarse), (max-width: 640px) {
-    .kp-back, .ia-text, .kp-textbtn, .kb-person-price button { position: relative; &::after { content: ""; position: absolute; inset: -13px -8px; } }
+    .kp-back, .ia-text, .kp-textbtn, .kb-x, .ws-else summary { position: relative; &::after { content: ""; position: absolute; inset: -13px -8px; } }
     .kb .kb-nav a { padding: 12px 0; margin: -12px 0; }
     .kb .kb-foot > div { row-gap: 0; a:not(.kb-trap), span { padding: 11px 0; } }
     .ia-table input[type="checkbox"], .ws-table input[type="checkbox"], .ia-check input[type="checkbox"] { width: 24px !important; height: 24px !important; }

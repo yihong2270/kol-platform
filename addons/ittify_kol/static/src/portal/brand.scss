@@ -226,6 +226,8 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
     @media (max-width: 640px) { > li { grid-template-columns: minmax(0, 1fr) auto; .kp-chip { grid-row: 2; justify-self: start; } } .ws-job-fee { grid-column: 2; } } }
 .kb .ws-to { padding: 0 16px 14px; max-width: 420px; }
 .ws-posts { grid-column: 1 / -1; font-size: 14.5px; color: $muted; li { padding: 3px 0; } button { margin-left: 12px; } }
+// What a row needs once in a while sits behind More.
+.ws-else { summary { list-style: none; cursor: pointer; padding: 4px 0; font: 500 14px/1.2 $text; color: $muted; &::-webkit-details-marker { display: none; } &:hover { color: $ink; } } &[open] summary { display: none; } button + button { margin-left: 18px; } }
 .ws-act { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; input { flex: 0 1 300px; min-height: 42px !important; font-size: 15px !important; } }
 .kb .kp-flash-warn { margin-top: 20px; background: $warn-bg; color: $warn; }
 @media (max-width: 760px) { .kb .ws-table { tr td:nth-child(2) { grid-column: 1 / -1; } td[data-label="Status"] { grid-column: 1 / -1; &:empty { display: none; } &::before { display: none; } } .kp-chip { justify-self: start; } tbody { border-bottom: 1px solid $line; } tr { border-bottom: 0 !important; } } }
