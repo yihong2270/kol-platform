@@ -108,6 +108,11 @@ def main():
     check("same file again updates", "0 added, 1 updated" in flash(r), flash(r))
     r = staff.post("/app/creators/add", "/app/creators/import", files={"file": ("x.csv", io.BytesIO(b"a,b\n1,2"), "text/csv")})
     check("a file without names is refused", "column names" in flash(r), flash(r))
+    head = "name,email,ig,tiktok,xhs,niche,languages,instagram_followers,instagram_views,tiktok_followers,tiktok_views,xhs_followers,xhs_views,rate,rate_platform,rate_format\n"
+    for where, kind, rate in (("instagram", "Reel", 420), ("tiktok", "Video", 380), ("xhs", "Note", 300)):  # enough people for a launch, on any database
+        crowd = head + "".join(f"Crowd {n} {stamp},crowd{n}x{stamp}@example.com" + f",@crowd{n}x{stamp}" * 3 + ",Beauty,Malay" + f",{9 + n}k,{4 + n}k" * 3 + f",{rate},{where},{kind}\n" for n in range(10))
+        r = staff.post("/app/creators/add", "/app/creators/import", files={"file": ("crowd.csv", io.BytesIO(crowd.encode()), "text/csv")})
+    check("ten more, with a price on each of their platforms", "10 updated" in flash(r), flash(r))
     page = staff.get(f"/app/creators?filtered=1&q=Import {stamp}").text
     imported = re.search(r"/app/k/(\d+)", page).group(1)
     page = staff.get(f"/app/k/{imported}").text
@@ -190,7 +195,7 @@ def main():
     check("reported", "Reported" in r.text, flash(r))
     r = staff.post(f"/app/c/{cid}", f"/app/c/{cid}/do", {"action": "report"})
     client = re.sub(r"<[^>]+>", " ", r.text)
-    check("client report has the numbers and no fees", "/report/" in r.url and "9K" in client and "2,000" not in client and "argin" not in client)
+    check("client report has the numbers and no fees", "/report/" in r.url and "9K" in client and not re.search(r"(?<![\d,])2,000", client) and "argin" not in client)
 
     print("Pay")
     page = manager.get("/app/payouts").text
