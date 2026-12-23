@@ -141,7 +141,6 @@ body.kp {
 // Something small to finish, on top of every page until it's done.
 .kp-mind { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 4px 18px; padding: 11px 20px; background: #fff; border-bottom: 1px solid $line; font-size: 15px; p { margin: 0; } b { overflow-wrap: anywhere; } a { font-weight: 600; color: $ink; } }
 .kp-figures + p .kp-btn { margin-top: 18px; }
-.kp-saved { padding: 12px 16px; border-radius: 12px; background: $ok-bg; color: $ok; margin-bottom: 14px; }
 
 // ------------------------------------------------------------ the track
 
@@ -307,7 +306,6 @@ a.kp-row:hover { background: $paper; }
     background-image: linear-gradient(45deg, transparent 50%, $ink 50%), linear-gradient(135deg, $ink 50%, transparent 50%);
     background-position: calc(100% - 20px) 21px, calc(100% - 14px) 21px; background-size: 6px 6px; background-repeat: no-repeat; padding-right: 36px;
 }
-.kp-linkform-row { display: flex; flex-direction: column; gap: 10px; }
 
 .kp-check {
     display: flex; gap: 12px; align-items: flex-start; font-weight: 400 !important; color: $muted; font-size: 15px !important;
@@ -352,7 +350,6 @@ a.kp-row:hover { background: $paper; }
     .kp-title { font-size: 46px; }
     .kp-btn { width: auto; }
     .kp-pair { flex-direction: row; }
-    .kp-linkform-row { flex-direction: row; select { width: 220px; flex: none; } }
     .kp-next { padding: 36px 38px; h2 { font-size: 46px; letter-spacing: -0.028em; } }
 }
 

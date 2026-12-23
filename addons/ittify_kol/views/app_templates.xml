@@ -523,22 +523,22 @@
                 </form>
                 <details class="ia-more"><summary>Columns it reads</summary><p class="ia-quiet">Only <b>name</b> is required. The order doesn't matter and other columns are ignored.</p><p class="ia-cols-list"><span t-foreach="columns" t-as="column" t-out="column"/></p></details>
             </section>
-            <section id="links" class="ia-block"><h2 class="ia-h2">Paste profile links</h2>
+            <section id="links" class="ia-block"><details class="ia-fold"><summary><h2 class="ia-h2">Paste profile links</h2><small>They arrive as prospects</small></summary>
                 <p class="ia-lede">Found people on ZXKOL or by hashtag? Paste their links, one per line. They arrive as prospects.</p>
                 <form method="post" action="/app/creators/links" class="ia-form">
                     <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <div class="kp-field"><label for="links">Profile links</label><textarea id="links" name="links" rows="5" placeholder="https://www.instagram.com/handle"/></div>
                     <div class="kp-field ia-short"><label for="source">Found through</label><input id="source" name="source" type="text" value="ZXKOL"/></div>
                     <div class="ia-do"><button class="kp-btn">Add prospects</button></div>
-                </form></section>
-            <section class="ia-block"><h2 class="ia-h2">One by one</h2>
+                </form></details></section>
+            <section class="ia-block"><details class="ia-fold"><summary><h2 class="ia-h2">One by one</h2><small>Type a name and a way to reach them</small></summary>
                 <form method="post" action="/app/creators/new" class="ia-form">
                     <input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <div class="ia-grid3"><div class="kp-field"><label for="name">Name</label><input id="name" name="name" type="text" required="required"/></div>
                     <div class="kp-field"><label for="email">Email</label><input id="email" name="email" type="email"/></div>
                     <div class="kp-field"><label for="phone">WhatsApp number</label><input id="phone" name="phone" type="tel"/></div></div>
                     <div class="ia-do"><button class="kp-btn">Add creator</button></div>
-                </form></section>
+                </form></details></section>
         </t>
     </template>
 

@@ -79,6 +79,18 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 - Nine, the mascot, is one 44px portrait next to words the AI wrote on a plan. Nowhere else.
 - Plain short sentences, sentence case, buttons that say what happens. No exclamation marks.
 
+## One thing at a time
+
+More choices make people slower (Hick's law), so every page keeps to this. `scripts/smoke_test.py` counts it on the pages people use most.
+
+1. One main button (`kp-btn-hot`, lime) on a page, in view without scrolling. On a phone, and on the calendar, `kb-paybar` holds it at the bottom until the real one is in view.
+2. No more than about seven things to fill in or choose from at a time. A longer form goes in steps (`data-st="1"` on the form, one `<section class="st-part">` for each step); `data-st="edit"` shows the same parts as tabs. Without the script everything is on the page.
+3. What someone has to do comes before what they can look at: drafts to answer, parcels to send and a stage to pay stand above the numbers. Once it's done it's folded away.
+4. What has a good answer already sits in a fold (`kb-fold`, `ia-fold` for the team, `kp-folds` for creators) with that answer in its small line: "Results 7 days after each post, no draft first".
+5. Taking something away is there but quiet (`is-quiet`), never red. Coral is for late, or for something that needs a person.
+6. A button that only works once something is ticked or changed appears then (`data-ia-ticked`, `data-ia-changed`, `data-kp-changed`).
+7. On a phone a table becomes short rows (`is-short`), and cells with nothing in them go (`is-nil`).
+
 ## Traps
 
 - `t-out` with `False` or `None` drops the whole tag. For `<textarea>` put `<t t-out="value or ''"/>` inside.
@@ -96,6 +108,8 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 - Numbers from a form or an address go through `number()`, `ints()` (record numbers) and `as_date()` in `services/roster_csv.py`. Plain `int()` breaks on what people paste.
 - What goes wrong on our pages is drawn by `views/error_templates.xml` (`_handle_error` in `models/guard.py`), and by `odoo/Caddyfile` for files over the limit and while Odoo restarts. `?debug=1` works for administrators only.
 - Holidays that move every year (Raya, Chinese New Year, Deepavali) are a list in `services/dates.py`: add the next year when the government publishes it.
+- `%%` in a `t-value` breaks once the page is drawn ("incomplete format"), and only when there is a number to show. Write `'%.1f' % x + '%'`.
+- An update keeps the old translation of a phrase that is nearly the same as a new one. `_setup_words` puts it right when the site starts, so locally run `_setup_all()` before looking at Malay or Chinese.
 - Someone whose login ran out signs in and lands on the address of the form they sent. `FORM_PAGE` in `models/guard.py` sends them to the page it was on: add new pages with forms below them.
 
 ## Test before pushing

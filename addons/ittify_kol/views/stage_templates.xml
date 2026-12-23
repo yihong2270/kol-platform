@@ -80,11 +80,20 @@
     </template>
 
     <!-- ============================================================ after paying -->
-    <template id="brand_drafts" name="Calendar: drafts to look at">
-        <section t-if="drafts" id="drafts" class="kc-drafts"><t t-set="open_drafts" t-value="[d['d'] for d in drafts if d['open']]"/><t t-set="by" t-value="set(d.answer_by for d in open_drafts)"/>
-            <h2 class="kb-h"><t t-if="open_drafts"><t t-out="len(open_drafts)"/> <t t-out="'draft needs' if len(open_drafts) == 1 else 'drafts need'"/> your answer</t><t t-else="">Drafts</t></h2>
-            <p t-if="open_drafts" class="kb-sub"><t t-if="len(by) == 1">Answer by <b t-out="day(open_drafts[0].answer_by, 'EEEE d MMMM')"/>. </t>No answer in time counts as yes.</p>
-            <ul><li t-foreach="drafts" t-as="r" t-attf-class="#{'is-open' if r['open'] else ''}#{' is-words' if not r['files'] else ''}"><t t-set="d" t-value="r['d']"/>
+    <!-- A draft that waits for an answer is the first thing on the page. The ones that have one are folded away below the stages. -->
+    <template id="brand_drafts" name="Calendar: drafts to answer">
+        <t t-set="open_rows" t-value="[r for r in drafts if r['open']]"/>
+        <section t-if="open_rows" id="drafts" class="kc-drafts"><t t-set="by" t-value="set(r['d'].answer_by for r in open_rows)"/>
+            <h2 class="kb-h"><t t-out="len(open_rows)"/> <t t-out="'draft needs' if len(open_rows) == 1 else 'drafts need'"/> your answer</h2>
+            <p class="kb-sub"><t t-if="len(by) == 1">Answer by <b t-out="day(open_rows[0]['d'].answer_by, 'EEEE d MMMM')"/>. </t>No answer in time counts as yes.</p>
+            <ul><li t-foreach="open_rows" t-as="r" t-attf-class="is-open#{' is-words' if not r['files'] else ''}"><t t-set="d" t-value="r['d']"/><t t-call="ittify_kol.brand_draft"/></li></ul></section>
+    </template>
+    <template id="brand_drafts_done" name="Calendar: drafts that were answered">
+        <t t-set="done_rows" t-value="[r for r in drafts if not r['open']]"/>
+        <details t-if="done_rows" class="kb-fold kc-changes" t-att-id="'drafts' if len(done_rows) == len(drafts) else None"><summary>Drafts you've seen<small><t t-out="', '.join(sorted(set(r['name'] for r in done_rows)))"/></small></summary>
+            <div class="kc-drafts"><ul><li t-foreach="done_rows" t-as="r" t-attf-class="#{'is-words' if not r['files'] else ''}"><t t-set="d" t-value="r['d']"/><t t-set="by" t-value="()"/><t t-call="ittify_kol.brand_draft"/></li></ul></div></details>
+    </template>
+    <template id="brand_draft" name="Calendar: one draft">
                 <div t-if="r['files']" class="kc-draft-see"><t t-foreach="r['files']" t-as="f"><img t-if="f['kind'] == 'image'" t-attf-src="/brand/draft/#{d.id}/#{f['n']}" t-attf-alt="Draft by #{r['name']}" loading="lazy"/><video t-elif="f['kind'] == 'video'" controls="controls" preload="metadata" playsinline="playsinline" t-attf-src="/brand/draft/#{d.id}/#{f['n']}"/><a t-attf-href="/brand/draft/#{d.id}/#{f['n']}?download=1" t-attf-class="#{'ia-text' if f['kind'] != 'file' else 'kp-btn kp-btn-quiet'}">Download <t t-out="f['name']"/></a></t></div>
                 <div><h3><t t-out="r['name']"/><small t-if="r['stage']" t-out="r['stage']"/></h3><p class="kc-hint"><t t-out="r['make']"/><t t-if="r['open'] and len(by) &gt; 1">. Answer by <b t-out="day(d.answer_by, 'EEE d MMM')"/></t></p>
                     <p t-if="d.words" class="kp-lines kc-said" t-out="d.words"/>
@@ -93,7 +102,7 @@
                             <details><summary>Ask for one change</summary><textarea name="said" rows="3" maxlength="1000" aria-label="What should they change?" placeholder="Show the texture on skin before you talk about the price."/><button class="kp-btn kp-btn-quiet" name="answer" value="change">Send my change</button><p class="kc-hint">You get one round, so put everything in.</p></details></form>
                     <p t-elif="d.state == 'change'" class="kc-by">You asked: <t t-out="d.said"/></p>
                     <p t-elif="d.state == 'shown'" class="kc-by">Changed the way you asked. This is the one that goes up.</p>
-                    <p t-elif="d.state == 'silent'" class="kc-by">Time was up, so it counts as yes.</p><p t-else="" class="kc-by">You said yes.</p></div></li></ul></section>
+                    <p t-elif="d.state == 'silent'" class="kc-by">Time was up, so it counts as yes.</p><p t-else="" class="kc-by">You said yes.</p></div>
     </template>
 
     <!-- A stage added after paying, until it's paid too. -->

@@ -528,6 +528,7 @@
                 <t t-call="ittify_kol.brand_parcels"/>
                 <t t-call="ittify_kol.brand_extra"/>
                 <t t-call="ittify_kol.brand_stages"/>
+                <t t-call="ittify_kol.brand_drafts_done"/>
                 <t t-if="creators"><h2 class="kb-h">Your creators</h2>
                 <t t-call="ittify_kol.brand_creator_rows"/></t>
                 <t t-set="missed" t-value="[c for c in declined if c['ended'] == 'missed']"/><t t-set="said_no" t-value="len(declined) - len(missed)"/>

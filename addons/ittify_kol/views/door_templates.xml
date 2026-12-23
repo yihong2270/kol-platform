@@ -146,13 +146,13 @@
                     <div class="mb-3"><label for="a-p1">Your password</label><input id="a-p1" name="password" type="password" autocomplete="current-password" required="required"/></div>
                     <t t-if="user.totp_enabled"><button class="btn-primary" name="action" value="codes">Get new backup codes</button><button t-if="kind != 'team'" class="btn-link" name="action" value="two_step_off">Turn it off</button></t>
                     <button t-else="" class="btn-primary" name="action" value="two_step_on">Turn it on</button></form></section>
-            <section><h2>Change password</h2>
+            <details class="kb-fold" t-att-open="'open' if error else None"><summary>Change password</summary>
                 <form method="post" action="/account"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="mb-3"><label for="a-p2">Your password now</label><input id="a-p2" name="password" type="password" autocomplete="current-password" required="required"/></div>
                     <div class="mb-3"><label for="a-new">New password (10 characters or more)</label><input id="a-new" name="new" type="password" autocomplete="new-password" minlength="10" required="required"/></div>
                     <div class="mb-3"><label for="a-again">New password again</label><input id="a-again" name="again" type="password" autocomplete="new-password" minlength="10" required="required"/></div>
-                    <button class="btn-primary" name="action" value="password">Change password</button></form></section>
-            <section id="apps"><h2>Claude and other apps</h2>
+                    <button class="btn-primary" name="action" value="password">Change password</button></form></details>
+            <details id="apps" class="kb-fold" t-att-open="'open' if new_key else None"><summary>Claude and other apps<small>Ask about your campaigns from the apps you use</small></summary>
                 <p class="ka-hint">Ask Claude about your campaigns and creators. In Claude, open Settings, then Connectors, add a custom connector and paste this address. You sign in here and say yes.</p>
                 <div class="ka-copy"><input id="a-mcp" type="text" readonly="readonly" t-att-value="mcp_url" aria-label="Server address"/><button type="button" class="kp-btn kp-btn-quiet" data-ia-copy="a-mcp">Copy</button></div>
                 <p t-if="new_key" class="alert alert-success" role="status">Copy this key now. It isn't shown again: <b class="ka-key" t-out="new_key"/></p>
@@ -163,9 +163,9 @@
                         <div class="mb-3"><label for="a-app">What is it for?</label><input id="a-app" name="name" type="text" maxlength="60" required="required" placeholder="Reporting script"/></div>
                         <div class="mb-3"><label for="a-p3">Your password</label><input id="a-p3" name="password" type="password" autocomplete="current-password" required="required"/></div>
                         <label class="kp-check"><input type="checkbox" name="write" value="1"/><span>Let it make changes too, not only look</span></label>
-                        <button class="btn-primary" name="action" value="key">Make a key</button></form></details></section>
-            <section t-if="seen"><h2>Lately on this account</h2>
-                <ul class="ka-seen"><li t-foreach="seen" t-as="e"><span t-out="dict(e._fields['kind'].selection).get(e.kind)"/><small><t t-out="e.at" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Kuala_Lumpur', 'format': 'd MMM, HH:mm'}"/>, <t t-out="e.ip"/></small></li></ul></section>
+                        <button class="btn-primary" name="action" value="key">Make a key</button></form></details></details>
+            <details t-if="seen" class="kb-fold"><summary>Lately on this account<small>When someone signed in, and from where</small></summary>
+                <ul class="ka-seen"><li t-foreach="seen" t-as="e"><span t-out="dict(e._fields['kind'].selection).get(e.kind)"/><small><t t-out="e.at" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Kuala_Lumpur', 'format': 'd MMM, HH:mm'}"/>, <t t-out="e.ip"/></small></li></ul></details>
         </t>
     </template>
 

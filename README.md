@@ -40,8 +40,8 @@ Nothing can be paid, refunded or approved through it, and IC and bank details ar
 
 ## How a campaign bought online runs
 
-1. **Brief.** Product, who it's for, goal, platforms, dates, budget (from RM 1,000, set in Settings), what must be in every post and what to avoid, and how creators get the product: nothing needed, sent to them, or they visit. And how it runs: everyone posts once, a launch in stages, the same people again and again, waves of different people, a sale day, or an empty calendar. The brand can change or delete it until it pays.
-2. **Calendar.** Anything but "everyone posts once" opens the calendar (below).
+1. **Brief,** in three short steps. The product, who it's for and whether creators need to have it. Where they post, the dates, and whether everyone posts once or in stages. Then what matters most and the language, both optional. Rules for the posts, topics, places and competitors are folded away for the few who need them. The budget (from RM 1,000, set in Settings) stays in view with what it buys. The brand can change or delete all of it until it pays.
+2. **Calendar.** "In stages" opens the calendar (below), drawn as a launch. One press turns it into the same people again and again, waves of different people, a sale day, or an empty one.
 3. **Plan.** The brand can say what the creators should post about. Otherwise Claude reads the brief and picks niches and languages, and without Claude the words in the brief decide. The roster is scored against it. Every group is filled with the mix of creators, up to 12 in all, that should bring the most for the money: views, or reactions when the brand wants people talking. Whoever is in a group can do every stage in it. The plan spends the whole budget unless the last ringgit would bring next to nothing, and someone outside the niche has to be about three times the value to get in. Only roster creators with an email, known numbers and a price for a full post can be picked. A Story price is never used for a post, and someone without a Story price is planned at 30% of their other Instagram price. The brand can remove people, change the budget or dates, or start over. The estimate on the landing page is worked out the same way, for an ordinary niche, so it matches what a brand then gets.
 4. **Pay.** Once, for all stages. Stripe Checkout, card or FPX. Confirmed on return, by Stripe's signed webhook, and by an hourly look for payments we weren't told about. A payment page always matches the plan: changing the plan closes the page, and only what was paid for gets an offer.
 5. **Offers.** One offer covers everything a creator does in the campaign, and they have 48 hours to answer it in their portal. A no goes to the next best fit, who takes every stage that's left, or back to the brand as a refund. The brand can cancel by itself until the first yes; after that a campaign manager can.
@@ -54,7 +54,7 @@ Nothing can be paid, refunded or approved through it, and IC and bank details ar
 
 ### The calendar
 
-A row is a group of creators, a block is a stage they post in. The black part is when they post, the green part after it is the wait for their results. Click a block to say what they make and how many, the dates, the day the results are due, what to say, and whether you want to see a draft. Drag it to other days or another row, stretch it, copy it, or type everything: it works with a finger, a keyboard, and without JavaScript. Stages may overlap. It says what's wrong before it saves: a stage that starts before a draft or a parcel could be ready, or someone in two groups. A company can put its own creators in a row beside the ones it buys; it pays those itself.
+A row is a group of creators, a block is a stage they post in. The black part is when they post, the green part after it is the wait for their results. Click a block to say what they make and how many, the dates, the day the results are due and whether you want to see a draft. Its name, who does it and what to say are one press further. Drag it to other days or another row, stretch it, copy it, or type everything: it works with a finger, a keyboard, and without JavaScript. Stages may overlap. It says what's wrong before it saves: a stage that starts before a draft or a parcel could be ready, or someone in two groups. A company can put its own creators in a row beside the ones it buys; it pays those itself.
 
 After paying, a stage that hasn't started can:
 
@@ -80,7 +80,7 @@ They sign up at `/join`, or through a company's invitation, with their profile l
 
 | Page | What it is for |
 | --- | --- |
-| Home | An eight-week board of every campaign, what needs someone today, dates ahead, money this quarter |
+| Home | What needs you and what waits for a brand or a creator, dates ahead, then an eight-week board of every campaign and the money this quarter |
 | Campaigns | Each one shows its run, the one next step, the creators' sheet, its calendar and drafts, posts, brief, client links and history |
 | Brands | Every company that signed up: what they planned and paid, who still needs a hello, notes, and a new password link for someone who can't get email |
 | Creators | Search and filter the roster, rank it for a brief, add people one by one, by profile link, or by loading a CSV |
@@ -187,7 +187,7 @@ Odoo Community 18 (LGPL), MuK backend theme (LGPL), OCA `queue_job` (LGPL), Cadd
 On Odoo 18 Community, on a local copy, before each push:
 
 - Clean install and upgrade, with an empty roster and with test data.
-- `scripts/smoke_test.py`: a managed campaign from brief to payout as staff, manager, administrator and creator, including roster loading, permissions and steps out of order.
+- `scripts/smoke_test.py`: a managed campaign from brief to payout as staff, manager, administrator and creator, including roster loading, permissions and steps out of order. It also counts what the main pages ask of a person: one main button, and no more than seven things to fill in at a time.
 - `scripts/money_test.py`: 30 checks of every way money moves, against a stand-in for Stripe: plans changed behind an open payment page, paying twice, lost answers, four creators saying no at once, one creator replacing one, refunds turned down, no-shows and cancelling.
 - `scripts/plan_test.py`: plans against every possible plan (300 cases: never under 95% of the best one, 100% on average), a roster of 4,000, and briefs in English, Malay and Chinese without Claude.
 - `scripts/pick_test.py`: who a plan picks and at what price: Story prices, two accounts, XiaoHongShu, someone who asks for less than usual.

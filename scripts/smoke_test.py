@@ -10,6 +10,7 @@ Start the server with TEAM_TWO_STEP=0. The creator must have accounts, a rate an
 import argparse
 import datetime
 import html
+import html.parser
 import io
 import json
 import re
@@ -70,6 +71,52 @@ def other_brand_blocked(base, db, stamp, link):
 def drawing(page):
     """What the calendar page gives its script: today, the prices, and `state`, which is the calendar as it goes back."""
     return json.loads(re.search(r'id="kc-data">(.*?)</script>', page.text, re.S).group(1))
+
+
+class Calm(html.parser.HTMLParser):
+    """What a page asks of a person before they open anything: its questions, and its main (lime) buttons. A form in steps is counted step by step."""
+    VOID = {"area", "br", "hr", "img", "input", "link", "meta", "col", "source", "path"}
+
+    def __init__(self, text):
+        super().__init__()
+        self.open, self.asks, self.main, self.step, self.label = [], {0: set()}, set(), 0, None
+        self.feed(text)
+
+    def handle_starttag(self, tag, pairs):
+        a = dict(pairs)
+        kind = a.get("class") or ""
+        shut = tag == "details" and "open" not in a or tag in ("noscript", "script", "style", "header", "footer") or "kj-trap" in kind or a.get("hidden") is not None or a.get("aria-hidden") == "true"
+        if "st-part" in kind.split():
+            self.step += 1
+            self.asks[self.step] = set()
+        folded = any(s and "summary" not in [t for t, _s in self.open[i + 1:]] for i, (_t, s) in enumerate(self.open)) and not (tag == "summary" and self.open and self.open[-1][0] == "details" and not any(s for _t, s in self.open[:-1]))
+        if not folded and not shut:
+            if tag in ("input", "select", "textarea") and a.get("name") and a.get("type") not in ("hidden", "submit") and a.get("tabindex") != "-1" and "readonly" not in a:
+                self.asks[self.step].add(re.sub(r"\d+", "", a["name"]))
+            if "kp-btn-hot" in kind:
+                self.label = ""
+        if tag not in self.VOID:
+            self.open.append((tag, shut))
+
+    def handle_endtag(self, tag):
+        for i in range(len(self.open) - 1, -1, -1):
+            if self.open[i][0] == tag:
+                del self.open[i:]
+                break
+        if tag in ("a", "button") and self.label is not None:
+            self.main.add(re.sub(r"\d+|\s+", " ", self.label).strip())
+            self.label = None
+
+    def handle_data(self, data):
+        if self.label is not None:
+            self.label += data
+
+
+def calm(name, page, fields=7):
+    """The rule in CLAUDE.md: one main button, and no more than about seven things to fill in at a time."""
+    seen = Calm(page.text)
+    most = max(map(len, seen.asks.values()))
+    check(f"{name}: one main button, {most} to fill in", len(seen.main) <= 1 and most <= fields, "" if len(seen.main) <= 1 and most <= fields else f"{seen.main} {seen.asks}")
 
 
 def main():
@@ -247,7 +294,7 @@ def main():
     r = girl.post(invite, invite, {"name": f"Puteri {stamp}", "email": f"puteri{stamp}@example.com", "phone": "012-345 6789", "password": f"pass-{stamp}-y", "terms": "1"})
     check("joined, and the offer is there", r.url.split("?")[0].endswith("/my/kol") and f"Own {stamp}" in r.text, flash(r))
     job = re.search(r"/my/kol/booking/(\d+)", r.text).group(1)
-    check("it says who pays", "pays you directly" in girl.get(f"/my/kol/booking/{job}").text)
+    check("it says who pays", "Directly, not through InstaKOL" in girl.get(f"/my/kol/booking/{job}").text)
     r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/answer", {"answer": "accept"})
     r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/post", {"url": f"https://www.tiktok.com/@puteri{stamp}/video/73{stamp}", "content_format": "reel"})
     check("she adds her post", "saved" in flash(r), flash(r))
@@ -295,6 +342,13 @@ def main():
     check("she hands the job back", "handed back" in flash(r), flash(r))
     check("and the company knows why", "Down with flu" in boss.get(f"/brand/c/{parcel}").text)
 
+    print("One thing at a time")
+    for name, who, path in (("the brief", boss, "/brand/new"), ("a campaign with their own creators", boss, "/brand/own/new"), ("that campaign", boss, f"/brand/c/{own}"), ("their creators", boss, "/brand/creators"),
+                            ("one of them", boss, f"/brand/creators/{kumar}"), ("their company", boss, "/brand/company"), ("password and security", boss, "/account"), ("joining as a creator", Person(base, args.db), "/join"),
+                            ("a creator's home", kol, "/my/kol"), ("their profile", kol, "/my/kol/me"), ("a job", girl, f"/my/kol/booking/{job}"), ("the team's home", staff, "/app"), ("the settings", admin, "/app/settings"),
+                            ("adding creators", staff, "/app/creators/add"), ("a campaign by hand", staff, "/app/campaigns/new")):
+        calm(name, who.get(path))
+
     print("A brand's brief before it pays")
     names = dict((n, i) for i, n in re.findall(r'<input type="checkbox" name="platform" value="(\d+)"[^>]*/><span>([^<]+)', boss.get("/brand/new").text))
     soon = today + datetime.timedelta(days=8)
@@ -303,6 +357,8 @@ def main():
     r = boss.post("/brand/new", "/brand/new", brief + [("budget", "9000")])
     plan = r.url.split("?")[0].rsplit("/", 1)[-1]
     check("plan made, no names in it", plan.isdigit() and "Creator A" in r.text, r.url)
+    calm("the plan", r)
+    calm("changing the brief", boss.get(f"/brand/c/{plan}/edit"))
     r = boss.post(f"/brand/c/{plan}/edit", f"/brand/c/{plan}/edit", brief[1:] + [("product", f"Better serum {stamp}"), ("budget", "3000"), ("must_do", "Say SPF 30")])
     check("the brief can be changed", f"Better serum {stamp}" in r.text and "Say SPF 30" in r.text, flash(r))
     check("an address that only takes a form shows the page it's on", boss.get(f"/brand/c/{plan}/delete").url.endswith(f"/brand/c/{plan}"))
@@ -348,8 +404,9 @@ def main():
             s.update({"draft": True, "words": "First use, on camera."})
     r = boss.post(where, where, {"calendar": json.dumps(state), "do": "save"})
     check("the calendar is saved", "Calendar saved" in flash(r) and "Send it to my creators" in r.text, flash(r))
-    r = boss.post(f"/brand/c/{staged}", f"/brand/c/{staged}/go")
-    check("and sent", flash(r).startswith("Sent."), flash(r))
+    fee = re.search(r'name="(fee_\d+)"', boss.get(f"/brand/c/{staged}").text).group(1)
+    r = boss.post(f"/brand/c/{staged}", f"/brand/c/{staged}/go", {fee: "432"})
+    check("and sent, with the fee that was typed last", flash(r).startswith("Sent.") and "432" in re.sub(r"<[^>]+>", " ", r.text) + " ".join(re.findall(r'value="(\d+)"', r.text)), flash(r))
     jobs = [i for i in re.findall(r"/my/kol/booking/(\d+)", girl.get("/my/kol").text) if f"Launch {stamp}" in girl.get(f"/my/kol/booking/{i}").text]
     page = girl.get(f"/my/kol/booking/{jobs[0]}").text
     check("she gets one offer with every stage in it", all(w in page for w in ("Teaser", "Launch", "Tutorial", "Last call", "First use, on camera.")))
