@@ -188,7 +188,7 @@ class StaffApp(http.Controller):
         model, domain, title, _views, _context = QUEUES[key]
         records = request.env[model].search(domain(request.env, fields.Date.context_today(request.env.user)), limit=200)
         bookings = records if model == "kol.booking" else records.booking_id
-        errors = {post.booking_id.id: post.odd if key == "odd_posts" else post.last_error for post in records} if model == "kol.post" else {}
+        errors = {post.booking_id.id: post.odd if key == "odd_posts" else _("Gone since %s.", format_date(request.env, post.gone_on, date_format="d MMM")) if key == "gone_posts" else post.last_error for post in records} if model == "kol.post" else {}
         return self._render("ittify_kol.app_queue", "home", _(title), {
             "title": _(title), "key": key, "bookings": bookings, "errors": errors,
             "can_remind": key in ("not_posted", "insights_due", "insights_overdue")})
@@ -273,7 +273,7 @@ class StaffApp(http.Controller):
                     "target_location": (post.get("target_location") or "").strip(),
                     "avoid_brands": (post.get("avoid_brands") or "").strip(),
                     "target_views": int(roster_csv.number(post.get("target_views"))),
-                    "payment_term_days": "60" if post.get("payment_term_days") == "60" else "30", **request.env["kol.campaign"]._ad_choice(post.get("ads")),
+                    "payment_term_days": "60" if post.get("payment_term_days") == "60" else "30", **request.env["kol.campaign"]._ad_choice(post.get("ads")), **request.env["kol.campaign"]._deal_choice(post),
                     "platform_ids": [(6, 0, ints(form.getlist("platform")))],
                     "language_ids": [(6, 0, ints(form.getlist("language")))],
                     "niche_ids": [(6, 0, ints(form.getlist("niche")))],
@@ -284,7 +284,7 @@ class StaffApp(http.Controller):
                 return self._go(f"/app/creators?campaign={campaign.id}", message=_("Campaign created. Now pick creators for it."))
         clients = request.env["res.partner"].search([("is_company", "=", True), ("is_kol", "=", False)], limit=300)
         return self._render("ittify_kol.app_campaign_new", "campaigns", _("New campaign"), {
-            "errors": errors, "form": post, "clients": clients, "ad_prices": request.env["kol.campaign"]._ad_prices(), **self._choices(),
+            "errors": errors, "form": post, "clients": clients, "ad_prices": request.env["kol.campaign"]._ad_prices(), "quiet_prices": request.env["kol.campaign"]._quiet_prices(), **self._choices(),
             "picked": {k: ints(form.getlist(k)) for k in ("platform", "language", "niche", "touchy")}})
 
     @http.route("/app/c/<int:campaign_id>", type="http", auth="user")
@@ -322,7 +322,7 @@ class StaffApp(http.Controller):
             "pitches": campaign.pitch_ids.filtered(lambda p: p.state != "withdrawn"), "b_markup": request.env["kol.booking"]._with_markup,
             "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection), "ship_names": dict(SHIP), "deliveries": DELIVERY,
             "ended_names": dict(request.env["kol.booking"]._fields["ended_how"].selection),
-            "editable": campaign.state in ("draft", "proposed") and not campaign.is_self_serve, "ad_prices": campaign._ad_prices(),
+            "editable": campaign.state in ("draft", "proposed") and not campaign.is_self_serve, "ad_prices": campaign._ad_prices(), "quiet_prices": campaign._quiet_prices(),
             "history": [{"when": m.date, "who": names.get(m.res_id, "") if m.model == "kol.booking" else "", "body": m.body}
                         for m in messages],
             **self._choices()})
@@ -473,6 +473,9 @@ class StaffApp(http.Controller):
 
         def add():
             verb, _sep, target = do.partition(":")
+            if verb == "gone":
+                campaign._all("post_ids").filtered(lambda p: str(p.id) == target)._gone_fine()
+                return _("Marked as fine.")
             if verb in ("fine", "off"):
                 mine = campaign.post_ids.filtered(lambda p: str(p.id) == target)
                 (mine._fine if verb == "fine" else mine._take_off)()
@@ -518,11 +521,11 @@ class StaffApp(http.Controller):
                     raise UserError(_("The end date is before the start date."))
                 values.update(start_date=start, end_date=end, budget=roster_csv.number(post.get("budget")),
                               payment_term_days="60" if post.get("payment_term_days") == "60" else "30")
-            wanted = campaign._ad_choice(post.get("ads")) if not campaign.is_self_serve and campaign.state in ("draft", "proposed") else {}
-            if wanted and wanted["ad_days"] != campaign.ad_days:
+            wanted = campaign._keep_deal({**campaign._ad_choice(post.get("ads")), **campaign._deal_choice(post)}) if not campaign.is_self_serve and campaign.state in ("draft", "proposed") else {}
+            if wanted and any(wanted[k] != campaign[k] for k in ("ad_days", "quiet_days")):
                 campaign.write({**values, **wanted})
-                return _("Brief saved. New creators come with the price for ads. Check the fees that were on the sheet already.") if campaign.booking_ids else _("Brief saved.")
-            campaign.write(values)
+                return _("Brief saved. New creators come with the new price. Check the fees that were on the sheet already.") if campaign.booking_ids else _("Brief saved.")
+            campaign.write({**values, **wanted})
             return _("Brief saved.")
         return self._run(f"/app/c/{campaign.id}#{'share' if part == 'report' else 'brief'}", save)
 
@@ -866,7 +869,7 @@ class StaffApp(http.Controller):
             "invites": {u.id: u.partner_id._get_signup_url_for_action(url="/app")[u.partner_id.id]
                         for u in team if not u.login_date and u.partner_id.signup_type},
             "manager_group": MANAGER, "admin_group": ADMIN, "whatsapp_on": messaging.on(env),
-            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "look_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "service_tax")},
+            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "look_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "quiet_extra", "views_share", "views_floor", "service_tax")},
             "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup"), "disk": env["kol.setup"].sudo()._storage()})
 
@@ -916,7 +919,7 @@ class StaffApp(http.Controller):
 
         def act():
             if action == "rules":
-                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("look_hours", 0, 72), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300)):
+                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("look_hours", 0, 72), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300), ("quiet_extra", 0, 300), ("views_share", 10, 100), ("views_floor", 0, 100)):
                     value = roster_csv.number(post.get(key))
                     if not low <= value <= high:
                         raise UserError(_("%(key)s must be between %(low)s and %(high)s.", key=key.replace("_", " "), low=low, high=high))

@@ -191,6 +191,9 @@ class KolPortal(CustomerPortal):
                     add("draft", booking, _("Send your draft: %s", job or campaign.name), _("Send my draft"), here, due, None, "late" if due < today else "soon" if (due - today).days <= 3 else "normal")
             elif draft == "change":
                 add("draft", booking, _("One change: %s", job or campaign.name), _("See what they asked"), here, booking._by(), None, "soon", booking.draft_ids.sorted("id")[-1:].said)
+            gone = booking.post_ids.filtered(lambda p: p.gone_on and not p.gone_ok)
+            if gone:
+                add("gone", booking, _("Your post isn't up any more: %s", job or campaign.name), _("Put it right"), here or "post", False, -1, "late", _("Put it back, or paste its new link. Your payment waits until it's there."))
             codes = booking.post_ids.filtered(lambda p: p._wants_code())
             if codes:
                 waited = (today - min(p.posted_on or today for p in codes)).days
@@ -303,7 +306,7 @@ class KolPortal(CustomerPortal):
                 return request.redirect("/my/kol/me?message=" + quote(_("Payment details saved.")))
         bank = partner.bank_ids[:1]
         return self._kol_render("ittify_kol.portal_me", "me", {
-            "partner": partner, "accounts": partner.with_context(active_test=False).kol_account_ids, **self._story_price(partner),
+            "partner": partner, "accounts": partner.with_context(active_test=False).kol_account_ids, "more_prices": self._more_prices(partner),
             "stories": [a._story() for a in partner.kol_account_ids if a.last_tracked or a.followers],
             "errors": errors,
             "form": {k: v for k, v in post.items() if k in ("email", "phone", "bank_name", "acc_holder")} if errors else {},
@@ -317,14 +320,18 @@ class KolPortal(CustomerPortal):
         })
 
     @staticmethod
-    def _story_price(partner):
-        """A Story has its own price. Whoever never gave one is asked for it, and sees what offers go by until then."""
-        accounts = partner.with_context(active_test=False).kol_account_ids.filtered(lambda a: a.platform == "instagram")
-        rates = partner.kol_rate_ids.filtered(lambda r: r.platform == "instagram" and r.price > 0)
-        if not accounts or rates.filtered(lambda r: makes.kind("instagram", r.content_format) == "story"):
-            return {"story_on": 0, "story_guess": 0}
-        usual = min(rates.filtered(lambda r: makes.kind("instagram", r.content_format) == "reel").mapped("price"), default=0)
-        return {"story_on": accounts[0].id, "story_guess": makes.story_guess(usual) if usual else 0}
+    def _more_prices(partner):
+        """A Story, a photo post and a Short each have a price of their own. Whoever never gave one is asked for it, and sees what offers go by until then."""
+        accounts, rows = partner.with_context(active_test=False).kol_account_ids, []
+        names = {"story": _("Story"), "photo": _("Photo post"), "short": _("Short")}
+        for make, (usual, _share) in makes.GUESSED.items():
+            platform = makes.MAKES[make][2]
+            mine, rates = accounts.filtered(lambda a, on=platform: a.platform == on)[:1], partner.kol_rate_ids.filtered(lambda r, on=platform: r.platform == on and r.price > 0)
+            if not mine or rates.filtered(lambda r, m=make, on=platform: makes.kind(on, r.content_format) == m):
+                continue
+            price = min(rates.filtered(lambda r, u=usual, on=platform: makes.kind(on, r.content_format) == u).mapped("price"), default=0)
+            rows.append({"account": mine.id, "key": make, "name": names[make], "guess": makes.guess(make, price) if price else 0})
+        return rows
 
     @http.route("/my/kol/lang/<string:code>", type="http", auth="user")
     def kol_language(self, code, back="/my/kol", **kw):
@@ -445,6 +452,23 @@ class KolPortal(CustomerPortal):
             return request.redirect(back + "?error=" + quote(_("Saved, but the brand hadn't seen a draft yet. Our team looks at it before you're paid.")) + anchor)
         if post.odd:
             return request.redirect(back + "?error=" + quote(_("Saved, but it looks like someone else's post. If you pasted the wrong link, remove it and add yours.")) + anchor)
+        return request.redirect(back + "?message=" + quote(_("Post link saved.")) + anchor)
+
+    @http.route("/my/kol/booking/<int:booking_id>/again", type="http", auth="user", methods=["POST"])
+    def kol_post_again(self, booking_id, post_id=None, url=None, **kw):
+        """A post that came down is up again under another link."""
+        booking = self._kol_booking(booking_id)
+        if not booking:
+            return request.redirect("/my/kol")
+        back, anchor = f"/my/kol/booking/{booking.id}", f"#s{booking.id}" if booking.stage_id else "#post"
+        request.env["kol.security.event"].sudo()._limit("post links", 60, 3600, f"user{request.env.uid}")
+        try:
+            post = booking.post_ids.filtered(lambda p: str(p.id) == str(post_id))
+            if not post:
+                raise UserError(_("This job isn't waiting for a post."))
+            post._moved_to(url)
+        except UserError as exc:
+            return request.redirect(back + "?error=" + quote(exc.args[0]) + anchor)
         return request.redirect(back + "?message=" + quote(_("Post link saved.")) + anchor)
 
     @http.route("/my/kol/booking/<int:booking_id>/draft", type="http", auth="user", methods=["POST"], max_content_length=MOST_AT_ONCE)

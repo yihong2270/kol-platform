@@ -174,7 +174,7 @@ class KolBooking(models.Model):
     def _you_make(self):
         """What the creator makes, in their language when it's one of the usual ones."""
         self.ensure_one()
-        usual = {"1 video": _("1 video"), "1 Reel": _("1 Reel"), "1 Short": _("1 Short"), "1 note": _("1 note"), "1 Story": _("1 Story"), "1 post": _("1 post")}
+        usual = {"1 video": _("1 video"), "1 Reel": _("1 Reel"), "1 Short": _("1 Short"), "1 note": _("1 note"), "1 Story": _("1 Story"), "1 post": _("1 post"), "1 photo post": _("1 photo post")}
         return usual.get(self.deliverables or "1 post") or self.deliverables
 
     def _compute_payout_bank(self):

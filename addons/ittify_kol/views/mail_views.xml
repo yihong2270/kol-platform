@@ -31,6 +31,8 @@
             <tr t-else="" t-foreach="jobs" t-as="job"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;"><t t-if="known" t-out="job.stage_id.name"/><t t-else="">Part <t t-out="job_index + 1"/></t></td><td><strong t-out="job._you_make()"/><br/><t t-out="job._day(job._from())"/><t t-if="job._by() != job._from()"> to <t t-out="job._day(job._by())"/></t></td></tr>
             <tr t-if="campaign.touchy_ids"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Good to know</td><td t-out="', '.join(campaign.touchy_ids.mapped('name'))"/></tr>
             <tr t-if="any(job.stage_id.draft for job in jobs)"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">First</td><td>They see your draft before you post</td></tr>
+            <tr t-if="campaign.quiet_days"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Other brands</td><td>No competitors until <t t-out="campaign.quiet_days"/> days after your last post</td></tr>
+            <t t-set="goal" t-value="sum(job._promise() for job in jobs)"/><tr t-if="goal"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Views</td><td>At least <t t-out="'{:,}'.format(goal)"/>. With fewer, the fee goes down with them, never under <t t-out="'%g' % campaign.views_floor"/>%</td></tr>
             <tr t-if="campaign.delivery != 'none'"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">The product</td><td><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them<t t-if="campaign.visit_area">: <t t-out="campaign.visit_area"/></t></t></td></tr>
             <tr><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(sum(jobs.mapped('proposed_rate')))"/></strong></td></tr>
             <tr t-if="not object.is_own and object.payment_due_date"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Pay day</td><td><t t-out="object._day(object.payment_due_date)"/><t t-if="len(jobs) &gt; 1"> for the first part, and <t t-out="object._day(max(jobs.mapped('payment_due_date')))"/> for the last</t></td></tr></table>
@@ -100,6 +102,20 @@
         <t t-call="ittify_kol.mail_frame"><t t-set="title">Not every post came in</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id"/><t t-set="label">Open the job</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;">We got <t t-out="len(object.post_ids)"/> of <t t-out="ctx.get('owed')"/> posts for <strong t-out="object._job_name()"/> in time. You're paid for what's up: <strong>RM <t t-out="'{:,.2f}'.format(object.agreed_fee)"/></strong>.</p>
         <p style="margin: 0 0 12px;">Did you post the rest after all? Reply to this email with the links.</p></t>
+    </template>
+
+    <template id="mail_kol_views" name="Email: KOL: fewer views than promised">
+        <t t-set="again" t-value="ctx.get('again')"/><t t-set="got" t-value="'{:,}'.format(ctx.get('got') or object.views_got)"/><t t-set="goal" t-value="'{:,}'.format(object.promised_views)"/>
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="again">Your post gets another week</t><t t-else="">Fewer views than promised</t></t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id"/><t t-set="label">Open the job</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object._job_name()"/> has <t t-out="got"/> views, and <t t-out="goal"/> were promised.</p>
+        <p t-if="again" style="margin: 0 0 12px;">We count them again on <strong t-out="object._day(object.views_again_on)"/>, and the higher number is the one that counts. Until then your payment waits.</p>
+        <p t-else="" style="margin: 0 0 12px;">So this job pays <strong>RM <t t-out="'{:,.2f}'.format(object.agreed_fee)"/></strong>, RM <t t-out="'{:,.2f}'.format(object.views_cut)"/> less than planned. You get it on <t t-out="object._day(object.payment_due_date)"/>.</p></t>
+    </template>
+
+    <template id="mail_kol_gone" name="Email: KOL: a post came down">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your post isn't up any more</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id"/><t t-set="label">Put it right</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">We couldn't find your post for <strong t-out="object._job_name()"/> today or yesterday. It was meant to stay up for <t t-out="object.campaign_id.stay_days"/> days.</p>
+        <p style="margin: 0 0 12px;">Put it back by <strong t-out="object._day(ctx['back_by'])"/>, or paste the new link if it moved. Your payment waits until it's there. Did the app take it down? Reply and tell us.</p></t>
     </template>
 
     <template id="mail_kol_move" name="Email: KOL: other dates?">

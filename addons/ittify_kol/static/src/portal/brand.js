@@ -26,10 +26,10 @@
                 line(`The smallest budget is ${split.dataset.symbol} ${minimum.toLocaleString("en-MY")}.`);
                 return;
             }
-            const codes = Array.from(form.querySelectorAll("[name=platform]:checked")).map((c) => c.dataset.code).join(","), ads = form.querySelector("[name=ads]:checked");
+            const codes = Array.from(form.querySelectorAll("[name=platform]:checked")).map((c) => c.dataset.code).join(","), chosen = (name) => (form.querySelector(`[name=${name}]:checked`) || {}).value || "";
             let data;
             try {
-                data = await (await fetch(`/brand/estimate?budget=${value}&platforms=${codes}&ads=${ads ? ads.value : ""}`)).json();
+                data = await (await fetch(`/brand/estimate?budget=${value}&platforms=${codes}&ads=${chosen("ads")}&quiet=${chosen("quiet")}`)).json();
             } catch { return; }
             if (ticket !== last) { return; }
             split.hidden = !data.open && !codes;
@@ -54,7 +54,7 @@
 
         budget.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(refresh, 220); });
         budget.addEventListener("blur", () => { if (amount()) { budget.value = amount().toLocaleString("en-MY", { maximumFractionDigits: 0 }); } });
-        form.addEventListener("change", (ev) => { if (ev.target.name === "platform" || ev.target.name === "ads") { refresh(); } });
+        form.addEventListener("change", (ev) => { if (["platform", "ads", "quiet"].includes(ev.target.name)) { refresh(); } });
     });
 
     // Building a plan takes a while: say what is happening.

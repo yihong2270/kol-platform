@@ -47,6 +47,9 @@ DEFAULTS = {
     "post_grace_days": "3",
     "pay_days": "14, 28",  # of every month; 31 is the last day
     "ad_extra": "20",  # %, for each 30 days a brand may run a post as an ad
+    "quiet_extra": "20",  # %, for each 30 days a creator stays away from competitors
+    "views_share": "80",  # %, of a creator's usual views: what they promise when a brand pays by views
+    "views_floor": "60",  # %, of the price: what is paid even when hardly anyone watched
     "service_tax": "0",  # %, once the company is registered. It is inside the prices brands see
     "max_creators": "12",
     "brand_track_limit": "300",

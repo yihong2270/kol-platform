@@ -45,6 +45,7 @@ class KolPost(models.Model):
     engagements = fields.Integer(compute="_compute_engagements", store=True)
     last_tracked = fields.Datetime(readonly=True)
     last_error = fields.Char(readonly=True)
+    missing_since = fields.Date("Not found since", readonly=True, copy=False, help="The platform says there is no such post. One bad answer means little: models/promise.py waits for a second day.")
     odd = fields.Char("Worth checking", readonly=True, index=True, help="Why this may not be the creator's own post for this campaign. Payment waits until someone has looked.")
     odd_ok = fields.Boolean("Looked at, it's fine", copy=False)
 
@@ -147,10 +148,10 @@ class KolPost(models.Model):
             self._open_link()
             data = platforms.fetch_post(self.env, self, exact)
         except platforms.PlatformError as exc:
-            self.write({"last_error": str(exc)[:250], "last_tracked": fields.Datetime.now()})
+            self.write({"last_error": str(exc)[:250], "last_tracked": fields.Datetime.now(), **({"missing_since": self.missing_since or fields.Date.context_today(self)} if exc.gone else {})})
             return False
         values = {k: data[k] for k in ("views", "likes", "comments", "shares", "saves") if data.get(k) is not None}
-        values.update(last_error=False, last_tracked=fields.Datetime.now())
+        values.update(last_error=False, missing_since=False, last_tracked=fields.Datetime.now())
         if data.get("external_id"):
             values["external_id"] = data["external_id"]
         when = platforms.parse_time(data.get("posted_at"))

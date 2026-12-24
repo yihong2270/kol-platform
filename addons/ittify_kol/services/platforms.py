@@ -17,11 +17,11 @@ TIMEOUT = 30
 
 
 class PlatformError(Exception):
-    """`retry` when it may well work tomorrow: the service was down or busy, and nothing is wrong with the account."""
+    """`retry` when it may well work tomorrow: the service was down or busy, and nothing is wrong with the account. `gone` when the platform has no such post."""
 
-    def __init__(self, message, retry=False):
+    def __init__(self, message, retry=False, gone=False):
         super().__init__(message)
-        self.retry = retry
+        self.retry, self.gone = retry, gone
 
 
 # ---------------------------------------------------------------- helpers
@@ -152,7 +152,7 @@ def _numbers(data):
     """The same for a post someone gave us the link of. Nothing at all means it's gone, and staff should hear that."""
     found = _counts(data)
     if all(n is None for n in found.values()):
-        raise PlatformError("No numbers came back for this post. It may have been taken down or made private.")
+        raise PlatformError("No numbers came back for this post. It may have been taken down or made private.", gone=True)
     return found
 
 
@@ -300,7 +300,7 @@ def youtube_post(env, post, exact=False):
         raise PlatformError("YouTube: could not find a video ID in the link.")
     found = _youtube_video_stats(env, [match.group(1)])
     if not found:
-        raise PlatformError("YouTube: video not found or private.")
+        raise PlatformError("YouTube: video not found or private.", gone=True)
     return found[0]
 
 

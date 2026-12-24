@@ -4,7 +4,7 @@ import secrets
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, notes
+from ..services import config, makes, notes
 from .reference import PLATFORMS
 
 _logger = logging.getLogger(__name__)
@@ -276,12 +276,12 @@ class KolCampaign(models.Model):
 
     @staticmethod
     def _rates(partner):
-        """{platform: their cheapest price for one post}. A Story is gone after a day and seen by fewer people, so its price only counts for
-        someone who has no other. Read from the creator's list, so thousands load together."""
+        """{platform: their cheapest price for one post}. A Story, a photo post or a Short is seen by fewer people than what an account is known for,
+        so its price only counts for someone who has no other. Read from the creator's list, so thousands load together."""
         best = {}
         for rate in partner.kol_rate_ids:
             if rate.price > 0:
-                order = (rate._is_story(), rate.price)
+                order = (rate._is_story(), rate.light, rate.price)
                 if rate.platform not in best or order < best[rate.platform][0]:
                     best[rate.platform] = (order, rate)
         return {platform: rate for platform, (_order, rate) in best.items()}
@@ -370,6 +370,12 @@ class KolRate(models.Model):
     currency_id = fields.Many2one("res.currency", default=lambda self: self.env.company.currency_id)
     usage_rights = fields.Char()
     valid_until = fields.Date()
+    light = fields.Boolean(compute="_compute_light", store=True, help="A Story, a photo post, a Short: less than what this account usually gets its views from.")
+
+    @api.depends("platform", "content_format")
+    def _compute_light(self):
+        for rate in self:
+            rate.light = makes.light(rate.platform, rate.content_format)
 
     def _is_story(self):
         return "story" in (self.content_format or "").lower()
@@ -381,8 +387,10 @@ class KolRate(models.Model):
         low = said.lower()
         if "story" in low:
             return "1 Story"
-        if low in ("", "post", "photo"):
+        if low in ("", "post"):
             return "1 post"
+        if makes.kind(platform, low) == "photo":
+            return "1 photo post"
         if low in ("note", "xhs note", "video note"):
             return "1 note"
         if low in ("reel", "reels", "video", "short", "shorts", "short video", "tiktok", "tiktok video", "instagram reel", "ig reel", "youtube video", "youtube short"):

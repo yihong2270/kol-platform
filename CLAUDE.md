@@ -31,16 +31,18 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `models/agreements.py`, `controllers/agreements.py`, `views/terms_templates.xml` | What people said yes to, in the words they saw: jobs, other dates, orders, terms, the privacy notice (English, Malay, Chinese) |
 | `models/talk.py`, `controllers/talk.py`, `static/src/portal/talk.js` | Messages between a brand and a creator, and what is taken out of them (`tidy()`) |
 | `models/blind.py` | Who a job is for stays secret until a creator's yes: what they read instead (`_title_for()`, `_brand_for()`, `_picture_for()`), the day to hand it back, and what somebody never promotes (`kol.touchy`) |
+| `models/promise.py` | What else a price is for: how long posts stay up (and what happens when one is gone), no competitors for a while, paying by views (`_promise()`, `_views_settled()`) |
 | `models/ads.py` | Running a post as an ad: what it adds to a price, the codes, giving that part back |
 | `models/whatsapp.py`, `services/messaging.py` | WhatsApp next to the emails: six approved texts in three languages (`MOMENTS`) |
 | `models/leaving.py` | A copy of someone's details, closing an account, and what stays for seven years |
 | `models/numbers.py`, `controllers/numbers.py` | `/app/numbers`: the year for campaign managers, and as Excel |
 | `models/stages.py` | Groups (`kol.group`) and stages (`kol.stage`) of a campaign, results asked per post on its own day, the daytime reminders. Start here for anything about stages |
-| `models/layout.py`, `services/makes.py`, `services/dates.py` | The calendar: reading, checking, saving, drawing it and running it again (`_lay_like`); what can be made and the ready-made shapes; public holidays, sale days and the fixed pay days |
+| `models/layout.py`, `services/dates.py` | The calendar: reading, checking, saving, drawing it and running it again (`_lay_like`); public holidays, sale days and the fixed pay days |
 | `models/casting.py`, `models/drafts.py`, `models/changes.py` | Filling every group inside the budget; drafts; moving, removing or adding a stage after paying |
 | `controllers/stages.py`, `views/stage_templates.xml`, `static/src/portal/calendar.{js,scss}` | `/brand/c/<id>/calendar` and what a brand can do with its stages |
 | `models/campaign.py`, `booking.py`, `submission.py` | The campaign, one creator on it, one insight upload |
 | `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys. `links.py` reads any link a phone shares. `usage.py` counts paid calls. `checks.py` tries every connected service for Settings, Connections |
+| `services/makes.py` | What can be made, how long, what a price is guessed from, and where nobody can count views (`SEEN`) |
 | `services/mix.py`, `services/words.py` | Which creators bring the most for a budget (plans, replacements and the public estimate all use it). What a brief is about when Claude can't say, and which drawing stands for a product |
 | `views/mail_views.xml`, `data/mail_templates.xml` | Every email: one look, then the words; and who gets which |
 | `views/{landing,creators}_templates.xml`, `static/src/portal/{landing,creators}.scss` | The two front pages, `/brand` on lime and `/creator` on coral, with a switch between them. The first half of the styles is the page standing still, the second half (`body.is-film`) is the same page as a film that runs with the scroll. What both have is in `landing.scss` |
@@ -85,6 +87,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 27. Personal details go through `_leave()` only. Something new that is kept about a person needs a line there, in `_my_copy()` and in the privacy notice.
 28. The terms and the notice describe what the system does. Change them together, in all three languages.
 29. Before a yes a creator never reads the brand, the product, a link or the brief: not on a page, in an email or WhatsApp, in an error, or through a connected app. On anything a creator reads use `booking._title()`, `_brand()` and `_look()`, and `campaign._nameless()` for the brand's own words. Never `campaign.name` or `client_id`.
+30. A price by views is settled once, in `_views_settled()`, before the bill is written, and for the creator and the brand by the same share. What a creator promised is fixed with the offer. Never promise views of a Story, a photo, XiaoHongShu or Facebook.
 
 ## Look and voice
 
@@ -188,6 +191,7 @@ odoo shell -d test --no-http < scripts/money_test.py     # with no server runnin
 odoo shell -d test --no-http < scripts/stage_test.py     # the same
 odoo shell -d test --no-http < scripts/deal_test.py      # the same: pay days, tax, ads, agreements, messages, leaving, numbers
 odoo shell -d test --no-http < scripts/open_test.py      # the same: what creators read before a yes, asking, being picked, handing back
+odoo shell -d test --no-http < scripts/promise_test.py   # the same: lengths, photos and Shorts, posts that stay up, no competitors, paying by views
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...
 python3 scripts/security_test.py --url http://localhost:8069 --db test --staff ... --admin ... --kol ... --brand ...

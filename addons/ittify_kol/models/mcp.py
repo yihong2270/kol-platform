@@ -11,7 +11,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError, UserError
 
-from ..services import config, makes
+from ..services import config, makes, words
 from ..services import links as link_reader
 from ..services.roster_csv import as_date
 from .reference import TIMEZONE
@@ -143,6 +143,9 @@ SHAPE = text("How it runs. once: everyone posts once between the two dates. laun
              "last call. waves: new creators each week. day: one big name and a crowd on one day", enum=["once", "launch", "same", "waves", "day"])
 AFTER = whole("Ask creators for their results this many days after each post, 1 to 30. Usual: 1 for Stories, 7 for short videos, 14 for YouTube")
 ADS = whole("The company may run the posts as ads for this many days: 30 or 60. It adds to each creator's price, except for Stories", enum=[30, 60])
+STAY = whole("Posts stay up for at least this many days. Usual: 30", enum=[30, 90, 365])
+QUIET = whole("Creators promote no competitor until this many days after their last post. It adds to each creator's price", enum=[14, 30, 60])
+LONG = {"15-30s": "s15", "30-60s": "s30", "1-3min": "s60", "3-8min": "l3", "8-15min": "l8", "over 15min": "l15", "1 photo": "p1", "3-5 photos": "p3", "6-10 photos": "p6"}
 TALK = [
     ("messages", "Read messages", "What the company and the creators wrote to each other. Reading them here doesn't mark them as read.", {"campaign_id": whole("From list_campaigns")}, ["campaign_id"], False),
     ("send_message", "Send a message", "Writes to the other side of a conversation. They get it straight away, so confirm the words with the person first. Phone numbers, emails and fees are taken out.",
@@ -162,9 +165,11 @@ BRAND_TOOLS = [
       "end_date": text(DATE), "platforms": several("Where to post", enum=PLATFORM_CODES), "objective": text("What matters most", enum=["awareness", "engagement", "traffic"]), "location": text("Where the customers are"),
       "niches": several("Kinds of creators that fit, for example Beauty or Food"), "must_include": text("Tags, hashtags or words every post needs"), "must_avoid": text("What creators should not say or show"),
       "delivery": text("How creators get the product", enum=["none", "ship", "visit"]), "delivery_note": text("Where to come and when, or what is in the parcel"),
-      "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS,
+      "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS, "stay_up_days": STAY, "no_competitors_days": QUIET,
+      "pay_by_views": {"type": "boolean", "description": "Each creator promises a share of their usual views, and what is missing comes off the price. Otherwise the price is fixed"},
+      "teaser": text("What creators read before they say yes: the product in one line, without its name or the company's. Example: A vitamin C serum for dull skin"),
       "groups": several("Only for a calendar of your own, instead of shape: groups of creators who do the same stages. Each: name, creators (how many), size (any, small under 20K followers, mid 20K to 100K, big over 100K)", "object"),
-      "stages": several("With groups: what each group posts and when. Each: group (its name), name, make (any, tiktok, reel, story, note, youtube, facebook), posts (from each creator), from and to (YYYY-MM-DD), "
+      "stages": several("With groups: what each group posts and when. Each: group (its name), name, make (any, tiktok, reel, photo, story, note, youtube, short, facebook), length (one of " + ", ".join(LONG) + "; leave it out when the creator decides), posts (from each creator), from and to (YYYY-MM-DD), "
                         "results_after_days, draft_first, say (what to say in it). Stages may overlap, and the same group can do several", "object")},
      ["product", "description", "budget", "start_date", "end_date", "platforms"], True),
     ("list_creators", "List my creators", "The company's own creators with live numbers: followers, growth, usual views, likes, comments, shares and saves a post, engagement, fee and tags.",
@@ -177,7 +182,7 @@ BRAND_TOOLS = [
      {"name": text("Campaign or product name"), "brief": text("What creators should show and say"), "start_date": text(DATE), "end_date": text(DATE), "creator_ids": several("From list_creators", "integer"),
       "deliverables": text("What each one makes, for example 1 TikTok video"), "posts_each": whole("Posts from each creator"), "must_include": text("Tags, hashtags or words every post needs"),
       "must_avoid": text("What creators should not say or show"), "delivery": text("How creators get the product", enum=["none", "ship", "visit"]), "delivery_note": text("Where to come and when, or what is in the parcel"),
-      "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS}, ["name", "brief", "start_date", "end_date", "creator_ids"], True),
+      "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS, "stay_up_days": STAY, "no_competitors_days": QUIET}, ["name", "brief", "start_date", "end_date", "creator_ids"], True),
     ("add_post", "Add a post link", "Adds a creator's post to one of the company's own campaigns so its numbers are tracked.",
      {"campaign_id": whole("From list_campaigns"), "creator_id": whole("From list_creators"), "url": text("Full link to the post"), "stage": text("The stage it belongs to, when the campaign has several")}, ["campaign_id", "creator_id", "url"], True),
     *TALK,
@@ -310,7 +315,7 @@ class KolMcp(models.AbstractModel):
         live, stages = campaign.state != "draft", []
         for stage in campaign.stage_ids.filtered(lambda s: not s.removed_on).sorted(lambda s: (s.start_date, s.id)):
             tally = stage._tally()
-            stages.append({"stage": stage.name, "group": stage.group_id.name, "each_creator_makes": makes.says(stage.make, stage.qty), "from": self._day(stage.start_date), "to": self._day(stage.end_date), "results_after_days": stage.after_days,
+            stages.append({"stage": stage.name, "group": stage.group_id.name, "each_creator_makes": makes.says(stage.make, stage.qty), "length": makes.LENGTHS.get(stage.length), "from": self._day(stage.start_date), "to": self._day(stage.end_date), "results_after_days": stage.after_days,
                            "draft_first": stage.draft, **({"creators": tally["all"], "posted": tally["posted"], "results_in": tally["results"]} if live else {})})
         drafts = [{"creator": d.partner_id.name, "stage": d.booking_id.stage_id.name, "caption": d.words or None, "link": d.link or None, "answer_by": self._day(d.answer_by)}
                   for d in campaign.booking_ids.draft_ids.filtered(lambda d: d.state == "sent" and d.booking_id.state == "approved")]
@@ -319,6 +324,8 @@ class KolMcp(models.AbstractModel):
             campaign._ensure_report_token()
             report = self._url(f"/report/{campaign.report_token}")
         return {"campaign_id": campaign.id, "name": campaign.name, "status": self._where(campaign), "brief": campaign.brief, "start": self._day(campaign.start_date), "end": self._day(campaign.end_date),
+                "deal": {"posts_stay_up_days": campaign.stay_days or 30, "no_competitors_days": campaign.quiet_days or None, "run_as_ads_days": campaign.ad_days or None,
+                         "paid_by_views": {"views_promised": campaign._promised(), "never_under_percent_of_the_price": campaign.views_floor} if campaign.pay_by == "views" else None},
                 "stages": stages, "drafts_to_answer_on_the_page": drafts, "views": campaign.total_views, "engagements": campaign.total_engagements, "creators": people, "report": report, "page": self._url(f"/brand/c/{campaign.id}")}
 
     def _brand_estimate_budget(self, budget, platforms=None):
@@ -331,7 +338,7 @@ class KolMcp(models.AbstractModel):
         return {"must_do": must_include.strip()[:1500] or False, "must_not": must_avoid.strip()[:1000] or False, "delivery": delivery, "delivery_note": delivery_note.strip()[:1000] or False}
 
     def _brand_make_plan(self, product, description, budget, start_date, end_date, platforms, objective="awareness", location="", niches=None, must_include="", must_avoid="", delivery="none",
-                         delivery_note="", shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, groups=None, stages=None):
+                         delivery_note="", shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0, pay_by_views=False, teaser="", groups=None, stages=None):
         brand = self._company()
         start, end = as_date(start_date), as_date(end_date)
         minimum = float(config.get(self.env, "min_budget") or 0)
@@ -342,8 +349,13 @@ class KolMcp(models.AbstractModel):
             raise UserError(_("Start at least %s days from today, and end after that.", days))
         if len(description.strip()) < 30:
             raise UserError(_("Describe the product in a few sentences."))
+        teaser = words.nameless(teaser.strip()[:90], [brand.name], product)
+        if words.GAP in teaser:
+            raise UserError(_("The line creators read before their yes can't name your brand, the product or a website."))
         self.env["kol.security.event"].sudo()._limit("new plans", 15, 86400, f"brand{brand.id}")
-        campaign = self.env["kol.campaign"].sudo().create({
+        Campaign = self.env["kol.campaign"].sudo()
+        campaign = Campaign.create({
+            **Campaign._deal_choice({"stay": stay_up_days, "quiet": no_competitors_days, "pay_by": "views" if pay_by_views else "post"}), "teaser": teaser or False, "touchy_ids": [(6, 0, Campaign._touchy_in(product, description).ids)],
             "name": product.strip()[:80], "product_name": product.strip()[:120], "brief": description.strip()[:4000], "objective": objective, "budget": min(budget, 1_000_000), "start_date": start, "end_date": end,
             "platform_ids": [(6, 0, self.env["kol.platform"].sudo().search([("code", "in", platforms)]).ids)], "target_location": location.strip()[:80] or False,
             **self._extras(must_include, must_avoid, delivery, delivery_note), "niche_ids": [(6, 0, self.env["kol.niche"].sudo().search([("name", "in", niches or [])]).ids)], "niches_by": "brand" if niches else False,
@@ -372,7 +384,7 @@ class KolMcp(models.AbstractModel):
         first = rows[0]["id"]
         return {"budget": budget, "rows": rows, "stages": [{
             "id": f"n{i}", "row": names.get(str(s.get("group") or "").strip().lower(), first), "name": s.get("name"), "make": s.get("make"), "qty": s.get("posts", 1), "from": s.get("from"), "to": s.get("to") or s.get("from"),
-            "after": s.get("results_after_days"), "draft": s.get("draft_first"), "words": s.get("say")} for i, s in enumerate(stages)]}
+            "after": s.get("results_after_days"), "draft": s.get("draft_first"), "words": s.get("say"), "long": LONG.get(str(s.get("length") or "").strip().lower(), "")} for i, s in enumerate(stages)]}
 
     def _brand_list_creators(self, search="", platform="", tag="", status="", sort="followers", limit=50):
         rows = self.env["kol.brand.creator"].sudo()._board(self._company(), search[:60], platform, tag[:40], status, sort)
@@ -396,7 +408,7 @@ class KolMcp(models.AbstractModel):
         return {"on_the_list": added, "not_a_profile_link": wrong, "note": "Their numbers are being read now and show up in a few minutes."}
 
     def _brand_start_own_campaign(self, name, brief, start_date, end_date, creator_ids, deliverables="", posts_each=1, must_include="", must_avoid="", delivery="none", delivery_note="",
-                                  shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0):
+                                  shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0):
         brand = self._company()
         start, end = as_date(start_date), as_date(end_date)
         if not start or not end or end < start or end < fields.Date.context_today(self):
@@ -407,7 +419,7 @@ class KolMcp(models.AbstractModel):
         self.env["kol.security.event"].sudo()._limit("new campaigns", 40, 86400, f"brand{brand.id}")
         campaign = self.env["kol.campaign"].sudo()._own_start(brand, self.env.user.partner_id.sudo(), {
             "name": name.strip()[:80], "product_name": name.strip()[:120], "brief": brief.strip()[:4000], "start_date": start, "end_date": end,
-            **self._extras(must_include, must_avoid, delivery, delivery_note), **self.env["kol.campaign"]._ad_choice(run_as_ads_days, own=True), "own_deliverables": deliverables.strip()[:120] or _("1 post"), "own_posts": max(1, min(posts_each, 20))}, links, {}, shape, max(0, min(results_after_days, 30)), bool(draft_first))
+            **self._extras(must_include, must_avoid, delivery, delivery_note), **self.env["kol.campaign"]._ad_choice(run_as_ads_days, own=True), **self.env["kol.campaign"]._deal_choice({"stay": stay_up_days, "quiet": no_competitors_days}, own=True), "own_deliverables": deliverables.strip()[:120] or _("1 post"), "own_posts": max(1, min(posts_each, 20))}, links, {}, shape, max(0, min(results_after_days, 30)), bool(draft_first))
         campaign.designing = False
         page = self._url(f"/brand/c/{campaign.id}")
         return {**self._brand_get_campaign(campaign.id), "next": f"Nothing is sent yet. The person checks the calendar and the fees, then sends it on this page: {page}" if campaign.state == "draft" else f"Creators who joined have the offer. The rest get it once they accept their invitation. {page}"}
@@ -531,14 +543,14 @@ class KolMcp(models.AbstractModel):
         rows = self.env["kol.booking"].sudo().search([("partner_id", "=", self._me().id), ("state", "in", ("offered", "approved", "posted", "insights_due", "insights_ok", "billed"))], order="id desc")
         return {"note": "Until the creator says yes to an offer, it doesn't say who the brand is.", "jobs": [{"campaign": b._job_name() if b._known() else b._title(), "brand": b._brand(), "good_to_know": b.campaign_id.touchy_ids.mapped("name") or None, "status": {"offered": "waiting for your answer", "approved": {"none": "send a draft first", "sent": "the brand is looking at your draft", "change": "one change asked, then post it"}.get(b._draft_now(), "post it"), "posted": "posted",
                                      "insights_due": "send your insights"}.get(b.state, "payment on the way"),
-                          "you_make": b._you_make(), "fee_rm": b.agreed_fee or b.proposed_rate, "brief": (b.campaign_id.brief or "")[:1500] if b._known() else None, "say": (b.stage_id.words or None) if b._known() else None, "post_from": self._day(b._from()), "post_by": self._day(b._by()),
+                          "you_make": b._you_make(), "length": b.stage_id._how_long() or None, "stays_up_days": b.campaign_id.stay_days or 30, "no_competitors_days_after": b.campaign_id.quiet_days or None, "views_promised": b._promise() or None, "fee_rm": b.agreed_fee or b.proposed_rate, "brief": (b.campaign_id.brief or "")[:1500] if b._known() else None, "say": (b.stage_id.words or None) if b._known() else None, "post_from": self._day(b._from()), "post_by": self._day(b._by()),
                           "draft_by": self._day(b._draft_due()) if b._draft_now() == "none" else None, "may_run_as_an_ad_days": b.campaign_id.ad_days if b._for_ads() else None,
                           "ad_code_needed": bool(b.post_ids.filtered(lambda p: p._wants_code())), "pay_day": self._day(b._paid_on()) if not b.is_own else None, "page": self._url(f"/my/kol/booking/{b.id}")} for b in rows]}
 
     def _creator_open_deals(self):
         partner = self._me()
         found = self.env["kol.campaign"].sudo()._deals_for(partner)[:30]
-        return {"note": "The brand and its brief show once it picks the creator and the creator says yes.", "deals": [{"what": c._title_for(partner), "brand": c._brand_for(partner), "good_to_know": c.touchy_ids.mapped("name") or None, "fits_you": good,
+        return {"note": "The brand and its brief show once it picks the creator and the creator says yes.", "deals": [{"what": c._title_for(partner), "brand": c._brand_for(partner), "good_to_know": c.touchy_ids.mapped("name") or None, "fits_you": good, "paid_by_views": c.pay_by == "views", "no_competitors_days_after": c.quiet_days or None,
                            "work": [p["stages"]._all_say() for p in c._deal_parts(partner)], "brief": (c.brief or "")[:800] if c._known_to(partner) else None, "post_from": self._day(c.start_date), "post_by": self._day(c.end_date),
                            "platforms": c.platform_ids.mapped("name"), "page": self._url(f"/my/kol/deals/{c.id}")} for c, good in found]}
 

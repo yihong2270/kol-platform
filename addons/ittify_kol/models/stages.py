@@ -52,6 +52,7 @@ class KolStage(models.Model):
     name = fields.Char(required=True)
     make = fields.Selection([(key, names[0]) for key, names in makes.MAKES.items()], default="any", required=True)
     qty = fields.Integer("Posts from each creator", default=1, required=True)
+    length = fields.Selection(list(makes.LENGTHS.items()), help="How long the videos are, or how many photos. Empty: the creator decides.")
     start_date = fields.Date("Post from", required=True)
     end_date = fields.Date("Post by", required=True)
     after_days = fields.Integer("Results asked, days after each post", default=7, required=True)
@@ -70,10 +71,15 @@ class KolStage(models.Model):
         self.ensure_one()
         n = qty or self.qty
         if n == 1:
-            return {"any": _("1 post"), "tiktok": _("1 TikTok video"), "reel": _("1 Instagram Reel"), "story": _("1 Instagram Story"), "note": _("1 XiaoHongShu note"),
-                    "youtube": _("1 YouTube video"), "facebook": _("1 Facebook post")}[self.make]
-        return {"any": _("%s posts", n), "tiktok": _("%s TikTok videos", n), "reel": _("%s Instagram Reels", n), "story": _("%s Instagram Stories", n),
-                "note": _("%s XiaoHongShu notes", n), "youtube": _("%s YouTube videos", n), "facebook": _("%s Facebook posts", n)}[self.make]
+            return {"any": _("1 post"), "tiktok": _("1 TikTok video"), "reel": _("1 Instagram Reel"), "photo": _("1 Instagram photo post"), "story": _("1 Instagram Story"),
+                    "note": _("1 XiaoHongShu note"), "youtube": _("1 YouTube video"), "short": _("1 YouTube Short"), "facebook": _("1 Facebook post")}[self.make]
+        return {"any": _("%s posts", n), "tiktok": _("%s TikTok videos", n), "reel": _("%s Instagram Reels", n), "photo": _("%s Instagram photo posts", n), "story": _("%s Instagram Stories", n),
+                "note": _("%s XiaoHongShu notes", n), "youtube": _("%s YouTube videos", n), "short": _("%s YouTube Shorts", n), "facebook": _("%s Facebook posts", n)}[self.make]
+
+    def _how_long(self):
+        """'30 to 60 seconds' or '3 to 5 photos', in the reader's language. Empty when the creator decides."""
+        return {"s15": _("15 to 30 seconds"), "s30": _("30 to 60 seconds"), "s60": _("1 to 3 minutes"), "l3": _("3 to 8 minutes"), "l8": _("8 to 15 minutes"), "l15": _("Over 15 minutes"),
+                "p1": _("1 photo"), "p3": _("3 to 5 photos"), "p6": _("6 to 10 photos")}.get(self.length or "", "")
 
     def _all_say(self):
         """All of it in one line: '1 Instagram Reel, 3 posts'."""

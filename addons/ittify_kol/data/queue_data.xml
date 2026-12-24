@@ -79,6 +79,12 @@
         <field name="key">odd_posts</field><field name="section">2_run</field><field name="sequence">2</field>
         <field name="is_alert" eval="True"/>
     </record>
+    <record id="queue_gone_posts" model="kol.queue">
+        <field name="name">Posts that came down</field>
+        <field name="description">They were meant to stay up longer. The creator knows, and the payout waits until the post is back or you say it's fine</field>
+        <field name="key">gone_posts</field><field name="section">2_run</field><field name="sequence">3</field>
+        <field name="is_alert" eval="True"/>
+    </record>
     <record id="queue_no_creators" model="kol.queue">
         <field name="name">Brands waiting for creators</field>
         <field name="description">Nobody fits their brief yet. Add creators and the plan builds itself</field>

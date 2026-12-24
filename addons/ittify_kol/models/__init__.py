@@ -38,5 +38,6 @@ from . import agreements
 from . import talk
 from . import whatsapp
 from . import blind
+from . import promise
 from . import leaving
 from . import numbers

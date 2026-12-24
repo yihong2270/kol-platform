@@ -230,8 +230,8 @@ class KolCampaignPractice(models.Model):
         if not self.is_practice and not self.env.context.get("kol_test"):
             raise UserError(_("This is a real campaign."))
         days = timedelta(days=count)
-        for records, names in ((self.stage_ids, ("start_date", "end_date", "first_start", "move_to", "move_by")), (self.booking_ids.post_ids, ("posted_on", "asked_on", "due_on", "ad_on")),
-                               (self.booking_ids.draft_ids, ("answer_by",)), (self.booking_ids, ("results_on", "sent_on", "got_on", "offer_deadline"))):
+        for records, names in ((self.stage_ids, ("start_date", "end_date", "first_start", "move_to", "move_by")), (self.booking_ids.post_ids, ("posted_on", "asked_on", "due_on", "ad_on", "missing_since", "gone_on")),
+                               (self.booking_ids.draft_ids, ("answer_by",)), (self.booking_ids, ("results_on", "sent_on", "got_on", "offer_deadline", "views_again_on"))):
             for record in records:
                 record.write({f: record[f] - days for f in names if record[f]})
         self._sync_dates()

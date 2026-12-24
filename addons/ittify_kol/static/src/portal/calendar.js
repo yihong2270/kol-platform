@@ -24,7 +24,7 @@
     const fresh = () => `n${++last}`;
     const read = (c) => ({
         rows: c.rows.map((r) => ({ ...r, n: Number(r.n) || 0, who: (r.who || []).map(Number) })),
-        stages: c.stages.filter((s) => s.from && s.to).map((s) => ({ ...s, qty: Number(s.qty) || 1, after: Number(s.after) || 7, send: Number(s.send) || 3, from: toDay(s.from), to: toDay(s.to), words: s.words || "" })),
+        stages: c.stages.filter((s) => s.from && s.to).map((s) => ({ ...s, qty: Number(s.qty) || 1, after: Number(s.after) || 7, send: Number(s.send) || 3, from: toDay(s.from), to: toDay(s.to), words: s.words || "", long: s.long || "" })),
     });
     const outline = (c) => c.stages.map((s) => [c.rows.findIndex((r) => r.id === s.row), s.name, s.make, s.qty, s.from, s.to, s.after].join("|")).sort(), SHAPED = Object.fromEntries(Object.entries(D.shapes).map(([key, c]) => [key, JSON.stringify(outline(read(c)))]));
     let S = { ...read(D.state), budget: Number(String(D.state.budget || 0).replace(/[^\d.]/g, "")) || 0 }, pick = "", past = [], dirty = Boolean(D.dirty), W = 14, N = 70;
@@ -122,8 +122,10 @@
         if (s) {
             const mine = row(s.row), rest = of(mine).filter((x) => x !== s).map((x) => x.name), usual = D.makes[s.make].after;
             const what = el("select", { id: "kc-make", "data-f": "make" }, Object.entries(D.makes).map(([key, m]) => el("option", { value: key, selected: key === s.make, text: key === "any" ? "Whatever they do best" : m.one })));
+            const lengths = D.makes[s.make].long, long = lengths.length ? el("select", { id: "kc-long", "data-f": "long" }, el("option", { value: "", text: "The creator decides" }), lengths.map(([key, text]) => el("option", { value: key, selected: key === s.long, text }))) : null;
             parts.push(el("h2", { class: "kb-h", text: s.name || "Stage" }),
-                el("div", { class: "kp-field" }, el("label", { for: "kc-make", text: "Each creator makes" }), el("div", { class: "kc-makes" }, step("qty", s.qty, "posts"), what)),
+                el("div", { class: "kp-pair" }, el("div", { class: "kp-field" }, el("label", { for: "kc-make", text: "Each creator makes" }), el("div", { class: "kc-makes" }, step("qty", s.qty, "posts"), what)),
+                    long ? field("kc-long", s.make === "photo" ? "How many photos" : s.make === "note" || s.make === "facebook" ? "Photos or a video" : "How long", long) : null),
                 el("div", { class: "kp-pair" }, field("kc-from", "Post from", el("input", { id: "kc-from", type: "date", "data-f": "from", min: D.own ? null : toIso(ready(s)), value: toIso(s.from) })),
                     field("kc-to", "Post by", el("input", { id: "kc-to", type: "date", "data-f": "to", min: toIso(s.from), value: toIso(s.to) }))),
                 group("Ask for their results", el("div", { class: "kc-line-up" }, step("after", s.after, "days"), el("span", { text: `${s.after === 1 ? "day" : "days"} after each post` })),
@@ -211,7 +213,7 @@
     function addRow(name = "New group") { const r = { id: fresh(), name, n: 3, size: "any", own: D.own, who: [] }; S.rows.forEach((x) => { if (!x.own && !x.n) { x.n = 3; } }); S.rows.push(r); return r; }
     function addStage(k, r, from) {
         const [name, kind, qty, len] = PARTS[k], list = of(r), start = clamp(from ?? (list.length ? Math.max(...list.map((s) => s.to)) + 3 : D.lead + 2), D.lead, 380);
-        const s = { id: fresh(), row: r.id, name, make: kind, qty, from: start, to: start + len - 1, after: D.makes[kind].after, send: 3, draft: false, words: "" };
+        const s = { id: fresh(), row: r.id, name, make: kind, qty, from: start, to: start + len - 1, after: D.makes[kind].after, send: 3, draft: false, words: "", long: "" };
         S.stages.push(s); pick = s.id;
     }
     const slide = (s, from) => { const len = s.to - s.from; s.from = clamp(from, D.lead, 390 - len); s.to = s.from + len; };
@@ -243,7 +245,7 @@
         const x = ev.target, f = x.dataset.f, s = stage(pick), t = s || row(pick);
         if (!f || !t || f === "from" || f === "to") { return; }
         if (x.dataset.held !== pick + f) { keep(); x.dataset.held = pick + f; }  // one step back undoes a whole word, not a letter
-        if (f === "make") { s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
+        if (f === "make") { s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); if (!D.makes[s.make].long.some(([key]) => key === s.long)) { s.long = ""; } edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
         board(); below();
         if (f === "name") { form.querySelector("#kc-edit h2").textContent = x.value || (s ? "Stage" : "Group"); }
     });

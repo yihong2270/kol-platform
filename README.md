@@ -65,6 +65,18 @@ A brand chooses who picks: InstaKOL (creators can ask too), only InstaKOL, or th
 
 The brand, the product, links and hashtags are taken out of everything before the yes: the page, the email, WhatsApp and connected apps. A competitor who signs up as a creator learns nothing, and nobody can take a brief to someone cheaper. A brand that wants to be seen can switch it off. Creators say in their profile what they never promote and which kind of brand they're under contract with until when. Those jobs never reach them.
 
+### What a price is for
+
+A stage says what each creator makes: a TikTok video, a Reel, an Instagram photo post, Stories, a XiaoHongShu note, a YouTube video or Short, a Facebook post, or whatever they do best. And how long: 15 to 30 seconds, 30 to 60, up to three minutes, longer on YouTube, or how many photos. A creator who never gave a price for Stories, photos or Shorts is offered a share of their usual one, and sees the sum first.
+
+The rest of the deal is one fold in the brief, with answers most brands never touch:
+
+- **Posts stay up** 30 days, 90 days or a year. They're looked at daily during the campaign and weekly after it. When one isn't there on two days in a row, its creator hears it and can put it back or give the new link. After three more days the team and the brand hear it, and the payment waits.
+- **Fixed price, or by views.** By views, each creator promises 80% of their usual views. A post that is short on its results day gets a second week, and the higher number counts. What is still missing comes off the price for both sides, never under 60% of it, and the brand's part goes back. Stories, photos, XiaoHongShu and Facebook always have a fixed price, because nobody can count their views from outside.
+- **No competitors** for 14, 30 or 60 days after the last post, for 20% on top for each 30 days. InstaKOL doesn't offer those creators a job for another brand of the same kind meanwhile.
+
+The percentages are in **Settings > Selling rules**. A campaign keeps those of the day it was made.
+
 ### Agreements
 
 Every yes is kept in the words people saw: a creator's yes to a job or to other dates, a brand's order when it pays, and the terms and privacy notice each person signed up with. An agreement has the posts, dates, fee, pay day, draft rules and ad rights, who said yes, when and from where, and a fingerprint that shows if a letter was changed later. The creator's copy has the fee. The brand's copy never does. Both sides and the team can open and print it. For a creator the team booked by phone, InstaKOL asks for their own yes in the portal.
@@ -228,6 +240,7 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/reader_test.py`: the right numbers out of answers laid out like the real ones from TikTok, Instagram, XiaoHongShu and Claude: a creator's own totals next to a post's, hidden likes, a post that was taken down, no credit left, long scroll captures, an answer that was cut off.
 - `scripts/stage_test.py`: campaigns with stages, day by day from the first drawing to the last payment: every group filled inside the budget, one offer for all of it, drafts, results on each post's own day, a stage moved, taken out or added after paying, replacements, no-shows, cancelling halfway, a company's own creators, and the same through a connected app.
 - `scripts/open_test.py`: what a creator reads before and after a yes in every place, handing a job back in time and too late, who isn't asked, asking for a job, being picked, turned down or the replacement.
+- `scripts/promise_test.py`: photo posts, Shorts and lengths, prices with and without competitors, views promised, counted, counted again and paid by, and posts that come down, come back or move.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
 - Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The front page, joining and the notices score 99 or 100 in every part of Lighthouse, on a phone and a laptop, and nothing jumps while a page loads.

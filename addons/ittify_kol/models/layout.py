@@ -53,7 +53,7 @@ class KolCampaignLayout(models.Model):
                 ends = end if length == 0 else min(max(begins, start + timedelta(days=round(last * stretch))), max(end, begins))
                 ready = today + timedelta(days=self._lead_days() + makes.MADE + makes.LOOK + makes.FIX)
                 stages.append({"id": f"s{len(stages)}", "row": f"r{order}", "name": title, "make": make, "qty": qty if make == "story" else 1, "from": fields.Date.to_string(begins), "to": fields.Date.to_string(ends),
-                               "after": max(1, min(after, makes.MAKES[make][4])) if after else makes.MAKES[make][3], "send": 3, "draft": sees and (shape == "once" or begins >= ready), "words": words})
+                               "after": max(1, min(after, makes.MAKES[make][4])) if after else makes.MAKES[make][3], "send": 3, "draft": sees and (shape == "once" or begins >= ready), "words": words, "long": ""})
         self._fit_counts(drawn, stages)
         return {"rows": drawn, "stages": stages}
 
@@ -123,7 +123,7 @@ class KolCampaignLayout(models.Model):
             for s in stages:
                 self.env["kol.stage"].sudo().create({
                     "group_id": group.id, "name": s.name, "make": s.make, "qty": s.qty, "start_date": moved(s.start_date), "end_date": moved(s.end_date), "after_days": s.after_days, "send_days": s.send_days,
-                    "draft": s.draft, "words": s.words})
+                    "draft": s.draft, "words": s.words, "length": s.length})
         campaign._sync_dates()
 
     def _one_stage(self):
@@ -155,7 +155,7 @@ class KolCampaignLayout(models.Model):
             "budget": int(self.budget or 0),
             "rows": [{"id": str(g.id), "name": g.name, "n": g.wanted, "size": g.size, "own": g.is_own, "who": g.link_ids.ids} for g in self.group_ids],
             "stages": [{"id": str(s.id), "row": str(s.group_id.id), "name": s.name, "make": s.make, "qty": s.qty, "from": day(s.start_date), "to": day(s.end_date), "after": s.after_days,
-                        "send": s.send_days, "draft": s.draft, "words": s.words or ""} for s in self.stage_ids.filtered(lambda s: not s.removed_on)]}
+                        "send": s.send_days, "draft": s.draft, "words": s.words or "", "long": s.length or ""} for s in self.stage_ids.filtered(lambda s: not s.removed_on)]}
 
     @api.model
     def _calendar_typed(self, form):
@@ -166,7 +166,7 @@ class KolCampaignLayout(models.Model):
         def get(letter, key, field, default=""):
             return form.get(f"{letter}_{key}_{field}", default)
         rows = [{"id": k, "name": get("r", k, "name"), "n": get("r", k, "n", "3"), "size": get("r", k, "size", "any"), "own": get("r", k, "own") == "1", "who": form.getlist(f"r_{k}_who")} for k in keys("r")]
-        stages = [{"id": k, **{f: get("s", k, f) for f in ("row", "name", "make", "qty", "from", "to", "after", "send", "words")}, "draft": get("s", k, "draft") == "1"} for k in keys("s")]
+        stages = [{"id": k, **{f: get("s", k, f) for f in ("row", "name", "make", "qty", "from", "to", "after", "send", "words", "long")}, "draft": get("s", k, "draft") == "1"} for k in keys("s")]
         return {"budget": form.get("budget") or "", "rows": rows, "stages": stages}
 
     @api.model
@@ -189,7 +189,7 @@ class KolCampaignLayout(models.Model):
             "rows": [{"id": text(r.get("id")), "name": text(r.get("name")), "n": between(r.get("n"), 0, 99, 3), "size": text(r.get("size")) or "any", "own": r.get("own") is True,
                       "who": [int(w) for w in map(text, r["who"] if isinstance(r.get("who"), list) else []) if w.isdecimal()][:400]} for r in every("rows", makes.MOST_GROUPS)],
             "stages": [{"id": text(s.get("id")), "row": text(s.get("row")), "name": text(s.get("name")), "make": text(s.get("make")) or "any", "qty": between(s.get("qty"), 1, 99, 1), "from": text(s.get("from")),
-                        "to": text(s.get("to")), "after": between(s.get("after"), 1, 99, makes.MAKES.get(text(s.get("make")), makes.MAKES["any"])[3]), "send": between(s.get("send"), 1, 99, 3), "draft": s.get("draft") is True, "words": text(s.get("words"), 600)}
+                        "to": text(s.get("to")), "after": between(s.get("after"), 1, 99, makes.MAKES.get(text(s.get("make")), makes.MAKES["any"])[3]), "send": between(s.get("send"), 1, 99, 3), "draft": s.get("draft") is True, "words": text(s.get("words"), 600), "long": text(s.get("long"))}
                        for s in every("stages", makes.MOST_STAGES)]}
 
     def _calendar_read(self, data):
@@ -232,7 +232,7 @@ class KolCampaignLayout(models.Model):
             if end > today + timedelta(days=400):
                 wrong.append(_("%s ends more than a year from now.", name))
             stages.append({"id": s["id"], "row": s["row"], "name": name, "make": make, "qty": min(s["qty"], makes.MOST_POSTS), "from": start, "to": end,
-                           "after": min(s["after"], makes.MAKES[make][4]), "send": min(s["send"], 7), "draft": draft, "words": s["words"]})
+                           "after": min(s["after"], makes.MAKES[make][4]), "send": min(s["send"], 7), "draft": draft, "words": s["words"], "long": s["long"] if s["long"] in makes.LONG[make] else ""})
         if not stages:
             wrong.append(_("Put at least one stage on the calendar."))
         rows = [r for r in rows if any(s["row"] == r["id"] for s in stages)] or rows[:1]
@@ -260,7 +260,7 @@ class KolCampaignLayout(models.Model):
             groups[row["id"]] = group or self.env["kol.group"].sudo().create({**values, "campaign_id": campaign.id})
         for s in clean["stages"]:
             values = {"group_id": groups[s["row"]].id, "name": s["name"], "make": s["make"], "qty": s["qty"], "start_date": s["from"], "end_date": s["to"], "after_days": s["after"], "send_days": s["send"],
-                      "draft": s["draft"], "words": s["words"] or False}
+                      "draft": s["draft"], "words": s["words"] or False, "length": s["long"] or False}
             stage = campaign.stage_ids.filtered(lambda x, key=s["id"]: str(x.id) == key)
             stage.write(values) if stage else None
             kept |= stage or self.env["kol.stage"].sudo().create(values)
@@ -404,11 +404,12 @@ class KolCampaignLayout(models.Model):
             for who, platform, followers, views, price, text in self.env.cr.fetchall():
                 kind = makes.kind(platform, text)
                 if kind and ((who, kind) not in best or price < best[who, kind][0]):
-                    best[who, kind] = (float(price), followers or 0, 0 if kind == "story" else views or 0)
+                    best[who, kind] = (float(price), followers or 0, 0 if kind in makes.SEEN else views or 0)
             for (who, kind), (price, followers, views) in list(best.items()):
-                if kind == "reel" and (who, "story") not in best:
-                    best[who, "story"] = (makes.story_guess(price), followers, 0)
-                if kind != "story":
+                for make, (usual, _share) in makes.GUESSED.items():
+                    if kind == usual and (who, make) not in best:
+                        best[who, make] = (makes.guess(make, price), followers, 0 if make in makes.SEEN else views)
+                if kind not in makes.GUESSED:
                     best[who, f"any {kind}"] = (price, followers, views)
             for (_who, kind), (price, followers, views) in best.items():
                 size = next((s for s in ("small", "mid", "big") if makes.fits(s, followers)), "small")

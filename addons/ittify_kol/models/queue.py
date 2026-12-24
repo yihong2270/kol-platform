@@ -47,6 +47,7 @@ QUEUES = {
     "refunds_failed": ("kol.campaign", lambda env, today: [("refund_ids.state", "=", "failed")], "Refunds Stripe turned down", "list,form", {}),
     "odd_posts": ("kol.post", lambda env, today: [("odd", "!=", False), ("odd_ok", "=", False), ("booking_id.state", "in", ("posted", "insights_due", "insights_ok", "billed"))],
                   "Posts to check", "list,form", {}),
+    "gone_posts": ("kol.post", lambda env, today: [("gone_on", "!=", False), ("gone_ok", "=", False), ("campaign_id.is_practice", "=", False)], "Posts that came down", "list,form", {}),
     "talks": ("kol.campaign", lambda env, today: env["kol.campaign"]._team_talks(), "Creators waiting for an answer", "list,form", {}),
     "on_hold": ("kol.campaign", lambda env, today: [("money_hold", "!=", False)], "Campaigns with payouts on hold", "list,form", {}),
     "pay_soon": ("kol.booking", lambda env, today: [

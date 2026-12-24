@@ -180,12 +180,13 @@ class CreatorJoin(http.Controller):
             if partner.kol_application != "new":
                 partner.kol_application = "new"
             return request.redirect(back % ("message", quote(_("Account added. We'll check it."))))
-        changed, story = 0, number(post.get("story"))
-        if 0 < story <= 1_000_000 and partner.with_context(active_test=False).kol_account_ids.filtered(lambda a: a.platform == "instagram") and not partner.kol_rate_ids.filtered(
-                lambda r: r.platform == "instagram" and makes.kind("instagram", r.content_format) == "story"):
-            request.env["kol.rate"].sudo().create({"partner_id": partner.id, "platform": "instagram", "content_format": "Story", "price": story})
-            notes.post(partner, f"Price for an Instagram Story added in the portal: {story:,.0f}.")
-            changed += 1
+        changed = 0
+        for more in KolPortal._more_prices(partner):
+            price, name = number(post.get(more["key"])), {"story": "Story", "photo": "Photo post", "short": "Short"}[more["key"]]
+            if 0 < price <= 1_000_000:
+                request.env["kol.rate"].sudo().create({"partner_id": partner.id, "platform": makes.MAKES[more["key"]][2], "content_format": name, "price": price})
+                notes.post(partner, f"Price for a {name} added in the portal: {price:,.0f}.")
+                changed += 1
         for rate in partner.kol_rate_ids:
             price = number(post.get(f"rate_{rate.id}"))
             if 0 < price <= 1_000_000 and price != rate.price:

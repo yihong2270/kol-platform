@@ -225,17 +225,20 @@
                 <dl class="kp-facts">
                     <div class="is-big"><dt>You get</dt><dd t-out="money(sum(offer.mapped('proposed_rate')))"/></div>
                     <t t-if="len(offer) == 1">
-                        <div><dt>You make</dt><dd t-out="first._you_make()"/></div>
+                        <div><dt>You make</dt><dd><t t-out="first._you_make()"/><p t-if="first.stage_id.length" t-out="first.stage_id._how_long()"/></dd></div>
                         <div><dt>You post</dt><dd><t t-out="day(first._from())"/><t t-if="first._from() != first._by()"> to <t t-out="day(first._by())"/></t></dd></div>
                         <div t-if="first.stage_id.draft"><dt>Draft by</dt><dd><t t-out="day(first._draft_due())"/><p>They'd like to see it first</p></dd></div>
                     </t>
                 </dl>
-                <ol t-if="len(offer) &gt; 1" class="kp-parts"><li t-foreach="offer" t-as="job"><b><t t-if="known" t-out="job.stage_id.name"/><t t-else="">Part <t t-out="job_index + 1"/></t></b><span><t t-out="job._you_make()"/>, <t t-if="job._from() == job._by()"><t t-out="day(job._from(), 'd MMM')"/></t><t t-else=""><t t-out="day(job._from(), 'd MMM')"/> to <t t-out="day(job._by(), 'd MMM')"/></t><t t-if="job.stage_id.draft">. Draft by <t t-out="day(job._draft_due(), 'd MMM')"/></t></span><em t-out="money(job.proposed_rate)"/></li></ol>
-                <dl class="kp-facts">
+                <ol t-if="len(offer) &gt; 1" class="kp-parts"><li t-foreach="offer" t-as="job"><b><t t-if="known" t-out="job.stage_id.name"/><t t-else="">Part <t t-out="job_index + 1"/></t></b><span><t t-out="job._you_make()"/><t t-if="job.stage_id.length"> (<t t-out="job.stage_id._how_long()"/>)</t>, <t t-if="job._from() == job._by()"><t t-out="day(job._from(), 'd MMM')"/></t><t t-else=""><t t-out="day(job._from(), 'd MMM')"/> to <t t-out="day(job._by(), 'd MMM')"/></t><t t-if="job.stage_id.draft">. Draft by <t t-out="day(job._draft_due(), 'd MMM')"/></t></span><em t-out="money(job.proposed_rate)"/></li></ol>
+                <dl class="kp-facts"><t t-set="goal" t-value="sum(job._promise() for job in offer)"/>
+                    <div t-if="goal"><dt>Views</dt><dd>At least <t t-out="'{:,}'.format(goal)"/><p>That's <t t-out="'%g' % campaign.views_share"/>% of what you usually get. With fewer, your fee goes down with them, never under <t t-out="'%g' % campaign.views_floor"/>%</p></dd></div>
                     <div t-if="first.is_own"><dt>Who pays</dt><dd><t t-out="who"/><p>Directly, not through InstaKOL</p></dd></div>
                     <div t-elif="first.payment_due_date"><dt>Pay day</dt><dd><t t-out="day(first.payment_due_date)"/><p t-if="len(offer) == 1">Once your results are approved</p><p t-else="">For the first part, and <t t-out="day(max(offer.mapped('payment_due_date')))"/> for the last. Each once its results are approved</p></dd></div>
                     <div t-if="campaign.touchy_ids"><dt>Good to know</dt><dd t-out="', '.join(campaign.touchy_ids.mapped('name'))"/></div>
                     <div t-if="not known and campaign.delivery != 'none'"><dt>The product</dt><dd><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them<t t-if="campaign.visit_area">: <t t-out="campaign.visit_area"/></t></t></dd></div>
+                    <div t-if="offer.filtered(lambda b: b.stage_id.make != 'story')"><dt>It stays up</dt><dd><t t-out="campaign.stay_days or 30"/> days</dd></div>
+                    <div t-if="campaign.quiet_days"><dt>No competitors</dt><dd>Until <t t-out="campaign.quiet_days"/> days after your last post<p t-if="sum(b._quiet_part() for b in offer)"><t t-out="money(sum(b._quiet_part() for b in offer))"/> of your fee is for that</p></dd></div>
                     <div t-if="offer.filtered(lambda b: b._for_ads())"><dt>As an ad</dt><dd><t t-out="campaign.ad_days"/> days<p>They may run your post as an ad. You give them a code once it's up<t t-if="sum(offer.mapped('ad_fee'))">, and <t t-out="money(sum(offer.mapped('ad_fee')))"/> of your fee is for that</t></p></dd></div>
                     <div t-if="first.offer_deadline"><dt>Answer by</dt><dd><t t-out="day(first.offer_deadline)"/><p t-if="not first.is_own">After that it goes to another creator</p></dd></div>
                     <div t-if="not known"><dt>Who it's for</dt><dd>You see it right after your yes<p t-if="looks_left">The brand, the product and the whole brief. If it isn't for you, you have a day to hand it back.</p><p t-else="">The brand, the product and the whole brief. You've handed a few back lately, so this time it counts.</p></dd></div>
@@ -290,6 +293,7 @@
             <ol t-elif="jobs" class="kp-steps" t-attf-id="s#{jobs.id}"><t t-set="job" t-value="jobs"/>
                 <li class="is-done">
                     <h2>Booked</h2>
+                    <p t-if="job.stage_id.length"><t t-out="job._you_make()"/>, <t t-out="job.stage_id._how_long()"/>.</p>
                     <p t-if="job.stage_id"><t t-if="job._from() == job._by()">Post it on <b t-out="day(job._from())"/>.</t><t t-else="">Post it between <b t-out="day(job._from())"/> and <b t-out="day(job._by())"/>.</t></p>
                     <p t-else="">The brand confirmed you<t t-if="campaign.start_date">. The campaign starts <t t-out="day(campaign.start_date)"/></t><t t-if="campaign.end_date"> and ends <t t-out="day(campaign.end_date)"/></t>.</p>
                     <div t-if="job.stage_id.words" class="kp-words"><small>What to say</small><span class="kp-lines" t-out="job.stage_id.words"/></div>
@@ -352,6 +356,10 @@
                         <t t-if="post.views"><b t-out="compact(post.views)"/> views</t>
                         <t t-if="post.likes"><b t-out="compact(post.likes)"/> likes</t>
                     </span>
+                    <t t-if="post.gone_on and not post.gone_ok"><p class="kp-late">It isn't up any more. Put it back, or paste its new link. Your payment waits until it's there.</p>
+                        <form class="kp-form kp-linkform" method="post" t-attf-action="/my/kol/booking/#{job.id}/again"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="post_id" t-att-value="post.id"/>
+                            <label t-attf-for="kp-again-#{post.id}">New link</label><input t-attf-id="kp-again-#{post.id}" name="url" type="text" inputmode="url" required="required" autocomplete="off" autocapitalize="none" placeholder="https://"/><button class="kp-btn" type="submit">Save link</button></form></t>
+                    <small t-elif="post.stay_until and post.stay_until &gt;= today and step &gt; 1" class="kp-posts-stay">Keep it up until <t t-out="day(post.stay_until, 'd MMM')"/></small>
                     <p t-if="post.odd and not post.odd_ok and post.early" class="kp-late">The brand hadn't seen a draft of this one, so our team is looking at it first.</p>
                     <p t-elif="post.odd and not post.odd_ok" class="kp-late">Our team is checking this one: it doesn't look like your own post for this campaign. Wrong link? Remove it and add yours.</p>
                     <form t-if="job.state in ('approved', 'posted', 'insights_due') and not job.submission_ids.filtered_domain([('post_id', '=', post.id), ('state', '=', 'approved')])" method="post" t-attf-action="/my/kol/booking/#{job.id}/post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn is-quiet" name="take_off" t-att-value="post.id">Remove this link</button></form>
@@ -466,7 +474,8 @@
                 <b t-out="money(job.agreed_fee)"/> paid<t t-if="job.paid_on"> on <t t-out="day(job.paid_on)"/></t>.<t t-if="job.payout_id"> Reference <t t-out="job.sudo()._payout_ref()"/>.</t>
             </p>
             <p t-elif="job.state in ('insights_ok', 'billed')">
-                We pay you <b t-out="money(job.agreed_fee)"/> on <b t-out="day(job._paid_on())"/>.
+                <t t-if="job.views_again_on and not job.views_done">Your views are counted again on <b t-out="day(job.views_again_on)"/>, and the higher number counts. Then we pay you.</t>
+                <t t-else="">We pay you <b t-out="money(job.agreed_fee)"/> on <b t-out="day(job._paid_on())"/>.<t t-if="job.views_cut"> You got <t t-out="compact(job.views_got)"/> of <t t-out="compact(job.promised_views)"/> views, so it's <t t-out="money(job.views_cut)"/> less.</t></t>
             </p>
             <p t-elif="job.payment_due_date">
                 <t t-out="money(job.agreed_fee)"/> on <t t-out="day(job._paid_on())"/>, once your insights are approved.
@@ -611,11 +620,11 @@
                             </span>
                             <span class="kp-account-rates">
                                 <label t-foreach="partner.kol_rate_ids.filtered(lambda r: r.platform == account.platform)" t-as="rate"><span><t t-out="rate.content_format"/> (<t t-out="symbol"/>)</span><input type="text" inputmode="numeric" t-attf-name="rate_#{rate.id}" t-att-value="'{:,.0f}'.format(rate.price)"/></label>
-                                <label t-if="account.platform == 'instagram' and story_on == account.id"><span>Story (<t t-out="symbol"/>)</span><input type="text" inputmode="numeric" name="story" t-att-placeholder="'{:,.0f}'.format(story_guess) if story_guess else ''"/></label>
+                                <label t-foreach="[m for m in more_prices if m['account'] == account.id]" t-as="m"><span><t t-out="m['name']"/> (<t t-out="symbol"/>)</span><input type="text" inputmode="numeric" t-att-name="m['key']" t-att-placeholder="'{:,.0f}'.format(m['guess']) if m['guess'] else ''"/></label>
                             </span>
                         </div>
                     </div>
-                    <button t-if="partner.kol_rate_ids or story_on" class="kp-btn kp-account-save" type="submit" data-kp-changed="1">Save prices</button>
+                    <button t-if="partner.kol_rate_ids or more_prices" class="kp-btn kp-account-save" type="submit" data-kp-changed="1">Save prices</button>
                 </form>
             </section>
 
@@ -748,6 +757,9 @@
                 <div t-if="not staged"><dt>Platforms</dt><dd t-out="', '.join(campaign.platform_ids.mapped('name')) or '-'"/></div>
                 <div t-if="account and not staged"><dt>Your account</dt><dd><t t-out="platforms.get(account.platform)"/> <t t-out="account._shown('@', '')"/></dd></div>
                 <div t-if="staged and len(parts) == 1"><dt>What you'd make</dt><dd><t t-call="ittify_kol.deal_work"><t t-set="part" t-value="parts[0]"/></t></dd></div>
+                <div t-if="not staged and parts and parts[0]['stages'].length"><dt>How long</dt><dd t-out="parts[0]['stages']._how_long()"/></div>
+                <div t-if="campaign.pay_by == 'views'"><dt>Views</dt><dd>You promise <t t-out="'%g' % campaign.views_share"/>% of what you usually get. With fewer, your fee goes down with them, never under <t t-out="'%g' % campaign.views_floor"/>%</dd></div>
+                <div t-if="campaign.quiet_days"><dt>No competitors</dt><dd>Until <t t-out="campaign.quiet_days"/> days after your last post. Count that in your price.</dd></div>
                 <div t-if="campaign.ad_days"><dt>As an ad</dt><dd>They may run your post as an ad for <t t-out="campaign.ad_days"/> days. Count that in your price.</dd></div>
                 <div t-if="campaign.touchy_ids"><dt>Good to know</dt><dd t-out="', '.join(campaign.touchy_ids.mapped('name'))"/></div>
                 <div t-if="not known and campaign.delivery != 'none'"><dt>The product</dt><dd><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them<t t-if="campaign.visit_area">: <t t-out="campaign.visit_area"/></t></t></dd></div>
@@ -767,7 +779,7 @@
     </template>
 
     <template id="deal_work" name="KOL portal: what one part of a deal asks for">
-        <ul class="kp-work"><li t-foreach="part['stages']" t-as="s"><b t-out="s._says()"/>, <t t-out="day(s.start_date, 'd MMM')"/><t t-if="s.start_date != s.end_date"> to <t t-out="day(s.end_date, 'd MMM')"/></t><t t-if="s.draft">, with a draft first</t></li></ul>
+        <ul class="kp-work"><li t-foreach="part['stages']" t-as="s"><b t-out="s._says()"/><t t-if="s.length"> (<t t-out="s._how_long()"/>)</t>, <t t-out="day(s.start_date, 'd MMM')"/><t t-if="s.start_date != s.end_date"> to <t t-out="day(s.end_date, 'd MMM')"/></t><t t-if="s.draft">, with a draft first</t></li></ul>
     </template>
 
     <template id="portal_proof" name="KOL portal: prove an account">

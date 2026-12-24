@@ -132,6 +132,8 @@ class KolBookingAgreements(models.Model):
                             _("A screenshot of each post's insights %(after)s days after it went up, sent within %(days)s days.", after=job.stage_id.after_days, days=job.stage_id.send_days))
             else:
                 said.append(_("A screenshot of each post's insights within 7 days of the campaign ending."))
+            if job.stage_id._how_long():
+                said.insert(1, f"{job.stage_id._how_long()}.")
             if job.stage_id.words:
                 said.append(job.stage_id.words)
             rows.append([job.stage_id.name if job.stage_id and len(self) > 1 else _("The work"), "\n".join(said), False])
@@ -144,6 +146,14 @@ class KolBookingAgreements(models.Model):
         rows.append([_("Payment"), _("%s pays the creator directly.", brand) if first.is_own else
                      _("By bank transfer within %(term)s days of the results being approved, on a fixed pay day (%(days)s of the month).", term=campaign.payment_term_days or "30", days=days) if days else
                      _("By bank transfer within %s days of the results being approved.", campaign.payment_term_days or "30"), True])
+        goal = sum(job._promise() for job in self)
+        if goal:
+            rows.append([_("Views"), _("At least %(views)s, which is %(share)s%% of what these accounts usually get. A post that is short on its results day is counted again a week later, and the higher number counts. With fewer views the price "
+                                       "goes down in proportion, never under %(floor)s%% of it.", views=f"{goal:,}", share=f"{campaign.views_share:g}", floor=f"{campaign.views_floor:g}"), False])
+        if self.filtered(lambda b: b.stage_id.make != "story"):
+            rows.append([_("Stays up"), _("Every post stays up for %s days or longer. Stories aren't included.", campaign.stay_days or 30), False])
+        if campaign.quiet_days:
+            rows.append([_("No competitors"), _("The creator doesn't promote another brand of the same kind until %s days after the last post.", campaign.quiet_days), False])
         if self.filtered(lambda b: b._for_ads()):
             rows.append([_("As an ad"), _("%(brand)s may run these posts as ads for %(days)s days, counted from the day the creator gives the code. Stories aren't included.", brand=brand, days=campaign.ad_days), False])
             if sum(self.mapped("ad_fee")):
@@ -249,7 +259,14 @@ class KolCampaignAgreements(models.Model):
         if note:
             rows.append(["Added", note])
         rows += [["Creators", str(len(jobs.partner_id))], ["Price", f"{campaign.currency_id.symbol} {paid:,.2f}{extra}"]]
-        rows += [[s.name, f"{s.group_id.name}: {s._says()} from each, {campaign._dates_text(s.start_date, s.end_date)}. Results {'the day' if s.after_days == 1 else f'{s.after_days} days'} after each post{', a draft first' if s.draft else ''}."] for s in stages]
+        rows += [[s.name, f"{s.group_id.name}: {s._says()}{f' ({s._how_long()})' if s.length else ''} from each, {campaign._dates_text(s.start_date, s.end_date)}. Results {'the day' if s.after_days == 1 else f'{s.after_days} days'} after each post{', a draft first' if s.draft else ''}."] for s in stages]
+        goal = campaign._promised()
+        if goal:
+            rows.append(["Views", f"The creators promise {goal:,} views together, {campaign.views_share:g}% of what their accounts usually get. A post that is short on its results day is counted again a week later, and the higher number counts. What is missing comes "
+                                  f"off that creator's price in proportion, down to {campaign.views_floor:g}% of it, and goes back to the brand."])
+        rows.append(["Stays up", f"Every post stays up for {campaign.stay_days or 30} days or longer. Stories aren't included."])
+        if campaign.quiet_days:
+            rows.append(["No competitors", f"The creators don't promote another brand of the same kind until {campaign.quiet_days} days after their last post."])
         if campaign.ad_days:
             rows.append(["As ads", f"The posts may run as ads for {campaign.ad_days} days, counted from the day each creator gives the code. Stories aren't included."])
         rows += [[label, text] for label, text in (("In every post", campaign.must_do), ("To avoid", campaign.must_not), ("The product", dict(DELIVERY).get(campaign.delivery) if campaign.delivery != "none" else ""), ("The brief", campaign.brief)) if text]

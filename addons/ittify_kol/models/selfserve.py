@@ -130,8 +130,8 @@ class KolCampaignSelfServe(models.Model):
 
     def _worth(self, partner, account, make="any"):
         """What one post on this account should bring this brand. Proved accounts come first when the numbers are close."""
-        if make == "story":  # nobody outside can see how many people watch a Story, so this goes by the followers
-            brings = self._brings(self.objective, 0, account.followers * makes.STORY_SEEN, 0)
+        if make in makes.SEEN:  # nobody outside can see how many people look at a Story or a photo, so this goes by the followers
+            brings = self._brings(self.objective, 0, account.followers * makes.SEEN[make], 0 if make == "story" else account.engagement_rate)
         else:
             brings = self._brings(self.objective, account.followers, account.median_views, account.engagement_rate)
         return brings * (1.1 if account.verified_by else 1.0)
@@ -270,8 +270,8 @@ class KolCampaignSelfServe(models.Model):
                 SELECT a.partner_id, a.platform, r.price, a.followers, a.median_views, a.engagement_rate, n.ids
                   FROM kol_account a
                   JOIN res_partner p ON p.id = a.partner_id AND p.active AND p.is_kol AND p.kol_stage != 'prospect' AND COALESCE(p.email, '') != ''
-                  JOIN (SELECT partner_id, platform, MIN(price) AS price FROM kol_rate WHERE price > 0 AND COALESCE(content_format, '') NOT ILIKE '%%story%%'
-                         GROUP BY partner_id, platform) r ON r.partner_id = a.partner_id AND r.platform = a.platform
+                  JOIN (SELECT DISTINCT ON (partner_id, platform) partner_id, platform, price FROM kol_rate WHERE price > 0 AND COALESCE(content_format, '') NOT ILIKE '%%story%%'
+                         ORDER BY partner_id, platform, COALESCE(light, FALSE), price) r ON r.partner_id = a.partner_id AND r.platform = a.platform
                   LEFT JOIN (SELECT {niches.column1} AS partner_id, array_agg({niches.column2}) AS ids FROM {niches.relation} GROUP BY 1) n ON n.partner_id = a.partner_id
                  WHERE a.active""")
             people = {}
@@ -423,9 +423,9 @@ class KolBookingOffer(models.Model):
                                  string="Why it ended", readonly=True, copy=False, index=True)
 
     def _expected_views(self):
-        """What this booking should bring. A Story's viewers can't be known beforehand, so it adds nothing here."""
+        """What this booking should bring. Who sees a Story or a photo can't be known beforehand, so those add nothing here."""
         self.ensure_one()
-        return 0 if self.stage_id.make == "story" else (self.median_views or 0) * max(self.posts_expected if self.stage_id else 1, 1)
+        return 0 if self.stage_id.make in makes.SEEN else (self.median_views or 0) * max(self.posts_expected if self.stage_id else 1, 1)
 
     def _send_offer(self):
         """One offer for each creator, whatever they'd do on the campaign."""

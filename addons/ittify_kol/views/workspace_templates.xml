@@ -130,6 +130,7 @@
                     <details class="kb-fold kb-once" t-att-open="'open' if form.get('draft') or str(form.get('after') or 7) != '7' else None"><summary>Results and drafts<small>Results 7 days after each post, no draft first</small></summary>
                         <div class="kp-field"><label for="o-after">Ask for their results</label><div class="kb-after"><input id="o-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after') or 7"/><span>days after each post</span></div></div>
                         <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. I have three days to answer, and no answer means yes. Only creators who've joined can send one.</span></label></details>
+                    <t t-call="ittify_kol.brief_deal"/>
                     <t t-call="ittify_kol.brief_ads"/>
                 </section>
                 <section class="st-part"><h2 class="kb-h">Who's on it</h2>

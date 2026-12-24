@@ -25,8 +25,9 @@ class KolCampaignCasting(models.Model):
                 prices[kind] = (rate.price, rate.content_format or "")
         if account and make in prices:
             return account, self._with_ads(prices[make][0], make), prices[make][1]
-        if account and make == "story" and "reel" in prices:  # no price for a Story yet: a share of the other one, which they see before they say yes
-            return account, makes.story_guess(prices["reel"][0]), "Story"
+        usual = makes.GUESSED.get(make, ("",))[0]
+        if account and usual in prices:  # no price for this yet: a share of their usual one, which they see before they say yes
+            return account, self._with_ads(makes.guess(make, prices[usual][0]), make), makes.MAKES[make][0].split(" ", 1)[-1].capitalize()
         return None
 
     def _group_offer(self, partner, stages, total=0):
