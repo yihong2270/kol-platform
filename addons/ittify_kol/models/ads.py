@@ -2,14 +2,14 @@
 its creator hands over the code the app makes for it (TikTok, Instagram, Facebook, XiaoHongShu), or says yes to the request the brand sends (YouTube).
 The brand uses that in its own ad account: InstaKOL never runs an ad.
 
-A Story is gone after a day, so nobody is asked for one and it costs nothing extra.
+A Story or a LIVE is over, so nobody is asked for one and it costs nothing extra. A video the brand posts itself is its own anyway.
 """
 from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, links, notes
+from ..services import config, links, makes, notes
 
 AD_DAYS = (30, 60)  # TikTok's codes work for 7, 30, 60 or 365 days
 HANDING = ("posted", "insights_due", "insights_ok", "billed")
@@ -35,7 +35,7 @@ class KolCampaignAds(models.Model):
 
     def _with_ads(self, price, make="any"):
         """A creator's price for one post, with what running it as an ad adds."""
-        return float(round(price * (1 + self.ad_percent / 100.0))) if price and self.ad_days and self.ad_percent and make != "story" else price
+        return float(round(price * (1 + self.ad_percent / 100.0))) if price and self.ad_days and self.ad_percent and make not in makes.NO_ADS else price
 
     def _typical_here(self):
         """What the calendar goes by while a brand draws: the usual prices, with the ads it asked for."""
@@ -57,7 +57,7 @@ class KolBookingAds(models.Model):
     def _for_ads(self):
         """Whether the brand gets to run these posts as ads."""
         self.ensure_one()
-        return bool(self.campaign_id.ad_days and self.stage_id.make != "story" and not self.ad_off)
+        return bool(self.campaign_id.ad_days and self.stage_id.make not in makes.NO_ADS and not self.ad_off)
 
     def _ad_part(self):
         """Which part of the price is for that: a sixth when it adds 20%."""
@@ -136,7 +136,7 @@ class KolPostAds(models.Model):
     def _ad_makes(self):
         """Whether this post is one the brand may run as an ad."""
         self.ensure_one()
-        return self.content_format != "story" and self.booking_id._for_ads()
+        return self.content_format not in makes.NO_ADS and self.booking_id._for_ads()
 
     def _wants_code(self):
         self.ensure_one()

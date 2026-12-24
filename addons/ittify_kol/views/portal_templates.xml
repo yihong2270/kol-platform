@@ -238,7 +238,7 @@
                     <div t-elif="first.payment_due_date"><dt>Pay day</dt><dd><t t-out="day(first.payment_due_date)"/><p t-if="len(offer) == 1">Once your results are approved</p><p t-else="">For the first part, and <t t-out="day(max(offer.mapped('payment_due_date')))"/> for the last. Each once its results are approved</p></dd></div>
                     <div t-if="campaign.touchy_ids"><dt>Good to know</dt><dd t-out="', '.join(campaign.touchy_ids.mapped('name'))"/></div>
                     <div t-if="not known and campaign.delivery != 'none'"><dt>The product</dt><dd><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them<t t-if="campaign.visit_area">: <t t-out="campaign.visit_area"/></t></t></dd></div>
-                    <div t-if="offer.filtered(lambda b: b.stage_id.make != 'story')"><dt>It stays up</dt><dd><t t-out="campaign.stay_days or 30"/> days</dd></div>
+                    <div t-if="offer.filtered(lambda b: b.stage_id.make not in ('story', 'live', 'clip'))"><dt>It stays up</dt><dd><t t-out="campaign.stay_days or 30"/> days</dd></div>
                     <div t-if="campaign.quiet_days"><dt>No competitors</dt><dd>Until <t t-out="campaign.quiet_days"/> days after your last post<p t-if="sum(b._quiet_part() for b in offer)"><t t-out="money(sum(b._quiet_part() for b in offer))"/> of your fee is for that</p></dd></div>
                     <div t-if="offer.filtered(lambda b: b._for_ads())"><dt>As an ad</dt><dd><t t-out="campaign.ad_days"/> days<p>They may run your post as an ad. You give them a code once it's up<t t-if="sum(offer.mapped('ad_fee'))">, and <t t-out="money(sum(offer.mapped('ad_fee')))"/> of your fee is for that</t></p></dd></div>
                     <div t-if="first.offer_deadline"><dt>Answer by</dt><dd><t t-out="day(first.offer_deadline)"/><p t-if="not first.is_own">After that it goes to another creator</p></dd></div>
@@ -337,7 +337,15 @@
     <!-- What one post or stage asks for, step by step: a draft when the brand wants one, the post, its insights, the payment. -->
     <template id="portal_job" name="KOL portal: the steps of one stage">
         <t t-set="step" t-value="job._portal_step()"/><t t-set="now" t-value="job._draft_now()"/><t t-set="seen" t-value="job.draft_ids[:1]"/>
-        <li t-if="now" t-att-class="'is-done' if now == 'ok' or job.post_ids else 'is-now' if step == 1 else ''">
+        <t t-set="clip" t-value="job._is_clip()"/><t t-set="live" t-value="job.stage_id.make == 'live'"/>
+        <li t-if="clip" t-att-id="'post' if alone else None" t-att-class="'is-done' if job.handed_on else 'is-now' if step == 1 else ''">
+            <h2>Your video</h2>
+            <t t-if="job.handed_on"><p><t t-out="who"/> has it since <t t-out="day(job.handed_on, 'd MMM')"/>. You don't post it.</p><t t-if="seen" t-call="ittify_kol.portal_seen"/></t>
+            <t t-elif="now == 'sent'"><p><t t-out="who"/> can answer until <b t-out="day(seen.answer_by)"/>. No answer by then counts as yes.</p><t t-call="ittify_kol.portal_seen"/><details class="kp-decline"><summary>Send another one instead</summary><t t-call="ittify_kol.portal_draft"/></details></t>
+            <t t-elif="now == 'change'"><p>They asked for one change:</p><p class="kp-lines kp-words" t-out="seen.said"/><p>Send the changed one and this job is done.</p><t t-call="ittify_kol.portal_draft"/></t>
+            <t t-else=""><p>You film it, <t t-out="who"/> posts it. Nothing goes up on your account.<t t-if="job._product_here()"> Send it by <b t-out="day(job._draft_due())"/>.</t><t t-else=""> Make it once the product is here, and send it within three days.</t></p><t t-if="job.state == 'approved'" t-call="ittify_kol.portal_draft"/></t>
+        </li>
+        <li t-if="now and not clip" t-att-class="'is-done' if now == 'ok' or job.post_ids else 'is-now' if step == 1 else ''">
             <h2>Draft</h2>
             <t t-if="job.post_ids or step &gt; 1"/>
             <t t-elif="now == 'none'"><p><t t-out="who"/> wants to see it before it goes up.<t t-if="job._product_here()"> Send it by <b t-out="day(job._draft_due())"/>.</t><t t-else=""> Make it once the product is here, and send it within three days.</t></p><t t-call="ittify_kol.portal_draft"/></t>
@@ -346,8 +354,8 @@
             <t t-else=""><p><t t-if="seen.state == 'yes'">They said yes.</t><t t-elif="seen.state == 'silent'">They didn't answer in time, so it counts as yes.</t><t t-else="">They have your changed one.</t></p><t t-call="ittify_kol.portal_seen"/></t>
         </li>
 
-        <li t-att-id="'post' if alone else None" t-att-class="'is-done' if step &gt; 1 and not job._missing() or step &gt; 2 else ('is-now' if step in (1, 2) and now not in ('none', 'sent', 'change') else '')">
-            <h2>Post
+        <li t-if="not clip" t-att-id="'post' if alone else None" t-att-class="'is-done' if step &gt; 1 and not job._missing() or step &gt; 2 else ('is-now' if step in (1, 2) and now not in ('none', 'sent', 'change') else '')">
+            <h2><t t-if="live">Go live</t><t t-else="">Post</t>
                 <small t-if="job.posts_expected &gt; 1"><t t-out="len(job.post_ids)"/> of <t t-out="job.posts_expected"/> in</small>
             </h2>
             <ul t-if="job.post_ids" class="kp-posts">
@@ -371,8 +379,10 @@
                 </li>
             </ul>
             <t t-if="job.stage_id and job.state in ('approved', 'posted', 'insights_due') and job._missing()">
-                <p t-if="not job.stage_id._begun()"><t t-if="job._from() == job._by()">Post it on <b t-out="day(job._from())"/>.</t><t t-else="">Post it between <b t-out="day(job._from())"/> and <b t-out="day(job._by())"/>.</t> Then paste its link here.</p>
+                <p t-if="live and not job.stage_id._begun()"><t t-if="job.stage_id._how_long()"><t t-out="job.stage_id._how_long()"/>, </t><t t-if="job._from() == job._by()">on <b t-out="day(job._from())"/>.</t><t t-else="">between <b t-out="day(job._from())"/> and <b t-out="day(job._by())"/>.</t> Paste its link here while you're live.</p>
+                <p t-elif="not job.stage_id._begun()"><t t-if="job._from() == job._by()">Post it on <b t-out="day(job._from())"/>.</t><t t-else="">Post it between <b t-out="day(job._from())"/> and <b t-out="day(job._by())"/>.</t> Then paste its link here.</p>
                 <p t-elif="today &gt; job._by() and not job.is_own" class="kp-late">Its time is over. Add your link by <t t-out="day(job._last_day())"/>, or <t t-if="job.post_ids">what's missing isn't paid.</t><t t-else="">it closes without payment.</t></p>
+                <p t-elif="live">Go live by <b t-out="day(job._by())"/>, and paste its link here.</p>
                 <p t-elif="now in ('none', 'sent')">Post it once they've said yes, by <b t-out="day(job._by())"/>.</p>
                 <p t-else="">Post it by <b t-out="day(job._by())"/>, then paste its link.</p>
             </t>
@@ -394,7 +404,7 @@
                     <button class="kp-btn kp-btn-quiet" name="action" value="cant">It can't run as an ad</button></form></details>
         </li>
 
-        <li t-att-id="'insights' if alone else None" t-att-class="'is-done' if step &gt; 2 else ('is-now' if step == 2 and job.state == 'insights_due' else '')">
+        <li t-if="not clip" t-att-id="'insights' if alone else None" t-att-class="'is-done' if step &gt; 2 else ('is-now' if step == 2 and job.state == 'insights_due' else '')">
             <h2>Insights</h2>
             <t t-if="job.stage_id">
                 <p t-if="step &gt; 2">All insights received and checked.</p>
@@ -422,6 +432,7 @@
                     <dl>
                         <dt>Instagram</dt><dd>Open the post, tap View insights, and screenshot the whole page. For Stories, swipe up on the Story.</dd>
                         <dt>TikTok</dt><dd>Open the video, tap More data (or the three dots, then Analytics), and screenshot Overview and Viewers.</dd>
+                        <dt>TikTok LIVE</dt><dd>In TikTok Studio, open LIVE, tap the one you did and screenshot its numbers.</dd>
                         <dt>YouTube</dt><dd>In YouTube Studio, open the video's Analytics and screenshot Overview and Reach.</dd>
                         <dt>Facebook</dt><dd>Open the post and tap View insights.</dd>
                         <dt>XiaoHongShu</dt><dd>Open the note, tap the three dots, then Data analysis (数据分析).</dd>
@@ -483,7 +494,7 @@
                 <t t-else="">We pay you <b t-out="money(job.agreed_fee)"/> on <b t-out="day(job._paid_on())"/>.<t t-if="job.views_cut"> You got <t t-out="compact(job.views_got)"/> of <t t-out="compact(job.promised_views)"/> views, so it's <t t-out="money(job.views_cut)"/> less.</t></t>
             </p>
             <p t-elif="job.payment_due_date">
-                <t t-out="money(job.agreed_fee)"/> on <t t-out="day(job._paid_on())"/>, once your insights are approved.
+                <t t-if="clip"><t t-out="money(job.agreed_fee)"/> on <t t-out="day(job._paid_on())"/>, once they have your video.</t><t t-else=""><t t-out="money(job.agreed_fee)"/> on <t t-out="day(job._paid_on())"/>, once your insights are approved.</t>
             </p>
             <p t-else="">
                 <t t-out="money(job.agreed_fee)"/>, paid within <t t-out="campaign.payment_term_days"/> days of the campaign ending, once your insights are approved.
@@ -507,8 +518,8 @@
                 <t t-else="">Paste the link to your post</t>
             </label>
             <input t-attf-id="kp-url-#{job.id}" name="url" type="text" inputmode="url" required="required" autocomplete="off" autocapitalize="none" placeholder="https://"/>
-            <input t-if="job.stage_id.make == 'story'" type="hidden" name="content_format" value="story"/>
-            <p class="kp-hint" data-kp-link-hint=""><t t-if="job.stage_id.make == 'story'">Do it while the Story is still up: tap the three dots, then Copy link.</t><t t-else="">Use the Share button on the post, then Copy link.</t></p>
+            <input t-if="job.stage_id.make in ('story', 'live')" type="hidden" name="content_format" t-att-value="job.stage_id.make"/>
+            <p class="kp-hint" data-kp-link-hint=""><t t-if="live">Tap Share in your LIVE, then Copy link. Over already? The link to your profile is fine.</t><t t-elif="job.stage_id.make == 'story'">Do it while the Story is still up: tap the three dots, then Copy link.</t><t t-else="">Use the Share button on the post, then Copy link.</t></p>
             <button class="kp-btn" type="submit">Save link</button>
         </form>
     </template>
@@ -541,7 +552,7 @@
             <p data-kp-too-big="" hidden="hidden">That's too big. Paste a link to it instead.</p>
             <div class="kp-field"><label t-attf-for="kp-dl-#{job.id}">Or a link to it</label><input t-attf-id="kp-dl-#{job.id}" name="link" type="text" inputmode="url" autocomplete="off" autocapitalize="none" placeholder="Google Drive, Dropbox, an unlisted video"/></div>
             <div class="kp-field"><label t-attf-for="kp-dw-#{job.id}">Your caption (optional)</label><textarea t-attf-id="kp-dw-#{job.id}" name="words" rows="3" maxlength="2000"/></div>
-            <button class="kp-btn" type="submit"><t t-if="now == 'change'">Send the changed one</t><t t-else="">Send my draft</t></button>
+            <button class="kp-btn" type="submit"><t t-if="now == 'change'">Send the changed one</t><t t-elif="clip">Send my video</t><t t-else="">Send my draft</t></button>
         </form>
     </template>
 

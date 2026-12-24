@@ -69,7 +69,7 @@ class KolCampaignLife(models.Model):
         self.ensure_one()
         if not self.is_own:
             today = fields.Date.context_today(self)
-            for booking in self.booking_ids.filtered(lambda b: b.state == "insights_due" and not b.post_ids):
+            for booking in self.booking_ids.filtered(lambda b: b.state == "insights_due" and not b.post_ids and not b.handed_on):
                 if booking._last_day() < today:
                     booking._missed()
             if not self.booking_ids.filtered(lambda b: b.state in ACCEPTED):

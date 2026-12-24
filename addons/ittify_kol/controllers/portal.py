@@ -196,9 +196,10 @@ class KolPortal(CustomerPortal):
             if draft == "none" and booking._product_here():
                 due = booking._draft_due()
                 if (due - today).days <= 7:
-                    add("draft", booking, _("Send your draft: %s", job or campaign.name), _("Send my draft"), here, due, None, "late" if due < today else "soon" if (due - today).days <= 3 else "normal")
+                    add("draft", booking, _("Send your video: %s", job or campaign.name) if booking._is_clip() else _("Send your draft: %s", job or campaign.name), _("Send my video") if booking._is_clip() else _("Send my draft"), here, due, None, "late" if due < today else "soon" if (due - today).days <= 3 else "normal")
             elif draft == "change":
                 add("draft", booking, _("One change: %s", job or campaign.name), _("See what they asked"), here, booking._by(), None, "soon", booking.draft_ids.sorted("id")[-1:].said)
+            missing = booking._missing() if not booking._is_clip() else 0
             gone = booking.post_ids.filtered(lambda p: p.gone_on and not p.gone_ok)
             if gone:
                 add("gone", booking, _("Your post isn't up any more: %s", job or campaign.name), _("Put it right"), here or "post", False, -1, "late", _("Put it back, or paste its new link. Your payment waits until it's there."))
@@ -207,7 +208,6 @@ class KolPortal(CustomerPortal):
                 waited = (today - min(p.posted_on or today for p in codes)).days
                 add("ads", booking, _("Give the code for the ad: %s", job or campaign.name), _("Add the code"), f"ads{booking.id}" if not stage or not job else here, False, max(0, 3 - waited), "late" if waited > 5 else "soon",
                     _("%s may run your post as an ad and needs a code from the app.", who) + ("" if booking.is_own else " " + _("Your payment waits for it.")))
-            missing = booking._missing()
             if missing and booking.state in ("approved", "posted", "insights_due") and (stage and stage._begun() and draft in ("", "ok") or not stage and campaign.state == "running"):
                 last, due = booking._last_day(), booking._by()
                 over = bool(stage and due and today > due)
@@ -329,16 +329,23 @@ class KolPortal(CustomerPortal):
 
     @staticmethod
     def _more_prices(partner):
-        """A Story, a photo post and a Short each have a price of their own. Whoever never gave one is asked for it, and sees what offers go by until then."""
-        accounts, rows = partner.with_context(active_test=False).kol_account_ids, []
-        names = {"story": _("Story"), "photo": _("Photo post"), "short": _("Short")}
+        """A Story, a photo post, a Short, a LIVE and a video a brand posts itself each have a price of their own. Whoever never gave one is asked for it, and
+        sees what offers go by until then."""
+        accounts, rows, prices = partner.with_context(active_test=False).kol_account_ids, [], partner.kol_rate_ids.filtered(lambda r: r.price > 0)
+        names = {"story": _("Story"), "photo": _("Photo post"), "short": _("Short"), "live": _("LIVE, one hour")}
         for make, (usual, _share) in makes.GUESSED.items():
+            if make == "clip":
+                continue
             platform = makes.MAKES[make][2]
             mine, rates = accounts.filtered(lambda a, on=platform: a.platform == on)[:1], partner.kol_rate_ids.filtered(lambda r, on=platform: r.platform == on and r.price > 0)
             if not mine or rates.filtered(lambda r, m=make, on=platform: makes.kind(on, r.content_format) == m):
                 continue
             price = min(rates.filtered(lambda r, u=usual, on=platform: makes.kind(on, r.content_format) == u).mapped("price"), default=0)
-            rows.append({"account": mine.id, "key": make, "name": names[make], "guess": makes.guess(make, price) if price else 0})
+            rows.append({"account": mine.id, "key": make, "name": names[make], "guess": makes.guess(make, price) if price else 0, "on": platform})
+        plain = prices.filtered(lambda r: not r.apart).sorted(lambda r: (r.light, r.price))[:1]
+        first = accounts.filtered(lambda a: a.platform == plain.platform)[:1]
+        if first and not prices.filtered(lambda r: makes.kind(r.platform, r.content_format) == "clip"):  # any of their accounts would do, so it stands once, where their lowest price is
+            rows.append({"account": first.id, "key": "clip", "name": _("Video a brand posts"), "guess": makes.guess("clip", plain.price), "on": first.platform})
         return rows
 
     @http.route("/my/kol/lang/<string:code>", type="http", auth="user")
@@ -453,7 +460,7 @@ class KolPortal(CustomerPortal):
             if booking.state not in ("approved", "posted", "insights_due"):
                 raise UserError(_("This job isn't waiting for a post."))
             request.env["kol.security.event"].sudo()._limit("post links", 60, 3600, f"user{request.env.uid}")
-            post = booking._add_post(url, "story" if content_format == "story" else "")
+            post = booking._add_post(url, content_format if content_format in makes.OVER else "")
         except UserError as exc:
             return request.redirect(back + "?error=" + quote(exc.args[0]) + anchor)
         if post.early:

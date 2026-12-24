@@ -341,12 +341,14 @@ class StaffApp(http.Controller):
             return _("No post yet")
         if booking.insights_overdue:
             return _("Insights late")
-        if booking.state == "approved" and booking.stage_id and not booking.post_ids and today > booking._by():
-            return _("Post late")
+        if booking.handed_on and booking.state in ("insights_ok", "billed"):
+            return _("Video handed over")
+        if booking.state == "approved" and booking.stage_id and not booking.post_ids and today > booking._by() and now != "sent":
+            return _("Video late") if booking._is_clip() else _("Post late")
         if booking.state == "approved" and booking.yes_wanted:
             return _("Yes to come")
         if now in ("none", "sent", "change"):
-            return {"none": _("Draft to come"), "sent": _("Draft with the brand"), "change": _("Making a change")}[now]
+            return {"none": _("Video to come") if booking._is_clip() else _("Draft to come"), "sent": _("With the brand"), "change": _("Making a change")}[now]
         return BOOKING_LABELS.get(booking.state)
 
     @http.route("/app/c/<int:campaign_id>/do", type="http", auth="user", methods=["POST"])

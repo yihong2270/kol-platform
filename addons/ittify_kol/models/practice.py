@@ -10,6 +10,8 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from ..services import makes
+
 SAMPLES = [  # name, city, niches, languages, [(platform, handle, followers, typical views, engagement, format, fee)]
     ("Mira", "Kuala Lumpur", "Beauty", "Malay, English", [("tiktok", "sample.mira", 182_000, 68_000, 6.4, "Video", 1_700), ("instagram", "sample.mira", 121_000, 44_000, 4.4, "Reel", 1_900)]),
     ("Jun Hao", "Penang", "Food, Lifestyle", "Chinese, English", [("instagram", "sample.junhao", 64_000, 31_000, 5.1, "Reel", 900), ("tiktok", "sample.junhao", 58_000, 27_000, 5.8, "Video", 850)]),
@@ -135,11 +137,11 @@ class KolCampaignPractice(models.Model):
             "name": product, "product_name": product, "code": "Practice", "is_practice": True, "is_self_serve": True,
             "brief": _("%s, a new product. We want people in Malaysia to see it, try it and talk about it.", product),
             "objective": "awareness", "budget": budget, "client_id": brand.id, "user_id": self.env.user.id,
-            "start_date": today + timedelta(days=5), "end_date": today + timedelta(days=18 if shape == "once" else 40),
-            "platform_ids": [(6, 0, Campaign.env["kol.platform"].search([]).ids)], "designing": shape != "once",
+            "start_date": today + timedelta(days=5 if shape == "once" else 7), "end_date": today + timedelta(days=18 if shape in makes.ONCE else 40),
+            "platform_ids": [(6, 0, Campaign.env["kol.platform"].search([]).ids)], "designing": shape not in makes.ONCE,
         })
         campaign._lay_out(shape, campaign.start_date, campaign.end_date)
-        if shape == "once":
+        if shape in makes.ONCE:
             campaign._plan_now()
         return campaign
 
@@ -211,8 +213,10 @@ class KolCampaignPractice(models.Model):
             here = live.filtered(lambda b, s=stage: b.stage_id == s)
             to_draft, shown = here.filtered(lambda b: b._draft_now() == "none"), here.filtered(lambda b: b._draft_now() == "sent")
             to_post, up = here.filtered(lambda b: b._missing() and b._may_post()), here.filtered("post_ids")
-            if to_draft:
-                soon.append((stage._draft_by(), 0, _("Creators send their drafts for %s", stage.name), lambda b=to_draft: self._practice_drafts(b)))
+            again = here.filtered(lambda b: b._is_clip() and b._draft_now() == "change")
+            if to_draft or again:
+                soon.append((stage._draft_by(), 0, _("Creators send the changed ones for %s", stage.name) if again and not to_draft else _("Creators send their videos for %s", stage.name) if stage.make == "clip" else
+                             _("Creators send their drafts for %s", stage.name), lambda b=to_draft or again: self._practice_drafts(b)))
             elif shown:
                 soon.append((stage._draft_by(), 1, _("You answer the drafts for %s", stage.name), lambda b=shown: self._practice_look(b)))
             elif to_post:
@@ -231,7 +235,7 @@ class KolCampaignPractice(models.Model):
             raise UserError(_("This is a real campaign."))
         days = timedelta(days=count)
         for records, names in ((self.stage_ids, ("start_date", "end_date", "first_start", "move_to", "move_by")), (self.booking_ids.post_ids, ("posted_on", "asked_on", "due_on", "ad_on", "missing_since", "gone_on")),
-                               (self.booking_ids.draft_ids, ("answer_by",)), (self.booking_ids, ("results_on", "sent_on", "got_on", "offer_deadline", "views_again_on"))):
+                               (self.booking_ids.draft_ids, ("answer_by", "answered_on")), (self.booking_ids, ("results_on", "handed_on", "sent_on", "got_on", "offer_deadline", "views_again_on"))):
             for record in records:
                 record.write({f: record[f] - days for f in names if record[f]})
         self._sync_dates()
@@ -265,13 +269,14 @@ class KolCampaignPractice(models.Model):
 
     def _practice_post(self, bookings=None):
         for booking in bookings or self.booking_ids.filtered(lambda b: b.state in ("approved", "posted") and not b.post_ids):
-            account, story = booking.account_id, booking.stage_id.make == "story"
+            account, make = booking.account_id, booking.stage_id.make
+            story = make in makes.OVER
             for n in range(booking._missing()):
-                views = int((account.followers * 0.05 if story else account.median_views) * random.uniform(0.82, 1.4))
-                likes = 0 if story else int(views * account.engagement_rate / 100 * 0.8)
+                views = int((account.followers * makes.SEEN[make] * 1.2 if story else account.median_views) * random.uniform(0.82, 1.4))
+                likes = 0 if make == "story" else int(views * account.engagement_rate / 100 * 0.8)
                 self.env["kol.post"].create({
-                    "booking_id": booking.id, "platform": account.platform, "content_format": "story" if story else FORMATS[account.platform],
-                    "url": POST_URL[account.platform].format(h=f"{account.handle}-{booking.id}-{n}"), "views": views, "likes": likes, "story_views": views if story else 0,
+                    "booking_id": booking.id, "platform": account.platform, "content_format": make if story else FORMATS[account.platform],
+                    "url": POST_URL[account.platform].format(h=f"{account.handle}-{booking.id}-{n}"), "views": views, "likes": likes, "story_views": views if make == "story" else 0,
                     "comments": likes // 14, "shares": likes // 22, "saves": likes // 9, "last_tracked": fields.Datetime.now(),
                     "posted_on": random.choice([booking._from(), fields.Date.context_today(self)]) if booking.stage_id else fields.Date.context_today(self)})
 

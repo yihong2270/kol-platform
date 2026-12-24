@@ -102,7 +102,7 @@ class KolDashboard(models.AbstractModel):
         bookings = campaign.booking_ids
         booked = bookings.filtered(lambda b: b.state in ("approved", "posted", "insights_due", "insights_ok", "billed", "paid"))
         total = len(booked)  # one for each stage a creator does, so a bar fills up as the campaign goes on
-        posted = len(booked.filtered("post_ids"))
+        posted = len(booked.filtered(lambda b: b.post_ids or b.handed_on))
         results = len(booked.filtered(lambda b: b.state in ("insights_ok", "billed", "paid")))
         if campaign.state in ("draft", "proposed"):
             picked = len(bookings.filtered(lambda b: b.state in ("shortlisted", "proposed")).partner_id)

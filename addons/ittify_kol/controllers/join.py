@@ -199,9 +199,9 @@ class CreatorJoin(http.Controller):
             return request.redirect(back % ("message", quote(_("Account added. We'll check it."))))
         changed = 0
         for more in KolPortal._more_prices(partner):
-            price, name = number(post.get(more["key"])), {"story": "Story", "photo": "Photo post", "short": "Short"}[more["key"]]
+            price, name = number(post.get(more["key"])), {"story": "Story", "photo": "Photo post", "short": "Short", "live": "LIVE, one hour", "clip": "Video for the brand"}[more["key"]]
             if 0 < price <= 1_000_000:
-                request.env["kol.rate"].sudo().create({"partner_id": partner.id, "platform": makes.MAKES[more["key"]][2], "content_format": name, "price": price})
+                request.env["kol.rate"].sudo().create({"partner_id": partner.id, "platform": more["on"], "content_format": name, "price": price})
                 notes.post(partner, f"Price for a {name} added in the portal: {price:,.0f}.")
                 changed += 1
         for rate in partner.kol_rate_ids:

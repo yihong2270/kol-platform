@@ -140,12 +140,12 @@ def several(about, kind="string", **extra):
 PLATFORM = text("Platform", enum=PLATFORM_CODES)
 DATE = "Date as YYYY-MM-DD"
 SHAPE = text("How it runs. once: everyone posts once between the two dates. launch: a teaser, the launch and a last call by the same creators, with reviewers in between. same: the same creators from teaser to "
-             "last call. waves: new creators each week. day: one big name and a crowd on one day", enum=["once", "launch", "same", "waves", "day"])
-AFTER = whole("Ask creators for their results this many days after each post, 1 to 30. Usual: 1 for Stories, 7 for short videos, 14 for YouTube")
-ADS = whole("The company may run the posts as ads for this many days: 30 or 60. It adds to each creator's price, except for Stories", enum=[30, 60])
+             "last call. waves: new creators each week. day: one big name and a crowd on one day. live: a TikTok LIVE by each creator. clip: they film, and the company posts the videos itself", enum=["once", "launch", "same", "waves", "day", "live", "clip"])
+AFTER = whole("Ask creators for their results this many days after each post, 1 to 30. Usual: 1 for Stories and LIVEs, 7 for short videos, 14 for YouTube")
+ADS = whole("The company may run the posts as ads for this many days: 30 or 60. It adds to each creator's price, except for Stories and LIVEs", enum=[30, 60])
 STAY = whole("Posts stay up for at least this many days. Usual: 30", enum=[30, 90, 365])
 QUIET = whole("Creators promote no competitor until this many days after their last post. It adds to each creator's price", enum=[14, 30, 60])
-LONG = {"15-30s": "s15", "30-60s": "s30", "1-3min": "s60", "3-8min": "l3", "8-15min": "l8", "over 15min": "l15", "1 photo": "p1", "3-5 photos": "p3", "6-10 photos": "p6"}
+LONG = {"15-30s": "s15", "30-60s": "s30", "1-3min": "s60", "3-8min": "l3", "8-15min": "l8", "over 15min": "l15", "1 photo": "p1", "3-5 photos": "p3", "6-10 photos": "p6", "1 hour": "h1", "2 hours": "h2", "3 hours": "h3"}
 TALK = [
     ("messages", "Read messages", "What the company and the creators wrote to each other. Reading them here doesn't mark them as read.", {"campaign_id": whole("From list_campaigns")}, ["campaign_id"], False),
     ("send_message", "Send a message", "Writes to the other side of a conversation. They get it straight away, so confirm the words with the person first. Phone numbers, emails and fees are taken out.",
@@ -177,7 +177,7 @@ BRAND_TOOLS = [
       "teaser": text("What creators read before they say yes: the product in one line, without its name or the company's. Example: A vitamin C serum for dull skin"),
       "ask_first": text("The name of a list from my_lists. The InstaKOL creators on it get the first places"), "only_them": {"type": "boolean", "description": "With ask_first: nobody else is picked"},
       "groups": several("Only for a calendar of your own, instead of shape: groups of creators who do the same stages. Each: name, creators (how many), size (any, small under 20K followers, mid 20K to 100K, big over 100K)", "object"),
-      "stages": several("With groups: what each group posts and when. Each: group (its name), name, make (any, tiktok, reel, photo, story, note, youtube, short, facebook), length (one of " + ", ".join(LONG) + "; leave it out when the creator decides), posts (from each creator), from and to (YYYY-MM-DD), "
+      "stages": several("With groups: what each group posts and when. Each: group (its name), name, make (any, tiktok, reel, photo, story, note, youtube, short, facebook, live: a TikTok LIVE of 1 to 3 hours, clip: a video they film and the company posts itself), length (one of " + ", ".join(LONG) + "; leave it out when the creator decides), posts (from each creator), from and to (YYYY-MM-DD), "
                         "results_after_days, draft_first, say (what to say in it). Stages may overlap, and the same group can do several", "object")},
      ["product", "description", "budget", "start_date", "end_date", "platforms"], True),
     ("ask_for_creator", "Ask for a creator by name", "Somebody the company has in mind for a campaign it hasn't paid yet. InstaKOL asks them; their price shows up in get_campaign once they want to. The answer never says whether they are on InstaKOL already.",
@@ -326,9 +326,12 @@ class KolMcp(models.AbstractModel):
                    "accounts": [{"platform": a.platform, **({"handle": a.handle} if shown else {})} for a in here.account_id], "status": status.get(here._next_job().state, "done"),
                    **({"product": dict(parcel._fields["ship_state"].selection).get(parcel.ship_state)} if parcel.ship_state and shown else {}), "price_rm": sum(here.mapped("client_price")), "deliverables": ", ".join(b.deliverables or "" for b in here)}
             if several_stages:
-                row["stages"] = [{"stage": b.stage_id.name, "status": status.get(b.state, "done"), "price_rm": b.client_price, "posts": [self._post(p) for p in b.post_ids] if shown else []} for b in pack]
+                row["stages"] = [{"stage": b.stage_id.name, "status": status.get(b.state, "done"), "price_rm": b.client_price, "posts": [self._post(p) for p in b.post_ids] if shown else [],
+                                  **({"video_handed_over_on": self._day(b.handed_on)} if b.handed_on else {})} for b in pack]
             else:
                 row["posts"] = [self._post(p) for p in here.post_ids] if shown else []
+                if booking.handed_on:
+                    row["video_handed_over_on"] = self._day(booking.handed_on)
             people.append(row)
         live, stages = campaign.state != "draft", []
         for stage in campaign.stage_ids.filtered(lambda s: not s.removed_on).sorted(lambda s: (s.start_date, s.id)):
@@ -374,7 +377,7 @@ class KolMcp(models.AbstractModel):
         minimum = float(config.get(self.env, "min_budget") or 0)
         if budget < minimum:
             raise UserError(_("The smallest budget is RM %s.", f"{minimum:,.0f}"))
-        days = (7 if delivery == "ship" else 3) + (makes.MADE + makes.LOOK + makes.FIX if draft_first and not stages else 0)
+        days = (7 if delivery == "ship" else 3) + (0 if stages else makes.ahead(makes.ONCE.get(shape, "any"), draft_first))
         if not start or not end or end < start or start < fields.Date.add(fields.Date.context_today(self), days=days):
             raise UserError(_("Start at least %s days from today, and end after that.", days))
         if len(description.strip()) < 30:

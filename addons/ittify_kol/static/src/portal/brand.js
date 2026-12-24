@@ -158,6 +158,7 @@
     // A long form, one part at a time. Without this script every part is on the page at once, each under its own heading.
     document.querySelectorAll("form[data-st]").forEach((form) => {
         const parts = Array.from(form.querySelectorAll(".st-part")), last = parts.length - 1, nav = document.createElement("ol"), free = form.dataset.st === "edit";  // free: everything is filled in already, so any part can be opened and saved
+        const wants = (box) => !box.querySelector(":checked") && !(box.dataset.stUnless && form.querySelector(box.dataset.stUnless));  // a question that isn't asked for this kind of campaign needs no answer
         let now = 0;
         nav.className = free ? "st-tabs" : "kb-stages st-nav";
         form.prepend(nav);
@@ -188,7 +189,7 @@
 
         /** What still has to be filled in on this part, and pointed at. */
         const stuck = (part) => {
-            const need = Array.from(part.querySelectorAll("[data-st-need]")).find((box) => !box.querySelector(":checked"));
+            const need = Array.from(part.querySelectorAll("[data-st-need]")).find(wants);
             const field = Array.from(form.elements).find((f) => (part.contains(f) || !f.closest(".st-part")) && f.willValidate && !f.checkValidity());
             part.querySelectorAll("[data-st-need]").forEach((box) => box.classList.toggle("is-missing", box === need));
             if (field && !(need && need.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING)) {
@@ -203,7 +204,7 @@
             const hold = () => { ev.preventDefault(); ev.stopImmediatePropagation(); };
             if (stuck(parts[now])) { hold(); return; }
             if (now < last && !free) { hold(); go(now + 1); return; }
-            const missed = parts.findIndex((part) => Array.from(form.elements).some((f) => part.contains(f) && f.willValidate && !f.checkValidity()) || Array.from(part.querySelectorAll("[data-st-need]")).some((box) => !box.querySelector(":checked")));
+            const missed = parts.findIndex((part) => Array.from(form.elements).some((f) => part.contains(f) && f.willValidate && !f.checkValidity()) || Array.from(part.querySelectorAll("[data-st-need]")).some(wants));
             if (missed >= 0) { hold(); go(missed); stuck(parts[missed]); }
         }, true);
         form.addEventListener("change", (ev) => { const box = ev.target.closest("[data-st-need].is-missing"); if (box) { box.classList.remove("is-missing"); } });

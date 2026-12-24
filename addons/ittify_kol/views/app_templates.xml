@@ -325,7 +325,8 @@
 
             <t t-call="ittify_kol.app_questions"/>
             <section class="ia-block" t-if="board and staged"><h2 class="ia-h2">Calendar</h2><t t-call="ittify_kol.calendar_board"/></section>
-            <p t-elif="one" class="ia-quiet ia-block">Everyone posts between <t t-out="day(one.start_date)"/> and <t t-out="day(one.end_date)"/><t t-if="one.draft">, and the brand sees a draft first</t>. Results are asked <t t-out="one.after_days"/> <t t-out="'day' if one.after_days == 1 else 'days'"/> after each post.</p>
+            <p t-elif="one and one.make == 'clip'" class="ia-quiet ia-block">The brand gets a video from everyone between <t t-out="day(one.start_date)"/> and <t t-out="day(one.end_date)"/>, and posts it itself.</p>
+            <p t-elif="one" class="ia-quiet ia-block">Everyone <t t-out="'goes live' if one.make == 'live' else 'posts'"/> between <t t-out="day(one.start_date)"/> and <t t-out="day(one.end_date)"/><t t-if="one.draft">, and the brand sees a draft first</t>. Results are asked <t t-out="one.after_days"/> <t t-out="'day' if one.after_days == 1 else 'days'"/> after each post.</p>
 
             <!-- the sheet -->
             <section id="sheet" class="ia-block">

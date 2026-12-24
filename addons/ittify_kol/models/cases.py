@@ -213,6 +213,8 @@ class KolCase(models.Model):
                 found.append((draft.create_date, name, _("Draft for %s", what) + (f": {draft.words[:200]}" if draft.words else ""), f"/app/draft/{draft.id}/0" if draft.file_ids else draft.link or ""))
                 if draft.answered_on:
                     found.append((draft.answered_on, brand, {"yes": _("Said yes to the draft"), "silent": _("Didn't answer the draft, so it counted as yes")}.get(draft.state) or _("Asked for a change: %s", draft.said or ""), ""))
+            if booking.handed_on:
+                found.append((fields.Datetime.to_datetime(booking.handed_on), brand, _("Has the video"), ""))
             for post in booking.post_ids:
                 found.append((post.create_date, name, _("Post for %(what)s, %(views)s views and %(likes)s likes so far", what=what, views=f"{post.views:,}", likes=f"{post.likes:,}"), post.url))
                 if post.gone_on:

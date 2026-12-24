@@ -33,9 +33,10 @@
 
     const row = (id) => S.rows.find((r) => r.id === id), stage = (id) => S.stages.find((s) => s.id === id);
     const of = (r) => S.stages.filter((s) => s.row === r.id).sort((a, b) => a.from - b.from || a.to - b.to);
-    const limit = (s) => D.makes[s.make].most, draftBy = (s) => s.from - LOOK - FIX, ready = (s) => D.lead + (s.draft ? MADE + LOOK + FIX : 0);
+    const limit = (s) => D.makes[s.make].most, draftBy = (s) => s.from - LOOK - FIX, ready = (s) => D.lead + (s.make === "clip" ? MADE : s.draft ? MADE + LOOK + FIX : 0);
+    const hours = (s) => s.make === "live" ? Number((s.long || "h1").slice(1)) || 1 : 1, clip = (s) => s.make === "clip";  // a LIVE costs by the hour; a clip is a video the brand posts itself
     const people = (r) => r.own ? r.who.length : r.n, one = (r, i) => (D.typical[i] || D.typical.any)[r.size] || [0, 0];
-    const each = (r) => r.own ? 0 : of(r).reduce((t, s) => t + one(r, s.make)[0] * s.qty, 0), cost = (r) => each(r) * r.n;
+    const each = (r) => r.own ? 0 : of(r).reduce((t, s) => t + one(r, s.make)[0] * s.qty * hours(s), 0), cost = (r) => each(r) * r.n;
     const made = (s, n = s.qty) => `${n} ${D.makes[s.make][n === 1 ? "one" : "many"]}`, finish = (s) => s.to + s.after + s.send;
     const keep = () => { past.push(JSON.stringify(S)); if (past.length > 80) { past.shift(); } dirty = true; };
 
@@ -92,8 +93,8 @@
                     el("button", { type: "button", class: `kc-bar${pick === s.id ? " is-on" : ""}${wide < 44 ? " is-thin" : ""}`, "data-s": s.id, style: `left:${at(s.from)};width:${at(s.to - s.from + 1)};top:${y}px`,
                         "aria-label": `${s.name}, ${sub}, ${span(s.from, s.to)}. Arrow keys move it, Shift and an arrow key stretches it, up and down change who does it, Delete takes it out`, "aria-pressed": String(pick === s.id) },
                     el("i", { class: "kc-grip is-a", "data-h": "a" }), inside ? el("b", { text: s.name }) : null, both ? el("span", { text: sub }) : null, el("i", { class: "kc-grip is-b", "data-h": "b" })),
-                    el("div", { class: "kc-tail", "data-s": s.id, style: `left:${at(s.to + 1)};width:${at(s.after + s.send)};top:${y}px`, title: `Results asked ${many(s.after, "day")} after each post, ${many(s.send, "day")} to send them` },
-                        tail > 158 ? `Results after ${many(s.after, "day")}` : tail > 76 ? "Results" : "", el("i", { class: "kc-grip is-b", "data-h": "t" })));
+                    el("div", { class: "kc-tail", "data-s": s.id, style: `left:${at(s.to + 1)};width:${at(s.after + s.send)};top:${y}px`, title: clip(s) ? "You look at the videos, and can ask for one change" : `Results asked ${many(s.after, "day")} after each post, ${many(s.send, "day")} to send them` },
+                        clip(s) ? tail > 90 ? "Your answer" : "" : tail > 158 ? `Results after ${many(s.after, "day")}` : tail > 76 ? "Results" : "", clip(s) ? null : el("i", { class: "kc-grip is-b", "data-h": "t" })));
                 if (!inside) { lane.append(el("span", { class: "kc-out", style: `left:calc(${at(finish(s) + 1)} + 7px);top:${y}px`, text: s.name })); }
             });
             const note = r.own ? `${D.own ? "" : "Your own, "}${many(r.who.length, "creator")}` : r.n ? (SHORT[r.size] ? `${r.n} ${SHORT[r.size]}` : many(r.n, "creator")) : "As many as fit";
@@ -121,21 +122,21 @@
         const s = stage(pick), r = row(pick), box = $("kc-edit"), parts = [];
         if (s) {
             const mine = row(s.row), rest = of(mine).filter((x) => x !== s).map((x) => x.name), usual = D.makes[s.make].after;
-            const what = el("select", { id: "kc-make", "data-f": "make" }, Object.entries(D.makes).map(([key, m]) => el("option", { value: key, selected: key === s.make, text: key === "any" ? "Whatever they do best" : m.one })));
-            const lengths = D.makes[s.make].long, long = lengths.length ? el("select", { id: "kc-long", "data-f": "long" }, el("option", { value: "", text: "The creator decides" }), lengths.map(([key, text]) => el("option", { value: key, selected: key === s.long, text }))) : null;
+            const what = el("select", { id: "kc-make", "data-f": "make" }, Object.entries(D.makes).map(([key, m]) => el("option", { value: key, selected: key === s.make, text: key === "any" ? "Whatever they do best" : key === "clip" ? "Video for you to post" : m.one })));
+            const lengths = D.makes[s.make].long, long = lengths.length ? el("select", { id: "kc-long", "data-f": "long" }, s.make === "live" ? null : el("option", { value: "", text: "The creator decides" }), lengths.map(([key, text]) => el("option", { value: key, selected: key === s.long, text }))) : null;
             parts.push(el("h2", { class: "kb-h", text: s.name || "Stage" }),
                 el("div", { class: "kp-pair" }, el("div", { class: "kp-field" }, el("label", { for: "kc-make", text: "Each creator makes" }), el("div", { class: "kc-makes" }, step("qty", s.qty, "posts"), what)),
                     long ? field("kc-long", s.make === "photo" ? "How many photos" : s.make === "note" || s.make === "facebook" ? "Photos or a video" : "How long", long) : null),
-                el("div", { class: "kp-pair" }, field("kc-from", "Post from", el("input", { id: "kc-from", type: "date", "data-f": "from", min: D.own ? null : toIso(ready(s)), value: toIso(s.from) })),
-                    field("kc-to", "Post by", el("input", { id: "kc-to", type: "date", "data-f": "to", min: toIso(s.from), value: toIso(s.to) }))),
-                group("Ask for their results", el("div", { class: "kc-line-up" }, step("after", s.after, "days"), el("span", { text: `${s.after === 1 ? "day" : "days"} after each post` })),
+                el("div", { class: "kp-pair" }, field("kc-from", clip(s) ? "Film from" : s.make === "live" ? "Live from" : "Post from", el("input", { id: "kc-from", type: "date", "data-f": "from", min: D.own ? null : toIso(ready(s)), value: toIso(s.from) })),
+                    field("kc-to", clip(s) ? "You have it by" : s.make === "live" ? "Live by" : "Post by", el("input", { id: "kc-to", type: "date", "data-f": "to", min: toIso(s.from), value: toIso(s.to) }))),
+                clip(s) ? el("p", { class: "kc-hint", text: `They film it and you post it. You get ${LOOK} days to say yes or ask for one change.` }) : group("Ask for their results", el("div", { class: "kc-line-up" }, step("after", s.after, "days"), el("span", { text: `${s.after === 1 ? "day" : "days"} after each post` })),
                     s.after === usual ? null : `We suggest ${many(usual, "day")} for ${s.make === "any" ? "most posts" : `${/^[AEIOU]/.test(D.makes[s.make].one) ? "an" : "a"} ${D.makes[s.make].one}`}.`),
-                el("label", { class: "kp-check" }, el("input", { type: "checkbox", "data-f": "draft", checked: Boolean(s.draft) }), el("span", {}, el("b", { text: "Show me a draft before it goes up" }), s.draft ? el("small", { text: `You get ${LOOK} days to answer. No answer means yes.` }) : null)),
+                clip(s) ? null : el("label", { class: "kp-check" }, el("input", { type: "checkbox", "data-f": "draft", checked: Boolean(s.draft) }), el("span", {}, el("b", { text: "Show me a draft before it goes up" }), s.draft ? el("small", { text: `You get ${LOOK} days to answer. No answer means yes.` }) : null)),
                 more("Name, people and words", `${mine.name}${s.words ? ", with words of its own" : ""}`,
                     field("kc-name", "Name of this stage", typed("kc-name", "name", s.name, { maxlength: "40" })),
                     group("Who does it", chips(S.rows.map((x) => [x.id, x.name]).concat(S.rows.length < 8 ? [["new", "Different creators"]] : []), s.row, "row"), rest.length ? `The same people also do ${list(rest)}. One offer covers all of it.` : "They only do this stage."),
                     field("kc-words", "What to say in this stage", el("textarea", { id: "kc-words", rows: "2", maxlength: "600", "data-f": "words", placeholder: "Leave empty to use the brief", text: s.words })),
-                    group("Time to send their results", el("div", { class: "kc-line-up" }, step("send", s.send, "days to send them"), el("span", { text: s.send === 1 ? "day" : "days" })))),
+                    clip(s) ? null : group("Time to send their results", el("div", { class: "kc-line-up" }, step("send", s.send, "days to send them"), el("span", { text: s.send === 1 ? "day" : "days" })))),
                 el("p", { class: "kc-acts" }, el("button", { type: "button", class: "ia-text", "data-do": "copy", text: "Copy this stage" }), el("button", { type: "button", class: "ia-text is-quiet", "data-do": "cut", text: "Take it out" })));
         } else if (r) {
             const jobs = of(r), found = S.rows.filter((x) => !x.own).length, from = !D.own && D.people.length ? group("Where they come from", chips([["0", "InstaKOL finds them"], ["1", "My own creators"]], r.own ? "1" : "0", "own"), r.own ? "You agree the fee with them and pay them yourself. It isn't part of this budget." : null) : null;
@@ -159,10 +160,10 @@
         const out = [];
         S.stages.forEach((s) => {
             if (!D.own && s.from < ready(s)) {
-                const why = s.from >= D.lead ? `a draft can be made and answered: ${MADE} days for creators, ${LOOK} for you, ${FIX} for a change` : D.ship ? "the product can arrive" : "creators have time to answer";
+                const why = s.from >= D.lead && clip(s) ? "the video can be made" : s.from >= D.lead ? `a draft can be made and answered: ${MADE} days for creators, ${LOOK} for you, ${FIX} for a change` : D.ship ? "the product can arrive" : "creators have time to answer";
                 out.push([`${s.name} starts before ${why}.`, s.id, `Move it to ${say(ready(s))}`]);
             }
-            if (s.make !== "story" && s.after < 3) { out.push([`${s.name} is measured after ${many(s.after, "day")}. A post keeps collecting views for longer, so its results will look low.`]); }
+            if (!["story", "live", "clip"].includes(s.make) && s.after < 3) { out.push([`${s.name} is measured after ${many(s.after, "day")}. A post keeps collecting views for longer, so its results will look low.`]); }
         });
         S.rows.forEach((r) => {
             const list = of(r);
@@ -198,11 +199,15 @@
         if (D.ship) { rows.push([2, 7, "You send the product to the addresses creators give.", "You"]); }
         S.stages.forEach((s) => {
             const r = row(s.row), n = people(r), who = n ? many(n, "creator") : "Everyone";
+            if (clip(s)) {
+                rows.push([s.from, s.to, `${s.name}: ${who} ${n === 1 ? "sends" : "send"} you ${many(s.qty, "video")}${n === 1 ? "" : " each"}.`, "Creators"], [s.to, finish(s), `${s.name}: you say yes, or ask for one change. Then the videos are yours to post.`, "You"]);
+                return;
+            }
             if (s.draft) { rows.push([draftBy(s) - MADE, draftBy(s), `${s.name}: creators send their drafts.`, "Creators"], [draftBy(s), s.from - 1, `${s.name}: you say yes, or ask for one change.`, "You"]); }
             rows.push([s.from, s.to, `${s.name}: ${who} ${n === 1 ? "posts" : "post"} ${made(s)}${n === 1 ? "" : " each"} and ${n === 1 ? "pastes" : "paste"} the link.`, "Creators"],
                 [asks(s), finish(s), `${s.name}: results, asked ${many(s.after, "day")} after each post and checked against the public numbers.`, "Creators"]);
         });
-        if (S.stages.length) { const end = Math.max(...S.stages.map(finish)); rows.push([end + 1, end + 1, "The report is complete, with every stage side by side.", "InstaKOL"]); }
+        if (S.stages.length) { const end = Math.max(...S.stages.map(finish)); rows.push([end + 1, end + 1, S.stages.every(clip) ? "Every video is yours." : "The report is complete, with every stage side by side.", "InstaKOL"]); }
         $("kc-flow").replaceChildren(...rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([a, b, text, who]) => el("tr", {}, el("td", { text: span(a, b) }), el("td", { text }), el("td", { text: who }))));
     }
     const below = () => { sum(); flow(); };
@@ -245,7 +250,7 @@
         const x = ev.target, f = x.dataset.f, s = stage(pick), t = s || row(pick);
         if (!f || !t || f === "from" || f === "to") { return; }
         if (x.dataset.held !== pick + f) { keep(); x.dataset.held = pick + f; }  // one step back undoes a whole word, not a letter
-        if (f === "make") { s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); if (!D.makes[s.make].long.some(([key]) => key === s.long)) { s.long = ""; } edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
+        if (f === "make") { s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); s.draft = clip(s) ? true : s.draft; if (clip(s)) { s.send = 3; } if (!D.makes[s.make].long.some(([key]) => key === s.long)) { s.long = s.make === "live" ? "h1" : ""; } edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
         board(); below();
         if (f === "name") { form.querySelector("#kc-edit h2").textContent = x.value || (s ? "Stage" : "Group"); }
     });

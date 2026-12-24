@@ -66,28 +66,54 @@ class KolStage(models.Model):
     removed_on = fields.Date(readonly=True)
     told = fields.Boolean(readonly=True, help="The brand knows that every result is in.")
 
+    @staticmethod
+    def _whole(values, make):
+        """What goes without saying for some kinds: a LIVE has a length, and a video that is handed over is looked at, never measured."""
+        if make == "clip":
+            values = {**values, "draft": True, "after_days": 1, "send_days": makes.LOOK}
+        elif make == "live" and "length" in values and values["length"] not in makes.LONG["live"]:
+            values = {**values, "length": "h1"}
+        return values
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        return super().create([self._whole({"length": False, **vals}, vals.get("make")) for vals in vals_list])
+
+    def write(self, vals):
+        for make, stages in self.grouped(lambda s: vals.get("make") or s.make).items():
+            super(KolStage, stages).write(self._whole({**vals, "length": vals.get("length", stages[:1].length)} if "make" in vals else vals, make))
+        return True
+
     def _says(self, qty=0):
         """'2 Instagram Stories', in the reader's language."""
         self.ensure_one()
         n = qty or self.qty
         if n == 1:
             return {"any": _("1 post"), "tiktok": _("1 TikTok video"), "reel": _("1 Instagram Reel"), "photo": _("1 Instagram photo post"), "story": _("1 Instagram Story"),
-                    "note": _("1 XiaoHongShu note"), "youtube": _("1 YouTube video"), "short": _("1 YouTube Short"), "facebook": _("1 Facebook post")}[self.make]
+                    "note": _("1 XiaoHongShu note"), "youtube": _("1 YouTube video"), "short": _("1 YouTube Short"), "facebook": _("1 Facebook post"), "live": _("1 TikTok LIVE"), "clip": _("1 video for the brand to post")}[self.make]
         return {"any": _("%s posts", n), "tiktok": _("%s TikTok videos", n), "reel": _("%s Instagram Reels", n), "photo": _("%s Instagram photo posts", n), "story": _("%s Instagram Stories", n),
-                "note": _("%s XiaoHongShu notes", n), "youtube": _("%s YouTube videos", n), "short": _("%s YouTube Shorts", n), "facebook": _("%s Facebook posts", n)}[self.make]
+                "note": _("%s XiaoHongShu notes", n), "youtube": _("%s YouTube videos", n), "short": _("%s YouTube Shorts", n), "facebook": _("%s Facebook posts", n), "live": _("%s TikTok LIVEs", n), "clip": _("%s videos for the brand to post", n)}[self.make]
 
     def _how_long(self):
         """'30 to 60 seconds' or '3 to 5 photos', in the reader's language. Empty when the creator decides."""
         return {"s15": _("15 to 30 seconds"), "s30": _("30 to 60 seconds"), "s60": _("1 to 3 minutes"), "l3": _("3 to 8 minutes"), "l8": _("8 to 15 minutes"), "l15": _("Over 15 minutes"),
-                "p1": _("1 photo"), "p3": _("3 to 5 photos"), "p6": _("6 to 10 photos")}.get(self.length or "", "")
+                "p1": _("1 photo"), "p3": _("3 to 5 photos"), "p6": _("6 to 10 photos"), "h1": _("1 hour"), "h2": _("2 hours"), "h3": _("3 hours")}.get(self.length or "", "")
+
+    def _clip_says(self, topic, by=""):
+        """What a creator hears about a video somebody else posts, when they ask about a post. Empty: the usual answer is right."""
+        if not self or any(s.make != "clip" for s in self):
+            return ""
+        send = _("Send it on the job's page by %s. They post it, not you.", by) if by else _("You send the video on the job's page. They post it, not you.")
+        return {"dates": send, "draft": send, "link": send, "results": _("No results needed. Nothing goes up on your account."), "stay": _("Nothing goes up on your account."),
+                "ads": _("Yes. They may post it themselves, use it on their website and run it as an ad, for a year.")}.get(topic, "")
 
     def _all_say(self):
         """All of it in one line: '1 Instagram Reel, 3 posts'."""
         return ", ".join(same[:1]._says(sum(same.mapped("qty"))) for same in self.grouped("make").values())
 
     def _draft_by(self):
-        """The day drafts are due: the brand has a few days to answer, and one is kept for the change."""
-        return self.start_date - timedelta(days=makes.LOOK + makes.FIX)
+        """The day drafts are due: the brand has a few days to answer, and one is kept for the change. A video it posts itself is due when its stage ends."""
+        return self.end_date if self.make == "clip" else self.start_date - timedelta(days=makes.LOOK + makes.FIX)
 
     def _results_by(self):
         """The day the last results of this stage should be in."""
@@ -95,12 +121,12 @@ class KolStage(models.Model):
 
     def _soonest(self):
         """The first day it can start: time to answer, for a parcel, and for a draft to be made and looked at."""
-        days = self.campaign_id._lead_days() + (makes.MADE + makes.LOOK + makes.FIX if self.draft else 0)
+        days = self.campaign_id._lead_days() + makes.ahead(self.make, self.draft)
         return fields.Date.context_today(self) + timedelta(days=days)
 
     def _still_time(self):
         """Whether someone new could still say yes, get the product, have a draft seen and post before it ends."""
-        days = 2 + (4 if self.campaign_id.delivery == "ship" else 0) + (makes.MADE + makes.FIX if self.draft else 0)
+        days = 2 + (4 if self.campaign_id.delivery == "ship" else 0) + (makes.MADE if self.make == "clip" else makes.MADE + makes.FIX if self.draft else 0)
         return not self.removed_on and self.end_date >= fields.Date.context_today(self) + timedelta(days=days)
 
     def _begun(self):
@@ -114,7 +140,7 @@ class KolStage(models.Model):
         """How far it is: {everyone, booked, posted, results}. Counted in creators."""
         self.ensure_one()
         here = self._here()
-        return {"all": len(here), "booked": len(here.filtered(lambda b: b.state in ACCEPTED)), "posted": len(here.filtered("post_ids")),
+        return {"all": len(here), "booked": len(here.filtered(lambda b: b.state in ACCEPTED)), "posted": len(here.filtered(lambda b: b.post_ids or b.handed_on)),
                 "results": len(here.filtered(lambda b: b.state in ("insights_ok", "billed", "paid")))}
 
     def _tell_when_done(self):
@@ -242,7 +268,7 @@ class KolBookingStage(models.Model):
     def _missing(self):
         """Posts still to come."""
         self.ensure_one()
-        return max(max(self.posts_expected, 1) - len(self.post_ids), 0)
+        return 0 if self.handed_on else max(max(self.posts_expected, 1) - len(self.post_ids), 0)
 
     # ------------------------------------------------------------ what the calendar brings
 
@@ -451,12 +477,21 @@ class KolCampaignStages(models.Model):
             return super()._finish_on_date()
         if self.booking_ids.filtered(lambda b: b.state in ("offered", "approved", "posted", "insights_due") and not b._given_up()):
             return None
-        if not self.booking_ids.filtered(lambda b: b.state in ACCEPTED and b.post_ids):
+        if not self.booking_ids.filtered(lambda b: b.state in ACCEPTED and (b.post_ids or b.handed_on)):
             self.state = "done"  # nobody posted, so there is nothing to report
             return None
         self.action_mark_reported()
-        self._notify_brand("mail_template_brand_report")
+        if self._only_clips():
+            self.client_id._brand_tell(_("Your videos are in"), _("Every video for %s is yours to post. Download them within 90 days.", self.name), f"/brand/c/{self.id}#videos")
+        else:
+            self._notify_brand("mail_template_brand_report")
         return None
+
+    def _only_clips(self):
+        """Nothing goes up on this one, so there is nothing to report: the videos are what the brand gets."""
+        self.ensure_one()
+        stages = self.stage_ids.filtered(lambda s: not s.removed_on)
+        return bool(stages) and all(s.make == "clip" for s in stages)
 
     def action_mark_reported(self):
         result = super().action_mark_reported()

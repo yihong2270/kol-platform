@@ -8,6 +8,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 from odoo.tools import format_date
 
+from ..services import makes
 from .dashboard import BOOKED_STATES
 from .selfserve import ACCEPTED
 
@@ -52,14 +53,14 @@ class KolNumbers(models.AbstractModel):
         """Who brought the most views for their fee, and who can be relied on."""
         rows = []
         for creator, theirs in jobs.grouped("partner_id").items():
-            seen = theirs.filtered(lambda b: b.post_ids and b.stage_id.make != "story")
+            seen = theirs.filtered(lambda b: b.post_ids and b.stage_id.make not in makes.OVER)
             views, fees = sum(p.at_views or p.views for p in seen.post_ids), sum(seen.mapped("agreed_fee"))
             rows.append({"id": creator.id, "name": creator.name, "jobs": len(theirs.campaign_id), "fees": sum(theirs.mapped("agreed_fee")), "views": views, "cpm": 1000.0 * fees / views if views else 0.0, "missed": creator.kol_missed})
         return sorted(rows, key=lambda r: (not r["cpm"], r["cpm"], -r["fees"]))
 
     def _numbers_platforms(self, jobs):
         names, rows = dict(self.env["kol.post"]._fields["platform"]._description_selection(self.env)), []
-        for platform, posts in jobs.post_ids.filtered(lambda p: p.content_format != "story").grouped("platform").items():
+        for platform, posts in jobs.post_ids.filtered(lambda p: p.content_format not in makes.OVER).grouped("platform").items():
             fees = sum(b.agreed_fee / max(len(b.post_ids), 1) * len(b.post_ids & posts) for b in posts.booking_id)
             views, engaged = sum(p.at_views or p.views for p in posts), sum(p.at_engagements or p.engagements for p in posts)
             rows.append({"code": platform, "name": names.get(platform), "posts": len(posts), "views": views, "rate": 100.0 * engaged / views if views else 0.0, "cpm": 1000.0 * fees / views if views else 0.0})

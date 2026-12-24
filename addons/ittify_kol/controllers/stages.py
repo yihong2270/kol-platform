@@ -176,7 +176,7 @@ class BrandStages(BrandChannel):
         if request.httprequest.method == "POST":
             make = post.get("make") if post.get("make") in makes.MAKES else "any"
             begins, ends, draft = as_date(post.get("start_date")), as_date(post.get("end_date")), bool(post.get("draft"))
-            soonest = today + timedelta(days=(0 if campaign.is_own else campaign._lead_days()) + (makes.MADE + makes.LOOK + makes.FIX if draft else 0))
+            soonest = today + timedelta(days=(0 if campaign.is_own else campaign._lead_days()) + makes.ahead(make, draft))
             group = groups.filtered(lambda g: str(g.id) == post.get("who"))
             newcomers = None
             if not (post.get("name") or "").strip():
@@ -201,7 +201,8 @@ class BrandStages(BrandChannel):
                     with env.cr.savepoint():
                         stage, out = campaign._add_stage({
                             "name": " ".join(post["name"].split())[:40], "make": make, "qty": between(post.get("qty"), 1, makes.MOST_POSTS, 1), "start_date": begins, "end_date": ends,
-                            "after_days": between(post.get("after"), 1, makes.MAKES[make][4], makes.MAKES[make][3]), "send_days": 3, "draft": draft, "words": (post.get("words") or "").strip()[:600] or False}, group or None, newcomers)
+                            "after_days": between(post.get("after"), 1, makes.MAKES[make][4], makes.MAKES[make][3]), "send_days": 3, "draft": draft, "words": (post.get("words") or "").strip()[:600] or False,
+                            "length": post.get("length") if post.get("length") in makes.LONG[make] else False}, group or None, newcomers)
                     if campaign.is_own:
                         return self._here(campaign, _("%s is added. Your creators have the offer now.", stage.name), anchor="stages")
                     said = _("%s is ready. Pay for it below and the offers go out.", stage.name)
@@ -210,7 +211,7 @@ class BrandStages(BrandChannel):
                     errors.append(exc.args[0])
         last = campaign.end_date or today
         return self._render("ittify_kol.brand_add", {
-            "campaign": campaign, "errors": errors, "form": post, "groups": groups, "sizes": SIZES, "makes": [(k, v[0]) for k, v in makes.MAKES.items()], "today": today,
+            "campaign": campaign, "errors": errors, "form": post, "groups": groups, "sizes": SIZES, "makes": [(k, v[0]) for k, v in makes.MAKES.items()], "lengths": list(makes.LENGTHS.items()), "today": today,
             "people": env["kol.brand.creator"].sudo().search([("brand_id", "=", _brand().id)], order="name", limit=300) if campaign.is_own else [],
             "first": fields.Date.to_string(max(last + timedelta(days=3), today + timedelta(days=campaign._lead_days()))), "until": fields.Date.to_string(max(last + timedelta(days=7), today + timedelta(days=campaign._lead_days() + 4))),
             "earliest": fields.Date.to_string(today + timedelta(days=0 if campaign.is_own else campaign._lead_days()))})

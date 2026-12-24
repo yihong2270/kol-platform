@@ -148,6 +148,9 @@ class KolCampaignQuestions(models.Model):
         booking = self.env["kol.booking"].with_context(self.env.context)
         parts = campaign._deal_parts(partner)
         stages = parts[0]["stages"] if parts else self.env["kol.stage"]
+        film = stages._clip_says(topic)
+        if film:
+            return film
         if topic == "paid_when":
             days = dates.month_days(config.get(self.env, "pay_days"))
             return _("On a fixed pay day (%(days)s), within %(most)s days of your results.", days=", ".join(map(str, days)), most=int(campaign.payment_term_days or 30))

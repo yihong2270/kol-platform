@@ -276,12 +276,12 @@ class KolCampaign(models.Model):
 
     @staticmethod
     def _rates(partner):
-        """{platform: their cheapest price for one post}. A Story, a photo post or a Short is seen by fewer people than what an account is known for,
+        """{platform: their cheapest price for one post}. A Story, a LIVE, a photo post or a Short is seen by fewer people than what an account is known for,
         so its price only counts for someone who has no other. Read from the creator's list, so thousands load together."""
         best = {}
         for rate in partner.kol_rate_ids:
             if rate.price > 0:
-                order = (rate._is_story(), rate.light, rate.price)
+                order = (rate.apart, rate.light, rate.price)
                 if rate.platform not in best or order < best[rate.platform][0]:
                     best[rate.platform] = (order, rate)
         return {platform: rate for platform, (_order, rate) in best.items()}
@@ -371,14 +371,12 @@ class KolRate(models.Model):
     usage_rights = fields.Char()
     valid_until = fields.Date()
     light = fields.Boolean(compute="_compute_light", store=True, help="A Story, a photo post, a Short: less than what this account usually gets its views from.")
+    apart = fields.Boolean(compute="_compute_light", store=True, help="A Story, a LIVE, a video the brand posts itself: nothing that stays up. Never planned as if it were a post.")
 
     @api.depends("platform", "content_format")
     def _compute_light(self):
         for rate in self:
-            rate.light = makes.light(rate.platform, rate.content_format)
-
-    def _is_story(self):
-        return "story" in (self.content_format or "").lower()
+            rate.light, rate.apart = makes.light(rate.platform, rate.content_format), makes.apart(rate.platform, rate.content_format)
 
     @api.model
     def _one(self, platform, kind):
@@ -387,6 +385,8 @@ class KolRate(models.Model):
         low = said.lower()
         if "story" in low:
             return "1 Story"
+        if makes.kind(platform, low) in ("live", "clip"):
+            return "1 LIVE" if makes.kind(platform, low) == "live" else "1 video for the brand"
         if low in ("", "post"):
             return "1 post"
         if makes.kind(platform, low) == "photo":

@@ -166,6 +166,17 @@ def profiles(texts):
 
 # ---------------------------------------------------------------- posts
 
+def live(link):
+    """A LIVE has no page of its own to keep: while it runs it's at /@name/live, and afterwards all that is left is who did it. {platform, id, who, url, kind} or None."""
+    found = _split(link)
+    if not found or found[0] != "tiktok":
+        return None
+    if is_short(link):
+        return {"platform": "tiktok", "id": "", "who": "", "url": link, "kind": "live", "short": True}
+    hit = re.match(r"/@([\w.\-]{2,80})(?:/|$)", "/" + "/".join(found[2]))
+    return {"platform": "tiktok", "id": "", "who": hit.group(1), "url": f"https://www.tiktok.com/@{hit.group(1)}/live", "kind": "live", "short": False} if hit else None
+
+
 def post(link):
     """What a post link says: {platform, id, who, url, kind}. None when it isn't a post. `who` is the handle, when the link carries it."""
     found = _split(link)

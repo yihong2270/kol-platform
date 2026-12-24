@@ -2,6 +2,7 @@
 
 No database here. Words creators read in their own language are in models/stages.py.
 """
+import re
 
 # key: (one, several, platform, days until its results are asked, the longest wait)
 MAKES = {
@@ -14,17 +15,23 @@ MAKES = {
     "youtube": ("YouTube video", "YouTube videos", "youtube", 14, 30),
     "short": ("YouTube Short", "YouTube Shorts", "youtube", 7, 30),
     "facebook": ("Facebook post", "Facebook posts", "facebook", 7, 30),
+    "live": ("TikTok LIVE", "TikTok LIVEs", "tiktok", 1, 4),  # over when it's over, and only its creator sees how many watched
+    "clip": ("video for you to post", "videos for you to post", "", 1, 1),  # handed over as a file: its creator posts nothing
 }
+ANYWHERE = ("any", "clip")  # whatever account they have will do
+OVER = ("story", "live")  # gone afterwards: it can't stay up and nobody outside can count it
+NO_ADS = OVER + ("clip",)  # a video that was handed over can be an ad without a code
+ONCE = {"once": "any", "live": "live", "clip": "clip"}  # the campaigns with a single stage, and what is made in it
 LENGTHS = {"s15": "15 to 30 seconds", "s30": "30 to 60 seconds", "s60": "1 to 3 minutes", "l3": "3 to 8 minutes", "l8": "8 to 15 minutes", "l15": "Over 15 minutes",
-           "p1": "1 photo", "p3": "3 to 5 photos", "p6": "6 to 10 photos"}
+           "p1": "1 photo", "p3": "3 to 5 photos", "p6": "6 to 10 photos", "h1": "1 hour", "h2": "2 hours", "h3": "3 hours"}
 _SHORT, _LONG, _PHOTOS = ("s15", "s30", "s60"), ("l3", "l8", "l15"), ("p1", "p3", "p6")
-LONG = {"any": _SHORT, "tiktok": _SHORT, "reel": _SHORT, "short": _SHORT, "youtube": _LONG, "photo": _PHOTOS, "note": _PHOTOS + _SHORT, "facebook": _PHOTOS + _SHORT, "story": ()}  # what can be asked for each
+LONG = {"any": _SHORT, "tiktok": _SHORT, "reel": _SHORT, "short": _SHORT, "youtube": _LONG, "photo": _PHOTOS, "note": _PHOTOS + _SHORT, "facebook": _PHOTOS + _SHORT, "story": (), "live": ("h1", "h2", "h3"), "clip": _SHORT}  # what can be asked for each
 SIZES = {"any": (0, 0), "small": (0, 20_000), "mid": (20_000, 100_000), "big": (100_000, 0)}  # followers: from, up to (0: no end)
 MADE, LOOK, FIX = 3, 3, 1  # days: to make a draft, for the brand to answer it, for the one change
 MOST_POSTS, MOST_STAGES, MOST_GROUPS = 5, 20, 8
 # What a price is guessed from when a creator never gave one for this: their usual one on that platform. They see the sum before they say yes
-GUESSED = {"story": ("reel", 0.3), "photo": ("reel", 0.7), "short": ("youtube", 0.4)}
-SEEN = {"story": 0.04, "photo": 0.08}  # the share of followers who see one. Nobody outside can count that, so it's only for choosing between creators: brands are never shown it as expected views
+GUESSED = {"story": ("reel", 0.3), "photo": ("reel", 0.7), "short": ("youtube", 0.4), "live": ("tiktok", 1.0), "clip": ("any", 0.6)}  # a LIVE: for an hour
+SEEN = {"story": 0.04, "photo": 0.08, "live": 0.03, "clip": 0.04}  # the share of followers who see one. Nobody outside can count that, so it's only for choosing between creators: brands are never shown it as expected views
 
 # What one costs a brand and how many views it gets, until enough creators on the roster can answer that: (price, views) by size
 TYPICAL = {
@@ -37,6 +44,8 @@ TYPICAL = {
     "youtube": {"small": (1_200, 6_000), "mid": (3_500, 30_000), "big": (12_000, 150_000)},
     "short": {"small": (500, 3_000), "mid": (1_400, 14_000), "big": (4_800, 70_000)},
     "facebook": {"small": (350, 4_000), "mid": (900, 15_000), "big": (3_800, 70_000)},
+    "live": {"small": (450, 0), "mid": (1_300, 0), "big": (5_200, 0)},
+    "clip": {"small": (300, 0), "mid": (800, 0), "big": (3_100, 0)},
 }
 
 
@@ -46,7 +55,18 @@ def says(make, qty=1):
     return f"{qty} {one if qty == 1 else several}"
 
 
+def hours(make, length):
+    """How often a LIVE's price counts: it is for one hour."""
+    return {"h2": 2, "h3": 3}.get(length, 1) if make == "live" else 1
+
+
+def ahead(make, draft):
+    """Days a stage needs before it starts: for a draft to be made, looked at and changed. A video that is handed over only has to be made."""
+    return MADE if make == "clip" else MADE + LOOK + FIX if draft else 0
+
+
 PICTURES = ("photo", "picture", "carousel", "static", "gambar", "foto", "图")
+HANDED = ("for the brand", "for you to post", "brand to post", "ugc")
 
 
 def kind(platform, text):
@@ -54,11 +74,20 @@ def kind(platform, text):
     low = (text or "").lower()
     if "story" in low or "stories" in low:
         return "story" if platform == "instagram" else ""
+    if any(w in low for w in HANDED):
+        return "clip"
+    if re.search(r"\blives?\b|livestream|直播", low):
+        return "live" if platform == "tiktok" else ""
     if platform == "youtube" and "short" in low:
         return "short"
     if platform == "instagram" and any(w in low for w in PICTURES) and "reel" not in low and "video" not in low:
         return "photo"
     return {"tiktok": "tiktok", "instagram": "reel", "xhs": "note", "youtube": "youtube", "facebook": "facebook"}.get(platform, "")
+
+
+def apart(platform, text):
+    """A Story, a LIVE or a video the brand posts itself. None of them is a post people find later, so this price is only for that."""
+    return kind(platform, text) in ("", "story", "live", "clip")
 
 
 def light(platform, text):
@@ -96,6 +125,8 @@ SHAPES = {
         ("First wave", 4, "any", [("Wave 1", 0, 6, VIDEO, 1, False, "")]), ("Second wave", 4, "any", [("Wave 2", 5, 12, VIDEO, 1, False, "")]), ("Third wave", 3, "any", [("Wave 3", 11, 18, FEED, 1, False, "")])]),
     "day": ("Everyone on one day", [("Big name", 1, "big", [("Sale day", 0, 0, FEED, 1, False, "")]), ("The crowd", 8, "small", [("Sale day", 0, 1, VIDEO, 1, False, "")])]),
     "blank": ("An empty calendar", [("Main creators", 3, "any", [])]),
+    "live": ("They go live", []),
+    "clip": ("Videos for you", []),
 }
 
 

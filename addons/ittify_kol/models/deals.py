@@ -100,7 +100,7 @@ class KolCampaignDeals(models.Model):
         mine, wanted = {a.platform: max(a.followers or 0, 0) for a in partner.kol_account_ids}, set(self.platform_ids.mapped("code"))
         anywhere, biggest = bool(set(mine) & wanted) if wanted else bool(mine), max(mine.values(), default=0)
         return self.group_ids.filtered(lambda g: not g.is_own and g._open_stages() and (not biggest or makes.fits(g.size, biggest)) and all(
-            makes.MAKES[s.make][2] in mine if s.make != "any" else anywhere for s in g._open_stages()))
+            makes.MAKES[s.make][2] in mine if s.make not in makes.ANYWHERE else anywhere for s in g._open_stages()))
 
     def _deal_parts(self, partner):
         """What this creator could ask for: [{group, stages, price}], the price being their usual one for all of it."""

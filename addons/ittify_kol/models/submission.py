@@ -5,7 +5,7 @@ import logging
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import ai, config
+from ..services import ai, config, makes
 
 _logger = logging.getLogger(__name__)
 
@@ -142,15 +142,14 @@ class KolSubmission(models.Model):
             ("checksum", "in", checksums), ("res_model", "=", self._name), ("res_id", "!=", self.id)])
         if reused:
             problems.append(_("Image was submitted before."))
-        if post.content_format == "story" or post.platform == "facebook" or not any(getattr(post, f) for f in PUBLIC_CHECK_FIELDS):
+        if post.content_format in makes.OVER or post.platform == "facebook" or not any(getattr(post, f) for f in PUBLIC_CHECK_FIELDS):
             problems.append(_("No public numbers to compare against: staff check required."))
         else:
             tolerance = config.get_float(self.env, "screenshot_match_tolerance", 0.10)
             for field in PUBLIC_CHECK_FIELDS:
                 public, submitted = getattr(post, field), result.get(field)
                 if public and submitted and abs(submitted - public) > tolerance * public:
-                    problems.append(_("%s: screenshot %s vs public %s (over %s%%).",
-                                      field, submitted, public, int(tolerance * 100)))
+                    problems.append(_("%(seen)s %(what)s on the screenshot, %(public)s in public.", seen=f"{submitted:,}", what={"views": _("views"), "likes": _("likes"), "comments": _("comments")}.get(field, field), public=f"{public:,}"))
         return problems
 
     # ------------------------------------------------------------ staff decisions
@@ -167,7 +166,7 @@ class KolSubmission(models.Model):
         self.env["kol.metric.snapshot"].create({
             "post_id": self.post_id.id, "source": "kol", "submission_id": self.id, **numbers})
         private = {f: numbers[f] for f in ("reach", "impressions", "story_views") if numbers[f]}
-        if self.post_id.content_format == "story" or self.post_id.platform == "facebook":
+        if self.post_id.content_format in makes.OVER or self.post_id.platform == "facebook":
             private.update({f: numbers[f] for f in ("views", "likes", "comments", "shares", "saves") if numbers[f]})
         else:  # what the public can't see, such as the views of a XiaoHongShu note, comes from the screenshot too
             private.update({f: numbers[f] for f in ("views", "likes", "comments", "shares", "saves") if numbers[f] and not self.post_id[f]})

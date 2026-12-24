@@ -13,7 +13,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import format_date, format_datetime
 
-from ..services import config, dates, notes
+from ..services import config, dates, makes, notes
 from .guard import address
 from .life import DELIVERY
 from .reference import TIMEZONE
@@ -124,12 +124,18 @@ class KolBookingAgreements(models.Model):
             account, said = job.account_id, [job._you_make()]
             if account:
                 said[0] = _("%(what)s, on %(platform)s %(name)s", what=said[0], platform=platforms.get(account.platform), name=account._shown("@"))
-            start, end = job._from(), job._by()
-            if start and end:
-                said.append(_("Posted on %s.", self._long_day(start)) if start == end else _("Posted between %(first)s and %(last)s.", first=self._long_day(start), last=self._long_day(end)))
-            if job.stage_id.draft:
+            start, end, make = job._from(), job._by(), job.stage_id.make
+            if make == "clip":
+                said += [_("Sent to %(brand)s by %(day)s. The creator doesn't post it.", brand=brand, day=self._long_day(job._draft_due())), _("%s can ask for one change.", brand)]
+            elif start and end:
+                days = (self._long_day(start), self._long_day(end))
+                said.append((_("Live on %s.", days[0]) if make == "live" else _("Posted on %s.", days[0])) if start == end else
+                            _("Live between %(first)s and %(last)s.", first=days[0], last=days[1]) if make == "live" else _("Posted between %(first)s and %(last)s.", first=days[0], last=days[1]))
+            if job.stage_id.draft and make != "clip":
                 said.append(_("%(brand)s sees a draft first, by %(day)s.", brand=brand, day=self._long_day(job._draft_due())))
-            if job.stage_id:
+            if make == "clip":
+                pass  # nothing goes up, so there is nothing to measure
+            elif job.stage_id:
                 said.append(_("A screenshot of each post's insights the day after it went up, sent within %s days.", job.stage_id.send_days) if job.stage_id.after_days == 1 else
                             _("A screenshot of each post's insights %(after)s days after it went up, sent within %(days)s days.", after=job.stage_id.after_days, days=job.stage_id.send_days))
             else:
@@ -152,12 +158,14 @@ class KolBookingAgreements(models.Model):
         if goal:
             rows.append([_("Views"), _("At least %(views)s, which is %(share)s%% of what these accounts usually get. A post that is short on its results day is counted again a week later, and the higher number counts. With fewer views the price "
                                        "goes down in proportion, never under %(floor)s%% of it.", views=f"{goal:,}", share=f"{campaign.views_share:g}", floor=f"{campaign.views_floor:g}"), False])
-        if self.filtered(lambda b: b.stage_id.make != "story"):
-            rows.append([_("Stays up"), _("Every post stays up for %s days or longer. Stories aren't included.", campaign.stay_days or 30), False])
+        if self.filtered(lambda b: b.stage_id.make not in (*makes.OVER, "clip")):
+            rows.append([_("Stays up"), _("Every post stays up for %s days or longer. Stories and LIVEs aren't included.", campaign.stay_days or 30), False])
+        if self.filtered(lambda b: b.stage_id.make == "clip"):
+            rows.append([_("Whose video it is"), _("%s may post it on its own accounts and website and run it as an ad, for one year from the day it has the video. The creator made it themselves, with nothing in it that belongs to somebody else.", brand), False])
         if campaign.quiet_days:
             rows.append([_("No competitors"), _("The creator doesn't promote another brand of the same kind until %s days after the last post.", campaign.quiet_days), False])
         if self.filtered(lambda b: b._for_ads()):
-            rows.append([_("As an ad"), _("%(brand)s may run these posts as ads for %(days)s days, counted from the day the creator gives the code. Stories aren't included.", brand=brand, days=campaign.ad_days), False])
+            rows.append([_("As an ad"), _("%(brand)s may run these posts as ads for %(days)s days, counted from the day the creator gives the code. Stories and LIVEs aren't included.", brand=brand, days=campaign.ad_days), False])
             if sum(self.mapped("ad_fee")):
                 rows.append([_("Part of the fee for that"), money(sum(self.mapped("ad_fee"))), True])
         if campaign.delivery == "ship":
@@ -261,16 +269,19 @@ class KolCampaignAgreements(models.Model):
         if note:
             rows.append(["Added", note])
         rows += [["Creators", str(len(jobs.partner_id))], ["Price", f"{campaign.currency_id.symbol} {paid:,.2f}{extra}"]]
-        rows += [[s.name, f"{s.group_id.name}: {s._says()}{f' ({s._how_long()})' if s.length else ''} from each, {campaign._dates_text(s.start_date, s.end_date)}. Results {'the day' if s.after_days == 1 else f'{s.after_days} days'} after each post{', a draft first' if s.draft else ''}."] for s in stages]
+        rows += [[s.name, f"{s.group_id.name}: {s._says()}{f' ({s._how_long()})' if s.length else ''} from each, {campaign._dates_text(s.start_date, s.end_date)}. " + ("The brand sees each one and can ask for one change." if s.make == "clip" else f"Results {'the day' if s.after_days == 1 else f'{s.after_days} days'} after each post{', a draft first' if s.draft else ''}.")] for s in stages]
         goal = campaign._promised()
         if goal:
             rows.append(["Views", f"The creators promise {goal:,} views together, {campaign.views_share:g}% of what their accounts usually get. A post that is short on its results day is counted again a week later, and the higher number counts. What is missing comes "
                                   f"off that creator's price in proportion, down to {campaign.views_floor:g}% of it, and goes back to the brand."])
-        rows.append(["Stays up", f"Every post stays up for {campaign.stay_days or 30} days or longer. Stories aren't included."])
+        if stages.filtered(lambda s: s.make not in (*makes.OVER, "clip")):
+            rows.append(["Stays up", f"Every post stays up for {campaign.stay_days or 30} days or longer. Stories and LIVEs aren't included."])
+        if stages.filtered(lambda s: s.make == "clip"):
+            rows.append(["The videos", "The brand may post them on its own accounts and website and run them as ads, for one year from the day it has each video. The creators don't post them."])
         if campaign.quiet_days:
             rows.append(["No competitors", f"The creators don't promote another brand of the same kind until {campaign.quiet_days} days after their last post."])
-        if campaign.ad_days:
-            rows.append(["As ads", f"The posts may run as ads for {campaign.ad_days} days, counted from the day each creator gives the code. Stories aren't included."])
+        if campaign.ad_days and stages.filtered(lambda s: s.make not in makes.NO_ADS):
+            rows.append(["As ads", f"The posts may run as ads for {campaign.ad_days} days, counted from the day each creator gives the code. Stories and LIVEs aren't included."])
         rows += [[label, text] for label, text in (("In every post", campaign.must_do), ("To avoid", campaign.must_not), ("The product", dict(DELIVERY).get(campaign.delivery) if campaign.delivery != "none" else ""), ("The brief", campaign.brief)) if text]
         user = self.env["res.users"].sudo().browse(pressed.get("user") or 0).exists()
         self.env["kol.agreement"].with_context(lang="en_US")._sign(

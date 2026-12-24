@@ -6,7 +6,7 @@ from odoo.addons.queue_job.job import identity_exact
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import links, notes, platforms
+from ..services import links, makes, notes, platforms
 from .reference import PLATFORMS, TIMEZONE
 
 _logger = logging.getLogger(__name__)
@@ -26,7 +26,7 @@ class KolPost(models.Model):
     account_id = fields.Many2one("kol.account", compute="_compute_account", store=True)
     platform = fields.Selection(PLATFORMS, required=True)
     content_format = fields.Selection([("post", "Post"), ("reel", "Reel or short video"), ("video", "Long video"),
-                                       ("story", "Story"), ("note", "XHS note")], default="post", required=True)
+                                       ("story", "Story"), ("note", "XHS note"), ("live", "LIVE")], default="post", required=True)
     url = fields.Char("Post link", required=True)
     external_id = fields.Char()
     posted_on = fields.Date(default=fields.Date.context_today)
@@ -59,8 +59,8 @@ class KolPost(models.Model):
     def _kind(self):
         """What it is, said after the platform's name: TikTok video, Instagram Reel, YouTube Short."""
         self.ensure_one()
-        if self.content_format == "story":
-            return _("Story")
+        if self.content_format in makes.OVER:
+            return _("Story") if self.content_format == "story" else _("LIVE")
         if self.platform == "xhs" or self.content_format == "note":
             return _("note")
         if self.content_format == "reel":
@@ -142,8 +142,8 @@ class KolPost(models.Model):
         """Read the public numbers. `exact` asks for the count of this moment, on the days that end up in a report or next to a screenshot."""
         self.ensure_one()
         self = self.sudo()
-        if self.content_format == "story" or self.platform == "facebook":
-            return False  # Stories and Facebook come from KOL screenshots only
+        if self.content_format in makes.OVER or self.platform == "facebook":
+            return False  # Stories, LIVEs and Facebook come from KOL screenshots only
         try:
             self._open_link()
             data = platforms.fetch_post(self.env, self, exact)
@@ -188,16 +188,18 @@ class KolBookingPosts(models.Model):
             raise UserError(_("Everything for this stage is in already. Remove a link first if it was the wrong one."))
         if not link:
             raise UserError(_("That isn't a link from Instagram, TikTok, YouTube, Facebook or XiaoHongShu. On the post, tap Share, then Copy link."))
-        found = links.post(links.expand(link))
+        found = links.live(links.expand(link)) if kind == "live" else links.post(links.expand(link))
         if not found:
-            raise UserError(_("That link doesn't open a post. Open the post itself, tap Share, then Copy link."))
+            raise UserError(_("That isn't a TikTok LIVE. Tap Share in your LIVE, then Copy link.") if kind == "live" else _("That link doesn't open a post. Open the post itself, tap Share, then Copy link."))
+        if kind == "live":  # every LIVE of one person is at the same address
+            found["url"] += f"?job={booking.id}.{len(booking.post_ids) + 1}"
         same = [("url", "=", found["url"])] if not found["id"] else ["|", ("url", "=", found["url"]), "&", ("platform", "=", found["platform"]), ("external_id", "=", found["id"])]
         twin = self.env["kol.post"].sudo().search(same + [("booking_id.state", "not in", ("cancelled", "declined"))], limit=1)
         if twin:
             raise UserError(_("This link is already on the campaign.") if twin.campaign_id == booking.campaign_id else _("This post is already used for another campaign. Each campaign needs its own post."))
         post = booking.env["kol.post"].create({
             "booking_id": booking.id, "platform": found["platform"], "url": found["url"], "external_id": found["id"] or False,
-            "content_format": kind if kind == "story" else found["kind"], "posted_on": fields.Date.context_today(booking)})
+            "content_format": kind if kind in makes.OVER else found["kind"], "posted_on": fields.Date.context_today(booking)})
         if found["who"]:
             post._look(*(("", found["who"]) if found["platform"] == "xhs" else (found["who"], "")))
         campaign = booking.campaign_id

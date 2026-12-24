@@ -346,7 +346,7 @@ class KolCampaignWishes(models.Model):
             return found
         mine, wanted = set(partner.kol_account_ids.mapped("platform")), set(self.platform_ids.mapped("code"))
         anywhere = bool(mine & wanted) if wanted else bool(mine)
-        return self.group_ids.filtered(lambda g: not g.is_own and g._open_stages() and all(makes.MAKES[s.make][2] in mine if s.make != "any" else anywhere for s in g._open_stages()))
+        return self.group_ids.filtered(lambda g: not g.is_own and g._open_stages() and all(makes.MAKES[s.make][2] in mine if s.make not in makes.ANYWHERE else anywhere for s in g._open_stages()))
 
     def _pitch(self, partner, price, note="", group_id=0):
         pitch = super()._pitch(partner, price, note, group_id)

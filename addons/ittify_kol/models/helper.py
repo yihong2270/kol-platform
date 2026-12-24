@@ -24,6 +24,9 @@ class KolBookingHelper(models.Model):
         jobs, campaign = self._jobs(), self.campaign_id.sudo()
         main = jobs[:1]
         known, own = main._known(), main.is_own
+        film = jobs.stage_id._clip_says(topic, main._day(main._draft_due())) if main._is_clip() else ""
+        if film:
+            return film
         if topic in ("paid_when", "paid_how") and own:
             return _("%s pays you itself, so ask them here.", main._brand())
         if topic == "paid_when":
@@ -96,6 +99,10 @@ class KolBookingHelper(models.Model):
         self.ensure_one()
         jobs, campaign = self._jobs(), self.campaign_id.sudo()
         main, posts = jobs[:1], jobs.post_ids.sorted("posted_on")
+        if main._is_clip() and topic in ("their_dates", "their_link", "their_results", "their_draft"):
+            now = main._draft_now()
+            return _("You have it. It's on the campaign's page, to download.") if main.handed_on else _("It's in. You find it on the campaign's page.") if now == "sent" else \
+                _("They're making the change you asked for.") if now == "change" else _("Their video is due by %s.", main._day(main._draft_due()))
         if topic in ("their_dates", "their_link"):
             left = jobs.filtered(lambda b: b.state == "approved" or b._missing())[:1]
             comes = _("The next one comes between %(first)s and %(last)s.", first=left._day(left._from()), last=left._day(left._by())) if left else ""

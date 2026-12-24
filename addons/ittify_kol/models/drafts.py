@@ -1,7 +1,10 @@
 """Drafts: a brand that asked to see the post first gets it here, says yes or asks for one change. Silence is a yes, so nobody waits for ever.
 
 Three days to make it, counted from the day the product arrives, three for the brand to answer and one for the change (services/makes.py).
+
+A video the brand posts itself goes the same way, only that the yes is the end of it: nothing goes up, nobody asks for insights, and the creator is paid.
 """
+import logging
 from datetime import timedelta
 
 from odoo import _, api, fields, models
@@ -10,7 +13,11 @@ from odoo.exceptions import UserError
 from ..services import links, makes, notes
 from .talk import tidy
 
+_logger = logging.getLogger(__name__)
+
 KEEP_DAYS = 30  # the files go a month after the stage; what was said about them stays
+CLIP_DAYS = 90  # a video that was handed over is the brand's: it gets longer to download it
+CHANGE_DAYS = 7  # to change a video that is handed over, before the job closes
 STATES = [("sent", "With the brand"), ("yes", "The brand said yes"), ("silent", "No answer, so yes"), ("change", "One change asked for"), ("shown", "Changed")]
 
 
@@ -45,6 +52,8 @@ class KolDraft(models.Model):
         draft.write({"state": "yes" if yes else "change", "said": said or False, "answered_on": fields.Datetime.now(), "answered_by": self.env.uid})
         notes.post(draft.booking_id, _("Draft answered: yes.") if yes else _("Draft answered, one change: %s", said))
         draft.booking_id._write_to("mail_template_kol_draft_answer", yes=yes, said=said)
+        if yes:
+            draft.booking_id._hand_over()
 
     def _silent(self):
         """Time to answer is over."""
@@ -52,6 +61,7 @@ class KolDraft(models.Model):
             draft.write({"state": "silent", "answered_on": fields.Datetime.now()})
             notes.post(draft.booking_id, _("The brand didn't answer the draft, so it counts as yes."))
             draft.booking_id._write_to("mail_template_kol_draft_answer", yes=True, said="")
+            draft.booking_id._hand_over()
 
     def _files(self):
         """[{n, name, kind}] for the page: pictures and videos can be shown, anything else is a download."""
@@ -78,7 +88,7 @@ class KolDraft(models.Model):
             fresh.write({"told": 1})
             closing.write({"told": 2})
         old = self.search([("file_ids", "!=", False), ("booking_id.stage_id.end_date", "<", today - timedelta(days=KEEP_DAYS))], limit=100)
-        old.file_ids.unlink()
+        old.filtered(lambda d: not d.booking_id.handed_on or d.booking_id.handed_on < today - timedelta(days=CLIP_DAYS)).file_ids.unlink()
 
 
 class KolBookingDrafts(models.Model):
@@ -86,6 +96,49 @@ class KolBookingDrafts(models.Model):
 
     draft_ids = fields.One2many("kol.draft", "booking_id")
     draft_nudges = fields.Integer("Times asked for the draft", readonly=True, copy=False)
+    handed_on = fields.Date("Video handed over on", readonly=True, copy=False, help="A video the brand posts itself. Accepted, so this job is done.")
+
+    def _is_clip(self):
+        self.ensure_one()
+        return self.stage_id.make == "clip"
+
+    def _hand_over(self):
+        """The brand has a video it posts itself. That was the whole job: there are no insights to wait for."""
+        for booking in self.sudo().filtered(lambda b: b.stage_id.make == "clip" and b.state == "approved" and not b.handed_on):
+            booking.write({"handed_on": fields.Date.context_today(booking), "state": "insights_ok"})
+            notes.post(booking, _("The video is with the brand."))
+            booking._results_in()
+            if booking.is_own:
+                booking.write({"state": "paid", "paid_on": booking.own_paid_on}) if booking.own_paid_on else None
+                continue
+            try:
+                with self.env.cr.savepoint():
+                    booking._create_bill()
+            except Exception as exc:  # noqa: BLE001 - the hourly job tries again
+                _logger.warning("Bill for booking %s not drafted yet: %s", booking.id, exc)
+
+    def _clip_today(self):
+        """One video that is handed over, today: asked for around the day it's due, a change that doesn't come, and the end of it."""
+        self.ensure_one()
+        booking, today, now, last = self.sudo(), fields.Date.context_today(self), self._draft_now(), self.draft_ids.sorted("id")[-1:]
+        if now == "none" and booking._product_here():
+            due = booking._draft_due()
+            if today > max(booking._last_day(), due + timedelta(days=3)):
+                return None if booking.is_own else booking._missed()
+            step = 3 if today > due else 2 if today == due else 1 if today >= due - timedelta(days=makes.MADE) else 0
+            if booking.draft_nudges < step:
+                booking.draft_nudges = step
+                booking._write_to("mail_template_kol_draft_due", due=due, late=step == 3)
+        elif now == "sent" and last.answer_by < today:
+            last._silent()
+        elif now == "change":
+            by = fields.Datetime.context_timestamp(last, last.answered_on).date() + timedelta(days=CHANGE_DAYS)
+            if today > by and not booking.is_own:
+                booking._missed()
+            elif today >= by - timedelta(days=CHANGE_DAYS - 3) and booking.draft_nudges < 4:
+                booking.draft_nudges = 4
+                booking._write_to("mail_template_kol_draft_due", due=by, late=True)
+        return None
 
     def _draft_now(self):
         """'' when this stage has no drafts. Otherwise none (still to come), sent (the brand is looking), change (one was asked for) or ok."""
@@ -108,7 +161,7 @@ class KolBookingDrafts(models.Model):
         return max(due, got + timedelta(days=makes.MADE)) if got else due
 
     def _may_post(self):
-        return super()._may_post() and self._draft_now() in ("", "change", "ok")
+        return super()._may_post() and self._draft_now() in ("", "change", "ok") and not self._is_clip()
 
     def _send_draft(self, link="", words="", files=None):
         """The creator shows what they made. Until the brand answers they can send another one instead."""
@@ -123,7 +176,7 @@ class KolBookingDrafts(models.Model):
             raise UserError(_("Add the video, a picture or a link to it."))
         if now == "sent":
             booking.draft_ids.filtered(lambda d: d.state == "sent").unlink()
-        by = max(today, min(today + timedelta(days=makes.LOOK), booking._by() - timedelta(days=1)))
+        by = today + timedelta(days=makes.LOOK) if booking._is_clip() else max(today, min(today + timedelta(days=makes.LOOK), booking._by() - timedelta(days=1)))
         words = (words or "").strip()[:2000]
         if words and booking.campaign_id.is_self_serve and not booking.is_own:
             words = tidy(words, {v for v in booking._mine().mapped("agreed_fee") if v}, booking.campaign_id.must_do or "")[0]
@@ -133,10 +186,14 @@ class KolBookingDrafts(models.Model):
             draft.file_ids = [(6, 0, booking.env["ir.attachment"].create([
                 {"name": name, "raw": data, "mimetype": mimetype, "res_model": "kol.draft", "res_id": draft.id} for name, mimetype, data in files]).ids)]
         notes.post(booking, _("Changed draft sent.") if now == "change" else _("Draft sent. The brand can answer until %s.", by))
+        if now == "change":
+            booking._hand_over()
         return draft
 
     def _today(self):
         booking, today = self.sudo(), fields.Date.context_today(self)
+        if booking._is_clip():
+            return booking._clip_today() if booking.state == "approved" else None
         now = booking._draft_now() if booking.state == "approved" and not booking.post_ids else ""
         if now == "none" and booking._product_here():
             due = booking._draft_due()
@@ -156,6 +213,8 @@ class KolBookingDrafts(models.Model):
 
     def _add_post(self, text, kind=""):
         """A post that went up before the brand had seen the draft is kept, and a person looks at it."""
+        if self._is_clip():
+            raise UserError(_("The brand posts this one itself. Send your video here instead of a link."))
         early = self._draft_now() in ("none", "sent")
         post = super()._add_post(text, kind)
         if early and not post.booking_id.campaign_id.is_practice:

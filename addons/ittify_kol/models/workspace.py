@@ -420,6 +420,13 @@ class KolBookingOwn(models.Model):
             booking.write({"agreed_fee": booking.proposed_rate, "fee_locked": True, "state": "approved"})
             notes.post(booking, _("Marked as agreed by the company."))
 
+    def _brand_has(self):
+        """A company got a video straight from one of its own creators, not through these pages."""
+        self.ensure_one()
+        if not self.is_own or not self._is_clip() or self.state != "approved" or self.handed_on:
+            raise UserError(_("There's no video to wait for here."))
+        self.sudo()._hand_over()
+
     def _brand_paid(self):
         ready = self.sudo().filtered(lambda b: b.is_own and b.state in AGREED and not b.own_paid_on)
         if not ready:

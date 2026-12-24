@@ -17,6 +17,7 @@ WHEN = {
     "p1": (("The photo", "The words"), ("Gambarnya", "Kata-katanya"), ("照片", "文字")),
     "p3": (("Photo 1", "The next ones", "Last photo"), ("Gambar 1", "Gambar seterusnya", "Gambar terakhir"), ("第一张", "中间几张", "最后一张")),
     "note": (("Cover", "Title", "Text", "Last line"), ("Muka depan", "Tajuk", "Teks", "Baris terakhir"), ("封面", "标题", "正文", "最后一句")),
+    "live": (("Before", "First 10 min", "Every 15 min", "In between", "Last 10 min"), ("Sebelum mula", "10 minit pertama", "Setiap 15 minit", "Di antaranya", "10 minit terakhir"), ("开播前", "前 10 分钟", "每隔 15 分钟", "中间", "最后 10 分钟")),
     "long": (("First 15 s", "First minute", "The middle", "To be fair", "Last 30 s"), ("15 saat pertama", "Minit pertama", "Bahagian tengah", "Sejujurnya", "30 saat terakhir"), ("前 15 秒", "第一分钟", "中段", "说句公道话", "最后 30 秒")),
 }
 HOOKS = {
@@ -70,6 +71,13 @@ NOTE = (("A clear picture with three to six words on it.", "Under 20 characters.
         ("清晰的封面图，加三到六个字的大字。", "20 字以内，写清楚适合谁，或有什么改变。", "用自己的体验写三点，其中一点说说 {p} 还能改进的地方。"))
 WHO = ("Who you are, why you tried {p}, and what people will know by the end.", "Siapa anda, kenapa anda cuba {p}, dan apa yang penonton akan tahu pada akhirnya.", "你是谁、为什么试 {p}、看完能知道什么。")
 FAIR = ("What you liked, and one thing you didn't. That's what makes people believe the rest.", "Apa yang anda suka, dan satu yang anda tak suka. Itu yang buat orang percaya yang lain.", "喜欢的地方，再说一个不喜欢的。这样其他的话才可信。")
+LIVE = (("Post a short video that says when you go live. Keep {p}, its price and the link within reach.", "Greet people by name as they come in. Say what you'll show, and until when.",
+         "Somebody has always just joined: say again what {p} is, show it, and say how to get it.", "Answer what people ask, by name. Use {p} while you talk.", "Say what is left and until when. Thank them, and say when you go live again."),
+        ("Siarkan video pendek yang beritahu bila anda akan LIVE. Letak {p}, harganya dan pautannya berdekatan.", "Sapa penonton dengan nama semasa mereka masuk. Beritahu apa yang anda akan tunjuk, dan sampai pukul berapa.",
+         "Sentiasa ada orang yang baru masuk: terangkan semula apa itu {p}, tunjuk, dan beritahu cara mendapatkannya.", "Jawab soalan penonton dan sebut nama mereka. Guna {p} sambil bercakap.",
+         "Beritahu apa yang masih ada dan sampai bila. Ucapkan terima kasih, dan beritahu bila LIVE seterusnya."),
+        ("先发一条短视频预告开播时间。把 {p}、价格和链接放在手边。", "大家进来时叫名字打招呼。说清楚今天展示什么、播到几点。", "总有人刚进来：再说一次 {p} 是什么，展示一遍，再说怎么买。", "点名回答大家的问题，一边聊一边用 {p}。",
+         "说还剩多少、到什么时候为止。道谢，再预告下一次直播。"))
 BELOW = ("Put the link in the first line of the description.", "Letak pautan pada baris pertama penerangan.", "把链接放在简介的第一行。")
 CAPTION = (("Caption", "A week with {p}. What do you want to know?", "Honest answer: would I buy {p} again?", "Save this for when you need it. {p}, from my own use."),
            ("Kapsyen", "Seminggu dengan {p}. Apa yang anda nak tahu?", "Jawapan jujur: akan saya beli {p} lagi?", "Simpan untuk bila perlu. {p}, daripada pengalaman saya sendiri."),
@@ -80,8 +88,8 @@ AVOID = ("Leave out", "Elakkan", "不要提")
 
 def shape(make, length):
     """Which of the shapes above fits what is made."""
-    if make == "story":
-        return "story"
+    if make in ("story", "live"):
+        return make
     if make == "youtube":
         return "long"
     if make == "note":
@@ -107,11 +115,12 @@ def outline(make, length, lang, product, niche="", goal="awareness", must="", av
     beats = {
         "s15": [hook, use, close], "s30": [hook, BEFORE[n], use, close], "s60": [hook, BEFORE[n], use, close],
         "story": [f"{hook} {use} {STICKER[n]}"] if qty < 2 else [f"{hook} {POLL[n]}", f"{use} {STICKER[n]}"] if qty == 2 else [f"{hook} {POLL[n]}", use, f"{close} {STICKER[n]}"], "p1": [say(COVER[n]), f"{hook} {close}"], "p3": [say(COVER[n]), EACH[n], LAST[n]],
+        "live": [say(line) for line in LIVE[n]],
         "note": [NOTE[n][0], NOTE[n][1], say(NOTE[n][2]), close], "long": [hook, say(WHO[n]), use, FAIR[n], f"{close} {BELOW[n]}"],
     }[kind]
     parts = [f"{when}\n{what}" for when, what in zip(WHEN[kind][n], beats)]
     tags = " ".join(dict.fromkeys(re.findall(r"[@#][\w.]*\w", must or "")))
-    if kind != "story":
+    if kind not in ("story", "live"):
         parts.append("\n".join(filter(None, [CAPTION[n][0], say(CAPTION[n][1 + turn % 3]), tags])))
     if (must or "").strip():
         parts.append(f"{MUST[n]}\n{' '.join(must.split())[:400]}")

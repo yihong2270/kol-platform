@@ -16,6 +16,8 @@ class KolCampaignCasting(models.Model):
         if make == "any":
             offers = self._offers(partner)
             return max(offers, key=lambda o: self._worth(partner, o[0]) / o[1]) if offers else None
+        if make == "clip":
+            return self._price_for_clip(partner)
         platform = makes.MAKES[make][2]
         account = partner.kol_account_ids.filtered(lambda a: a.platform == platform).sorted("followers", reverse=True)[:1]
         prices = {}
@@ -30,6 +32,17 @@ class KolCampaignCasting(models.Model):
             return account, self._with_ads(makes.guess(make, prices[usual][0]), make), makes.MAKES[make][0].split(" ", 1)[-1].capitalize()
         return None
 
+    def _price_for_clip(self, partner):
+        """A video they film and the brand posts. No audience comes with it, so it's a part of their lowest usual price, unless they named one."""
+        rates, wanted = partner.kol_rate_ids.filtered(lambda r: r.price > 0), set(self.platform_ids.mapped("code"))
+        named = rates.filtered(lambda r: makes.kind(r.platform, r.content_format) == "clip").sorted("price")[:1]
+        usual = rates.filtered(lambda r: not r.apart).sorted(lambda r: (r.light, r.price))[:1]
+        accounts = partner.kol_account_ids.sorted("followers", reverse=True)
+        account = accounts.filtered(lambda a: a.platform in wanted)[:1] or accounts[:1]
+        if not account or not (named or usual):
+            return None
+        return account, self._with_ads(named.price or makes.guess("clip", usual.price), "clip"), "Video for the brand"
+
     def _group_offer(self, partner, stages, total=0):
         """[(stage, account, fee, what they call it)] for this creator doing all of these stages, or None. `total` is a price they asked for
         everything: it is spread over the stages the way their usual prices would be."""
@@ -37,11 +50,11 @@ class KolCampaignCasting(models.Model):
         for stage in stages:
             found = self._price_for(partner, stage.make)
             if not found and total and stage.make != "any":  # they named one price for all of it, so what each part costs doesn't matter much
-                account = partner.kol_account_ids.filtered(lambda a, on=makes.MAKES[stage.make][2]: a.platform == on).sorted("followers", reverse=True)[:1]
+                account = partner.kol_account_ids.filtered(lambda a, on=makes.MAKES[stage.make][2]: not on or a.platform == on).sorted("followers", reverse=True)[:1]
                 found = (account, makes.TYPICAL[stage.make]["mid"][0], "") if account else None
             if not found:
                 return None
-            parts.append((stage, found[0], found[1] * stage.qty, found[2]))
+            parts.append((stage, found[0], found[1] * stage.qty * makes.hours(stage.make, stage.length), found[2]))
         if total and parts:
             usual, left, spread = sum(p[2] for p in parts), total, []
             for i, (stage, account, fee, kind) in enumerate(parts):

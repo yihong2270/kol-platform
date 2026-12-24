@@ -31,7 +31,7 @@
             <form>
                 <header>
                     <button name="action_track_now" type="object" string="Update numbers now"
-                            invisible="content_format == 'story' or platform == 'facebook'"/>
+                            invisible="content_format in ('story', 'live') or platform == 'facebook'"/>
                 </header>
                 <sheet>
                     <group>

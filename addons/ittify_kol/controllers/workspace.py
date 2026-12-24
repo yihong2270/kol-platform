@@ -294,7 +294,7 @@ class Workspace(BrandChannel):
                 post[f"fee_{link.id}"] = f"{job.client_price / (1 if once else job.stage_id.qty or 1):,.0f}"
         return self._render("ittify_kol.brand_own_new", {
             "errors": errors, "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today),
-            **self._house_choices(), "shapes": self._shape_cards(), "drawn": self._drawn(post), **self._deal_choices(own=True)})
+            **self._house_choices(), "shapes": self._shape_cards(own=True), "drawn": self._drawn(post) if self._drawn(post) not in ("live", "clip") else "launch", **self._deal_choices(own=True)})
 
     def _own_like(self, post):
         like = self._like(post)
@@ -308,8 +308,10 @@ class Workspace(BrandChannel):
         if booking.state == "proposed":
             return _("Joined") if link and link.state == "joined" else _("Invited") if link and link.state == "invited" else _("Not invited yet")
         now = booking._draft_now() if booking.state == "approved" else ""
-        if now in ("none", "sent", "change") and booking.partner_id.user_ids:
-            return {"none": _("Draft to come"), "sent": _("Draft to answer"), "change": _("Making your change")}[now]
+        if booking.handed_on:
+            return _("You have it")
+        if now in ("none", "sent", "change") and (booking.partner_id.user_ids or booking._is_clip()):
+            return {"none": _("Video to come") if booking._is_clip() else _("Draft to come"), "sent": _("Video to answer") if booking._is_clip() else _("Draft to answer"), "change": _("Making your change")}[now]
         if booking.state == "approved" and booking.stage_id and booking.stage_id._begun() and not booking.post_ids:
             return _("Post to come")
         return {"offered": _("Reading your offer"), "approved": _("Agreed"), "posted": _("Posted"), "insights_due": _("Results coming in"), "insights_ok": _("Finished"),
@@ -324,7 +326,7 @@ class Workspace(BrandChannel):
             here, link = pack.filtered(lambda b: b.state != "declined"), links.get(pack.partner_id.id)
             jobs = [{"b": b, "stage": b.stage_id.name or "", "label": self._own_label(b, link), "fee": b.agreed_fee if b.fee_locked else b.proposed_rate, "views": sum(b.post_ids.mapped("views")),
                      "when": campaign._dates_text(b._from(), b._by()) if b.stage_id else "", "made": b._you_make(), "open": going and b.state not in ("declined", "paid"),
-                     "room": len(b.post_ids) < (max(b.posts_expected, 1) if b.stage_id and b.partner_id.user_ids else 20) and (not b.stage_id or b._from() <= soon)} for b in pack]
+                     "clip": b._is_clip() and b.state == "approved", "room": not b._is_clip() and len(b.post_ids) < (max(b.posts_expected, 1) if b.stage_id and b.partner_id.user_ids else 20) and (not b.stage_id or b._from() <= soon)} for b in pack]
             show, same = here._next_job() or pack[:1], len({j["label"] for j in jobs}) == 1
             rows.append({
                 "id": pack[:1].id, "jobs": jobs, "alone": len(pack) == 1, "link": link, "name": link.name if link else pack.partner_id.name, "accounts": here.account_id or pack.account_id, "out": not here,
@@ -346,7 +348,7 @@ class Workspace(BrandChannel):
         on = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").partner_id
         return self._render("ittify_kol.brand_own", {
             "campaign": campaign, "talks": campaign._talks("brand"), "ads": self._ads(campaign), "agreements": campaign.agreement_ids.sorted("id"), "delivery": dict(DELIVERY).get(campaign.delivery), "rows": rows, "stage": 0 if draft else 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3,
-            "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")), "draft": draft, "one": campaign._one_stage(), "board": campaign._board(live=not draft), "drafts": [] if draft else self._drafts(campaign),
+            "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")), "draft": draft, "one": campaign._one_stage(), "board": campaign._board(live=not draft), "drafts": [] if draft else self._drafts(campaign), "clips": self._clips(campaign),
             "stage_rows": [] if draft else self._stage_rows(campaign), "plan_rows": self._plan_rows(campaign) if draft else [], "extra": None, "may_add": campaign._may_add(), "groups": campaign.group_ids.filtered("is_own"),
             "report": report, "fees": sum(r["fee"] for r in live), "paid": sum(r["paid"] for r in live), "posted": len([r for r in live if r["posted"]]), "live": live,
             "views": sum(r["views"] for r in live), "uninvited": [r for r in live if r["wait"] and not r["joined"]],
@@ -406,6 +408,9 @@ class Workspace(BrandChannel):
             if verb == "paid":
                 booking._brand_paid()
                 return self._back(here, message=_("Marked as paid."))
+            if verb == "have":
+                booking._brand_has()
+                return self._back(here, message=_("Marked as received."))
             if verb == "drop":
                 campaign._own_drop(booking.partner_id)
                 return self._back(here, message=_("Taken off this campaign."))

@@ -5,14 +5,14 @@ give the new link; three days later the team and the brand hear it too, and the 
 
 A brand that wants to can pay by views. Every creator's promise is a share of what their posts usually get, fixed with the offer. Short on the results day, a post gets a second week
 and the higher number counts. What is still missing comes off the price, for the creator and for the brand alike, down to a floor. Nobody can promise what can't be counted from
-outside (Stories, photos, XiaoHongShu, Facebook), so there the price is fixed.
+outside (Stories, LIVEs, photos, XiaoHongShu, Facebook), so there the price is fixed.
 """
 from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, links, notes, words
+from ..services import config, links, makes, notes, words
 
 STAYS = (30, 90, 365)   # days a post stays up, to choose from
 QUIETS = (14, 30, 60)   # days without a competitor
@@ -247,7 +247,7 @@ class KolPostPromise(models.Model):
     @api.depends("posted_on", "content_format", "campaign_id.stay_days")
     def _compute_stay_until(self):
         for post in self:
-            post.stay_until = post.posted_on + timedelta(days=post.campaign_id.stay_days or 30) if post.posted_on and post.content_format != "story" else False
+            post.stay_until = post.posted_on + timedelta(days=post.campaign_id.stay_days or 30) if post.posted_on and post.content_format not in makes.OVER else False
 
     def _track(self, exact=False):
         seen = super()._track(exact)
