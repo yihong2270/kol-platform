@@ -51,9 +51,10 @@
         /** A class for as long as the act is between two moments. */
         while(el, name, start, end = Infinity) { this.each.push((t) => el.classList.toggle(name, t >= start && t < end)); }
 
-        /** The words of a heading rise out of their line one by one, and leave the same way. */
+        /** The words of a heading rise out of their line one by one, and leave the same way. Before and after, a screen reader still finds them. */
         say(box, start, end) {
             const words = all(".lp-word > span", box), under = all("p, a, small", box).filter((el) => !el.closest(".lp-word"));
+            this.each.push((t) => { box.style.opacity = t >= start && (!end || t < end + .5) ? "" : "0"; });
             words.forEach((word, i) => this.move(word, "translate", [start + i * .05, "0 125%"], [start + .3 + i * .05, "0 0"], ...(end ? [[end + i * .03, "0 0"], [end + .2 + i * .03, "0 -125%", FALL]] : [])));
             under.forEach((el, i) => {
                 this.move(el, "translate", [start + .14 + i * .07, "0 40px"], [start + .44 + i * .07, "0 0"], ...(end ? [[end, "0 0"], [end + .2, "0 -40px", FALL]] : []));
@@ -295,7 +296,7 @@
     one(".lp-gantt").insertAdjacentHTML("beforebegin", '<div class="lp-now" aria-hidden="true"></div>');
     all(".lp-gantt i").forEach((bar) => { const done = document.createElement("span"); done.className = "lp-done"; done.dataset.name = one(":scope > span:not([class])", bar).textContent; bar.append(done); });
     // On paper, and for whoever turns motion off meanwhile, everything stands still again.
-    const still = () => { body.classList.remove("is-film", "is-away", "is-solid", "is-under", "is-night", "is-end"); acts.forEach((act) => { act.runs.forEach((run) => run.cancel()); act.runs = []; act.each = []; }); all(".lp-film [style*=visibility], .lp-end [style*=visibility]").forEach((el) => { el.style.visibility = ""; }); hero.style.opacity = hero.style.pointerEvents = ""; };
+    const still = () => { body.classList.remove("is-film", "is-away", "is-solid", "is-under", "is-night", "is-end"); acts.forEach((act) => { act.runs.forEach((run) => run.cancel()); act.runs = []; act.each = []; }); all(".lp-film [style*=visibility], .lp-end [style*=visibility]").forEach((el) => { el.style.visibility = ""; }); all(".lp-say").forEach((el) => { el.style.opacity = ""; }); hero.style.opacity = hero.style.pointerEvents = ""; };
     const start = () => { if (innerHeight < 480) { still(); } else { body.classList.add("is-film"); lay(); } };  // a phone on its side is too low for a stage
     start();
     addEventListener("beforeprint", still); addEventListener("afterprint", start);

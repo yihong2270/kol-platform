@@ -11,6 +11,7 @@
         <meta t-if="refresh" http-equiv="refresh" t-att-content="refresh"/>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </head>
     <body class="kp ia">
         <t t-call="ittify_kol.app_chrome"/>
@@ -21,7 +22,6 @@
             <t t-out="0"/>
         </main>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/app*"},{"not":{"href_matches":"/app*campaign=*"}},{"not":{"href_matches":"/*/talk/*"}}]},"eagerness":"moderate"}]}</script>
-        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
     </template>

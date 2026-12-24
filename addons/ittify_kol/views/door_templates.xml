@@ -15,6 +15,8 @@
         <t t-if="card_title" t-call="ittify_kol.share_card"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script t-if="turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </head>
     <body t-attf-class="kp ka is-#{kind or 'none'}">
         <header t-attf-class="ka-side #{'has-picture' if picture else ''}">
@@ -23,8 +25,6 @@
             <div class="ka-scene" aria-hidden="true"><t t-if="picture" t-out="picture"/><t t-else="" t-call="ittify_kol.nine_watching"/></div>
         </header>
         <main id="main" t-attf-class="ka-form #{form_class or ''}"><t t-out="0"/></main>
-        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
-        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
     </template>

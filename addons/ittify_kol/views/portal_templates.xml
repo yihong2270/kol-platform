@@ -10,6 +10,7 @@
         <title><t t-out="page_title"/> | InstaKOL</title>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/portal.js?v=#{static_v}"/>
     </head>
     <body class="kp">
         <t t-call="ittify_kol.portal_chrome"/>
@@ -21,7 +22,6 @@
             <t t-out="0"/>
         </main>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/my/kol*"},{"not":{"href_matches":"/my/kol/lang/*"}},{"not":{"href_matches":"/my/kol/connect/*"}},{"not":{"href_matches":"/*/talk"}}]},"eagerness":"moderate"}]}</script>
-        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/portal.js?v=#{static_v}"/>
     </body>
 </html>
     </template>

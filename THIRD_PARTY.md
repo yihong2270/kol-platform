@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | `addons/muk_web_theme`, `muk_web_appsbar`, `muk_web_chatter`, `muk_web_colors`, `muk_web_dialog` | MuK Backend Theme | https://github.com/muk-it/odoo-modules, branch 18.0, commit 591f8ce | 18.0.1.x | LGPL-3 |
 | `addons/queue_job` | OCA Job Queue | https://github.com/OCA/queue, branch 18.0, commit 45bc009 | 18.0.4.2.1 | LGPL-3 |
-| `addons/ittify_kol/static/fonts/bricolage-grotesque-*.woff2` | Bricolage Grotesque | via @fontsource-variable/bricolage-grotesque 5.3.2 | | SIL OFL 1.1 |
+| `addons/ittify_kol/static/fonts/bricolage-grotesque-*.woff2` (the two `-700` files are smaller cuts, made by `design/fonts.py`) | Bricolage Grotesque | via @fontsource-variable/bricolage-grotesque 5.3.2 | | SIL OFL 1.1 |
 | `addons/ittify_kol/static/fonts/instrument-sans-*.woff2` | Instrument Sans | via @fontsource-variable/instrument-sans 5.3.1 | | SIL OFL 1.1 |
 
 Copied unchanged, apart from removing tests and store screenshots. To update one, copy the new folder over the old.

@@ -10,11 +10,11 @@
         <title>Sign in | InstaKOL</title>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
     </head>
     <body class="kp ka">
         <t t-call="ittify_kol.auth_side"/>
         <main id="main" class="ka-form"><t t-out="0"/></main>
-        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
     </body>
 </html>
     </template>

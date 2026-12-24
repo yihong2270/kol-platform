@@ -159,6 +159,11 @@ def main():
     calm("the landing page", page, words=170)
     film = [visitor.get(html.unescape(src)) for src in re.findall(r'<script[^>]+src="([^"]+landing\.js[^"]*)"', page.text)]
     check("its film is there, and only there", len(film) == 1 and film[0].status_code == 200 and "data-lp-film" in page.text and "landing.js" not in visitor.get("/brand/signup").text)
+    late = [path for who, path in ((visitor, "/brand"), (visitor, "/join"), (visitor, "/brand/signup"), (kol, "/my/kol"), (staff, "/app"))
+            for tag in re.findall(r'<script[^>]+src="/ittify_kol/[^>]*>', who.get(path).text.partition("</head>")[2] or "<script src=\"/ittify_kol/no head\">")]
+    check("nothing is drawn before the scripts that change it", not late and 'blocking="render"' in page.text, late)
+    fonts = set(re.findall(r'url\("?(/ittify_kol/static/fonts/[^")]+)', "".join(styles)))
+    check("the fonts are there", len(fonts) == 3 and all(visitor.get(f).status_code == 200 for f in fonts), sorted(fonts))
     for name, path, words in (("choosing a door", "/login", 30), ("the brands' door", "/brand/login", 40), ("the creators' door", "/creator/login", 40), ("the team's door", "/team/login", 30),
                               ("signing up", "/brand/signup?product=Glow+Serum&budget=5000", 60), ("bringing a list", "/brand/signup?then=creators", 50), ("joining, all three steps", "/join", 190)):
         calm(name, visitor.get(path), words=words)

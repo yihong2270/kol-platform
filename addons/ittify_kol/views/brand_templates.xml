@@ -15,6 +15,11 @@
         <t t-call="ittify_kol.share_card"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script t-if="turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>
+        <!-- They change what is on the page (one step of a form, the film on the front page), so nothing is drawn before they ran: or it would all jump. -->
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
+        <script t-if="page_class == 'is-land'" defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/landing.js?v=#{static_v}"/>
+        <script t-if="brand or practice" defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
+        <script t-if="page_class == 'is-calendar'" defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/calendar.js?v=#{static_v}"/>
     </head>
     <body t-attf-class="kp kb #{page_class or ''}">
         <a class="kp-skip" href="#main">Skip to content</a>
@@ -55,9 +60,6 @@
             <a t-if="not brand" href="/join">Join as a creator</a><a href="/directory/all" rel="nofollow" tabindex="-1" aria-hidden="true" class="kb-trap">Directory</a>
         </div></footer>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}},{"not":{"href_matches":"/*/talk/*"}}]},"eagerness":"moderate"}]}</script>
-        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
-        <script t-if="page_class == 'is-land'" defer="defer" t-attf-src="/ittify_kol/static/src/portal/landing.js?v=#{static_v}"/>
-        <script t-if="brand or practice" defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>
     </template>

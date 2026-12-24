@@ -91,7 +91,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 - Every campaign has its own drawing, picked from its product by `picture()` in `services/words.py` (`campaign._picture()`), and it's the same one on the brand's, the creator's and the team's pages and in the report. New kinds of products get a new one in `design/art/posts.py`.
 - The colour of a door says whose it is: lime for brands, coral for creators, ink for the team.
 - The logo is the word InstaKOL and nothing else. No cat, no icon next to it.
-- Bricolage Grotesque 700 for headings. Instrument Sans for everything else.
+- Bricolage Grotesque 700 for headings, and no other weight. Instrument Sans for everything else.
 - Time and money are drawn as bars: flat, square-ish (6px corners), each with its own label ("1 of 3 posted"). No outlines, stripes, diamonds or legends.
 - Plain short sentences, sentence case, buttons that say what happens. No exclamation marks.
 
@@ -167,6 +167,8 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - Nobody can switch off the login they're using, not even with `sudo()`: `_leave()` runs as `with_user(SUPERUSER_ID)`. A person with a closed login is only found with `active_test=False`, and only archived with `active_test=True`.
 - `data-ia-confirm` and other `data-` words aren't translated. In a page that has languages, put them in a `<t t-set>` body and use `t-att-data-ia-confirm`.
 - A phrase from Python needs `#. odoo-python` above it in the `.po` file, or Odoo leaves it in English.
+- A script that changes what is on the page (one step of a form, the calendar, the film) stands in the `<head>` with `defer` and `blocking="render"`: nothing is drawn before it ran, so nothing jumps. At the end of the body it would.
+- The heading font on the site has one weight, 700 (`design/fonts.py` cuts it out of the full one). The families "Text Before" and "Heading Before" are fonts a phone already has, stretched to the width of ours: measure them again when a font changes.
 - Browsers fetch pages ahead. Opening a talk marks it as read, so `/*/talk/*` is left out of the speculation rules and answers 503 to `Sec-Purpose: prefetch`. Do the same for any page that changes something by being opened.
 
 ## Test before pushing

@@ -59,16 +59,16 @@
                 <h2>Creators</h2>
                 <div class="kr-table" tabindex="0" role="region" aria-label="Creators">
                     <table>
-                        <thead><tr><th>Creator</th><th class="kr-wide">Account</th><th class="n">Followers</th><th class="n">Posts</th><th class="n">Views</th><th class="n">Engagements</th><th class="n">Rate</th></tr></thead>
+                        <thead><tr><th>Creator</th><th class="kr-wide">Account</th><th class="n kr-wide">Followers</th><th class="n kr-wide">Posts</th><th class="n">Views</th><th class="n kr-wide">Engagements</th><th class="n kr-wide">Rate</th></tr></thead>
                         <tbody>
                             <tr t-foreach="creators" t-as="creator">
-                                <td><b t-out="creator['name']"/><small t-foreach="creator['accounts']" t-as="account" class="kr-thin"><t t-out="account['platform']"/><t t-if="account['handle']"> @<t t-out="account['handle']"/></t></small></td>
+                                <td><b t-out="creator['name']"/><small t-foreach="creator['accounts']" t-as="account" class="kr-thin"><t t-out="account['platform']"/><t t-if="account['handle']"> @<t t-out="account['handle']"/></t></small><small t-if="creator['followers']" class="kr-thin"><t t-out="creator['followers']"/> followers</small></td>
                                 <td class="kr-wide"><t t-foreach="creator['accounts']" t-as="account"><t t-if="not account_first">, </t><t t-out="account['platform']"/><t t-if="account['handle']"> @<t t-out="account['handle']"/></t></t></td>
-                                <td class="n" t-out="creator['followers']"/>
-                                <td class="n" t-out="creator['posts']"/>
-                                <td class="n"><b t-out="creator['views']"/></td>
-                                <td class="n" t-out="creator['engagements']"/>
-                                <td class="n" t-out="creator['rate']"/>
+                                <td class="n kr-wide" t-out="creator['followers']"/>
+                                <td class="n kr-wide" t-out="creator['posts']"/>
+                                <td class="n"><b t-out="creator['views']"/><small t-if="str(creator['posts']) != '1'" class="kr-thin"><t t-out="creator['posts']"/> posts</small><small class="kr-thin"><t t-out="creator['engagements']"/> engagements</small></td>
+                                <td class="n kr-wide" t-out="creator['engagements']"/>
+                                <td class="n kr-wide" t-out="creator['rate']"/>
                             </tr>
                         </tbody>
                     </table>
@@ -79,14 +79,14 @@
                 <h2>Posts</h2>
                 <div class="kr-table" tabindex="0" role="region" aria-label="Posts">
                     <table>
-                        <thead><tr><th>Post</th><th>Creator</th><th>Date</th><th class="n">Views</th><th t-foreach="numbers" t-as="x" class="n" t-out="x[0]"/></tr></thead>
+                        <thead><tr><th>Post</th><th class="kr-wide">Creator</th><th class="kr-wide">Date</th><th class="n">Views</th><th t-foreach="numbers" t-as="x" t-attf-class="n#{'' if x_first else ' kr-wide'}" t-out="x[0]"/></tr></thead>
                         <tbody>
                             <tr t-foreach="posts" t-as="post">
-                                <td><a t-att-href="post['url']" target="_blank" rel="noopener"><span t-attf-class="kp-plat is-#{post['code']}" t-out="post['platform']"/> <t t-out="post['format']"/></a></td>
-                                <td><t t-out="post['creator']"/><small t-if="stages and post['stage']" t-out="post['stage']"/></td>
-                                <td class="kr-day" t-out="post['date']"/>
+                                <td><a t-att-href="post['url']" target="_blank" rel="noopener"><span t-attf-class="kp-plat is-#{post['code']}" t-out="post['platform']"/> <t t-out="post['format']"/></a><small class="kr-thin"><t t-out="post['creator']"/><t t-if="stages and post['stage']">, <t t-out="post['stage']"/></t><t t-if="post['date']">, <t t-out="post['date']"/></t></small></td>
+                                <td class="kr-wide"><t t-out="post['creator']"/><small t-if="stages and post['stage']" t-out="post['stage']"/></td>
+                                <td class="kr-day kr-wide" t-out="post['date']"/>
                                 <td class="n"><b t-out="post['views']"/></td>
-                                <td t-foreach="numbers" t-as="x" class="n" t-out="post[x[1]]"/>
+                                <td t-foreach="numbers" t-as="x" t-attf-class="n#{'' if x_first else ' kr-wide'}" t-out="post[x[1]]"/>
                             </tr>
                         </tbody>
                     </table>

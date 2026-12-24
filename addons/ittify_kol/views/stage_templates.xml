@@ -19,7 +19,7 @@
     <!-- ============================================================ making one -->
     <template id="brand_calendar" name="Calendar: design the campaign">
         <t t-call="ittify_kol.brand_shell">
-            <t t-set="page_title">Design your campaign</t><t t-set="tab">home</t>
+            <t t-set="page_title">Design your campaign</t><t t-set="tab">home</t><t t-set="page_class" t-value="'is-calendar'"/>
             <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}/edit" t-if="campaign.designing and not campaign.is_own and not practice">Your brief</a><a t-elif="not campaign.designing" class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/><a t-else="" class="kp-back" href="/brand">Campaigns</a>
             <h1 class="kb-title">Design your campaign</h1>
             <p class="kb-sub kc-lead" id="kc-how" hidden="hidden">Drag a block to move it. Pull its edge to make it longer.</p>
@@ -52,7 +52,6 @@
             </form>
             <button class="kb-paybar is-wide" form="kc" name="do" value="save" data-for="#pay .kp-btn-hot"><span id="kc-foot"><b>Your calendar</b></span><i><t t-if="campaign.is_own">Save it</t><t t-elif="campaign.designing">Find my creators</t><t t-else="">Update my plan</t></i></button>
             <script type="application/json" id="kc-data" t-out="data"/>
-            <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/calendar.js?v=#{static_v}"/>
         </t>
     </template>
 

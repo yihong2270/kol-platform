@@ -14,16 +14,21 @@
 
 @view-transition { navigation: auto; }
 
-@font-face {
-    font-family: "Bricolage Grotesque";
-    src: url("/ittify_kol/static/fonts/bricolage-grotesque-latin-standard-normal.woff2") format("woff2");
-    font-weight: 200 800; font-stretch: 75% 100%; font-display: swap;
-}
+// The one weight headings have. The narrow file is for letters that widen in the film, and only fetched there. The full font is what design/nine draws the logo with.
+@font-face { font-family: "Bricolage Grotesque"; src: url("/ittify_kol/static/fonts/bricolage-grotesque-700.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "Bricolage Grotesque"; src: url("/ittify_kol/static/fonts/bricolage-grotesque-700-narrow.woff2") format("woff2"); font-weight: 700; font-stretch: 75% 99.9%; font-display: swap; }
 @font-face {
     font-family: "Instrument Sans";
     src: url("/ittify_kol/static/fonts/instrument-sans-latin-wght-normal.woff2") format("woff2");
     font-weight: 400 700; font-display: swap;
 }
+// Fonts phones and laptops already have, stretched to the width of ours: nothing moves when ours arrive.
+@font-face { font-family: "Text Before"; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); font-weight: 400 500; size-adjust: 100.9%; ascent-override: 96.2%; descent-override: 24.8%; line-gap-override: 0%; }
+@font-face { font-family: "Text Before"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 600 700; size-adjust: 97%; ascent-override: 100%; descent-override: 25.8%; line-gap-override: 0%; }
+@font-face { font-family: "Text Before Too"; src: local("Roboto"), local("Roboto-Regular"); font-weight: 400 500; size-adjust: 101.5%; ascent-override: 95.5%; descent-override: 24.6%; line-gap-override: 0%; }
+@font-face { font-family: "Text Before Too"; src: local("Roboto Bold"), local("Roboto-Bold"); font-weight: 600 700; size-adjust: 102.8%; ascent-override: 94.3%; descent-override: 24.3%; line-gap-override: 0%; }
+@font-face { font-family: "Heading Before"; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); font-weight: 700; size-adjust: 98.2%; ascent-override: 94.7%; descent-override: 27.5%; line-gap-override: 0%; }
+@font-face { font-family: "Heading Before Too"; src: local("Roboto Bold"), local("Roboto-Bold"); font-weight: 700; size-adjust: 104.1%; ascent-override: 89.3%; descent-override: 25.9%; line-gap-override: 0%; }
 
 $ink: #1A1918;
 $ink-soft: #34312D;
@@ -46,8 +51,8 @@ $bad: #C2371A;
 $bad-bg: #FFE6DF;
 
 $cjk: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei";
-$text: "Instrument Sans", system-ui, -apple-system, "Segoe UI", $cjk, sans-serif;
-$display: "Bricolage Grotesque", "Instrument Sans", system-ui, $cjk, sans-serif;
+$text: "Instrument Sans", "Text Before", "Text Before Too", system-ui, -apple-system, "Segoe UI", $cjk, sans-serif;
+$display: "Bricolage Grotesque", "Heading Before", "Heading Before Too", system-ui, $cjk, sans-serif;
 
 $nav-h: 64px;
 $wide: 800px;
@@ -221,7 +226,7 @@ a.kp-row:hover { background: $paper; }
     .kp-row-stage { margin-top: 6px; color: $ink; font-weight: 600; }
 }
 .kp-row-side { text-align: right; display: flex; flex-direction: column; align-items: flex-end; small { font-size: 13px; color: $muted; } }
-.kp-amount { font: 600 18px/1.2 $display; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.kp-amount { font: 700 18px/1.2 $display; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .kp-money {
     display: flex; flex-wrap: wrap; gap: 6px 28px; padding: 18px; background: $surface; border: 1px solid $line; border-radius: 14px; text-decoration: none; color: $muted;
@@ -430,7 +435,7 @@ a.kp-row:hover { background: $paper; }
     & + .kp-facts, & + .kp-parts { margin-top: 0; border-top: 0; }
 }
 .kp-next .kp-parts + .kp-facts { margin-top: 0; border-top: 0; }
-.kp-parts { margin-top: 14px; border-top: 1px solid rgba(#fff, .22); li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; padding: 12px 0; border-bottom: 1px solid rgba(#fff, .22); } span { grid-row: 2; font-size: 15px; color: rgba(#fff, .78); } em { font: 600 17px/1.3 $display; font-style: normal; font-variant-numeric: tabular-nums; } }
+.kp-parts { margin-top: 14px; border-top: 1px solid rgba(#fff, .22); li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 18px; padding: 12px 0; border-bottom: 1px solid rgba(#fff, .22); } span { grid-row: 2; font-size: 15px; color: rgba(#fff, .78); } em { font: 700 17px/1.3 $display; font-style: normal; font-variant-numeric: tabular-nums; } }
 .kp-next .kp-two-ways { flex-direction: row; flex-wrap: wrap; .kp-btn { margin-top: 6px; } .kp-btn-quiet { color: #fff; box-shadow: inset 0 0 0 1.5px rgba(#fff, .7); } }
 .kp-stage {
     margin-top: 12px; border: 1px solid $line; border-radius: 14px; background: $surface; > .kp-steps, > .kp-words { margin: 6px 18px 20px; } > .kp-words { margin-bottom: 0; }

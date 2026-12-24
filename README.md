@@ -217,7 +217,7 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/stage_test.py`: campaigns with stages, day by day from the first drawing to the last payment: every group filled inside the budget, one offer for all of it, drafts, results on each post's own day, a stage moved, taken out or added after paying, replacements, no-shows, cancelling halfway, a company's own creators, and the same through a connected app.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
-- Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The public pages score 100 in Lighthouse.
+- Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The front page, joining and the notices score 99 or 100 in every part of Lighthouse, on a phone and a laptop, and nothing jumps while a page loads.
 - 5,000 creators: a plan in under 2 seconds, every staff page in under a second.
 - The whole online purchase against a stand-in for Stripe: sign-up, plan, payment, signed webhook (bad and repeated signatures refused), accept, decline, expiry, replacement, refunds, start and end by date, report.
 - The calendar with a mouse, a finger, a keyboard and no script; a company's own list, invitation, campaign, drafts, posts and app connection, in the smoke test and in a browser. Account proof and official numbers against stand-ins for TikTok, Instagram and Google.

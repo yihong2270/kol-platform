@@ -35,7 +35,7 @@ body.kr { background: #fff; padding-bottom: 0; -webkit-print-color-adjust: exact
 }
 .kr .kr-client { font-weight: 600; color: $muted; font-size: 17px; margin-bottom: 8px; }
 .kr .kr-dates { margin-top: 10px; color: $muted; }
-.kr .kr-headline { margin-top: 36px; max-width: 30em; font: 500 clamp(21px, 2.6vw, 28px)/1.3 $display; letter-spacing: -0.01em; }
+.kr .kr-headline { margin-top: 36px; max-width: 30em; font: 500 clamp(21px, 2.6vw, 28px)/1.3 $text; letter-spacing: -0.01em; }
 .kr .kr-note { margin-top: 14px; max-width: 44em; color: $muted; font-size: 17px; white-space: pre-line; }
 
 // Figures: a ruled row, not a set of cards.
@@ -70,7 +70,7 @@ body.kr { background: #fff; padding-bottom: 0; -webkit-print-color-adjust: exact
 
 @media (max-width: 620px) {
     .kr-bar { grid-template-columns: 1fr auto; .kr-bar-track { grid-column: 1 / 3; grid-row: 2; } .kr-bar-sub { grid-column: 1 / 3; } }
-    .kr .kr-wide { display: none; } .kr .kr-thin { display: block; overflow-wrap: anywhere; } .kr-table td:first-child { min-width: 128px; }
+    .kr .kr-wide { display: none; } .kr .kr-thin { display: block; overflow-wrap: anywhere; } .kr .n .kr-thin { white-space: nowrap; } .kr-table td:first-child { min-width: 128px; }
 }
 
 @media print {

@@ -106,7 +106,7 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 }
 .kb-pic { display: block; width: 40px; height: auto; border-radius: 6px; transition: transform .16s; }  // what the campaign sells, drawn (services/words.py picks it)
 .kb-camps-at .kp-track { max-width: 190px; } .kb-camps-at small { display: block; margin-top: 7px; }
-.kb-camps-sum { text-align: right; b { display: block; font: 600 19px/1.3 $display; font-variant-numeric: tabular-nums; } }
+.kb-camps-sum { text-align: right; b { display: block; font: 700 19px/1.3 $display; font-variant-numeric: tabular-nums; } }
 .kb-hello { display: flex; align-items: center; gap: 20px; margin-top: 14px; > div { min-width: 0; } .kb-pic { flex: none; width: 58px; border-radius: 8px; } .kb-sub { margin-top: 8px; } @media (max-width: 560px) { gap: 14px; .kb-pic { width: 46px; } } }
 @media (max-width: 700px) { .kb .kb-camps a { grid-template-columns: 40px minmax(0, 1fr) auto; column-gap: 14px; } .kb .kb-camps-at { grid-column: 2 / -1; order: 3; } .kb-camps-at small { margin-top: 5px; } }
 
@@ -222,9 +222,9 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 .kb .ws-rows { margin-top: 12px; border-top: 1.5px solid $ink;
     > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 30px; padding: 18px 0; border-bottom: 1px solid $line; &.is-out { opacity: .55; } }
     h3 { font: 700 19px/1.3 $display; letter-spacing: -.01em; a { text-decoration: none; &:hover { text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 4px; } } } .ws-who small { display: block; margin-top: 4px; color: $muted; .kp-chip { margin-left: 8px; } .kp-plat + .kp-plat { margin-left: 12px; } }
-    dl { display: flex; gap: 24px; text-align: right; dt { font-size: 13px; color: $muted; } dd { font: 600 17px/1.3 $display; font-variant-numeric: tabular-nums; input { width: 92px; min-height: 36px; padding: 0 9px; text-align: right; font-size: 15px; } .ia-text { margin-left: 8px; } } }
+    dl { display: flex; gap: 24px; text-align: right; dt { font-size: 13px; color: $muted; } dd { font: 700 17px/1.3 $display; font-variant-numeric: tabular-nums; input { width: 92px; min-height: 36px; padding: 0 9px; text-align: right; font-size: 15px; } .ia-text { margin-left: 8px; } } }
     @media (max-width: 760px) { > li { grid-template-columns: 1fr; } dl { text-align: left; flex-wrap: wrap; gap: 8px 22px; } } }
-.kb .ws-jobs { grid-column: 1 / -1; margin-top: 6px; > li { display: grid; grid-template-columns: minmax(0, 1fr) auto 130px; gap: 6px 20px; align-items: center; padding: 11px 0; border-top: 1px solid $line; &.is-out { opacity: .55; } } b, small { display: block; } small { color: $muted; font-size: 14px; } .ws-job-fee { grid-column: 3; text-align: right; font: 600 16px/1.3 $display; font-variant-numeric: tabular-nums; input { width: 100px !important; min-height: 38px !important; padding: 0 10px; text-align: right; font-size: 15px; } .ia-text { margin-left: 8px; } }
+.kb .ws-jobs { grid-column: 1 / -1; margin-top: 6px; > li { display: grid; grid-template-columns: minmax(0, 1fr) auto 130px; gap: 6px 20px; align-items: center; padding: 11px 0; border-top: 1px solid $line; &.is-out { opacity: .55; } } b, small { display: block; } small { color: $muted; font-size: 14px; } .ws-job-fee { grid-column: 3; text-align: right; font: 700 16px/1.3 $display; font-variant-numeric: tabular-nums; input { width: 100px !important; min-height: 38px !important; padding: 0 10px; text-align: right; font-size: 15px; } .ia-text { margin-left: 8px; } }
     @media (max-width: 640px) { > li { grid-template-columns: minmax(0, 1fr) auto; .kp-chip { grid-row: 2; justify-self: start; } } .ws-job-fee { grid-column: 2; } } }
 .kb .ws-to { padding: 0 16px 14px; max-width: 420px; }
 .ws-posts { grid-column: 1 / -1; font-size: 14.5px; color: $muted; li { padding: 3px 0; } button { margin-left: 12px; } }
