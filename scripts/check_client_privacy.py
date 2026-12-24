@@ -162,6 +162,25 @@ def main():
             if WORDS.search(text):
                 problems.append(f"The creator's page for booking {job} mentions '{WORDS.search(text).group(0)}'")
 
+        # Before their yes a creator never reads who a job is for: not on the job, a deal, or a list.
+        me = here[0]["partner_id"][0] if jobs and here else 0
+        said_yes, _err = call(staff, "kol.booking", "search_read", [["partner_id", "=", me], "|", ["is_own", "=", True], ["state", "not in", ["offered", "declined", "cancelled", "shortlisted", "proposed"]]], fields=["campaign_id"])
+        known = {b["campaign_id"][0] for b in said_yes or []}
+        open_book, _err = call(staff, "kol.campaign", "search_read", [["id", "in", list(known)]], fields=["name", "product_name", "client_id"])
+        hidden, _err = call(staff, "kol.campaign", "search_read", [["hide_brand", "=", True], ["is_own", "=", False], ["is_practice", "=", False]], fields=["name", "product_name", "client_id"])
+        board = kol.get(base + "/my/kol/deals").text
+        pages = {path: kol.get(base + path).text for path in ["/my/kol", "/my/kol/deals", "/my/kol/campaigns", *sorted(set(re.findall(r'"(/my/kol/deals/\d+)"', board)))]}
+        pages.update({f"/my/kol/booking/{job}": kol.get(f"{base}/my/kol/booking/{job}").text for job in jobs})
+        names = {name for c in hidden or [] if c["id"] not in known for name in (c["name"], c["product_name"], c["client_id"][1].split(",")[0]) if name and len(name) > 4}
+        read = " | ".join(str(name) for c in open_book or [] for name in (c["name"], c["product_name"], c["client_id"][1].split(",")[0]))
+        names = {name for name in names if name not in read}  # the same brand or product on a job they did say yes to
+        for path, page in pages.items():
+            checked += 1
+            text = re.sub(r"<[^>]+>", " ", page.split('id="main"')[-1])
+            for name in names:
+                if re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text):
+                    problems.append(f"{path} names {name} before the creator said yes")
+
     if args.brand_user:
         brand = login(args.brand_user, args.brand_password, "brand", "/brand")
         home = brand.get(base + "/brand").text

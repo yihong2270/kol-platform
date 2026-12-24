@@ -53,6 +53,18 @@ Nothing can be paid, refunded or approved through it, and IC and bank details ar
 11. **Payouts.** Each stage is paid by itself, on the last fixed pay day (the 14th or the 28th, set in Settings) within 30 days of its results being checked, or the working day before when that's a weekend or a holiday. Creators see the day from the offer on. A Campaign manager ticks who to pay and makes a payment run. A second manager approves it (with only one manager, they can approve their own, and it is logged). The Excel for finance opens only for an approved run, with a reference for every transfer. Then the run is marked as paid and creators get an email. A disputed or hand-refunded payment in Stripe holds that campaign's payouts until a manager releases them.
 12. **Once more.** **Run it again** on a finished campaign fills in the same brief, the same calendar and new dates. With a company's own creators, the same people and fees too.
 
+### Open jobs, and who they're for
+
+A brand chooses who picks: InstaKOL (creators can ask too), only InstaKOL, or the brand itself from the creators who ask.
+
+| When | What a creator reads | What the brand reads |
+| --- | --- | --- |
+| Open, or an offer | "A vitamin C serum for dull skin", the kind of brand, what to make, the days, the pay, the area of a visit, and anything not everybody promotes (alcohol, loans, ...) | A number, the platform, the numbers of the account, the jobs done here, why they'd fit, and the price. No name |
+| They said yes | The brand, the product, the whole brief. A day to hand it back without it counting, three times in 90 days | Their name and links |
+| Handed back | Nothing new. Keeping quiet is in the agreement | "Handed back", and who is asked next |
+
+The brand, the product, links and hashtags are taken out of everything before the yes: the page, the email, WhatsApp and connected apps. A competitor who signs up as a creator learns nothing, and nobody can take a brief to someone cheaper. A brand that wants to be seen can switch it off. Creators say in their profile what they never promote and which kind of brand they're under contract with until when. Those jobs never reach them.
+
 ### Agreements
 
 Every yes is kept in the words people saw: a creator's yes to a job or to other dates, a brand's order when it pays, and the terms and privacy notice each person signed up with. An agreement has the posts, dates, fee, pay day, draft rules and ad rights, who said yes, when and from where, and a fingerprint that shows if a letter was changed later. The creator's copy has the fee. The brand's copy never does. Both sides and the team can open and print it. For a creator the team booked by phone, InstaKOL asks for their own yes in the portal.
@@ -215,6 +227,7 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/pick_test.py`: who a plan picks and at what price: Story prices, two accounts, XiaoHongShu, someone who asks for less than usual.
 - `scripts/reader_test.py`: the right numbers out of answers laid out like the real ones from TikTok, Instagram, XiaoHongShu and Claude: a creator's own totals next to a post's, hidden likes, a post that was taken down, no credit left, long scroll captures, an answer that was cut off.
 - `scripts/stage_test.py`: campaigns with stages, day by day from the first drawing to the last payment: every group filled inside the budget, one offer for all of it, drafts, results on each post's own day, a stage moved, taken out or added after paying, replacements, no-shows, cancelling halfway, a company's own creators, and the same through a connected app.
+- `scripts/open_test.py`: what a creator reads before and after a yes in every place, handing a job back in time and too late, who isn't asked, asking for a job, being picked, turned down or the replacement.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
 - Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The front page, joining and the notices score 99 or 100 in every part of Lighthouse, on a phone and a laptop, and nothing jumps while a page loads.

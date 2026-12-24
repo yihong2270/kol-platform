@@ -2,12 +2,14 @@
 
 An ask is not a booking. It becomes one when the brand (or staff) picks it, and the creator still says yes to the offer.
 """
+import re
 from datetime import timedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, makes, notes
+from ..services import config, makes, notes, words
+from .talk import tidy
 
 PLANNING = ("draft", "proposed")
 
@@ -23,11 +25,26 @@ class KolPitch(models.Model):
     group_id = fields.Many2one("kol.group", "Which part of it", ondelete="set null")
     price = fields.Monetary("Creator's price", required=True, help="For everything they'd do on the campaign.")
     currency_id = fields.Many2one(related="campaign_id.currency_id")
-    note = fields.Char(help="Only staff see this: it can give away who the creator is.")
+    note = fields.Char(help="The brand reads it without names, contacts and prices.")
+    turned_down = fields.Boolean("The brand said no", readonly=True)
     state = fields.Selection([("new", "Asked"), ("picked", "Picked"), ("passed", "Not this time"), ("withdrawn", "Withdrawn"), ("changed", "The work changed")],
                              default="new", required=True, index=True)
 
     _sql_constraints = [("one_each", "unique(campaign_id, partner_id)", "You already asked for this one.")]
+
+    def _turn_down(self):
+        """The brand doesn't want this one: not from the list, and not in a plan either. The creator hears it at once and looks further."""
+        for pitch in self.sudo().filtered(lambda p: p.state in ("new", "picked") and p.campaign_id.state in PLANNING):
+            if pitch.campaign_id.booking_ids.filtered(lambda b, p=pitch: b.partner_id == p.partner_id and b.state not in ("cancelled", "declined")):
+                raise UserError(_("They're on your plan. Take them off there."))
+            pitch.write({"state": "passed", "turned_down": True})
+
+    def _note_for_brand(self):
+        """Why they think they fit, without anything that says who they are or what they charge."""
+        self.ensure_one()
+        pitch = self.sudo()
+        said = re.sub(r"(?:RM|MYR)\s?[\d.,]+k?|[\d.,]+k?\s?(?:ringgit|令吉)", words.GAP, tidy(pitch.note or "", {pitch.price})[0], flags=re.I)
+        return words.nameless(said, [pitch.partner_id.name, *(a.handle.lstrip("@") for a in pitch.partner_id.kol_account_ids if a.handle)])
 
     def _work_changed(self):
         """The brand changed what there is to make, so their price was for something else. They can ask again."""
@@ -46,6 +63,7 @@ class KolCampaignDeals(models.Model):
 
     open_deal = fields.Boolean("On the deals board", copy=False, index=True,
                                help="Creators on the roster can see this brief and ask to be on it. They never see the budget.")
+    ask_only = fields.Boolean("The brand picks from those who ask", help="Nobody is planned by itself: the brand chooses from the creators who asked.")
     deal_mailed = fields.Boolean(copy=False)
     pitch_ids = fields.One2many("kol.pitch", "campaign_id")
     pitch_mail_at = fields.Datetime(copy=False)
@@ -145,7 +163,7 @@ class KolCampaignDeals(models.Model):
 
     def _asked(self, partner):
         pitches = self.sudo().pitch_ids
-        return pitches.filtered(lambda p: p.partner_id == partner and p.state in ("new", "picked"))[:1] if pitches else pitches
+        return pitches.filtered(lambda p: p.partner_id == partner and p.state in ("new", "picked", "passed") and not p.turned_down)[:1] if pitches else pitches  # passed: heard no when the plan was paid, and first in line when a place comes free
 
     def _terms(self, partner):
         """Someone who asked is booked on the account and at the price they asked for."""
@@ -179,7 +197,7 @@ class KolCampaignDeals(models.Model):
         """Put a creator who asked onto the plan or the sheet, at their price."""
         self.ensure_one()
         self._require_state(*PLANNING)
-        if pitch.campaign_id != self or pitch.state not in ("new", "passed"):
+        if pitch.campaign_id != self or pitch.state not in ("new", "passed") or pitch.turned_down:
             raise UserError(_("That creator is no longer available."))
         if self.booking_ids.filtered(lambda b: b.partner_id == pitch.partner_id and b.state not in ("cancelled", "declined")):
             raise UserError(_("They're already on this campaign."))
@@ -209,16 +227,29 @@ class KolCampaignDeals(models.Model):
         return booking
 
     def _build_plan(self, keep=None):
+        if self.ask_only:  # the plan is whoever the brand picked
+            self.ensure_one()
+            self._require_state("draft")
+            self.booking_ids.filtered(lambda b: b.state == "shortlisted" and not b.is_own and not self._asked(b.partner_id)).unlink()
+            self._match_own()
+            self.sudo().plan_waiting = False
+            self._settle_pitches()
+            return 0
         added = super()._build_plan(keep=keep)
         self._settle_pitches()
         return added
+
+    def _fitting(self, taken):
+        """Whoever the brand said no to stays off its plan. When it picks from those who ask, so does everyone else."""
+        no = self.sudo().pitch_ids.filtered("turned_down").partner_id
+        return [(partner, weight) for partner, weight in super()._fitting(taken | no) if not self.ask_only or self._asked(partner)]
 
     def _settle_pitches(self):
         """Asks follow the plan: on it is picked, off it is still asked, and once the campaign is confirmed the rest hear no."""
         for campaign in self.sudo():
             on = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined")).partner_id
             for pitch in campaign.pitch_ids.filtered(lambda p: p.state in ("new", "picked", "passed")):
-                state = "picked" if pitch.partner_id in on else "new" if campaign.state in PLANNING else "passed"
+                state = "picked" if pitch.partner_id in on else "new" if campaign.state in PLANNING and not pitch.turned_down else "passed"
                 if pitch.state != state:
                     pitch.state = state
 
@@ -253,8 +284,8 @@ class KolCampaignDeals(models.Model):
             taken = gone.get(partner.id, set())
             deals = [c for c in new if c.id not in taken and (good := c._suits(partner)) is not None and (good or not c.niche_ids)][:4]
             if deals:
-                template.sudo().with_context(deals=[{"id": d.id, "name": d.product_name or d.name, "brand": d.client_id.commercial_partner_id.name} for d in deals]
-                                             ).send_mail(partner.id, force_send=False)
+                said = [d.with_context(lang=partner.lang or "en_US") for d in deals]
+                template.sudo().with_context(deals=[{"id": d.id, "name": d._title_for(partner), "brand": d._brand_for(partner)} for d in said]).send_mail(partner.id, force_send=False)
                 partner.kol_deal_mail_at = now
                 cap -= 1
         new.write({"deal_mailed": True})

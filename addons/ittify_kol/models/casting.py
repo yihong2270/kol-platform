@@ -167,6 +167,7 @@ class KolCampaignCasting(models.Model):
                 booked._send_offer()
                 self._join_extra(group, booked.partner_id)
                 notes.post(self, _("%s offered as a replacement.", booked.partner_id.name))
+        self._settle_pitches()
 
     def _sell(self):
         """The campaign is paid (or its own creators can start): what is on the calendar now is what was agreed."""

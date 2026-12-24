@@ -529,16 +529,17 @@ class KolMcp(models.AbstractModel):
 
     def _creator_my_offers(self):
         rows = self.env["kol.booking"].sudo().search([("partner_id", "=", self._me().id), ("state", "in", ("offered", "approved", "posted", "insights_due", "insights_ok", "billed"))], order="id desc")
-        return {"jobs": [{"campaign": b._job_name(), "brand": b.campaign_id.client_id.commercial_partner_id.name, "status": {"offered": "waiting for your answer", "approved": {"none": "send a draft first", "sent": "the brand is looking at your draft", "change": "one change asked, then post it"}.get(b._draft_now(), "post it"), "posted": "posted",
+        return {"note": "Until the creator says yes to an offer, it doesn't say who the brand is.", "jobs": [{"campaign": b._job_name() if b._known() else b._title(), "brand": b._brand(), "good_to_know": b.campaign_id.touchy_ids.mapped("name") or None, "status": {"offered": "waiting for your answer", "approved": {"none": "send a draft first", "sent": "the brand is looking at your draft", "change": "one change asked, then post it"}.get(b._draft_now(), "post it"), "posted": "posted",
                                      "insights_due": "send your insights"}.get(b.state, "payment on the way"),
-                          "you_make": b._you_make(), "fee_rm": b.agreed_fee or b.proposed_rate, "brief": (b.campaign_id.brief or "")[:1500], "say": b.stage_id.words or None, "post_from": self._day(b._from()), "post_by": self._day(b._by()),
+                          "you_make": b._you_make(), "fee_rm": b.agreed_fee or b.proposed_rate, "brief": (b.campaign_id.brief or "")[:1500] if b._known() else None, "say": (b.stage_id.words or None) if b._known() else None, "post_from": self._day(b._from()), "post_by": self._day(b._by()),
                           "draft_by": self._day(b._draft_due()) if b._draft_now() == "none" else None, "may_run_as_an_ad_days": b.campaign_id.ad_days if b._for_ads() else None,
                           "ad_code_needed": bool(b.post_ids.filtered(lambda p: p._wants_code())), "pay_day": self._day(b._paid_on()) if not b.is_own else None, "page": self._url(f"/my/kol/booking/{b.id}")} for b in rows]}
 
     def _creator_open_deals(self):
         partner = self._me()
         found = self.env["kol.campaign"].sudo()._deals_for(partner)[:30]
-        return {"deals": [{"product": c.product_name or c.name, "brand": c.client_id.commercial_partner_id.name, "fits_you": good, "brief": (c.brief or "")[:800], "post_from": self._day(c.start_date), "post_by": self._day(c.end_date),
+        return {"note": "The brand and its brief show once it picks the creator and the creator says yes.", "deals": [{"what": c._title_for(partner), "brand": c._brand_for(partner), "good_to_know": c.touchy_ids.mapped("name") or None, "fits_you": good,
+                           "work": [p["stages"]._all_say() for p in c._deal_parts(partner)], "brief": (c.brief or "")[:800] if c._known_to(partner) else None, "post_from": self._day(c.start_date), "post_by": self._day(c.end_date),
                            "platforms": c.platform_ids.mapped("name"), "page": self._url(f"/my/kol/deals/{c.id}")} for c, good in found]}
 
     def _creator_my_numbers(self):

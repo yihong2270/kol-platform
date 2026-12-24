@@ -115,5 +115,16 @@ for product, text, want in (
     check(f"{product}: {', '.join(got) or 'nothing'}", got[:1] == [want], got)
 check("a brief that says nothing gets no niche", words.niches("Item 7", "Please make a nice video about it for our followers.", every) == [])
 check("only niches the team uses", words.niches("Glow Serum", "A serum for dull skin", ["Food"]) == [])
+
+print("What a creator has to know, and what they don't read yet")
+for text, want in (("Craft beer from Shah Alam", ["alcohol"]), ("No alcohol, halal certified", []), ("Alcohol-free toner", []), ("Bak kut teh in Klang", ["nothalal"]), ("Pinjaman peribadi", ["money"]),
+                   ("清酒面膜", ["alcohol"]), ("A 20 minute treatment at our clinic", ["medicine"]), ("Kurus dalam 7 hari", ["slimming"]), ("A serum for dull skin", [])):
+    check(f"{text}: {', '.join(want) or 'nothing'}", words.touchy(text) == want, words.touchy(text))
+for text, names, product, gone, kept in (
+        ("Lumi's Glow Serum makes skin glow, see lumi.my and #GlowWithLumi", ["Lumi Beauty Sdn Bhd"], "Glow Serum 30ml", ("Lumi", "lumi", "Glow Serum"), "makes skin glow"),
+        ("A night cream for dry skin", ["Lumi Beauty Sdn Bhd"], "Night cream 50ml", (), "A night cream for dry skin"),
+        ("A malt drink for kids", ["Nestle (M) Berhad"], "Milo Kosong", (), "A malt drink for kids")):
+    seen = words.nameless(text, names, product)
+    check(f"without its names: {seen}", kept in seen and not any(g in seen for g in gone), seen)
 print("\nAll good" if not bad else f"\n{len(bad)} went wrong: {bad}")
 raise SystemExit(bool(bad))

@@ -138,7 +138,8 @@ class ResPartnerLeaving(models.Model):
             Booking = self.env["kol.booking"].sudo()
             jobs = Booking.search([("partner_id", "=", partner.id), ("campaign_id.is_practice", "=", False), ("state", "not in", ("shortlisted", "proposed", "cancelled"))], order="id")
             bank = partner.bank_ids.filtered("active")[:1]
-            me += [["City", partner.kol_location], ["Languages", ", ".join(partner.kol_language_ids.mapped("name"))], ["Niches", ", ".join(partner.kol_niche_ids.mapped("name"))], ["Delivery address", partner.kol_ship_to],
+            me += [["City", partner.kol_location], ["Languages", ", ".join(partner.kol_language_ids.mapped("name"))], ["Niches", ", ".join(partner.kol_niche_ids.mapped("name"))], ["Doesn't promote", ", ".join(partner.kol_never_ids.mapped("name"))],
+                   ["Under contract for", ", ".join(partner.kol_tied_ids.mapped("name")) + (f", until {partner.kol_tied_until}" if partner.kol_tied_until else "")], ["Delivery address", partner.kol_ship_to],
                    ["Name as in IC", partner.kol_legal_name], ["IC number", partner.kol_ic_number], ["Bank", bank.bank_id.name], ["Account number", bank.acc_number], ["Account holder", bank.acc_holder_name],
                    ["Joined", when(partner.create_date)], ["Privacy consent for payment details", when(partner.kol_privacy_consent_at)], ["Email about deals", "on" if partner.kol_deal_mail else "off"], ["WhatsApp about jobs", "on" if partner.kol_whatsapp else "off"]]
             states = {"offered": "Offer", "declined": "Ended", "approved": "Booked", "posted": "Posted", "insights_due": "Insights due", "insights_ok": "Results in", "billed": "To be paid", "paid": "Paid"}
@@ -146,7 +147,7 @@ class ResPartnerLeaving(models.Model):
                 ("Accounts", ["Platform", "Name", "Link", "Followers", "Usual views", "Your prices"], [
                     [platforms.get(a.platform), a._shown(), a.profile_url, a.followers, a.median_views, ", ".join(f"{r.content_format}: {r.price:,.0f}" for r in partner.kol_rate_ids if r.platform == a.platform)] for a in partner.kol_account_ids]),
                 ("Jobs", ["Campaign", "For", "What", "From", "To", "Status", "Fee", "Paid on"], [
-                    [b.campaign_id.name, b.campaign_id.client_id.commercial_partner_id.name, b.deliverables, str(b._from() or ""), str(b._by() or ""), states.get(b.state, b.state), b.agreed_fee or b.proposed_rate, str(b.paid_on or "")] for b in jobs]),
+                    [b._title(), b._brand(), b.deliverables, str(b._from() or ""), str(b._by() or ""), states.get(b.state, b.state), b.agreed_fee or b.proposed_rate, str(b.paid_on or "")] for b in jobs]),
                 ("Posts", ["Campaign", "Link", "Posted on", "Views", "Likes", "Comments", "Reach"], [[p.campaign_id.name, p.url, str(p.posted_on or ""), p.views, p.likes, p.comments, p.reach] for p in jobs.post_ids]),
             ]
             thread = self.env["kol.message"].sudo().search([("partner_id", "=", partner.id)])
@@ -179,7 +180,7 @@ class ResPartnerLeaving(models.Model):
             self.env["mail.message"].sudo().search([("model", "=", "res.partner"), ("res_id", "=", partner.id)]).unlink()
             self.env["ir.attachment"].sudo().search([("res_model", "=", "res.partner"), ("res_id", "=", partner.id), ("res_field", "=", False)]).unlink()
             gone = {"email": False, "phone": False, "mobile": False, "comment": False, "image_1920": False, "function": False, "website": False, "street": False, "street2": False, "city": False, "zip": False,
-                    "vat": False, "kol_tin": False, "kol_sst": False, "kol_brand_note": False, "kol_ship_to": False, "kol_invite_url": False, "signup_type": False}
+                    "vat": False, "kol_tin": False, "kol_sst": False, "kol_brand_note": False, "kol_ship_to": False, "kol_invite_url": False, "signup_type": False, "kol_never_ids": [(5,)], "kol_tied_ids": [(5,)], "kol_tied_until": False}
             partner.write({**{k: v for k, v in gone.items() if k in partner._fields and k not in keep}, **({} if "name" in keep else {"name": GONE_NAME}), "kol_closing": False, "kol_closed_on": fields.Date.context_today(self)})
             partner.with_context(active_test=True).active = False  # Odoo looks for logins that still work, and with that context it would find the closed one
 

@@ -32,7 +32,9 @@ class KolBookingWhatsapp(models.Model):
         """What goes into {{1}}, {{2}} and so on."""
         self.ensure_one()
         campaign, first = self.campaign_id, (self.partner_id.name or "").split(" ")[0]
-        brand = campaign.client_id.commercial_partner_id.name
+        brand = self._brand()
+        if not self._known() and not (self.env.lang or "").startswith("zh"):  # it stands in the middle of a sentence
+            brand = brand[:1].lower() + brand[1:]
         if moment == "offer":
             offer = self._mine().filtered(lambda b: b.state == "offered") or self
             until = format_datetime(self.env, self.offer_deadline, tz=TIMEZONE, dt_format="M月d日 HH:mm" if (self.env.lang or "").startswith("zh") else "EEE d MMM, h:mm a")

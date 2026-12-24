@@ -43,6 +43,7 @@ DEFAULTS = {
     "stripe_api_base": "https://api.stripe.com",
     "min_budget": "1000",
     "offer_hours": "48",
+    "look_hours": "24",  # after a yes: to read who it's for, and hand it back without it counting. 0: none
     "post_grace_days": "3",
     "pay_days": "14, 28",  # of every month; 31 is the last day
     "ad_extra": "20",  # %, for each 30 days a brand may run a post as an ad

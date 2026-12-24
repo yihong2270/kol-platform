@@ -260,6 +260,7 @@ try:
     c.match_cache = {}
     for b in c.booking_ids:
         b.action_kol_accept()
+    c.booking_ids.free_until = False  # the day to look at the brief is over
     c.booking_ids[0]._withdraw("ill")
     env.cr.commit()
     send()

@@ -190,7 +190,10 @@ def read_brief(env, product, description, objective, niche_names, language_names
         "From the brand's product description, choose the creator niches (ONLY from the list given), "
         "the content languages that fit the audience (ONLY from the list given), the audience location, "
         "and write a two-sentence plan for the brand in plain words. Never mention prices. "
-        "Return ONLY JSON: {\"niches\": [str], \"languages\": [str], \"location\": str, \"summary\": str}"
+        "Creators don't learn who the brand is until they say yes, so also write a teaser: one plain line of at most 80 characters that says what the product is, "
+        "without the name of the brand or the product, a link, or a price. "
+        "And say which of these it is, if any: alcohol, nothalal (sold as not halal), slimming (or supplements), medicine (or treatments), money (loans or investing), belief (religion or politics). "
+        "Return ONLY JSON: {\"niches\": [str], \"languages\": [str], \"location\": str, \"summary\": str, \"teaser\": str, \"sensitive\": [str]}"
     )
     text = json.dumps({"product": product, "description": description, "objective": objective,
                        "niche_list": niche_names, "language_list": language_names}, ensure_ascii=False)

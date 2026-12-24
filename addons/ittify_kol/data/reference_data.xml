@@ -24,5 +24,13 @@
         <record id="niche_finance" model="kol.niche"><field name="name">Finance</field></record>
         <record id="niche_automotive" model="kol.niche"><field name="name">Automotive</field></record>
         <record id="niche_home" model="kol.niche"><field name="name">Home and living</field></record>
+
+        <!-- What not every creator promotes. services/words.py finds them in a brief by their codes. -->
+        <record id="touchy_alcohol" model="kol.touchy"><field name="name">Alcohol</field><field name="code">alcohol</field><field name="sequence">1</field></record>
+        <record id="touchy_nothalal" model="kol.touchy"><field name="name">Not halal</field><field name="code">nothalal</field><field name="sequence">2</field></record>
+        <record id="touchy_slimming" model="kol.touchy"><field name="name">Slimming or supplements</field><field name="code">slimming</field><field name="sequence">3</field></record>
+        <record id="touchy_medicine" model="kol.touchy"><field name="name">Medicine or treatments</field><field name="code">medicine</field><field name="sequence">4</field></record>
+        <record id="touchy_money" model="kol.touchy"><field name="name">Loans or investing</field><field name="code">money</field><field name="sequence">5</field></record>
+        <record id="touchy_belief" model="kol.touchy"><field name="name">Religion or politics</field><field name="code">belief</field><field name="sequence">6</field></record>
     </data>
 </odoo>

@@ -13,11 +13,12 @@ from odoo import _, fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
-from ..models.reference import LANGUAGES
+from ..models.blind import LOOKS
+from ..models.reference import LANGUAGES, TIMEZONE
 from ..models.selfserve import ACCEPTED
 from ..services import connect, dates, makes, messaging, notes
-from ..services.roster_csv import ints
-from odoo.tools import format_date
+from ..services.roster_csv import as_date, ints
+from odoo.tools import format_date, format_datetime
 
 from odoo.addons.portal.controllers.portal import CustomerPortal
 
@@ -93,13 +94,17 @@ class KolPortal(CustomerPortal):
         def day(date, pattern="EEE d MMM"):
             return self._day(partner, date, pattern)
 
+        def clock(at):
+            """A moment, on the clock everyone here goes by."""
+            return format_datetime(env, at, tz=TIMEZONE, dt_format="M月d日 EEE HH:mm" if (env.lang or "").startswith("zh") else "EEE d MMM, h:mm a") if at else ""
+
         active = env["res.lang"].sudo().search([("code", "in", [code for code, _label in LANGUAGES])]).mapped("code")
         practice = values["campaign"] if values.get("campaign") and values["campaign"].is_practice else False
         values.update(
             practice=practice, practice_view="creator",
             tab=tab,
             money=money,
-            day=day,
+            day=day, clock=clock,
             compact=compact,
             today=fields.Date.context_today(partner),
             languages=[(code, label) for code, label in LANGUAGES if code in active],
@@ -122,7 +127,7 @@ class KolPortal(CustomerPortal):
             pattern = ("y年" if other_year else "") + "M月d日" + (" EEE" if "EEE" in pattern else "")
         elif other_year:
             pattern += " y"
-        return format_date(request.env, date, date_format=pattern)
+        return format_date(request.env, date, date_format=pattern).replace(" ", "\u00a0")  # "Sat 9" on one line and "Jan" on the next reads badly
 
     def _jobs(self, bookings):
         """One row for each campaign, however many stages: (what comes next on it, what all of it pays)."""
@@ -139,14 +144,15 @@ class KolPortal(CustomerPortal):
 
         for booking in bookings:
             campaign, stage = booking.campaign_id, booking.stage_id
-            who, job, here = campaign.client_id.commercial_partner_id.name, stage.name if stage and len(booking._mine()) > 1 else "", f"s{booking.id}" if stage else ""
+            who, name = campaign._brand_for(partner), campaign._title_for(partner)
+            job, here = stage.name if stage and len(booking._mine()) > 1 else "", f"s{booking.id}" if stage else ""
             if booking.state == "offered":
                 if (campaign.id, "offer") not in seen or not stage:
                     seen.add((campaign.id, "offer"))
                     offered = booking._mine().filtered(lambda b: b.state == "offered")
                     more = stage and booking._mine().filtered(lambda b: b.state not in ("offered", "declined", "cancelled"))
                     hours = max(0, int((booking.offer_deadline - fields.Datetime.now()).total_seconds() // 3600)) if booking.offer_deadline else 48
-                    title = _("One more stage: %s", stage.name) if more and len(offered) == 1 else _("More stages: %s", campaign.name) if more else _("New offer: %s", campaign.name)
+                    title = _("One more stage: %s", stage.name) if more and len(offered) == 1 else _("More stages: %s", name) if more else _("New offer: %s", name)
                     note = _("Answer within %s hours.", hours) if hours <= 72 and not booking.is_own else _("Answer by %s.", self._day(partner, booking.offer_deadline))
                     add("offer", booking, title, _("See the offer"), "offer", booking.offer_deadline, -1, "soon", note)
                     todos[-1].update(pay=sum(offered.mapped("proposed_rate")), new=not more)
@@ -306,7 +312,7 @@ class KolPortal(CustomerPortal):
             "banks": MALAYSIAN_BANKS,
             "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env)),
             "symbol": request.env.company.currency_id.symbol, "whatsapp_on": messaging.on(request.env), "can_connect": connect.ready(request.env),
-            "niches": request.env["kol.niche"].sudo().search([]), "talk": request.env["kol.language"].sudo().search([]),
+            "niches": request.env["kol.niche"].sudo().search([]), "touchy": request.env["kol.touchy"].sudo().search([]), "talk": request.env["kol.language"].sudo().search([]),
             "codes": {a.id: a._code() for a in partner.with_context(active_test=False).kol_account_ids if not a.verified_by},
         })
 
@@ -389,7 +395,7 @@ class KolPortal(CustomerPortal):
         return self._kol_render("ittify_kol.portal_booking", "campaigns", {
             "partner": partner,
             "booking": booking, "offer": offer, "jobs": jobs - offer, "gone": booking._mine() - jobs if booking.stage_id else booking.browse(), "parcel": booking._parcel_booking(), "next_job": (jobs - offer)._next_job() if jobs - offer else booking,
-            "campaign": booking.campaign_id, "talk": booking._talk("creator"), "agreements": booking.campaign_id.agreement_ids.filtered(lambda a: a.partner_id == partner and a.kind in ("yes", "dates")).sorted("id"),
+            "campaign": booking.campaign_id, "looks_left": partner.sudo()._kol_looks() < LOOKS, "talk": booking._talk("creator"), "agreements": booking.campaign_id.agreement_ids.filtered(lambda a: a.partner_id == partner and a.kind in ("yes", "dates")).sorted("id"),
             "bank": partner.bank_ids[:1],
             "bank_tail": (partner.bank_ids[:1].acc_number or "")[-4:],
             "platforms": dict(env["kol.post"]._fields["platform"]._description_selection(env)),
@@ -522,7 +528,7 @@ class KolPortal(CustomerPortal):
         return request.redirect("/my/kol?message=" + quote(_("The job is handed back. Thanks for telling us early.")))
 
     @http.route("/my/kol/about", type="http", auth="user", methods=["POST"])
-    def kol_about(self, name="", location="", ship_to="", **kw):
+    def kol_about(self, name="", location="", ship_to="", tied_until="", **kw):
         """What the matching goes by. Creators know this best themselves."""
         partner = self._kol_partner()
         if not partner:
@@ -533,7 +539,8 @@ class KolPortal(CustomerPortal):
             return env[model].sudo().browse(ints(form.getlist(field))[:8]).exists().ids
         partner.sudo().write({
             "name": name.strip()[:80] or partner.sudo().name, "kol_location": location.strip()[:80] or False, "kol_ship_to": ship_to.strip()[:600] or False,
-            "kol_niche_ids": [(6, 0, picked("kol.niche", "niche"))], "kol_language_ids": [(6, 0, picked("kol.language", "language"))], "kol_niche_locked": True})
+            "kol_niche_ids": [(6, 0, picked("kol.niche", "niche"))], "kol_language_ids": [(6, 0, picked("kol.language", "language"))], "kol_niche_locked": True,
+            "kol_never_ids": [(6, 0, picked("kol.touchy", "never"))], "kol_tied_ids": [(6, 0, picked("kol.niche", "tied") if as_date(tied_until) else [])], "kol_tied_until": as_date(tied_until) or False})
         return request.redirect("/my/kol/me?message=" + quote(_("Saved.")) + "#about")
 
     @http.route("/my/kol/booking/<int:booking_id>/upload", type="http", auth="user", methods=["POST"], max_content_length=MOST_AT_ONCE)

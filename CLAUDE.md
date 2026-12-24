@@ -30,6 +30,7 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `models/selfserve.py` | Planning, budget estimate, payment, offers, refunds, the hourly job that runs campaigns |
 | `models/agreements.py`, `controllers/agreements.py`, `views/terms_templates.xml` | What people said yes to, in the words they saw: jobs, other dates, orders, terms, the privacy notice (English, Malay, Chinese) |
 | `models/talk.py`, `controllers/talk.py`, `static/src/portal/talk.js` | Messages between a brand and a creator, and what is taken out of them (`tidy()`) |
+| `models/blind.py` | Who a job is for stays secret until a creator's yes: what they read instead (`_title_for()`, `_brand_for()`, `_picture_for()`), the day to hand it back, and what somebody never promotes (`kol.touchy`) |
 | `models/ads.py` | Running a post as an ad: what it adds to a price, the codes, giving that part back |
 | `models/whatsapp.py`, `services/messaging.py` | WhatsApp next to the emails: six approved texts in three languages (`MOMENTS`) |
 | `models/leaving.py` | A copy of someone's details, closing an account, and what stays for seven years |
@@ -83,6 +84,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 26. Service tax is inside every price a brand sees. Use `_without_tax()` for sales and margin, and `campaign.tax_percent` (kept from the day it was paid), never the setting.
 27. Personal details go through `_leave()` only. Something new that is kept about a person needs a line there, in `_my_copy()` and in the privacy notice.
 28. The terms and the notice describe what the system does. Change them together, in all three languages.
+29. Before a yes a creator never reads the brand, the product, a link or the brief: not on a page, in an email or WhatsApp, in an error, or through a connected app. On anything a creator reads use `booking._title()`, `_brand()` and `_look()`, and `campaign._nameless()` for the brand's own words. Never `campaign.name` or `client_id`.
 
 ## Look and voice
 
@@ -185,12 +187,13 @@ odoo shell -d test --no-http < scripts/pick_test.py
 odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database
 odoo shell -d test --no-http < scripts/stage_test.py     # the same
 odoo shell -d test --no-http < scripts/deal_test.py      # the same: pay days, tax, ads, agreements, messages, leaving, numbers
+odoo shell -d test --no-http < scripts/open_test.py      # the same: what creators read before a yes, asking, being picked, handing back
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...
 python3 scripts/security_test.py --url http://localhost:8069 --db test --staff ... --admin ... --kol ... --brand ...
 ```
 
-`scripts/test_kit.py` is what the stage and deal tests share: a stand-in for Stripe, creators, campaigns, days that pass.
+`scripts/test_kit.py` is what the stage, deal and open-job tests share: a stand-in for Stripe, creators, campaigns, days that pass.
 
 The smoke and privacy tests need `TEAM_TWO_STEP=0` on the server. The security test needs it on (the default). Set `DATA_KEY` to anything locally.
 

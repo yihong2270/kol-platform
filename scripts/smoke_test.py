@@ -450,6 +450,39 @@ def main():
     r = boss.post(f"/brand/c/{plan}", f"/brand/c/{plan}/delete")
     check("and thrown away", f"/brand/c/{plan}" not in boss.get("/brand").text, flash(r))
 
+    print("Who picks, and what stays secret")
+    def words_in(page):
+        return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page.text.split('id="main"')[-1])))
+    secret = [("product", f"Zelora Serum {stamp}")] + brief[1:] + [("budget", "9000"), ("casting", "ask"), ("hide_brand", "1")]
+    r = boss.post("/brand/new", "/brand/new", secret + [("teaser", "Zelora for dull skin")])
+    check("a line that names the product is refused, and nothing typed is lost", "can&#39;t name your brand" in r.text and f"Zelora Serum {stamp}" in r.text, flash(r))
+    hint = f"A serum for dull skin, {stamp[-4:]}"
+    r = boss.post("/brand/new", "/brand/new", secret + [("teaser", hint)])
+    ask = r.url.split("?")[0].rsplit("/", 1)[-1]
+    check("a brand that picks itself waits for who asks", ask.isdigit() and "Creators can ask for this now" in r.text and "Creator A" not in r.text, r.url)
+    calm("waiting for who asks", r)
+    seen = kol.get(f"/my/kol/deals/{ask}")
+    check("a creator it suits finds it", "Ask for this deal" in seen.text, seen.url)
+    check("and reads what it is, not whose it is", hint in seen.text and "Zelora" not in seen.text and "Own Co" not in seen.text, words_in(seen)[:200])
+    calm("a deal", seen)
+    r = kol.post(f"/my/kol/deals/{ask}", f"/my/kol/deals/{ask}", {"price": "800", "note": "I made a video about serum. Call me on 012-3456789, RM 800"})
+    check("asks for it at her own price", "RM 800" in r.text and hint in r.text, flash(r))
+    r = boss.get(f"/brand/c/{ask}")
+    check("the brand reads why, without a number or a fee", "I made a video about serum" in r.text and "3456789" not in r.text and "RM 800" not in words_in(r), words_in(r)[:300])
+    calm("choosing from who asked", r)
+    pitch = (re.search(rf"/brand/c/{ask}/pick/(\d+)", r.text) or [0, "0"])[1]
+    r = boss.post(f"/brand/c/{ask}", f"/brand/c/{ask}/pick/{pitch}")
+    check("adds her, still without a name", "Creator A" in r.text and "1 picked" in words_in(r), flash(r))
+    off = re.search(rf"/brand/c/{ask}/remove/(\d+)", r.text)
+    r = boss.post(f"/brand/c/{ask}", f"/brand/c/{ask}/remove/{off[1]}") if off else r
+    r = boss.post(f"/brand/c/{ask}", f"/brand/c/{ask}/pass/{pitch}")
+    check("and can still say no", f"/pick/{pitch}" not in r.text and "Noted" in flash(r), flash(r))
+    check("which she hears", "Not this time" in kol.get("/my/kol/deals").text)
+    boss.post(f"/brand/c/{ask}", f"/brand/c/{ask}/delete")
+    me = kol.get("/my/kol/me").text
+    never = re.findall(r'name="never" value="(\d+)"[^>]*/><span>([^<]+)', me)
+    check("a creator can say what she never promotes", len(never) == 6, never)
+
     print("Stages on a calendar")
     day = lambda n: (today + datetime.timedelta(days=n)).isoformat()  # noqa: E731
     r = boss.post("/brand/new", "/brand/new", brief + [("budget", "12000"), ("shape", "launch")])

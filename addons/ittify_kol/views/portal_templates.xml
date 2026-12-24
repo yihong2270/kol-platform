@@ -90,9 +90,9 @@
     <template id="portal_booking_row" name="KOL portal: campaign row">
         <t t-set="booking" t-value="job['next']"/>
         <a class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}">
-            <img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{booking.campaign_id._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
+            <img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{booking._look()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
             <span class="kp-row-main">
-                <strong t-out="booking.campaign_id.name"/>
+                <strong t-out="booking._title()"/>
                 <t t-call="ittify_kol.portal_track"/>
                 <small class="kp-row-stage"><t t-if="len(job['all']) &gt; 1 and booking.state != 'offered'"><t t-out="booking.stage_id.name"/>: </t><t t-call="ittify_kol.portal_stage_label"/></small>
             </span>
@@ -118,9 +118,9 @@
                 <p t-else="">No campaigns yet. We'll email you when a brand books you.</p></div>
 
             <section t-if="first" t-attf-class="kp-next is-#{first['urgency']}">
-                <img t-if="first['booking']" class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{first['booking'].campaign_id._picture()}.svg?v=#{static_v}" alt="" width="90" height="160"/>
-                <t t-if="first.get('new')"><p class="kp-next-where">New offer</p><h2 t-out="first['booking'].campaign_id.name"/><p class="kp-next-pay" t-out="money(first['pay'])"/></t>
-                <t t-else=""><p class="kp-next-where" t-if="first['booking'] and first['booking'].campaign_id.name not in first['title']" t-out="first['booking'].campaign_id.name"/><h2 t-out="first['title']"/></t>
+                <img t-if="first['booking']" class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{first['booking']._look()}.svg?v=#{static_v}" alt="" width="90" height="160"/>
+                <t t-if="first.get('new')"><p class="kp-next-where">New offer</p><h2 t-out="first['booking']._title()"/><p class="kp-next-pay" t-out="money(first['pay'])"/></t>
+                <t t-else=""><p class="kp-next-where" t-if="first['booking'] and first['booking']._title() not in first['title']" t-out="first['booking']._title()"/><h2 t-out="first['title']"/></t>
                 <p class="kp-next-due" t-if="first['kind'] == 'insights' and first['due']">
                     <t t-if="first['days'] &lt; 0">Was due <t t-out="day(first['due'])"/>. Payment waits until these are in.</t>
                     <t t-elif="first['days'] == 0">Due today.</t>
@@ -140,8 +140,8 @@
                     <a t-foreach="todos[1:]" t-as="todo" class="kp-row" t-att-href="todo['url']">
                         <span class="kp-row-main">
                             <strong t-out="todo['title']"/>
-                            <small t-if="todo.get('pay')"><t t-out="todo['booking'].campaign_id.client_id.commercial_partner_id.name"/>, <t t-out="money(todo['pay'])"/></small>
-                            <small t-elif="todo['booking']" t-out="todo['booking'].campaign_id.name"/>
+                            <small t-if="todo.get('pay')"><t t-if="todo['booking']._brand() not in todo['title']"><t t-out="todo['booking']._brand()"/>, </t><t t-out="money(todo['pay'])"/></small>
+                            <small t-elif="todo['booking']" t-out="todo['booking']._title()"/>
                         </span>
                         <span class="kp-row-side">
                             <span t-if="todo['kind'] in ('insights', 'draft', 'post') and todo['due']"
@@ -205,10 +205,13 @@
 
     <template id="portal_booking" name="KOL portal: campaign">
         <t t-call="ittify_kol.portal_shell">
-            <t t-set="page_title" t-value="campaign.name"/><t t-set="who" t-value="campaign.client_id.commercial_partner_id.name"/><t t-set="all_jobs" t-value="offer | jobs"/>
+            <t t-set="known" t-value="booking._known()"/><t t-set="page_title" t-value="booking._title()"/><t t-set="who" t-value="booking._brand()"/><t t-set="all_jobs" t-value="offer | jobs"/>
             <a class="kp-back" href="/my/kol/campaigns">Campaigns</a>
-            <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{campaign._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="campaign.name"/>
-                <p class="kp-sub"><t t-out="who"/><t t-if="len(all_jobs.account_id) == 1">, <t t-out="platforms.get(all_jobs.account_id.platform)"/> <t t-out="all_jobs.account_id._shown('@', '')"/></t></p></div></div>
+            <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{booking._look()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="page_title"/>
+                <p class="kp-sub"><t t-if="who != page_title"><t t-out="who"/>, </t><t t-if="len(all_jobs.account_id) == 1"><t t-out="platforms.get(all_jobs.account_id.platform)"/> <t t-out="all_jobs.account_id._shown('@', '')"/></t><t t-else=""><t t-out="', '.join(dict.fromkeys(platforms.get(a.platform) for a in all_jobs.account_id))"/></t></p></div></div>
+            <section t-if="jobs.filtered(lambda b: b._still_free() and b.state == 'approved')" class="kp-open"><h2>It's for <t t-out="who"/></h2>
+                <p>Read the brief below. Not for you after all? Hand it back by <b t-out="clock(jobs[:1].free_until)"/> and it doesn't count against you.</p>
+                <p class="kp-hint">Keep it to yourself, also if you hand it back.</p></section>
             <div class="kp-deal" t-if="jobs">
                 <span class="kp-deal-fee" t-out="money(sum(jobs.mapped('agreed_fee')))"/>
                 <span class="kp-deal-for" t-if="len(jobs) == 1 and jobs.deliverables">for <t t-out="jobs._you_make()"/></span><span class="kp-deal-for" t-elif="len(jobs) &gt; 1">for <t t-out="len(jobs)"/> stages</span>
@@ -227,19 +230,22 @@
                         <div t-if="first.stage_id.draft"><dt>Draft by</dt><dd><t t-out="day(first._draft_due())"/><p>They'd like to see it first</p></dd></div>
                     </t>
                 </dl>
-                <ol t-if="len(offer) &gt; 1" class="kp-parts"><li t-foreach="offer" t-as="job"><b t-out="job.stage_id.name"/><span><t t-out="job._you_make()"/>, <t t-if="job._from() == job._by()"><t t-out="day(job._from(), 'd MMM')"/></t><t t-else=""><t t-out="day(job._from(), 'd MMM')"/> to <t t-out="day(job._by(), 'd MMM')"/></t><t t-if="job.stage_id.draft">. Draft by <t t-out="day(job._draft_due(), 'd MMM')"/></t></span><em t-out="money(job.proposed_rate)"/></li></ol>
+                <ol t-if="len(offer) &gt; 1" class="kp-parts"><li t-foreach="offer" t-as="job"><b><t t-if="known" t-out="job.stage_id.name"/><t t-else="">Part <t t-out="job_index + 1"/></t></b><span><t t-out="job._you_make()"/>, <t t-if="job._from() == job._by()"><t t-out="day(job._from(), 'd MMM')"/></t><t t-else=""><t t-out="day(job._from(), 'd MMM')"/> to <t t-out="day(job._by(), 'd MMM')"/></t><t t-if="job.stage_id.draft">. Draft by <t t-out="day(job._draft_due(), 'd MMM')"/></t></span><em t-out="money(job.proposed_rate)"/></li></ol>
                 <dl class="kp-facts">
                     <div t-if="first.is_own"><dt>Who pays</dt><dd><t t-out="who"/><p>Directly, not through InstaKOL</p></dd></div>
                     <div t-elif="first.payment_due_date"><dt>Pay day</dt><dd><t t-out="day(first.payment_due_date)"/><p t-if="len(offer) == 1">Once your results are approved</p><p t-else="">For the first part, and <t t-out="day(max(offer.mapped('payment_due_date')))"/> for the last. Each once its results are approved</p></dd></div>
+                    <div t-if="campaign.touchy_ids"><dt>Good to know</dt><dd t-out="', '.join(campaign.touchy_ids.mapped('name'))"/></div>
+                    <div t-if="not known and campaign.delivery != 'none'"><dt>The product</dt><dd><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them<t t-if="campaign.visit_area">: <t t-out="campaign.visit_area"/></t></t></dd></div>
                     <div t-if="offer.filtered(lambda b: b._for_ads())"><dt>As an ad</dt><dd><t t-out="campaign.ad_days"/> days<p>They may run your post as an ad. You give them a code once it's up<t t-if="sum(offer.mapped('ad_fee'))">, and <t t-out="money(sum(offer.mapped('ad_fee')))"/> of your fee is for that</t></p></dd></div>
                     <div t-if="first.offer_deadline"><dt>Answer by</dt><dd><t t-out="day(first.offer_deadline)"/><p t-if="not first.is_own">After that it goes to another creator</p></dd></div>
+                    <div t-if="not known"><dt>Who it's for</dt><dd>You see it right after your yes<p t-if="looks_left">The brand, the product and the whole brief. If it isn't for you, you have a day to hand it back.</p><p t-else="">The brand, the product and the whole brief. You've handed a few back lately, so this time it counts.</p></dd></div>
                 </dl>
-                <div class="kp-next-note"><t t-call="ittify_kol.portal_brief"/><t t-foreach="offer.filtered(lambda b: b.stage_id.words)" t-as="job"><p><b t-out="job.stage_id.name"/></p><p class="kp-lines" t-out="job.stage_id.words"/></t></div>
+                <div t-if="known" class="kp-next-note"><t t-call="ittify_kol.portal_brief"/><t t-foreach="offer.filtered(lambda b: b.stage_id.words)" t-as="job"><p><b t-out="job.stage_id.name"/></p><p class="kp-lines" t-out="job.stage_id.words"/></t></div>
                 <form method="post" t-attf-action="/my/kol/booking/#{first.id}/answer" class="kp-form">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div t-if="campaign.delivery == 'ship' and not parcel.ship_state" class="kp-field"><label for="kp-ship">Where should they send the product?</label>
                         <textarea id="kp-ship" name="ship_to" rows="3" maxlength="600" autocomplete="street-address" placeholder="Name, street, postcode, city, state"><t t-out="partner.kol_ship_to or ''"/></textarea>
-                        <small>Only <t t-out="who"/> sees this, and only if you accept.</small></div>
+                        <small><t t-if="known">Only <t t-out="who"/> sees this, and only if you accept.</t><t t-else="">Only the brand sees this, and only if you accept.</t></small></div>
                     <button class="kp-btn kp-btn-hot" type="submit" name="answer" value="accept"><t t-if="len(offer) == 1 and jobs">Accept it</t><t t-elif="len(offer) == 1">Accept the job</t><t t-else="">Accept all <t t-out="len(offer)"/> stages</t></button>
                     <p class="kx-terms">Your yes makes it an agreement, with the <a href="/creator/terms" target="_blank">terms for creators</a>.</p>
                     <details class="kp-decline">
@@ -297,7 +303,7 @@
                 <form class="kp-form" method="post" t-attf-action="/my/kol/booking/#{booking.id}/withdraw"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <input name="reason" type="text" required="required" maxlength="200" placeholder="What happened?" aria-label="What happened?"/>
                     <button class="kp-btn kp-btn-quiet" type="submit">Hand the job back</button></form>
-                <p class="kp-hint"><t t-if="jobs.post_ids">You're still paid for what you've posted. </t>Someone else gets the job. Doing this often means fewer offers.</p>
+                <p class="kp-hint"><t t-if="jobs.post_ids">You're still paid for what you've posted. </t>Someone else gets the job. <t t-if="jobs.filtered(lambda b: b._still_free())">Until <t t-out="clock(jobs.filtered(lambda b: b._still_free())[:1].free_until)"/> it doesn't count against you.</t><t t-else="">Doing this often means fewer offers.</t></p>
             </details>
         </t>
     </template>
@@ -444,7 +450,7 @@
                             <p data-kp-too-big="" hidden="hidden">That's too big. Choose a smaller one.</p>
                             <label class="kp-check">
                                 <input type="checkbox" name="consent" value="1" required="required"/>
-                                <span>These are my own, unedited insights. InstaKOL may share the numbers with <t t-out="campaign.client_id.commercial_partner_id.name"/>.</span>
+                                <span>These are my own, unedited insights. InstaKOL may share the numbers with <t t-out="campaign._house()"/>.</span>
                             </label>
                             <button class="kp-btn" type="submit">Send screenshots</button>
                         </form>
@@ -576,7 +582,7 @@
                 <h2 class="kp-h">Paid straight to you by the brand</h2>
                 <div class="kp-rows">
                     <a t-foreach="direct" t-as="booking" class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}">
-                        <span class="kp-row-main"><strong t-out="booking._job_name()"/><small><t t-out="booking.campaign_id.client_id.commercial_partner_id.name"/><t t-if="booking.own_paid_on">, marked as paid <t t-out="day(booking.own_paid_on)"/></t></small></span>
+                        <span class="kp-row-main"><strong t-out="booking._job_name()"/><small><t t-out="booking._brand()"/><t t-if="booking.own_paid_on">, marked as paid <t t-out="day(booking.own_paid_on)"/></t></small></span>
                         <span class="kp-row-side"><span class="kp-amount" t-out="money(booking.agreed_fee)"/></span>
                     </a>
                 </div>
@@ -632,6 +638,11 @@
                         <div class="kp-field"><label for="a-city">City</label><input id="a-city" name="location" type="text" maxlength="80" t-att-value="partner.kol_location or ''"/></div>
                         <fieldset><legend>What do you post about?</legend><div class="ia-chips"><label t-foreach="niches" t-as="n"><input type="checkbox" name="niche" t-att-value="n.id" t-att-checked="n in partner.kol_niche_ids or None"/><span t-out="n.name"/></label></div></fieldset>
                         <fieldset><legend>Which languages do you post in?</legend><div class="ia-chips"><label t-foreach="talk" t-as="l"><input type="checkbox" name="language" t-att-value="l.id" t-att-checked="l in partner.kol_language_ids or None"/><span t-out="l.name"/></label></div></fieldset>
+                        <fieldset><legend>What do you never promote?</legend><div class="ia-chips"><label t-foreach="touchy" t-as="k"><input type="checkbox" name="never" t-att-value="k.id" t-att-checked="k in partner.kol_never_ids or None"/><span t-out="k.name"/></label></div>
+                            <small>You don't get offers for these.</small></fieldset>
+                        <details class="kb-fold" t-att-open="'open' if partner.kol_tied_until and partner.kol_tied_until &gt;= today else None"><summary>Under contract with a brand<small><t t-if="partner.kol_tied_until and partner.kol_tied_until &gt;= today">Until <t t-out="day(partner.kol_tied_until)"/></t><t t-else="">No</t></small></summary>
+                            <fieldset><legend>No other brands of this kind</legend><div class="ia-chips"><label t-foreach="niches" t-as="n"><input type="checkbox" name="tied" t-att-value="n.id" t-att-checked="n in partner.kol_tied_ids or None"/><span t-out="n.name"/></label></div></fieldset>
+                            <div class="kp-field"><label for="a-tied">Until</label><input id="a-tied" name="tied_until" type="date" t-att-value="partner.kol_tied_until or ''"/></div></details>
                         <div class="kp-field"><label for="a-ship">Delivery address</label><textarea id="a-ship" name="ship_to" rows="3" maxlength="600" autocomplete="street-address" placeholder="Name, street, postcode, city, state"><t t-out="partner.kol_ship_to or ''"/></textarea>
                             <small>For products brands send you. A brand sees it only after you accept its job.</small></div>
                         <button class="kp-btn" type="submit">Save</button>
@@ -707,9 +718,9 @@
                 <div t-if="not deals" class="kp-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>No open deals for your platforms right now.</p></div>
                 <div t-if="deals" class="kp-rows kp-block">
                     <a t-foreach="deals" t-as="d" class="kp-row" t-attf-href="/my/kol/deals/#{d['c'].id}">
-                        <img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{d['c']._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
-                        <span class="kp-row-main"><strong t-out="d['c'].product_name or d['c'].name"/>
-                            <small><t t-out="d['c'].client_id.commercial_partner_id.name"/>, <t t-out="day(d['c'].start_date, 'd MMM')"/> to <t t-out="day(d['c'].end_date, 'd MMM')"/></small>
+                        <t t-set="title" t-value="d['c']._title_for(partner)"/><t t-set="who" t-value="d['c']._brand_for(partner)"/><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{d['c']._picture_for(partner)}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
+                        <span class="kp-row-main"><strong t-out="title"/>
+                            <small><t t-if="who != title"><t t-out="who"/>, </t><t t-out="day(d['c'].start_date, 'd MMM')"/> to <t t-out="day(d['c'].end_date, 'd MMM')"/></small>
                             <small class="kp-row-stage"><t t-if="d['work']"><t t-foreach="d['work']" t-as="work"><t t-if="not work_first"> or </t><t t-out="work"/></t></t><t t-else="" t-out="', '.join(d['c'].platform_ids.mapped('name'))"/><t t-if="d['good']"> <span class="kp-chip is-ok">Fits you</span></t></small></span>
                         <span class="kp-row-side" t-if="d['price']"><span class="kp-amount" t-out="money(d['price'])"/><small>your price</small></span>
                     </a>
@@ -717,7 +728,7 @@
             </t>
             <section t-if="asked" class="kp-block"><h2 class="kp-h">You asked for</h2>
                 <div class="kp-rows"><div t-foreach="asked" t-as="p" class="kp-row">
-                    <span class="kp-row-main"><strong t-out="p.campaign_id.product_name or p.campaign_id.name"/><small><t t-out="p.campaign_id.client_id.commercial_partner_id.name"/>, <t t-out="money(p.price)"/></small></span>
+                    <span class="kp-row-main"><strong t-out="p.campaign_id._title_for(partner)"/><small><t t-out="day(p.campaign_id.start_date, 'd MMM')"/> to <t t-out="day(p.campaign_id.end_date, 'd MMM')"/>, <t t-out="money(p.price)"/></small></span>
                     <span class="kp-row-side"><span t-attf-class="kp-chip #{'is-ok' if p.state == 'picked' else ''}" t-out="pitch_states.get(p.state)"/>
                         <a t-if="p.state == 'changed' and p.campaign_id in [d['c'] for d in deals]" class="kp-textbtn" t-attf-href="/my/kol/deals/#{p.campaign_id.id}">Ask again</a>
                         <form t-if="p.state == 'new'" method="post" action="/my/kol/deals/do"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn" name="action" t-attf-value="withdraw:#{p.id}">Withdraw</button></form></span>
@@ -729,18 +740,21 @@
 
     <template id="portal_deal" name="KOL portal: one deal">
         <t t-call="ittify_kol.portal_shell">
-            <t t-set="page_title" t-value="campaign.product_name or campaign.name"/>
+            <t t-set="known" t-value="campaign._known_to(partner)"/><t t-set="page_title" t-value="campaign._title_for(partner)"/><t t-set="who" t-value="campaign._brand_for(partner)"/>
             <a class="kp-back" href="/my/kol/deals">Deals</a>
-            <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{campaign._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="campaign.product_name or campaign.name"/><p class="kp-sub" t-out="campaign.client_id.commercial_partner_id.name"/></div></div>
+            <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{campaign._picture_for(partner)}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="page_title"/><p t-if="who != page_title" class="kp-sub" t-out="who"/></div></div>
             <dl class="kp-facts">
                 <div><dt>Post between</dt><dd><t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/></dd></div>
                 <div t-if="not staged"><dt>Platforms</dt><dd t-out="', '.join(campaign.platform_ids.mapped('name')) or '-'"/></div>
                 <div t-if="account and not staged"><dt>Your account</dt><dd><t t-out="platforms.get(account.platform)"/> <t t-out="account._shown('@', '')"/></dd></div>
                 <div t-if="staged and len(parts) == 1"><dt>What you'd make</dt><dd><t t-call="ittify_kol.deal_work"><t t-set="part" t-value="parts[0]"/></t></dd></div>
                 <div t-if="campaign.ad_days"><dt>As an ad</dt><dd>They may run your post as an ad for <t t-out="campaign.ad_days"/> days. Count that in your price.</dd></div>
-                <div t-if="campaign.product_url"><dt>Product page</dt><dd><a t-att-href="campaign.product_url if (campaign.product_url or '').startswith('http') else None" target="_blank" rel="noopener noreferrer nofollow">Open it</a></dd></div>
+                <div t-if="campaign.touchy_ids"><dt>Good to know</dt><dd t-out="', '.join(campaign.touchy_ids.mapped('name'))"/></div>
+                <div t-if="not known and campaign.delivery != 'none'"><dt>The product</dt><dd><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them<t t-if="campaign.visit_area">: <t t-out="campaign.visit_area"/></t></t></dd></div>
+                <div t-if="not known"><dt>Who it's for</dt><dd>You see the brand and its brief once they pick you and you say yes</dd></div>
+                <div t-if="known and campaign.product_url"><dt>Product page</dt><dd><a t-att-href="campaign.product_url if (campaign.product_url or '').startswith('http') else None" target="_blank" rel="noopener noreferrer nofollow">Open it</a></dd></div>
             </dl>
-            <p class="kp-brief" t-out="campaign.brief or ''"/>
+            <p t-if="known" class="kp-brief" t-out="campaign.brief or ''"/>
             <section class="kp-next"><h2>Want this one?</h2>
                 <form method="post" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <fieldset t-if="staged and len(parts) &gt; 1" class="kp-ways"><legend>Which part would you do?</legend>

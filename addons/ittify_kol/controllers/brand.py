@@ -21,7 +21,7 @@ from ..models.guard import address
 from ..models.layout import between
 from ..models.life import DELIVERY
 from ..models.selfserve import ACCEPTED
-from ..services import config, links, makes, stripe, turnstile
+from ..services import config, links, makes, stripe, turnstile, words
 from ..services.roster_csv import as_date, ints, number
 from .excel import _Book, _filename, client_safe
 from .portal import compact
@@ -206,6 +206,9 @@ class BrandChannel(http.Controller):
                 return _("Finish your calendar"), False
             if campaign.is_own:
                 return _("Ready to send"), False
+            if campaign.ask_only and not campaign.booking_ids:
+                asked = len(campaign.pitch_ids.filtered(lambda p: p.state == "new"))
+                return ((_("1 creator asked") if asked == 1 else _("%s creators asked", asked)), False) if asked else None
             return None if campaign.plan_waiting or not campaign._plan_ready() else (_("Review and pay"), False)
         going = campaign.booking_ids.filtered(lambda b: b.state in ("approved", "posted"))
         drafts = going.draft_ids.filtered(lambda d: d.state == "sent" and d.booking_id.state == "approved")
@@ -332,13 +335,29 @@ class BrandChannel(http.Controller):
             errors.append(_("Pick at least one platform."))
         if (post.get("product_url") or "").strip() and not links.web(post["product_url"]):
             errors.append(_("The product link doesn't look right. Paste it from your browser."))
+        secret = self._brief_secret(post, product, text, edit)
+        if secret["hide_brand"] and words.GAP in (secret["teaser"] or ""):
+            errors.append(_("The line creators read before their yes can't name your brand, the product or a website."))
+            secret["teaser"] = False
         return {
             "name": product[:80], "product_name": product[:120], "product_url": links.web(post.get("product_url")) or False, "brief": text[:4000],
             "objective": post.get("objective") if post.get("objective") in dict(env["kol.campaign"]._fields["objective"].selection) else "awareness",
             "budget": min(budget, 1_000_000), "start_date": start, "end_date": end, "platform_ids": [(6, 0, platforms.ids)], "language_ids": [(6, 0, languages.ids)],
             "niche_ids": [(6, 0, niches.ids)], "niches_by": "brand" if niches else False,
             "target_location": (post.get("location") or "").strip()[:80] or False, "avoid_brands": (post.get("avoid") or "").strip()[:200] or False,
-            "open_deal": bool(post.get("open_deal")), **self._brief_extra(post, delivery), **env["kol.campaign"].sudo()._ad_choice(post.get("ads"))}, errors
+            **secret, **self._brief_extra(post, delivery), **env["kol.campaign"].sudo()._ad_choice(post.get("ads"))}, errors
+
+    @staticmethod
+    def _brief_secret(post, product, text, edit=None):
+        """Who picks, and what creators read before their yes. What the words of a new brief give away (wine, a loan) is ticked for the brand, which can take it off again."""
+        env = request.env
+        casting = post.get("casting") if post.get("casting") in ("mix", "only", "ask") else "mix"
+        ticked, Campaign = env["kol.touchy"].sudo().browse(ints(request.httprequest.form.getlist("touchy"))).exists(), env["kol.campaign"].sudo()
+        found = Campaign._touchy_in(product, text) - (Campaign._touchy_in(edit.product_name, edit.brief) if edit else ticked.browse())
+        brand = _brand()
+        teaser = words.nameless((post.get("teaser") or "").strip()[:90], [brand.name if brand else ""], product)
+        return {"open_deal": casting != "only", "ask_only": casting == "ask", "hide_brand": bool(post.get("hide_brand")), "teaser": teaser or False,
+                "touchy_ids": [(6, 0, (ticked | found).ids)], "visit_area": (post.get("visit_area") or "").strip()[:80] or False}
 
     @staticmethod
     def _brief_extra(post, delivery):
@@ -365,7 +384,8 @@ class BrandChannel(http.Controller):
         return {
             "ads": str(campaign.ad_days or ""), "after": stage.after_days or "", "draft": "1" if stage.draft else "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
             "budget": f"{campaign.budget:.0f}", "start_date": fields.Date.to_string(campaign.start_date), "end_date": fields.Date.to_string(campaign.end_date),
-            "location": campaign.target_location or "", "avoid": campaign.avoid_brands or "", "open_deal": "1" if campaign.open_deal else "", "must_do": campaign.must_do or "",
+            "location": campaign.target_location or "", "avoid": campaign.avoid_brands or "", "casting": "ask" if campaign.ask_only else "mix" if campaign.open_deal else "only", "teaser": campaign.teaser or "", "hide_brand": "1" if campaign.hide_brand else "",
+            "visit_area": campaign.visit_area or "", "must_do": campaign.must_do or "",
             "must_not": campaign.must_not or "", "delivery": campaign.delivery, "delivery_note": campaign.delivery_note or ""}
 
     def _brief_page(self, errors, form, campaign=None, like=None):
@@ -374,16 +394,17 @@ class BrandChannel(http.Controller):
         chosen = request.httprequest.form
         source = campaign or like
         if source and not errors:
-            picked = source.platform_ids.ids, source.language_ids.ids, source.niche_ids.ids if source.niches_by == "brand" else []
+            picked, touchy = (source.platform_ids.ids, source.language_ids.ids, source.niche_ids.ids if source.niches_by == "brand" else []), source.touchy_ids.ids
         else:
-            picked = ints(chosen.getlist("platform")), ints(chosen.getlist("language")), ints(chosen.getlist("niche"))
+            picked, touchy = (ints(chosen.getlist("platform")), ints(chosen.getlist("language")), ints(chosen.getlist("niche"))), ints(chosen.getlist("touchy"))
         budget = self._budget(form.get("budget"))
         return self._render("ittify_kol.brand_new", {
             "shapes": self._shape_cards(), "drawn": self._drawn(form), "plain": not campaign or bool(campaign._plain()),
             "errors": errors, "form": form, "edit": campaign, "platforms": env["kol.platform"].sudo().search([]), "languages": env["kol.language"].sudo().search([]),
             "niches": env["kol.niche"].sudo().search([]), "picked_niches": picked[2], "objectives": env["kol.campaign"]._fields["objective"].selection, "deliveries": DELIVERY, "earliest": fields.Date.to_string(today + timedelta(days=3)),
             "picked_platforms": picked[0], "picked_languages": picked[1], "estimate": env["kol.campaign"].sudo()._brand_estimate(self._before_ads(budget, form.get("ads"))), "budget": budget,
-            "ad_prices": env["kol.campaign"].sudo()._ad_prices()})
+            "ad_prices": env["kol.campaign"].sudo()._ad_prices(), "touchy": env["kol.touchy"].sudo().search([]), "picked_touchy": touchy, "casting": form.get("casting") or "mix",
+            "castings": (("mix", _("InstaKOL picks, and creators can ask too")), ("only", _("InstaKOL picks")), ("ask", _("I pick, from creators who ask"))), "hiding": "1" if form.get("hide_brand") or not (source or errors) else ""})
 
     @staticmethod
     def _shape_cards():
@@ -610,12 +631,15 @@ class BrandChannel(http.Controller):
         """Creators who asked to be on this, with no name: brands learn who it is once they're booked."""
         labels = dict(request.env["kol.account"]._fields["platform"].selection)
         rows = []
-        for pitch in campaign.pitch_ids.filtered(lambda p: p.state == "new" and p.partner_id.kol_stage != "prospect").sorted("id")[:30]:
+        scores = {int(who): hit.get("score") or 0 for who, hit in (campaign.match_cache or {}).items()}
+        for pitch in campaign.pitch_ids.filtered(lambda p: p.state == "new" and p.partner_id.kol_stage != "prospect").sorted(lambda p: (-scores.get(p.partner_id.id, 0), p.id))[:30]:
             account, partner = pitch.account_id, pitch.partner_id
+            record = partner._kol_record()
             rows.append({"id": pitch.id, "part": pitch.group_id.name if len(campaign.group_ids) > 1 else "", "code": account.platform, "platform": labels.get(account.platform, ""), "location": partner.kol_location or "",
                          "tags": ", ".join(partner.kol_niche_ids.mapped("name")[:3] + partner.kol_language_ids.mapped("name")),
                          "followers": compact(account.followers) if account.followers else "", "views": compact(account.median_views) if account.median_views else "",
-                         "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "", "price": request.env["kol.booking"].sudo()._with_markup(pitch.price)})
+                         "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "", "price": request.env["kol.booking"].sudo()._with_markup(pitch.price),
+                         "verified": bool(account.verified_by), "done": record["done"], "missed": record["missed"], "note": pitch._note_for_brand()})
         return rows
 
     @http.route("/brand/c/<int:campaign_id>/pick/<int:pitch_id>", type="http", auth="user", methods=["POST"])
@@ -627,7 +651,19 @@ class BrandChannel(http.Controller):
             campaign._pick(request.env["kol.pitch"].sudo().browse(pitch_id).exists())
         except UserError as exc:
             return request.redirect(f"/brand/c/{campaign_id}?error={quote(exc.args[0])}#asked")
-        return request.redirect(f"/brand/c/{campaign_id}?message={quote(_('Added to your plan.'))}")
+        return request.redirect(f"/brand/c/{campaign_id}?message={quote(_('Added to your plan.'))}#asked")
+
+    @http.route("/brand/c/<int:campaign_id>/pass/<int:pitch_id>", type="http", auth="user", methods=["POST"])
+    def brand_pass(self, campaign_id, pitch_id, **kw):
+        """Not this one."""
+        campaign = self._campaign(campaign_id)
+        if not campaign or campaign.state != "draft":
+            return request.redirect("/brand")
+        try:
+            campaign.pitch_ids.filtered(lambda p: p.id == pitch_id)._turn_down()
+        except UserError as exc:
+            return request.redirect(f"/brand/c/{campaign_id}?error={quote(exc.args[0])}#asked")
+        return request.redirect(f"/brand/c/{campaign_id}?message={quote(_('Noted. They hear that it is not them this time.'))}#asked")
 
     @http.route("/brand/c/<int:campaign_id>/refill", type="http", auth="user", methods=["POST"])
     def brand_refill(self, campaign_id, budget=None, **kw):

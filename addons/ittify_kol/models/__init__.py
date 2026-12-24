@@ -37,5 +37,6 @@ from . import ads
 from . import agreements
 from . import talk
 from . import whatsapp
+from . import blind
 from . import leaving
 from . import numbers

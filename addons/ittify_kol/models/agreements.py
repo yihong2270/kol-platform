@@ -11,11 +11,12 @@ import json
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
-from odoo.tools import format_date
+from odoo.tools import format_date, format_datetime
 
 from ..services import config, dates, notes
 from .guard import address
 from .life import DELIVERY
+from .reference import TIMEZONE
 
 KINDS = [("join", "Signed up"), ("yes", "Said yes to a job"), ("dates", "Said yes to other dates"), ("order", "Paid for a campaign")]
 DOCS = [("brand", "Terms for brands"), ("creator", "Terms for creators"), ("privacy", "Privacy notice")]
@@ -109,7 +110,7 @@ class KolBookingAgreements(models.Model):
         """[[what, the words, whether it's only between the creator and who pays]] for these bookings of one creator, in the language of the environment."""
         first, rows = self[:1], []
         campaign, partner = first.campaign_id, first.partner_id
-        brand, contact, cur = campaign.client_id.commercial_partner_id.name, config.contact(self.env), campaign.currency_id.symbol or "RM"
+        brand, contact, cur = campaign._house(), config.contact(self.env), campaign.currency_id.symbol or "RM"
         ours = f"{contact['legal']}{' (' + contact['reg'] + ')' if contact['reg'] else ''}, InstaKOL"
 
         def money(amount):
@@ -154,6 +155,11 @@ class KolBookingAgreements(models.Model):
         for label, text in ((_("In every post"), campaign.must_do), (_("To avoid"), campaign.must_not), (_("The brief"), campaign.brief)):
             if text:
                 rows.append([label, text, False])
+        if first.knows:
+            until = first.free_until and format_datetime(self.env, first.free_until, tz=TIMEZONE, dt_format="y年M月d日 HH:mm" if (self.env.lang or "").startswith("zh") else "EEE d MMM y, h:mm a")
+            rows.append([_("The brand's name"), _("The creator read who the job is for, and the brief, right after saying yes, and can hand it back until %s without it counting against them.", until) if until
+                         else _("The creator read who the job is for, and the brief, right after saying yes."), False])
+            rows.append([_("Between us"), _("What the creator learned about this campaign stays between the people in this agreement until the posts are up, also when the job is handed back."), False])
         return rows
 
     def _write_agreement(self):

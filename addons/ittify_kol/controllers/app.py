@@ -18,7 +18,7 @@ from odoo.tools import format_date
 
 from ..models.life import DELIVERY, SHIP
 from ..models.queue import QUEUES
-from ..services import checks, config, dates, links, notes, roster_csv, usage
+from ..services import checks, config, dates, links, notes, roster_csv, usage, words
 from ..services import messaging
 from ..services.messaging import normalise_phone
 from .brand import EMAIL, ints
@@ -134,7 +134,7 @@ class StaffApp(http.Controller):
         env = request.env
         return {
             "platforms": env["kol.platform"].search([]), "languages": env["kol.language"].search([]),
-            "niches": env["kol.niche"].search([]),
+            "niches": env["kol.niche"].search([]), "touchy": env["kol.touchy"].search([]),
             "platform_names": dict(env["kol.account"]._fields["platform"].selection),
         }
 
@@ -277,6 +277,7 @@ class StaffApp(http.Controller):
                     "platform_ids": [(6, 0, ints(form.getlist("platform")))],
                     "language_ids": [(6, 0, ints(form.getlist("language")))],
                     "niche_ids": [(6, 0, ints(form.getlist("niche")))],
+                    "touchy_ids": [(6, 0, list({*ints(form.getlist("touchy")), *request.env["kol.campaign"]._touchy_in(name, post.get("brief")).ids}))],
                 })
                 campaign._rank_roster(explain=False)
                 campaign._explain_soon()
@@ -284,7 +285,7 @@ class StaffApp(http.Controller):
         clients = request.env["res.partner"].search([("is_company", "=", True), ("is_kol", "=", False)], limit=300)
         return self._render("ittify_kol.app_campaign_new", "campaigns", _("New campaign"), {
             "errors": errors, "form": post, "clients": clients, "ad_prices": request.env["kol.campaign"]._ad_prices(), **self._choices(),
-            "picked": {k: ints(form.getlist(k)) for k in ("platform", "language", "niche")}})
+            "picked": {k: ints(form.getlist(k)) for k in ("platform", "language", "niche", "touchy")}})
 
     @http.route("/app/c/<int:campaign_id>", type="http", auth="user")
     @guard()
@@ -504,7 +505,12 @@ class StaffApp(http.Controller):
                 "platform_ids": [(6, 0, ints(form.getlist("platform")))],
                 "language_ids": [(6, 0, ints(form.getlist("language")))],
                 "niche_ids": [(6, 0, ints(form.getlist("niche")))],
+                "touchy_ids": [(6, 0, ints(form.getlist("touchy")))],
             }
+            if not campaign.is_own:
+                values.update(hide_brand=bool(post.get("hide_brand")), teaser=campaign._nameless((post.get("teaser") or "").strip()[:90]) or False)
+                if words.GAP in (values["teaser"] or ""):
+                    raise UserError(_("The line creators read before their yes can't name the client, the product or a website."))
             if not campaign.is_self_serve:
                 start = roster_csv.as_date(post.get("start_date"))
                 end = roster_csv.as_date(post.get("end_date"))
@@ -860,7 +866,7 @@ class StaffApp(http.Controller):
             "invites": {u.id: u.partner_id._get_signup_url_for_action(url="/app")[u.partner_id.id]
                         for u in team if not u.login_date and u.partner_id.signup_type},
             "manager_group": MANAGER, "admin_group": ADMIN, "whatsapp_on": messaging.on(env),
-            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "service_tax")},
+            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "look_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "service_tax")},
             "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup"), "disk": env["kol.setup"].sudo()._storage()})
 
@@ -910,7 +916,7 @@ class StaffApp(http.Controller):
 
         def act():
             if action == "rules":
-                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300)):
+                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("look_hours", 0, 72), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300)):
                     value = roster_csv.number(post.get(key))
                     if not low <= value <= high:
                         raise UserError(_("%(key)s must be between %(low)s and %(high)s.", key=key.replace("_", " "), low=low, high=high))

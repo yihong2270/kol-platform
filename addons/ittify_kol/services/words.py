@@ -66,3 +66,53 @@ def pile(first, count):
     kin = next((s for s in SETS if first in s), SETS[-1])
     row = [first] + [n for n in kin if n != first]
     return [row[i % len(row)] for i in range(count)]
+
+
+# ------------------------------------------------------------ what a creator has to know before saying yes, and what they don't read until then
+
+TOUCHY = {
+    "alcohol": "alcohol alcoholic beer beers wine wines whisky whiskey vodka gin soju sake champagne cocktail cocktails liquor brewery arak bir wain 酒 啤酒 红酒 威士忌 烧酒 清酒",
+    "nothalal": "pork bacon ham lard babi non-halal nonhalal 'not halal' 'tidak halal' 'bak kut teh' 'char siu' 'siew yoke' 猪肉 非清真 烧肉 叉烧 肉骨茶",
+    "slimming": "slimming 'weight loss' 'lose weight' 'fat burner' 'fat burning' 'diet pill' 'diet pills' detox supplement supplements kurus pelangsing suplemen 'turun berat' 减肥 瘦身 保健品 排毒",
+    "medicine": "medicine medicines medication clinic clinics botox filler fillers aesthetics dental dentist vaccine surgery treatment treatments ubat klinik suntikan pembedahan 药 诊所 医美 疫苗 手术 牙科",
+    "money": "loan loans financing crypto bitcoin forex cfd stocks investing investment investments trading 'buy now pay later' bnpl pinjaman pelaburan saham 贷款 投资 加密货币 外汇 股票",
+    "belief": "church mosque temple religious religion prayer election elections 'political party' politics politician pilihanraya 'pilihan raya' politik agama 宗教 政治 选举 教会",
+}
+
+
+_WITHOUT = re.compile(r"\b(?:no|without|zero|free of|free from|0\s?%|contains no|tanpa|bebas|tiada)[\s-]+(?!halal)[\w-]+(?:\s+(?:or|and|atau|dan)\s+(?:no\s+)?[\w-]+)?|\b[\w-]+[\s-]free\b|(?:不含|无)[\u4e00-\u9fff]{1,4}")
+
+
+def _listed(words):
+    """Words and 'groups of words' from one line."""
+    return [a or b for a, b in re.findall(r"'([^']+)'|(\S+)", words)]
+
+
+def touchy(text):
+    """What a brief says that not every creator promotes: ['alcohol', ...]. 'No alcohol' and 'alcohol-free' don't count."""
+    said = _WITHOUT.sub(" ", (text or "").lower())
+    return [code for code, words in TOUCHY.items() if any(re.search(rf"(?<![\w-]){re.escape(w)}(?![\w-])" if w.isascii() else re.escape(w), said) for w in _listed(words))]
+
+
+GAP = "•••"
+_FIRM = re.compile(r"\b(?:sdn|bhd|berhad|enterprises?|trading|plt|holdings?|group|malaysia|co|ltd|inc|asia|global)\b\.?|\(\s*m\s*\)", re.I)
+_PLAIN = set("""the new and for with your our pack size set free all day one two best mini max pro plus kit box bottle original natural organic premium special edition limited night morning cream lotion
+    toner mask masks oil gel foam wash cleanser soap shampoo conditioner balm spray powder lipstick mascara perfume sunscreen sun lip eye face body hair hand foot skin tea coffee milk drink drinks juice water snack
+    snacks bread cake cookies rice noodles sauce chocolate ice bar bars meal meals burger pizza chicken bag bags shoes shirt dress jacket watch phone case cable charger speaker fan lamp chair table bed pillow towel
+    app course class service plan card hotel room trip tour ticket car tyre bike cold brew sheet""".split())
+_NAMES = {"milo", "nintendo", "playstation"}  # in the lists above, but somebody's name all the same
+
+
+def nameless(text, names, product=""):
+    """A brand's own words without its name, its product's, links, handles and hashtags. What the product is stays: a serum is still a serum."""
+    out = re.sub(r"(?:https?://|www\.)\S+|\b[\w-]+\.(?:com|my|net|co|shop|store)(?:\.my)?(?:/\S*)?\b|[@#][\w.]+", GAP, text or "", flags=re.I)
+    usual = _PLAIN | {w for line in [*NICHES.values(), *PICTURES.values()] for w in line.split()} - _NAMES
+    said = [product or "", re.sub(r"\S*\d\S*", " ", product or "")]  # 'Glow Serum 30ml', and 'Glow Serum'
+    said = [name for name in said if any(w.lower() not in usual for w in re.findall(r"[^\W\d_]+", name))]  # 'Night cream' says what it is, not whose
+    whole = {" ".join(n.split()) for name in [*names, *said] for n in (name or "", _FIRM.sub(" ", name or "")) if len(n.strip()) > 2}
+    for name in sorted(whole, key=len, reverse=True):
+        out = re.sub(re.escape(name).replace(r"\ ", r"\s+"), GAP, out, flags=re.I)
+    for word in {w for name in whole for w in re.findall(r"[^\W\d_]{3,}", name)}:
+        if word.lower() not in usual:  # only written like a name: 'Glow' goes, 'makes your skin glow' stays
+            out = re.sub(rf"\b{re.escape(word)}\b", GAP, out)
+    return re.sub(rf"{GAP}(?:[\s'’s]*{GAP})+", GAP, out).strip()

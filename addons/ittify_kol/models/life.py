@@ -156,6 +156,10 @@ class KolBookingLife(models.Model):
 
     # ------------------------------------------------------------ not going to happen
 
+    def _left_how(self):
+        """What handing a job back counts as. models/blind.py knows when it doesn't count."""
+        return "withdrew"
+
     def _withdraw(self, reason=""):
         """A creator who said yes can't do it after all."""
         self.ensure_one()
@@ -163,7 +167,7 @@ class KolBookingLife(models.Model):
         rest = booking._mine().filtered(lambda b: b.state == "approved" and not b.post_ids)  # what is posted stays theirs, and is paid
         if not rest:
             raise UserError(_("You've posted for this one already, so it can't be handed back here. Write to us."))
-        rest._end("withdrew", reason)
+        rest._end(booking._left_how(), reason)
         notes.post(rest[:1], _("%(name)s can't do it after all. %(reason)s", name=booking.partner_id.name, reason=reason or ""))
         if booking.is_own:
             campaign.client_id._brand_tell(_("%s can't do it", booking.partner_id.name), _("%(name)s handed back %(job)s. %(why)s", name=booking.partner_id.name, job=campaign.name, why=reason or ""), f"/brand/c/{campaign.id}")
@@ -217,8 +221,8 @@ class ResPartnerLife(models.Model):
             partner.kol_missed = len(partner.kol_booking_ids.filtered(lambda b: b.ended_how == "missed"))
 
     def _kol_record(self):
-        """How reliable someone has been here: {done, missed, withdrew}."""
+        """How reliable someone has been here: {done, missed, withdrew, looked}."""
         self.ensure_one()
         jobs = self.sudo().kol_booking_ids
         return {"done": len(jobs.filtered(lambda b: b.state in ("insights_ok", "billed", "paid"))), "missed": len(jobs.filtered(lambda b: b.ended_how == "missed")),
-                "withdrew": len(jobs.filtered(lambda b: b.ended_how == "withdrew").campaign_id)}
+                "withdrew": len(jobs.filtered(lambda b: b.ended_how == "withdrew").campaign_id), "looked": len(jobs.filtered(lambda b: b.ended_how == "looked").campaign_id)}

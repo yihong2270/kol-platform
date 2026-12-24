@@ -113,6 +113,11 @@ class KolCampaignSelfServe(models.Model):
             values["language_ids"] = [(6, 0, languages.ids)]
         if result.get("location") and not self.target_location:
             values["target_location"] = str(result["location"])[:80]
+        if result.get("teaser") and not self.teaser:
+            said = self._nameless(str(result["teaser"])[:90])
+            values["teaser"] = said if words.GAP not in said else False
+        if isinstance(result.get("sensitive"), list):
+            values["touchy_ids"] = [(4, k.id) for k in env["kol.touchy"].sudo().search([("code", "in", [str(c) for c in result["sensitive"]])])]
         self.write(values)
         return True
 
@@ -414,7 +419,7 @@ class KolBookingOffer(models.Model):
     ], ondelete={"offered": "set default", "declined": "set default"})
     offer_deadline = fields.Datetime("Answer by", readonly=True, copy=False)
     decline_reason = fields.Char(readonly=True, copy=False)
-    ended_how = fields.Selection([("no", "Said no"), ("late", "Didn't answer"), ("withdrew", "Withdrew"), ("missed", "Didn't post")],
+    ended_how = fields.Selection([("no", "Said no"), ("late", "Didn't answer"), ("withdrew", "Withdrew"), ("looked", "Handed it back after seeing who it's for"), ("missed", "Didn't post")],
                                  string="Why it ended", readonly=True, copy=False, index=True)
 
     def _expected_views(self):
