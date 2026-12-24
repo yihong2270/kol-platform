@@ -123,6 +123,7 @@ for text, want in (("Craft beer from Shah Alam", ["alcohol"]), ("No alcohol, hal
 for text, names, product, gone, kept in (
         ("Lumi's Glow Serum makes skin glow, see lumi.my and #GlowWithLumi", ["Lumi Beauty Sdn Bhd"], "Glow Serum 30ml", ("Lumi", "lumi", "Glow Serum"), "makes skin glow"),
         ("A night cream for dry skin", ["Lumi Beauty Sdn Bhd"], "Night cream 50ml", (), "A night cream for dry skin"),
+        ("The Phone 17 Pro, a phone with a good camera", ["Shop Sdn Bhd"], "Phone 17 Pro", ("17",), "a phone with a good camera"),
         ("A malt drink for kids", ["Nestle (M) Berhad"], "Milo Kosong", (), "A malt drink for kids")):
     seen = words.nameless(text, names, product)
     check(f"without its names: {seen}", kept in seen and not any(g in seen for g in gone), seen)

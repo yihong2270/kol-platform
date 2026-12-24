@@ -51,3 +51,4 @@ access_kol_message_staff,kol.message staff,model_kol_message,group_kol_staff,1,0
 access_kol_touchy_staff,kol.touchy staff,model_kol_touchy,group_kol_staff,1,0,0,0
 access_kol_touchy_manager,kol.touchy manager,model_kol_touchy,group_kol_manager,1,1,1,1
 access_kol_forgotten_admin,kol.forgotten admin,model_kol_forgotten,base.group_system,1,0,0,0
+access_kol_house_staff,kol.house staff,model_kol_house,group_kol_staff,1,0,0,0

@@ -204,7 +204,7 @@ class KolCampaignMoney(models.Model):
             waiting.payment_state = "unpaid"
             if waiting:
                 notes.post(waiting, _("The bank turned the payment down. Nothing was sent to creators."))
-                waiting.client_id.commercial_partner_id._brand_tell(_("Your payment didn't go through"), _("The bank turned down the payment for %s. Your plan is saved, so you can try again.", waiting.name), f"/brand/c/{waiting.id}")
+                waiting.client_id._brand_tell(_("Your payment didn't go through"), _("The bank turned down the payment for %s. Your plan is saved, so you can try again.", waiting.name), f"/brand/c/{waiting.id}")
             return
         if not campaign:
             return

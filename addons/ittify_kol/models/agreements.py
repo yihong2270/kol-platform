@@ -117,6 +117,8 @@ class KolBookingAgreements(models.Model):
             return f"{cur} {amount:,.2f}"
         rows.append([_("Between"), _("%(creator)s and %(other)s", creator=partner.name, other=brand if first.is_own else ours), False])
         rows.append([_("Campaign"), _("%(name)s, for %(brand)s (%(code)s)", name=campaign.name, brand=brand, code=campaign.code), False])
+        if campaign._through():
+            rows.append([_("Run by"), _("%(agency)s, for %(brand)s", agency=campaign._through(), brand=brand), False])
         platforms = dict(self.env["kol.account"]._fields["platform"]._description_selection(self.env))
         for job in self:
             account, said = job.account_id, [job._you_make()]
@@ -255,7 +257,7 @@ class KolCampaignAgreements(models.Model):
         campaign, pressed = self.sudo().with_context(lang="en_US"), self.sudo().ordered or {}
         jobs = campaign.booking_ids.filtered(lambda b: not b.is_own and b.state not in ("shortlisted", "cancelled", "declined"))
         stages, extra = campaign.stage_ids.filtered(lambda s: not s.removed_on and s._here()), f", {campaign.tax_percent:g}% service tax included" if campaign.tax_percent else ""
-        rows = [["Between", f"{campaign.client_id.commercial_partner_id.name} and {config.contact(self.env)['legal']}, InstaKOL"], ["Campaign", f"{campaign.name} ({campaign.code})"]]
+        rows = [["Between", f"{campaign.client_id.commercial_partner_id.name} and {config.contact(self.env)['legal']}, InstaKOL"], ["Campaign", f"{campaign.name} ({campaign.code}){f', for {campaign._house()}' if campaign._through() else ''}"]]
         if note:
             rows.append(["Added", note])
         rows += [["Creators", str(len(jobs.partner_id))], ["Price", f"{campaign.currency_id.symbol} {paid:,.2f}{extra}"]]

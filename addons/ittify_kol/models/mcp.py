@@ -167,6 +167,7 @@ BRAND_TOOLS = [
       "delivery": text("How creators get the product", enum=["none", "ship", "visit"]), "delivery_note": text("Where to come and when, or what is in the parcel"),
       "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS, "stay_up_days": STAY, "no_competitors_days": QUIET,
       "pay_by_views": {"type": "boolean", "description": "Each creator promises a share of their usual views, and what is missing comes off the price. Otherwise the price is fixed"},
+      "for_brand": text("For an agency, or a company with several brands: the name of the brand it's for. list_campaigns has them; a new name makes a new one"),
       "teaser": text("What creators read before they say yes: the product in one line, without its name or the company's. Example: A vitamin C serum for dull skin"),
       "groups": several("Only for a calendar of your own, instead of shape: groups of creators who do the same stages. Each: name, creators (how many), size (any, small under 20K followers, mid 20K to 100K, big over 100K)", "object"),
       "stages": several("With groups: what each group posts and when. Each: group (its name), name, make (any, tiktok, reel, photo, story, note, youtube, short, facebook), length (one of " + ", ".join(LONG) + "; leave it out when the creator decides), posts (from each creator), from and to (YYYY-MM-DD), "
@@ -182,7 +183,7 @@ BRAND_TOOLS = [
      {"name": text("Campaign or product name"), "brief": text("What creators should show and say"), "start_date": text(DATE), "end_date": text(DATE), "creator_ids": several("From list_creators", "integer"),
       "deliverables": text("What each one makes, for example 1 TikTok video"), "posts_each": whole("Posts from each creator"), "must_include": text("Tags, hashtags or words every post needs"),
       "must_avoid": text("What creators should not say or show"), "delivery": text("How creators get the product", enum=["none", "ship", "visit"]), "delivery_note": text("Where to come and when, or what is in the parcel"),
-      "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS, "stay_up_days": STAY, "no_competitors_days": QUIET}, ["name", "brief", "start_date", "end_date", "creator_ids"], True),
+      "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS, "stay_up_days": STAY, "no_competitors_days": QUIET, "for_brand": text("For an agency, or a company with several brands: the name of the brand it's for")}, ["name", "brief", "start_date", "end_date", "creator_ids"], True),
     ("add_post", "Add a post link", "Adds a creator's post to one of the company's own campaigns so its numbers are tracked.",
      {"campaign_id": whole("From list_campaigns"), "creator_id": whole("From list_creators"), "url": text("Full link to the post"), "stage": text("The stage it belongs to, when the campaign has several")}, ["campaign_id", "creator_id", "url"], True),
     *TALK,
@@ -273,7 +274,7 @@ class KolMcp(models.AbstractModel):
 
     def _company_campaign(self, campaign_id):
         campaign = self.env["kol.campaign"].sudo().browse(campaign_id).exists()
-        if not campaign or campaign.is_practice or not campaign.is_self_serve or campaign.client_id.commercial_partner_id != self._company():
+        if not campaign or campaign.is_practice or not campaign.is_self_serve or campaign.client_id.commercial_partner_id != self._company() or not self.env.user._kol_sees(campaign):
             raise UserError(_("There's no campaign with that number."))
         return campaign
 
@@ -291,8 +292,8 @@ class KolMcp(models.AbstractModel):
         return self.STAGE.get(campaign.state, campaign.state)
 
     def _brand_list_campaigns(self):
-        rows = self.env["kol.campaign"].sudo().search([("is_self_serve", "=", True), ("client_id.commercial_partner_id", "=", self._company().id)], order="id desc", limit=100)
-        return {"campaigns": [{"campaign_id": c.id, "name": c.name, "kind": "own creators" if c.is_own else "InstaKOL creators", "status": self._where(c), "start": self._day(c.start_date),
+        rows = self.env["kol.campaign"].sudo().search([("is_self_serve", "=", True), ("client_id.commercial_partner_id", "=", self._company().id), *self.env.user._kol_seen()], order="id desc", limit=100)
+        return {"brands": self.env["kol.house"]._of(self._company(), self.env.user).mapped("name"), "campaigns": [{"campaign_id": c.id, "name": c.name, "for_brand": c.house_id.name or None, "kind": "own creators" if c.is_own else "InstaKOL creators", "status": self._where(c), "start": self._day(c.start_date),
                                "end": self._day(c.end_date), "price_rm": c.amount_paid or c.total_client, "views": c.total_views, "page": self._url(f"/brand/c/{c.id}")} for c in rows]}
 
     def _brand_get_campaign(self, campaign_id):
@@ -337,8 +338,18 @@ class KolMcp(models.AbstractModel):
     def _extras(must_include, must_avoid, delivery, delivery_note):
         return {"must_do": must_include.strip()[:1500] or False, "must_not": must_avoid.strip()[:1000] or False, "delivery": delivery, "delivery_note": delivery_note.strip()[:1000] or False}
 
+    def _for_brand(self, company, name):
+        """Which of the company's brands it's for. Someone who only sees some of them can't name another."""
+        House, mine = self.env["kol.house"], self.env.user.sudo().kol_house_ids
+        known = House._of(company, self.env.user).filtered(lambda h: h.name.lower() == name.strip().lower())
+        if known or not name.strip() and not mine and company.kol_client_kind != "agency":
+            return known
+        if mine or not name.strip():
+            raise UserError(_("Say which brand it's for: %s.", ", ".join(House._of(company, self.env.user).mapped("name")) or _("its name")))
+        return House._named(company, name)
+
     def _brand_make_plan(self, product, description, budget, start_date, end_date, platforms, objective="awareness", location="", niches=None, must_include="", must_avoid="", delivery="none",
-                         delivery_note="", shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0, pay_by_views=False, teaser="", groups=None, stages=None):
+                         delivery_note="", shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0, pay_by_views=False, teaser="", for_brand="", groups=None, stages=None):
         brand = self._company()
         start, end = as_date(start_date), as_date(end_date)
         minimum = float(config.get(self.env, "min_budget") or 0)
@@ -349,17 +360,19 @@ class KolMcp(models.AbstractModel):
             raise UserError(_("Start at least %s days from today, and end after that.", days))
         if len(description.strip()) < 30:
             raise UserError(_("Describe the product in a few sentences."))
-        teaser = words.nameless(teaser.strip()[:90], [brand.name], product)
+        teaser = words.nameless(teaser.strip()[:90], [brand.name, for_brand], product)
         if words.GAP in teaser:
             raise UserError(_("The line creators read before their yes can't name your brand, the product or a website."))
         self.env["kol.security.event"].sudo()._limit("new plans", 15, 86400, f"brand{brand.id}")
         Campaign = self.env["kol.campaign"].sudo()
-        campaign = Campaign.create({
+        values = {
             **Campaign._deal_choice({"stay": stay_up_days, "quiet": no_competitors_days, "pay_by": "views" if pay_by_views else "post"}), "teaser": teaser or False, "touchy_ids": [(6, 0, Campaign._touchy_in(product, description).ids)],
             "name": product.strip()[:80], "product_name": product.strip()[:120], "brief": description.strip()[:4000], "objective": objective, "budget": min(budget, 1_000_000), "start_date": start, "end_date": end,
             "platform_ids": [(6, 0, self.env["kol.platform"].sudo().search([("code", "in", platforms)]).ids)], "target_location": location.strip()[:80] or False,
             **self._extras(must_include, must_avoid, delivery, delivery_note), "niche_ids": [(6, 0, self.env["kol.niche"].sudo().search([("name", "in", niches or [])]).ids)], "niches_by": "brand" if niches else False,
-            "client_id": self.env.user.partner_id.id, "is_self_serve": True, "open_deal": False, "user_id": self.env.ref("base.user_admin").id, **self.env["kol.campaign"]._ad_choice(run_as_ads_days)})
+            "client_id": self.env.user.partner_id.id, "is_self_serve": True, "open_deal": False, "user_id": self.env.ref("base.user_admin").id, **self.env["kol.campaign"]._ad_choice(run_as_ads_days)}
+        house = self._for_brand(brand, for_brand)
+        campaign = Campaign.create(house._into(values) if house else values)
         campaign._lay_out(shape, start, end, max(0, min(results_after_days, 30)), bool(draft_first))
         if groups or stages:
             clean, wrong = campaign._calendar_read(self._drawing(groups or [], stages or [], budget))
@@ -408,7 +421,7 @@ class KolMcp(models.AbstractModel):
         return {"on_the_list": added, "not_a_profile_link": wrong, "note": "Their numbers are being read now and show up in a few minutes."}
 
     def _brand_start_own_campaign(self, name, brief, start_date, end_date, creator_ids, deliverables="", posts_each=1, must_include="", must_avoid="", delivery="none", delivery_note="",
-                                  shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0):
+                                  shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0, for_brand=""):
         brand = self._company()
         start, end = as_date(start_date), as_date(end_date)
         if not start or not end or end < start or end < fields.Date.context_today(self):
@@ -417,9 +430,10 @@ class KolMcp(models.AbstractModel):
             raise UserError(_("Write a short brief. Your creators read it before they say yes."))
         links = self.env["kol.brand.creator"].sudo().search([("brand_id", "=", brand.id), ("id", "in", [i for i in creator_ids if isinstance(i, int)])])
         self.env["kol.security.event"].sudo()._limit("new campaigns", 40, 86400, f"brand{brand.id}")
-        campaign = self.env["kol.campaign"].sudo()._own_start(brand, self.env.user.partner_id.sudo(), {
+        house, values = self._for_brand(brand, for_brand), {
             "name": name.strip()[:80], "product_name": name.strip()[:120], "brief": brief.strip()[:4000], "start_date": start, "end_date": end,
-            **self._extras(must_include, must_avoid, delivery, delivery_note), **self.env["kol.campaign"]._ad_choice(run_as_ads_days, own=True), **self.env["kol.campaign"]._deal_choice({"stay": stay_up_days, "quiet": no_competitors_days}, own=True), "own_deliverables": deliverables.strip()[:120] or _("1 post"), "own_posts": max(1, min(posts_each, 20))}, links, {}, shape, max(0, min(results_after_days, 30)), bool(draft_first))
+            **self._extras(must_include, must_avoid, delivery, delivery_note), **self.env["kol.campaign"]._ad_choice(run_as_ads_days, own=True), **self.env["kol.campaign"]._deal_choice({"stay": stay_up_days, "quiet": no_competitors_days}, own=True), "own_deliverables": deliverables.strip()[:120] or _("1 post"), "own_posts": max(1, min(posts_each, 20))}
+        campaign = self.env["kol.campaign"].sudo()._own_start(brand, self.env.user.partner_id.sudo(), house._into(values) if house else values, links, {}, shape, max(0, min(results_after_days, 30)), bool(draft_first))
         campaign.designing = False
         page = self._url(f"/brand/c/{campaign.id}")
         return {**self._brand_get_campaign(campaign.id), "next": f"Nothing is sent yet. The person checks the calendar and the fees, then sends it on this page: {page}" if campaign.state == "draft" else f"Creators who joined have the offer. The rest get it once they accept their invitation. {page}"}
@@ -458,7 +472,7 @@ class KolMcp(models.AbstractModel):
 
     def _brand_send_message(self, conversation_id, text):
         booking = self.env["kol.booking"].sudo().search([("id", "=", conversation_id), ("campaign_id.is_self_serve", "=", True), ("campaign_id.client_id.commercial_partner_id", "=", self._company().id), ("state", "in", ACCEPTED)])
-        return self._answer(booking, "brand", text)
+        return self._answer(booking.filtered(lambda b: self.env.user._kol_sees(b.campaign_id)), "brand", text)
 
     def _creator_messages(self):
         return self._conversations(self.env["kol.booking"].sudo().search([("partner_id", "=", self._me().id), ("state", "in", ACCEPTED), ("campaign_id.is_practice", "=", False)], order="id desc", limit=100), "creator")

@@ -4,12 +4,12 @@
     <template id="app_brands" name="Staff app: brands">
         <t t-call="ittify_kol.app_shell">
             <h1 class="ia-title">Brands</h1>
-            <nav class="ia-tabs" aria-label="Brands"><a href="/app/brands" t-att-aria-current="None if show else 'page'">All</a><a href="/app/brands?show=new" t-att-aria-current="'page' if show == 'new' else None">Not contacted yet <b t-out="fresh"/></a></nav>
+            <nav class="ia-tabs" aria-label="Brands"><a href="/app/brands" t-att-aria-current="None if show else 'page'">All</a><a href="/app/brands?show=agency" t-att-aria-current="'page' if show == 'agency' else None">Agencies</a><a href="/app/brands?show=new" t-att-aria-current="'page' if show == 'new' else None">Not contacted yet <b t-out="fresh"/></a></nav>
             <form method="get" class="ia-inline ia-find"><input type="hidden" name="show" t-att-value="show"/><input type="text" name="q" t-att-value="q" placeholder="Company, email or phone" aria-label="Company, email or phone"/><button class="kp-btn kp-btn-quiet">Search</button></form>
             <div class="ia-scroll" t-if="rows"><table class="ia-table is-short">
                 <thead><tr><th>Company</th><th>Signed up by</th><th>Signed up</th><th class="n">Plans</th><th class="n">Bought</th><th class="n">Spent</th><th class="n">Own creators</th><th>Last here</th></tr></thead>
                 <tbody><tr t-foreach="rows" t-as="r">
-                    <td><a t-attf-href="/app/brands/#{r['brand'].id}"><strong t-out="r['brand'].name"/></a><small t-if="not r['brand'].kol_brand_seen" class="ia-soon">Not contacted yet</small></td>
+                    <td><a t-attf-href="/app/brands/#{r['brand'].id}"><strong t-out="r['brand'].name"/></a><small t-if="r['brand'].kol_client_kind == 'agency'">Agency<t t-if="r['houses']">, <t t-out="r['houses']"/> <t t-out="'brand' if r['houses'] == 1 else 'brands'"/></t></small><small t-if="not r['brand'].kol_brand_seen" class="ia-soon">Not contacted yet</small></td>
                     <td data-label="Signed up by"><t t-out="r['person'] or '-'"/><small t-if="r['brand'].email" t-out="r['brand'].email"/></td>
                     <td data-label="Signed up" class="is-said" t-out="day(r['brand'].create_date)"/>
                     <td t-attf-class="n#{'' if r['plans'] else ' is-nil'}" data-label="Plans" t-out="r['plans'] or '-'"/><td t-attf-class="n#{'' if r['paid'] else ' is-nil'}" data-label="Bought" t-out="r['paid'] or '-'"/><td t-attf-class="n#{'' if r['spent'] else ' is-nil'}" data-label="Spent"><b t-if="r['spent']" t-out="money(r['spent'])"/><t t-else="">-</t></td>
@@ -22,7 +22,7 @@
     <template id="app_brand" name="Staff app: one brand">
         <t t-call="ittify_kol.app_shell">
             <a class="kp-back" href="/app/brands">Brands</a>
-            <div class="ia-head"><div><h1 class="ia-title" t-out="b.name"/><p class="ia-sub">Signed up <t t-out="day(b.create_date)"/><t t-if="row['spent']">, spent <t t-out="money(row['spent'])"/> so far</t></p></div>
+            <div class="ia-head"><div><h1 class="ia-title" t-out="b.name"/><p class="ia-sub"><t t-if="b.kol_client_kind == 'agency'">An agency. </t>Signed up <t t-out="day(b.create_date)"/><t t-if="row['spent']">, spent <t t-out="money(row['spent'])"/> so far</t></p></div>
                 <form method="post" t-attf-action="/app/brands/#{b.id}/do" class="ia-head-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <a t-if="whatsapp" class="kp-btn kp-btn-quiet" t-att-href="whatsapp" target="_blank" rel="noopener">WhatsApp</a>
                     <a t-if="b.email or people[:1].login" class="kp-btn kp-btn-quiet" t-attf-href="mailto:#{b.email or people[:1].login}">Email</a>
@@ -30,7 +30,7 @@
 
             <section class="ia-block"><h2 class="ia-h2">Campaigns</h2>
                 <div class="ia-scroll" t-if="campaigns"><table class="ia-table is-short"><thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th class="n">Budget</th><th class="n">Paid</th></tr></thead><tbody>
-                    <tr t-foreach="campaigns" t-as="c"><td><a t-attf-href="/app/c/#{c.id}"><strong t-out="c.name"/></a><small><t t-out="c.code"/><t t-if="c.is_own">, their own creators</t></small></td>
+                    <tr t-foreach="campaigns" t-as="c"><td><a t-attf-href="/app/c/#{c.id}"><strong t-out="c.name"/></a><small><t t-if="c.house_id"><t t-out="c.house_id.name"/>, </t><t t-out="c.code"/><t t-if="c.is_own">, their own creators</t></small></td>
                         <td data-label="Status"><span t-attf-class="ia-status is-#{c.state}" t-out="'Cancelled' if c.cancelled_on else 'Plan, not paid' if c.state == 'draft' and c.is_self_serve and not c.is_own else stage_labels.get(c.state)"/></td>
                         <td data-label="Dates"><t t-out="day(c.start_date)"/> to <t t-out="day(c.end_date)"/></td><td t-attf-class="n#{'' if c.budget and not c.is_own else ' is-nil'}" data-label="Budget" t-out="money(c.budget) if c.budget and not c.is_own else '-'"/><td t-attf-class="n#{'' if c.amount_paid else ' is-nil'}" data-label="Paid" t-out="money(c.amount_paid - c.amount_refunded) if c.amount_paid else '-'"/></tr></tbody></table></div>
                 <p t-else="" class="ia-quiet">No plan yet. A call can help them start one.</p>

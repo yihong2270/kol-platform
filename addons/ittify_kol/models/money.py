@@ -120,7 +120,7 @@ class KolPayment(models.Model):
         campaign._sell()
         fresh.payment_id = payment.id
         covered._send_offer()
-        campaign.client_id.commercial_partner_id._brand_tell(
+        campaign.client_id._brand_tell(
             _("The offers for %s are out", payment.note), _("We received RM %(amount)s for %(name)s. Creators have the offer now.", amount=f"{paid:,.2f}", name=campaign.name), f"/brand/c/{campaign.id}")
         campaign._fill_or_refund()
         return True
@@ -343,7 +343,7 @@ class KolCampaignPayment(models.Model):
         if amount and not Refund.search_count([("intent", "=", intent), ("again", "=", True)]):
             Refund.create({"campaign_id": self.id, "amount": amount, "note": why or _("paid twice"), "intent": intent, "again": True})._soon()
             notes.post(self, _("Paid a second time (%s). That payment goes back to the brand.", f"{amount:,.2f}"))
-            self.client_id.commercial_partner_id._brand_tell(
+            self.client_id._brand_tell(
                 _("Your payment goes back") if why else _("You paid twice, so one goes back"),
                 _("RM %(amount)s for %(name)s came in after the plan had changed: %(why)s. We're returning all of it.", amount=f"{amount:,.2f}", name=self.name, why=why) if why
                 else _("Two payments came in for %(name)s. We're returning the second one, RM %(amount)s.", name=self.name, amount=f"{amount:,.2f}"), f"/brand/c/{self.id}")

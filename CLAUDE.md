@@ -15,6 +15,7 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/app.py` | `/app`: staff app (home, campaigns, creators, review, payouts, settings, search) |
 | `controllers/workspace.py`, `models/workspace.py`, `services/sheet_reader.py` | `/brand/creators`: a company uploads its own creator list, tracks it, invites people, and runs campaigns with them (`/brand/own/new`, `kol.campaign.is_own`) |
 | `controllers/company.py` | `/brand/company`: people, receipts, details |
+| `controllers/houses.py`, `models/clients.py` | `/brand/company/brands`: agencies and companies with several brands (`kol.house`). `campaign._house()` is the name everybody reads, `_through()` the agency behind it. People can be limited to some brands |
 | `controllers/brands.py` | `/app/brands`: the team's view of companies that signed up. Sales file for the books |
 | `controllers/reset.py`, `models/account.py` | Lost passwords, confirming an email address, login warnings, the team's morning email |
 | `controllers/connect.py`, `models/verify.py`, `services/connect.py` | `/join/<token>` invitations. Creators prove an account: sign in with TikTok, Instagram or YouTube, or a code in their bio |
@@ -88,6 +89,8 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 28. The terms and the notice describe what the system does. Change them together, in all three languages.
 29. Before a yes a creator never reads the brand, the product, a link or the brief: not on a page, in an email or WhatsApp, in an error, or through a connected app. On anything a creator reads use `booking._title()`, `_brand()` and `_look()`, and `campaign._nameless()` for the brand's own words. Never `campaign.name` or `client_id`.
 30. A price by views is settled once, in `_views_settled()`, before the bill is written, and for the creator and the brand by the same share. What a creator promised is fixed with the offer. Never promise views of a Story, a photo, XiaoHongShu or Facebook.
+31. Somebody at a company may only see some of its brands (`res.users.kol_house_ids`). Every page, list, file and app tool for a company goes through `_campaign()`, `_kol_sees()` or `_kol_seen()`; payments, people and the company's details are for those who see everything.
+32. To creators and in reports a campaign is `campaign._house()`'s, never `client_id.commercial_partner_id`: that can be an agency.
 
 ## Look and voice
 
@@ -192,6 +195,7 @@ odoo shell -d test --no-http < scripts/stage_test.py     # the same
 odoo shell -d test --no-http < scripts/deal_test.py      # the same: pay days, tax, ads, agreements, messages, leaving, numbers
 odoo shell -d test --no-http < scripts/open_test.py      # the same: what creators read before a yes, asking, being picked, handing back
 odoo shell -d test --no-http < scripts/promise_test.py   # the same: lengths, photos and Shorts, posts that stay up, no competitors, paying by views
+odoo shell -d test --no-http < scripts/clients_test.py   # the same: agencies, their brands, and people who only see some of them
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...
 python3 scripts/security_test.py --url http://localhost:8069 --db test --staff ... --admin ... --kol ... --brand ...

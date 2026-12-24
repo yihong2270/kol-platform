@@ -270,9 +270,11 @@ class ResPartnerWorkspace(models.Model):
         other.write({"active": False, "is_kol": False})
 
     def _brand_tell(self, title, text, url):
-        """A short email to the people of a company."""
+        """A short email to a company, or to the person there who made the campaign it's about. When they have left, the company gets it."""
         template = self.env.ref("ittify_kol.mail_template_brand_note", raise_if_not_found=False)
         for brand in self.sudo():
+            if not brand.email or not brand.is_company and not brand.user_ids and brand.with_context(active_test=False).user_ids:
+                brand = brand.commercial_partner_id
             if template and brand.email:
                 template.sudo().with_context(note_title=title, note_text=text, note_url=url).send_mail(brand.id, force_send=False)
 

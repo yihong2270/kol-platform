@@ -68,7 +68,7 @@ class KolDraft(models.Model):
                 continue
             some, last = fresh | closing, min((fresh | closing).mapped("answer_by"))
             names = ", ".join(some.mapped("partner_id.name")[:5])
-            campaign.client_id.commercial_partner_id._brand_tell(
+            campaign.client_id._brand_tell(
                 _("1 draft to look at") if len(some) == 1 else _("%s drafts to look at", len(some)),
                 _("%(who)s sent what they made for %(name)s. Say yes or ask for one change by %(day)s. No answer by then counts as yes.", who=names, name=campaign.name,
                   day=campaign._dates_text(last, last)), f"/brand/c/{campaign.id}#drafts")

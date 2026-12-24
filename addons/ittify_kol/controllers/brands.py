@@ -25,12 +25,13 @@ class Brands(StaffApp):
                            WHERE c.is_self_serve AND c.active AND COALESCE(p.commercial_partner_id, p.id) = ANY(%s) GROUP BY 1""", (brands.ids,))
         for brand, plans, paid, spent, own, last in env.cr.fetchall():
             rows[brand].update(plans=plans, paid=paid, spent=float(spent or 0), own=own, last=max(last, rows[brand]["last"]))
+        houses = dict(env["kol.house"].sudo()._read_group([("company_id", "in", brands.ids)], ["company_id"], ["__count"]))
         lists = dict(env["kol.brand.creator"].sudo()._read_group([("brand_id", "in", brands.ids)], ["brand_id"], ["__count"]))
         people = env["res.users"].sudo().search([("partner_id.commercial_partner_id", "in", brands.ids), ("share", "=", True)], order="id")
         for brand in brands:
             who = people.filtered(lambda u, b=brand: u.partner_id.commercial_partner_id == b)
             seen = max((u.login_date for u in who if u.login_date), default=False)
-            rows[brand.id].update(brand=brand, person=who[:1].name or "", creators=lists.get(brand, 0), seen=seen, unsure=any(who.mapped("kol_email_unsure")))
+            rows[brand.id].update(brand=brand, person=who[:1].name or "", creators=lists.get(brand, 0), houses=houses.get(brand, 0), seen=seen, unsure=any(who.mapped("kol_email_unsure")))
         return [rows[b.id] for b in brands]
 
     @http.route("/app/brands", type="http", auth="user")
@@ -41,6 +42,8 @@ class Brands(StaffApp):
         fresh = Partner.search_count(domain + [("kol_brand_seen", "=", False)])
         if show == "new":
             domain.append(("kol_brand_seen", "=", False))
+        elif show == "agency":
+            domain.append(("kol_client_kind", "=", "agency"))
         if q.strip():
             domain += ["|", "|", ("name", "ilike", q.strip()[:60]), ("email", "ilike", q.strip()[:60]), ("phone", "ilike", q.strip()[:60])]
         found = Partner.search(domain, order="create_date desc", limit=200)

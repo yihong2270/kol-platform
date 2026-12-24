@@ -21,15 +21,17 @@ class Company(BrandChannel):
             return request.redirect("/brand")
         people = self._people(brand)
         waiting = people.filtered(lambda u: u.active and not u.login_date and u.partner_id.signup_type)
-        campaigns = request.env["kol.campaign"].sudo().search([("client_id.commercial_partner_id", "=", brand.id), ("amount_paid", ">", 0), ("is_practice", "=", False)], order="paid_at desc")
+        campaigns = request.env["kol.campaign"].sudo().search([("client_id.commercial_partner_id", "=", brand.id), ("amount_paid", ">", 0), ("is_practice", "=", False), *request.env.user._kol_seen()], order="paid_at desc")
+        houses = self._houses()
         return self._render("ittify_kol.brand_company", {
+            "houses": houses, "sums": houses._sums(), "limited": bool(request.env.user.sudo().kol_house_ids), "agency": brand.kol_client_kind == "agency",
             "people": people.filtered("active"), "me": request.env.user, "links": {u.id: u.partner_id._get_signup_url_for_action(url="/brand")[u.partner_id.id] for u in waiting},
             "campaigns": campaigns, "spent": sum(campaigns.mapped("amount_paid")) - sum(campaigns.mapped("amount_refunded"))})
 
     @http.route("/brand/company/do", type="http", auth="user", methods=["POST"])
     def company_do(self, action="", **post):
         brand = _brand()
-        if not brand:
+        if not brand or request.env.user.sudo().kol_house_ids:  # someone who only sees some brands has no say over the company
             return request.redirect("/brand")
         log = request.env["kol.security.event"].sudo()
 
@@ -40,7 +42,7 @@ class Company(BrandChannel):
             name = (post.get("name") or "").strip()[:120]
             if not name or LINKISH.search(name):
                 return back(error=_("The company needs a name, without a web address."))
-            brand.write({"name": name, "phone": (post.get("phone") or "").strip()[:40], "vat": (post.get("reg") or "").strip()[:30] or False, "kol_tin": (post.get("tin") or "").strip()[:20].upper() or False,
+            brand.write({"name": name, "kol_client_kind": "agency" if post.get("kind") == "agency" else "brand", "phone": (post.get("phone") or "").strip()[:40], "vat": (post.get("reg") or "").strip()[:30] or False, "kol_tin": (post.get("tin") or "").strip()[:20].upper() or False,
                          "kol_sst": (post.get("sst") or "").strip()[:30].upper() or False, "street": (post.get("address") or "").strip()[:200] or False})
             return back(_("Saved."))
         if action == "invite" and request.env.user._kol_must_confirm():

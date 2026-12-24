@@ -118,6 +118,7 @@
             <div t-if="not everyone" class="kb-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><p>Your list is empty.</p><a class="kp-btn kp-btn-hot" href="/brand/creators">Upload my list</a></div></div>
             <form t-else="" method="post" action="/brand/own/new" class="ws-own" data-kb-wait="1" t-att-data-st="None if errors else '1'"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="form.get('like')" type="hidden" name="like" t-att-value="form.get('like')"/>
                 <section class="st-part"><h2 class="kb-h">The brief</h2>
+                    <t t-call="ittify_kol.brief_house"/>
                     <div class="kp-field"><label for="o-product">What are you promoting?</label><input id="o-product" name="product" type="text" required="required" maxlength="120" placeholder="Raya gift box" t-att-value="form.get('product')"/></div>
                     <div class="kp-field"><label for="o-desc">What should creators show and say?</label><textarea id="o-desc" name="description" rows="4" required="required" minlength="20" placeholder="Open the box on camera and say who you'd give it to."><t t-out="form.get('description') or ''"/></textarea></div>
                     <t t-call="ittify_kol.brief_get"/>
@@ -230,25 +231,70 @@
         <t t-call="ittify_kol.brand_shell">
             <t t-set="page_title">Company</t><t t-set="tab">company</t>
             <h1 class="kb-title" t-out="brand.name"/>
-            <section class="ws-part"><h2 class="kb-h">Payments</h2>
+            <section t-if="houses or agency" id="brands" class="ws-part"><h2 class="kb-h">Your brands</h2>
+                <table t-if="houses" class="ia-table is-short"><thead><tr><th>Brand</th><th class="n">Campaigns</th><th class="n">Running</th><th class="n">Views</th><th t-if="not limited" class="n">Spent</th></tr></thead><tbody><tr t-foreach="houses" t-as="h"><t t-set="s" t-value="sums[h]"/>
+                    <td><a t-attf-href="/brand/company/brands/#{h.id}"><strong t-out="h.name"/></a></td><td class="n" t-att-data-label="'campaign' if s[0] == 1 else 'campaigns'" t-out="s[0]"/><td t-attf-class="n#{'' if s[1] else ' is-nil'}" data-label="Running" t-out="s[1] or '-'"/><td t-attf-class="n#{'' if s[3] else ' is-nil'}" data-label="Views" t-out="compact(s[3]) if s[3] else '-'"/><td t-if="not limited" t-attf-class="n#{'' if s[2] else ' is-nil'}" data-label="Spent" t-out="money(s[2]) if s[2] else '-'"/></tr></tbody></table>
+                <t t-if="not limited" t-call="ittify_kol.house_add"/></section>
+            <section t-if="not limited" class="ws-part"><h2 class="kb-h">Payments</h2>
                 <p t-if="not campaigns" class="kp-hint">Receipts for campaigns you buy show up here.</p>
                 <table t-else="" class="ia-table is-short"><thead><tr><th>Campaign</th><th>Paid on</th><th class="n">Paid</th><th class="n">Refunded</th><th><span class="kp-sr">Receipt</span></th></tr></thead><tbody><tr t-foreach="campaigns" t-as="c">
-                    <td><a t-attf-href="/brand/c/#{c.id}"><strong t-out="c.name"/></a><small t-out="c.code"/></td><td data-label="Paid on" class="is-said" t-out="day(c.paid_at, 'd MMM y')"/><td class="n" data-label="Paid" t-out="money(c.amount_paid, 2)"/><td t-attf-class="n#{'' if c.amount_refunded else ' is-nil'}" data-label="Refunded" t-out="money(c.amount_refunded, 2) if c.amount_refunded else '-'"/><td class="ia-acts"><a t-attf-href="/brand/c/#{c.id}/receipt">Receipt</a></td></tr></tbody></table>
+                    <td><a t-attf-href="/brand/c/#{c.id}"><strong t-out="c.name"/></a><small><t t-if="c.house_id"><t t-out="c.house_id.name"/>, </t><t t-out="c.code"/></small></td><td data-label="Paid on" class="is-said" t-out="day(c.paid_at, 'd MMM y')"/><td class="n" data-label="Paid" t-out="money(c.amount_paid, 2)"/><td t-attf-class="n#{'' if c.amount_refunded else ' is-nil'}" data-label="Refunded" t-out="money(c.amount_refunded, 2) if c.amount_refunded else '-'"/><td class="ia-acts"><a t-attf-href="/brand/c/#{c.id}/receipt">Receipt</a></td></tr></tbody></table>
                 <p t-if="campaigns" class="kp-hint"><t t-out="money(spent, 2)"/> in all, after refunds.</p></section>
-            <section class="ws-part"><h2 class="kb-h">People</h2>
+            <section t-if="not limited" class="ws-part"><h2 class="kb-h">People</h2>
                 <form method="post" action="/brand/company/do"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <table class="ia-table is-short"><thead><tr><th>Name</th><th>Last signed in</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody><tr t-foreach="people" t-as="u"><td><strong t-out="u.name"/><small t-out="u.login"/></td><td data-label="Last signed in" t-att-class="None if links.get(u.id) or not u.login_date else 'is-said'"><t t-if="links.get(u.id)"><input type="text" readonly="readonly" t-attf-id="inv_#{u.id}" t-att-value="links[u.id]" t-attf-aria-label="Invitation link for #{u.name}"/></t><t t-else="" t-out="day(u.login_date, 'd MMM y') or 'Never signed in'"/></td>
-                        <td class="ia-acts"><button t-if="links.get(u.id)" type="button" t-attf-data-ia-copy="inv_#{u.id}">Copy link</button><button t-if="u != me" class="is-quiet" name="action" t-attf-value="off:#{u.id}" t-attf-data-ia-confirm="Stop #{u.name} from signing in?">Remove</button></td></tr></tbody></table></form>
+                    <table class="ia-table is-short"><thead><tr><th>Name</th><th>Last signed in</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody><tr t-foreach="people" t-as="u"><td><strong t-out="u.name"/><small t-out="u.login"/><small t-if="u.kol_house_ids">Only sees <t t-out="', '.join(u.kol_house_ids.mapped('name'))"/></small></td><td data-label="Last signed in" t-att-class="None if links.get(u.id) or not u.login_date else 'is-said'"><t t-if="links.get(u.id)"><input type="text" readonly="readonly" t-attf-id="inv_#{u.id}" t-att-value="links[u.id]" t-attf-aria-label="Invitation link for #{u.name}"/></t><t t-else="" t-out="day(u.login_date, 'd MMM y') or 'Never signed in'"/></td>
+                        <td class="ia-acts"><button t-if="links.get(u.id)" type="button" t-attf-data-ia-copy="inv_#{u.id}">Copy link</button><a t-if="u != me and houses" t-attf-href="/brand/company/people/#{u.id}">What they see</a><button t-if="u != me" class="is-quiet" name="action" t-attf-value="off:#{u.id}" t-attf-data-ia-confirm="Stop #{u.name} from signing in?">Remove</button></td></tr></tbody></table></form>
                 <details class="kb-fold ws-more"><summary>Invite a colleague</summary>
                 <form method="post" action="/brand/company/do" class="ia-inline ws-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="text" name="name" placeholder="Name" aria-label="Name" required="required"/><input type="email" name="email" placeholder="Work email" aria-label="Work email" required="required"/><button class="kp-btn" name="action" value="invite">Invite them</button></form></details>
                 <details class="kb-fold" id="details"><summary>Details on your receipts<small t-out="', '.join(x for x in (brand.name, brand.vat, brand.street) if x)"/></summary>
                 <form method="post" action="/brand/company/do" class="kp-form ws-own"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <fieldset><legend>What are you?</legend><div class="ia-chips"><label><input type="radio" name="kind" value="brand" t-att-checked="None if agency else 'checked'"/><span>A brand</span></label><label><input type="radio" name="kind" value="agency" t-att-checked="'checked' if agency else None"/><span>An agency</span></label></div></fieldset>
                     <div class="kp-field"><label for="y-name">Company name</label><input id="y-name" name="name" type="text" required="required" t-att-value="brand.name"/></div>
                     <div class="kp-pair"><div class="kp-field"><label for="y-reg">Registration number</label><input id="y-reg" name="reg" type="text" placeholder="202401012345" t-att-value="brand.vat"/></div><div class="kp-field"><label for="y-phone">Phone</label><input id="y-phone" name="phone" type="tel" t-att-value="brand.phone"/></div></div>
                     <div class="kp-field"><label for="y-addr">Address</label><input id="y-addr" name="address" type="text" t-att-value="brand.street"/></div>
                     <div class="kp-pair"><div class="kp-field"><label for="y-tin">Tax number (TIN)</label><input id="y-tin" name="tin" type="text" maxlength="20" placeholder="C12345678900" t-att-value="brand.kol_tin"/><small>Needed for an e-invoice.</small></div><div class="kp-field"><label for="y-sst">SST number, if you have one</label><input id="y-sst" name="sst" type="text" maxlength="30" t-att-value="brand.kol_sst"/></div></div>
-                    <div><button class="kp-btn" name="action" value="save">Save</button></div></form></details></section>
+                    <div><button class="kp-btn" name="action" value="save">Save</button></div></form></details>
+                <details t-if="not houses and not agency" class="kb-fold" id="brands"><summary>More than one brand<small>Keep their campaigns apart</small></summary><t t-call="ittify_kol.house_add"/></details></section>
             <section class="ws-part"><h2 class="kb-h">Your login</h2><p><a href="/account">Password, two-step sign-in and connected apps</a></p><p><a href="/account#apps">Use InstaKOL from Claude</a></p><p><a href="/web/session/logout?redirect=/brand">Sign out</a></p></section>
+        </t>
+    </template>
+
+    <template id="house_add" name="Company: add a brand">
+        <form method="post" action="/brand/company/brands" class="ia-inline ws-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="text" name="name" placeholder="The brand's name" aria-label="The brand's name" required="required" maxlength="60"/><button class="kp-btn">Add a brand</button></form>
+    </template>
+
+    <!-- One brand of a company: its rules, its campaigns, who only sees this one. -->
+    <template id="brand_house" name="Company: one brand">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title" t-value="house.name"/><t t-set="tab">company</t>
+            <a class="kp-back" href="/brand/company">Company</a>
+            <div class="kb-head"><h1 class="kb-title" t-out="house.name"/><a class="kp-btn kp-btn-hot" t-attf-href="/brand/new?house=#{house.id}">New campaign</a></div>
+            <p class="kb-sub"><t t-if="sums[0]"><t t-out="sums[0]"/> <t t-out="'campaign' if sums[0] == 1 else 'campaigns'"/><t t-if="sums[3]">, <t t-out="compact(sums[3])"/> views</t><t t-if="owner and sums[2]">, <t t-out="money(sums[2])"/> spent</t></t><t t-else="">No campaigns yet</t></p>
+            <section class="ws-part" t-if="campaigns"><table class="ia-table is-short"><thead><tr><th>Campaign</th><th>Dates</th><th>Where it is</th><th class="n">Views</th></tr></thead><tbody><tr t-foreach="campaigns" t-as="c"><td><a t-attf-href="/brand/c/#{c.id}"><strong t-out="c.name"/></a></td><td data-label="Dates"><t t-out="day(c.start_date, 'd MMM')"/> to <t t-out="day(c.end_date, 'd MMM y')"/></td>
+                <td data-label=""><t t-if="needs[c.id]"><b t-out="needs[c.id][0]"/></t><t t-else="" t-out="['Plan', 'Creators are answering', 'Posts are going up', 'Results'][stage(c)]"/></td><td t-attf-class="n#{'' if c.total_views else ' is-nil'}" data-label="Views" t-out="compact(c.total_views) if c.total_views else '-'"/></tr></tbody></table></section>
+            <section class="ws-part" t-if="owner"><details class="kb-fold" t-att-open="None if campaigns else 'open'"><summary>Rules for every brief<small><t t-if="house.must_do or house.must_not or house.avoid_brands">Written down</t><t t-else="">None yet</t></small></summary>
+                <form method="post" class="kp-form ws-own"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="kp-field"><label for="h-name">Name</label><input id="h-name" name="name" type="text" required="required" maxlength="60" t-att-value="house.name"/></div>
+                    <div class="kp-field"><label for="h-do">What must be in every post?</label><textarea id="h-do" name="must_do" rows="2" maxlength="1000" placeholder="Tag @lumi.my"><t t-out="house.must_do or ''"/></textarea></div>
+                    <div class="kp-field"><label for="h-not">Anything to avoid?</label><textarea id="h-not" name="must_not" rows="2" maxlength="800"><t t-out="house.must_not or ''"/></textarea></div>
+                    <div class="kp-pair"><div class="kp-field"><label for="h-avoid">Competitors</label><input id="h-avoid" name="avoid" type="text" maxlength="150" placeholder="Brand A, Brand B" t-att-value="house.avoid_brands"/></div><div class="kp-field"><label for="h-web">Website</label><input id="h-web" name="website" type="text" inputmode="url" t-att-value="house.website"/></div></div>
+                    <fieldset><legend>Is it any of these?</legend><div class="ia-chips"><label t-foreach="touchy" t-as="k"><input type="checkbox" name="touchy" t-att-value="k.id" t-att-checked="k in house.touchy_ids or None"/><span t-out="k.name"/></label></div></fieldset>
+                    <div class="ia-do"><button class="kp-btn">Save</button><button class="ia-text is-quiet" name="do" value="away" formnovalidate="formnovalidate" data-ia-confirm="Put this brand away? Its campaigns stay.">Put it away</button></div></form></details>
+                <p t-if="people" class="kp-hint">Only sees this brand: <t t-out="', '.join(people.mapped('name'))"/>.</p></section>
+        </t>
+    </template>
+
+    <template id="brand_person" name="Company: what a colleague sees">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title" t-value="person.name"/><t t-set="tab">company</t><t t-set="mine" t-value="person.kol_house_ids"/>
+            <a class="kp-back" href="/brand/company">Company</a>
+            <h1 class="kb-title" t-out="person.name"/>
+            <form method="post" class="kp-form ws-part kb-brief"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <fieldset class="kb-sees"><legend>What can they see?</legend>
+                    <label class="kb-radio"><input type="radio" name="sees" value="all" t-att-checked="None if mine else 'checked'"/><span>Everything<small>All campaigns, payments and people</small></span></label>
+                    <label class="kb-radio"><input type="radio" name="sees" value="some" t-att-checked="'checked' if mine else None"/><span>Only some brands<small>Their campaigns, without payments or people</small></span></label>
+                    <div class="ia-chips"><label t-foreach="houses" t-as="h"><input type="checkbox" name="house" t-att-value="h.id" t-att-checked="h in mine or None"/><span t-out="h.name"/></label></div></fieldset>
+                <div><button class="kp-btn kp-btn-hot">Save</button></div></form>
         </t>
     </template>
 
@@ -258,6 +304,7 @@
             <a class="kp-back" href="/brand/company">Company</a>
             <article class="ws-receipt">
                 <header><div><h1>Receipt</h1><p><t t-out="campaign.code"/>, <t t-out="day(campaign.paid_at, 'd MMMM y')"/></p></div><p><strong t-out="contact['legal']"/><t t-if="contact['reg']"> (<t t-out="contact['reg']"/>)</t><t t-if="contact['address']"><br/><t t-out="contact['address']"/></t><t t-if="contact['sst']"><br/>SST <t t-out="contact['sst']"/></t><t t-if="contact['email']"><br/><t t-out="contact['email']"/></t></p></header>
+                <p t-if="campaign.house_id">For <strong t-out="campaign.house_id.name"/></p>
                 <p>Paid by <strong t-out="brand.name"/><t t-if="brand.vat">, <t t-out="brand.vat"/></t><t t-if="brand.street"><br/><t t-out="brand.street"/></t><t t-if="brand.kol_tin or brand.kol_sst"><br/><t t-if="brand.kol_tin">TIN <t t-out="brand.kol_tin"/></t><t t-if="brand.kol_tin and brand.kol_sst">, </t><t t-if="brand.kol_sst">SST <t t-out="brand.kol_sst"/></t></t></p>
                 <table class="ia-table"><tbody><tr t-foreach="payments" t-as="p"><td><strong t-if="p_first">Creator campaign: <t t-out="campaign.name"/></strong><strong t-else="">Added later: <t t-out="p['what']"/></strong><small t-if="p_first"><t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM y')"/></small><small t-if="len(payments) &gt; 1">Paid <t t-out="day(p['on'], 'd MMM y')"/></small></td><td class="n" t-out="money(p['paid'], 2)"/></tr>
                     <tr t-if="campaign.amount_refunded"><td>Refunded</td><td class="n">-<t t-out="money(campaign.amount_refunded, 2)"/></td></tr>

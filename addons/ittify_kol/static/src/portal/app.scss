@@ -365,6 +365,7 @@ input.ia-num { width: 130px !important; }
 @media (max-width: 760px) {
     .ia-table td.is-nil, .ia-table td.is-extra { display: none !important; }  // on a phone each cell is a line of its own, so empty ones go
     // A table that is only read: what it is on the left, its numbers on the right with their names behind them.
+    .ia-table.is-short td:has(> input[readonly]) { grid-column: 1 / -1; order: 9; input { width: 100%; } }  // a link to copy needs a line of its own
     .ia-table.is-short {
         tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-flow: dense; gap: 1px 16px; align-items: baseline; } td { grid-column: 1; min-width: 0; }
         td[data-label] { display: block; &::before { display: none; } > small { margin-top: 0; } &.is-said { color: $muted; &::before { display: inline; content: attr(data-label) " "; font-size: inherit; } } }

@@ -204,7 +204,7 @@ class KolBookingPosts(models.Model):
         if not campaign.is_practice and found["platform"] != "facebook":
             post.with_delay(priority=10, description=f"First read of {found['url']}")._track()
         if campaign.is_self_serve and not campaign.is_practice and campaign._all("post_ids") == post:
-            campaign.client_id.commercial_partner_id._brand_tell(_("The first post is up"), _("%(who)s posted for %(name)s. Its numbers come in from today.", who=booking.partner_id.name, name=campaign.name), f"/brand/c/{campaign.id}")
+            campaign.client_id._brand_tell(_("The first post is up"), _("%(who)s posted for %(name)s. Its numbers come in from today.", who=booking.partner_id.name, name=campaign.name), f"/brand/c/{campaign.id}")
         return post
 
 

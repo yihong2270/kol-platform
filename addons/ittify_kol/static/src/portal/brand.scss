@@ -190,6 +190,9 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 .kb .kb-briefing { margin-top: 14px; > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 4px 20px; padding: 11px 0; border-bottom: 1px solid $line; } dt { color: $muted; font-size: 15px; } .is-lines { white-space: pre-line; } @media (max-width: 560px) { > div { grid-template-columns: 1fr; } } }
 .kb .kb-parcels { > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: center; } address { margin-top: 3px; font-style: normal; white-space: pre-line; color: $muted; } form { margin: 0; gap: 8px; } input { flex: 1 1 130px; } .kp-btn { flex: none; } @media (max-width: 700px) { > li { grid-template-columns: 1fr; } } }
 .kb .kb-parcel { margin-top: 12px; padding: 14px 16px; background: $paper; border-radius: 10px; font-size: 15px; max-width: 560px; address { font-style: normal; white-space: pre-line; margin-top: 2px; } form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } input { flex: 1 1 130px; min-height: 42px; font-size: 15px; background: #fff; } }
+.kb .kb-house .kb-house-new { margin-top: 14px; } .kb .kb-house:not(:has(input[value="new"]:checked)) .kb-house-new { display: none; }  // the name of a new brand, once "Another brand" is ticked
+.kb .kb-sees .ia-chips { margin: 8px 0 0 31px; } .kb .kb-sees:has(input[value="all"]:checked) .ia-chips { display: none; }
+.kb .kb-for { margin: 18px 0 0; }
 .kb .kb-get { .kb-get-note { margin-top: 14px; } &:has(input[value="none"]:checked) .kb-get-note, &:not(:has(input[value="ship"]:checked)) .kb-get-ship, &:not(:has(input[value="visit"]:checked)) .kb-get-area { display: none; } .kb-get-area { margin-top: 14px; } }
 
 // ------------------------------------------------------------ a company's own creators

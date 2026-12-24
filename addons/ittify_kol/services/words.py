@@ -100,6 +100,7 @@ _PLAIN = set("""the new and for with your our pack size set free all day one two
     toner mask masks oil gel foam wash cleanser soap shampoo conditioner balm spray powder lipstick mascara perfume sunscreen sun lip eye face body hair hand foot skin tea coffee milk drink drinks juice water snack
     snacks bread cake cookies rice noodles sauce chocolate ice bar bars meal meals burger pizza chicken bag bags shoes shirt dress jacket watch phone case cable charger speaker fan lamp chair table bed pillow towel
     app course class service plan card hotel room trip tour ticket car tyre bike cold brew sheet""".split())
+_SIZE = re.compile(r"\b\d+(?:[.,]\d+)?\s?(?:ml|l|g|gm|kg|mg|oz|cm|mm|inch|pcs|packs?|pieces|sachets|tablets|capsules|x|%)(?!\w)", re.I)
 _NAMES = {"milo", "nintendo", "playstation"}  # in the lists above, but somebody's name all the same
 
 
@@ -108,7 +109,8 @@ def nameless(text, names, product=""):
     out = re.sub(r"(?:https?://|www\.)\S+|\b[\w-]+\.(?:com|my|net|co|shop|store)(?:\.my)?(?:/\S*)?\b|[@#][\w.]+", GAP, text or "", flags=re.I)
     usual = _PLAIN | {w for line in [*NICHES.values(), *PICTURES.values()] for w in line.split()} - _NAMES
     said = [product or "", re.sub(r"\S*\d\S*", " ", product or "")]  # 'Glow Serum 30ml', and 'Glow Serum'
-    said = [name for name in said if any(w.lower() not in usual for w in re.findall(r"[^\W\d_]+", name))]  # 'Night cream' says what it is, not whose
+    bare = [_SIZE.sub(" ", name) for name in said]  # 'Night cream 50ml' says what it is, not whose. 'Phone 17' does
+    said = [name for name, left in zip(said, bare) if re.search(r"\d", left) or any(w.lower() not in usual for w in re.findall(r"[^\W\d_]+", left))]
     whole = {" ".join(n.split()) for name in [*names, *said] for n in (name or "", _FIRM.sub(" ", name or "")) if len(n.strip()) > 2}
     for name in sorted(whole, key=len, reverse=True):
         out = re.sub(re.escape(name).replace(r"\ ", r"\s+"), GAP, out, flags=re.I)

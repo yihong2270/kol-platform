@@ -54,9 +54,30 @@ class BrandChannel(http.Controller):
         brand = _brand()
         if not brand:
             return None
-        if not campaign or not campaign.is_self_serve or campaign.client_id.commercial_partner_id != brand:
+        if not campaign or not campaign.is_self_serve or campaign.client_id.commercial_partner_id != brand or not request.env.user._kol_sees(campaign):
             return None
         return campaign
+
+    @staticmethod
+    def _houses():
+        """The brands this person may work for."""
+        brand = _brand()
+        return request.env["kol.house"]._of(brand, request.env.user) if brand else request.env["kol.house"].sudo().browse()
+
+    def _for_house(self, post, errors, edit=None):
+        """Which of the company's brands a brief is for: one it has, or a new one typed here. An agency always says."""
+        brand, mine, chosen = _brand(), self._houses(), post.get("house") or ""
+        house = mine.filtered(lambda h: str(h.id) == chosen)
+        limited = bool(request.env.user.sudo().kol_house_ids)
+        name = (post.get("house_new") or "").strip()
+        if not house and name and not limited:
+            if LINKISH.search(name):
+                errors.append(_("Type the brand's name, without a web address."))
+                return house
+            house = request.env["kol.house"]._named(brand, name) if not errors else house
+        if not house and not errors and brand and (limited or brand.kol_client_kind == "agency"):
+            errors.append(_("Say which brand it's for."))
+        return house
 
     def _render(self, template, values, status=200):
         env = request.env
@@ -187,8 +208,10 @@ class BrandChannel(http.Controller):
             return self._render("ittify_kol.brand_landing", {
                 "product": (kw.get("product") or "")[:120], "budget": budget, "at": round(at, 4), "offer": self._landing_offer(curve, budget, stage["open"]),
                 "stage_json": Markup(json.dumps({"low": low, "high": high, "symbol": symbol, "open": stage["open"], "curve": curve}).replace("<", "\\u003c"))})
+        houses = self._houses()
+        chosen = houses.filtered(lambda h: str(h.id) == str(kw.get("for") or ""))
         campaigns = request.env["kol.campaign"].sudo().search(
-            [("is_self_serve", "=", True), ("client_id.commercial_partner_id", "=", brand.id)], order="id desc")
+            [("is_self_serve", "=", True), ("client_id.commercial_partner_id", "=", brand.id), *request.env.user._kol_seen(), *([("house_id", "=", chosen.id)] if chosen else [])], order="id desc")
         needs = {c.id: self._needs(c) for c in campaigns}
 
         def turn(c):
@@ -197,7 +220,7 @@ class BrandChannel(http.Controller):
                 return 0 if needs[c.id][1] else 3 if c.designing else 1
             return 4 if c.state in ("reporting", "done") else 2
         campaigns = campaigns.sorted(turn)
-        return self._render("ittify_kol.brand_home", {"campaigns": campaigns if kw.get("all") or len(campaigns) < 14 else campaigns[:12], "more": len(campaigns), "stage": self._stage, "needs": needs})
+        return self._render("ittify_kol.brand_home", {"campaigns": campaigns if kw.get("all") or len(campaigns) < 14 else campaigns[:12], "more": len(campaigns), "stage": self._stage, "needs": needs, "houses": houses, "house": chosen})
 
     @staticmethod
     def _needs(campaign):
@@ -273,7 +296,7 @@ class BrandChannel(http.Controller):
                 errors.append(_("An account with this email already exists. Sign in instead."))
             if not errors:
                 Partner = request.env["res.partner"].sudo()
-                brand = Partner.create({"name": company, "is_company": True, "is_brand": True, "email": email,
+                brand = Partner.create({"name": company, "is_company": True, "is_brand": True, "email": email, "kol_client_kind": "agency" if post.get("kind") == "agency" else "brand",
                                         "phone": (post.get("phone") or "").strip(), "website": post.get("website") or False})
                 person = Partner.create({"name": name, "parent_id": brand.id, "email": email,
                                          "phone": (post.get("phone") or "").strip()})
@@ -357,7 +380,8 @@ class BrandChannel(http.Controller):
         ticked, Campaign = env["kol.touchy"].sudo().browse(ints(request.httprequest.form.getlist("touchy"))).exists(), env["kol.campaign"].sudo()
         found = Campaign._touchy_in(product, text) - (Campaign._touchy_in(edit.product_name, edit.brief) if edit else ticked.browse())
         brand = _brand()
-        teaser = words.nameless((post.get("teaser") or "").strip()[:90], [brand.name if brand else ""], product)
+        houses = request.env["kol.house"]._of(brand).filtered(lambda h: str(h.id) == post.get("house")) if brand else env["kol.house"]
+        teaser = words.nameless((post.get("teaser") or "").strip()[:90], [brand.name if brand else "", post.get("house_new") or "", houses.name or ""], product)
         return {"open_deal": casting != "only", "ask_only": casting == "ask", "hide_brand": bool(post.get("hide_brand")), "teaser": teaser or False,
                 "touchy_ids": [(6, 0, (ticked | found).ids)], "visit_area": (post.get("visit_area") or "").strip()[:80] or False}
 
@@ -384,7 +408,7 @@ class BrandChannel(http.Controller):
         """A campaign's brief, the way the form has it."""
         stage = campaign._plain()
         return {
-            "ads": str(campaign.ad_days or ""), "stay": str(campaign.stay_days or 30), "quiet": str(campaign.quiet_days or ""), "pay_by": campaign.pay_by, "after": stage.after_days or "", "draft": "1" if stage.draft else "", "length": stage.length or "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
+            "ads": str(campaign.ad_days or ""), "stay": str(campaign.stay_days or 30), "quiet": str(campaign.quiet_days or ""), "pay_by": campaign.pay_by, "house": str(campaign.house_id.id or ""), "after": stage.after_days or "", "draft": "1" if stage.draft else "", "length": stage.length or "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
             "budget": f"{campaign.budget:.0f}", "start_date": fields.Date.to_string(campaign.start_date), "end_date": fields.Date.to_string(campaign.end_date),
             "location": campaign.target_location or "", "avoid": campaign.avoid_brands or "", "casting": "ask" if campaign.ask_only else "mix" if campaign.open_deal else "only", "teaser": campaign.teaser or "", "hide_brand": "1" if campaign.hide_brand else "",
             "visit_area": campaign.visit_area or "", "must_do": campaign.must_do or "",
@@ -401,12 +425,17 @@ class BrandChannel(http.Controller):
             picked, touchy = (ints(chosen.getlist("platform")), ints(chosen.getlist("language")), ints(chosen.getlist("niche"))), ints(chosen.getlist("touchy"))
         budget = self._budget(form.get("budget"))
         return self._render("ittify_kol.brand_new", {
-            "shapes": self._shape_cards(), "drawn": self._drawn(form), "plain": not campaign or bool(campaign._plain()),
+            **self._house_choices(), "shapes": self._shape_cards(), "drawn": self._drawn(form), "plain": not campaign or bool(campaign._plain()),
             "errors": errors, "form": form, "edit": campaign, "platforms": env["kol.platform"].sudo().search([]), "languages": env["kol.language"].sudo().search([]),
             "niches": env["kol.niche"].sudo().search([]), "picked_niches": picked[2], "objectives": env["kol.campaign"]._fields["objective"].selection, "deliveries": DELIVERY, "earliest": fields.Date.to_string(today + timedelta(days=3)),
             "picked_platforms": picked[0], "picked_languages": picked[1], "estimate": env["kol.campaign"].sudo()._brand_estimate(self._before_ads(budget, form.get("ads"), form.get("quiet"))), "budget": budget,
             **self._deal_choices(), "touchy": env["kol.touchy"].sudo().search([]), "picked_touchy": touchy, "casting": form.get("casting") or "mix",
             "castings": (("mix", _("InstaKOL picks, and creators can ask too")), ("only", _("InstaKOL picks")), ("ask", _("I pick, from creators who ask"))), "hiding": "1" if form.get("hide_brand") or not (source or errors) else ""})
+
+    def _house_choices(self):
+        """What the question "which brand" needs. Only a company with several brands, or an agency, is asked."""
+        brand, houses = _brand(), self._houses()
+        return {"houses": houses, "ask_house": bool(houses) or bool(brand and brand.kol_client_kind == "agency"), "agency_asks": bool(brand and brand.kol_client_kind == "agency") or bool(request.env.user.sudo().kol_house_ids), "new_house": not request.env.user.sudo().kol_house_ids}
 
     @staticmethod
     def _length(post, make="any"):
@@ -439,7 +468,9 @@ class BrandChannel(http.Controller):
         env, errors = request.env, []
         if request.httprequest.method == "POST":
             values, errors = self._brief(post)
+            house = self._for_house(post, errors)
             if not errors:
+                values = house._into(values) if house else values
                 env["kol.security.event"].sudo()._limit("new plans", 15, 86400, f"brand{brand.id}")
                 drawn = self._drawn(post)
                 campaign = env["kol.campaign"].sudo().create({
@@ -475,6 +506,9 @@ class BrandChannel(http.Controller):
         if request.httprequest.method == "GET":
             return self._brief_page([], self._as_form(campaign), campaign)
         values, errors = self._brief(post, campaign)
+        house = self._for_house(post, errors, campaign)
+        if not errors:
+            values = {**values, "house_id": house.id} if house == campaign.house_id or not house else house._into(values)
         if errors:
             return self._brief_page(errors, post, campaign)
         request.env["kol.security.event"].sudo()._limit("plan changes", 40, 86400, f"plan{campaign.client_id.commercial_partner_id.id}")

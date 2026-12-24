@@ -262,7 +262,7 @@
             <a class="kp-back" href="/app/campaigns">Campaigns</a>
             <div class="ia-head">
                 <div><h1 class="ia-title" t-out="c.name"/>
-                    <p class="ia-sub"><t t-out="c.client_id.commercial_partner_id.name"/>, <t t-out="c.code"/><t t-if="c.is_own">, with their own creators</t><t t-elif="c.is_self_serve">, bought online</t></p></div>
+                    <p class="ia-sub"><t t-if="c.house_id"><t t-out="c.house_id.name"/>, through </t><t t-out="c.client_id.commercial_partner_id.name"/>, <t t-out="c.code"/><t t-if="c.is_own">, with their own creators</t><t t-elif="c.is_self_serve">, bought online</t></p></div>
                 <span t-attf-class="ia-stage is-#{c.state}" t-out="stage_labels.get(c.state)"/>
             </div>
 

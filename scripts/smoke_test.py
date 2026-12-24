@@ -465,10 +465,10 @@ def main():
     check("a creator it suits finds it", "Ask for this deal" in seen.text, seen.url)
     check("and reads what it is, not whose it is", hint in seen.text and "Zelora" not in seen.text and "Own Co" not in seen.text, words_in(seen)[:200])
     calm("a deal", seen)
-    r = kol.post(f"/my/kol/deals/{ask}", f"/my/kol/deals/{ask}", {"price": "800", "note": "I made a video about serum. Call me on 012-3456789, RM 800"})
+    r = kol.post(f"/my/kol/deals/{ask}", f"/my/kol/deals/{ask}", {"price": "800", "note": "I made a video about serum. Call me on 012-7654321, RM 800"})
     check("asks for it at her own price", "RM 800" in r.text and hint in r.text, flash(r))
     r = boss.get(f"/brand/c/{ask}")
-    check("the brand reads why, without a number or a fee", "I made a video about serum" in r.text and "3456789" not in r.text and "RM 800" not in words_in(r), words_in(r)[:300])
+    check("the brand reads why, without a number or a fee", "I made a video about serum" in r.text and "7654321" not in r.text and "RM 800" not in words_in(r), words_in(r)[:300])
     calm("choosing from who asked", r)
     pitch = (re.search(rf"/brand/c/{ask}/pick/(\d+)", r.text) or [0, "0"])[1]
     r = boss.post(f"/brand/c/{ask}", f"/brand/c/{ask}/pick/{pitch}")
@@ -482,6 +482,50 @@ def main():
     me = kol.get("/my/kol/me").text
     never = re.findall(r'name="never" value="(\d+)"[^>]*/><span>([^<]+)', me)
     check("a creator can say what she never promotes", len(never) == 6, never)
+
+    print("An agency and its brands")
+    agency = Person(base, args.db)
+    r = agency.post("/brand/signup", "/brand/signup", {"company": f"Agency {stamp}", "kind": "agency", "name": "Mei", "email": f"ag{stamp}@example.com", "password": f"pass-{stamp}-a", "terms": "1"})
+    check("an agency signs up", r.url.split("?")[0].endswith("/brand/new") and "Which brand is it for?" in r.text, r.url)
+    calm("an agency's first brief", r)
+    r = agency.post("/brand/new", "/brand/new", secret + [("teaser", hint)])
+    check("it has to say for whom", "Say which brand" in r.text, flash(r))
+    r = agency.post("/brand/new", "/brand/new", secret + [("teaser", hint), ("house_new", f"Kita {stamp}")])
+    first = r.url.split("?")[0].rsplit("/", 1)[-1]
+    check("a campaign for a client", first.isdigit() and f"Kita {stamp}" in r.text, r.url)
+    r = agency.post("/brand/company", "/brand/company/brands", {"name": f"Zel {stamp}"})
+    house = r.url.split("?")[0].rsplit("/", 1)[-1]
+    r = agency.post(f"/brand/company/brands/{house}", f"/brand/company/brands/{house}", {"name": f"Zel {stamp}", "must_do": "Tag @zel.my", "avoid": "Rival Co", "do": "save"})
+    check("rules for a brand", "Saved" in flash(r), flash(r))
+    calm("one brand", r)
+    r = agency.post("/brand/new", "/brand/new", secret + [("teaser", hint), ("house", house)])
+    check("go into its briefs", "Tag @zel.my" in r.text and f"Zel {stamp}" in r.text, r.url)
+    second = r.url.split("?")[0].rsplit("/", 1)[-1]
+    calm("an agency's campaigns", agency.get("/brand"))
+    check("one brand at a time", f"/brand/c/{second}" in agency.get(f"/brand?for={house}").text and f"/brand/c/{first}" not in agency.get(f"/brand?for={house}").text)
+    def rpc(model, method, *what, **more):
+        """Straight to the database as the administrator, for what only an email could do."""
+        return admin.s.post(f"{base}/web/dataset/call_kw/{model}/{method}", json={"jsonrpc": "2.0", "method": "call", "params": {"model": model, "method": method, "args": list(what), "kwargs": more}}).json().get("result")
+    rpc("res.users", "write", rpc("res.users", "search", [["login", "=", f"ag{stamp}@example.com"]]), {"kol_email_unsure": False})
+    agency.post("/brand/company", "/brand/company/do", {"action": "invite", "name": "Adam", "email": f"adam{stamp}@example.com"})
+    r = agency.get("/brand/company")
+    calm("an agency's company page", r)
+    person, link = re.search(r"/brand/company/people/(\d+)", r.text), re.search(r'id="inv_\d+" value="([^"]+)"', r.text)
+    r = agency.post(f"/brand/company/people/{person[1]}", f"/brand/company/people/{person[1]}", {"sees": "some", "house": house})
+    check("a colleague sees one brand only", f"sees Zel {stamp}" in flash(r), flash(r))
+    adam = Person(base, args.db)
+    where = html.unescape(link[1]).split("://", 1)[1].split("/", 1)[1]
+    r = adam.post(f"/{where}", "/web/signup", {**dict(re.findall(r'<input type="hidden" name="(token|redirect)"[^>]*value="([^"]*)"', adam.get(f"/{where}").text)), "login": f"adam{stamp}@example.com", "name": "Adam", "password": f"pass-{stamp}-q", "confirm_password": f"pass-{stamp}-q"})
+    seen = adam.get("/brand").text
+    check("signs in", "/brand" in r.url or f"/brand/c/{second}" in seen, r.url)
+    check("finds that brand's campaign and no other", f"/brand/c/{second}" in seen and f"/brand/c/{first}" not in seen)
+    check("can't open the other one", adam.get(f"/brand/c/{first}").url.rstrip("/").endswith("/brand"), adam.get(f"/brand/c/{first}").url)
+    r = adam.get("/brand/company")
+    check("or see payments and people", "Payments" not in r.text and "Invite a colleague" not in r.text and "Your login" in r.text)
+    check("or change the company", adam.post("/brand/new", "/brand/company/do", {"action": "save", "name": "Hacked"}).url.rstrip("/").endswith("/brand") and "Hacked" not in agency.get("/brand/company").text)
+    check("the team sees it's an agency", f"Agency {stamp}" in staff.get("/app/brands?show=agency").text)
+    for one in (first, second):
+        agency.post(f"/brand/c/{one}", f"/brand/c/{one}/delete")
 
     print("Stages on a calendar")
     day = lambda n: (today + datetime.timedelta(days=n)).isoformat()  # noqa: E731

@@ -76,13 +76,13 @@ class KolMessage(models.Model):
                 if side == "creator":
                     booking._write_to("mail_template_kol_message", who=last._whose(), words=words)
                 elif campaign.is_self_serve:
-                    campaign.client_id.commercial_partner_id._brand_tell(_("%s wrote to you", last._whose()), words, f"/brand/c/{campaign.id}/talk/{booking.id}#last")
+                    campaign.client_id._brand_tell(_("%s wrote to you", last._whose()), words, f"/brand/c/{campaign.id}/talk/{booking.id}#last")
             message.told = now
 
     def _whose(self):
         """Whose words they are, for the other side."""
         self.ensure_one()
-        return {"brand": self.campaign_id.client_id.commercial_partner_id.name, "creator": self.partner_id.name}.get(self.side) or "InstaKOL"
+        return {"brand": self.campaign_id._house(), "creator": self.partner_id.name}.get(self.side) or "InstaKOL"
 
 
 class KolBookingTalk(models.Model):
@@ -95,7 +95,7 @@ class KolBookingTalk(models.Model):
         thread = self.env["kol.message"].sudo().search([("campaign_id", "=", campaign.id), ("partner_id", "=", creator.id)])
         going = self._mine().filtered(lambda b: b.state in ACCEPTED) and not campaign.is_practice and not campaign.cancelled_on and creator.sudo().user_ids
         until = campaign.end_date and campaign.end_date + timedelta(days=STAYS)
-        brand = campaign.client_id.commercial_partner_id.name if campaign.is_self_serve else "InstaKOL"
+        brand = campaign._house() if campaign.is_self_serve else "InstaKOL"
         return {"open": bool(going and (not until or fields.Date.context_today(self) <= until)), "any": bool(thread), "thread": thread, "new": len(thread.filtered(lambda m: m.side != side and not m[f"seen_{side}"])),
                 "last": thread[-1:], "who": brand if side == "creator" else creator.name, "id": self.id}
 

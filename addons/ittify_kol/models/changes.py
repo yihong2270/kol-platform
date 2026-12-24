@@ -57,7 +57,7 @@ class KolStageChanges(models.Model):
         for stage in self.sudo().filtered("move_to"):
             asked = stage._here().filtered("move_ok")
             against, waiting = asked.filtered(lambda b: b.move_ok == "no"), asked.filtered(lambda b: b.move_ok == "ask")
-            brand, page, campaign = stage.campaign_id.client_id.commercial_partner_id, f"/brand/c/{stage.campaign_id.id}", stage.campaign_id
+            brand, page, campaign = stage.campaign_id.client_id, f"/brand/c/{stage.campaign_id.id}", stage.campaign_id
             if against or waiting and stage.move_by < fields.Datetime.now():
                 can, late = asked.filtered(lambda b: b.move_ok == "yes"), against or waiting
                 stage.write({"move_to": False, "move_by": False})

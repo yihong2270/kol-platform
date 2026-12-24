@@ -89,7 +89,7 @@ class KolBookingAds(models.Model):
             if booking.bill_id.state == "draft":
                 booking.bill_id.invoice_line_ids[:1].price_unit = fee
         if campaign.is_self_serve and not campaign.is_practice:
-            campaign.client_id.commercial_partner_id._brand_tell(
+            campaign.client_id._brand_tell(
                 _("%s can't be run as an ad", booking.partner_id.name),
                 _("The post itself stays up. What you paid for the ad goes back to you.") if cut and not booking.is_own else _("The post itself stays up."), f"/brand/c/{campaign.id}")
         if cut and campaign.is_self_serve and not booking.is_own:
@@ -111,7 +111,7 @@ class KolBookingAds(models.Model):
         fresh = Post.search(real + [("ad_code", "!=", False), ("ad_told", "=", False)])
         for campaign in fresh.campaign_id.filtered("is_self_serve"):
             mine = fresh.filtered(lambda p, c=campaign: p.campaign_id == c)
-            campaign.client_id.commercial_partner_id._brand_tell(
+            campaign.client_id._brand_tell(
                 _("1 post is ready to run as an ad") if len(mine) == 1 else _("%s posts are ready to run as ads", len(mine)),
                 _("%(who)s gave you the code for %(name)s. Paste it in your own ad account.", who=", ".join(list(dict.fromkeys(mine.mapped("partner_id.name")))[:5]), name=campaign.name),
                 f"/brand/c/{campaign.id}#ads")

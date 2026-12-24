@@ -128,7 +128,7 @@ class KolStage(models.Model):
                 continue  # it was the last one: the report is on its way
             views = sum(here.post_ids.mapped("at_views"))
             seen = _("%(views)s views from %(count)s, counted %(days)s days after each post.", views=f"{views:,}", count=stage._count(len(here.post_ids)), days=stage.after_days) if views else ""
-            campaign.client_id.commercial_partner_id._brand_tell(
+            campaign.client_id._brand_tell(
                 _("%s: the results are in", stage.name), _("Every creator has finished this part of %(name)s. %(seen)s", name=campaign.name, seen=seen), f"/brand/c/{campaign.id}")
 
     @staticmethod

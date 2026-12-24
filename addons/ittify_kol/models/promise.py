@@ -208,7 +208,7 @@ class KolBookingPromise(models.Model):
         if campaign.is_practice:
             return
         if campaign.is_self_serve:
-            campaign.client_id.commercial_partner_id._brand_tell(
+            campaign.client_id._brand_tell(
                 _("Fewer views than promised, so you pay less"), _("%(who)s got %(got)s of the %(goal)s views promised for %(name)s. RM %(back)s goes back to you.", who=name, got=f"{got:,}", goal=f"{goal:,}",
                                                                    name=campaign.name, back=f"{back:,.2f}"), f"/brand/c/{campaign.id}")
             campaign._refund_free_money(_("%s got fewer views than promised", name))
@@ -269,7 +269,7 @@ class KolPostPromise(models.Model):
         post.booking_id.activity_schedule("mail.mail_activity_data_todo", summary=_("A post came down"), user_id=(campaign.user_id or self.env.ref("base.user_admin")).id,
                                           note=_("%(who)s's post isn't up any more, and it was meant to stay until %(day)s. %(url)s", who=post.partner_id.name, day=fields.Date.to_string(post.stay_until), url=post.url))
         if campaign.is_self_serve:
-            campaign.client_id.commercial_partner_id._brand_tell(_("A post came down"), _("%(who)s's post for %(name)s isn't up any more. Our team is on it, and you hear from us.", who=post.partner_id.name, name=campaign.name),
+            campaign.client_id._brand_tell(_("A post came down"), _("%(who)s's post for %(name)s isn't up any more. Our team is on it, and you hear from us.", who=post.partner_id.name, name=campaign.name),
                                                                  f"/brand/c/{campaign.id}")
 
     def _gone_fine(self):

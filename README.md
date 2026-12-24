@@ -14,6 +14,14 @@ One custom Odoo module (`addons/ittify_kol`) holds everything. Working on it wit
 
 The three sign-in pages never open for each other's accounts. Odoo's own back office stays at `/odoo`, for administrators only.
 
+## Brands and agencies
+
+A company says at sign-up whether it is a brand or an agency. A brand that sells one thing never notices the difference. An agency says for which client each campaign is, and a company with more than one brand can do the same (**Company > More than one brand**).
+
+- **A brand has its own page:** its campaigns, views and spend, and rules that go into every brief written for it (what must be in a post, what to avoid, competitors, what not every creator promotes).
+- **Kept apart.** The list of campaigns has a tab for each brand. Creators, agreements, messages and the report go by the brand's name; the report adds "by" the agency, and leaves out what it cost unless the agency ticks it. Two clients of one agency still count as competitors.
+- **People see what they should.** A colleague can be limited to some brands: only those campaigns, no payments, no people, also through a connected app.
+
 ## A company with its own creators
 
 1. **Upload.** At `/brand/creators` a company uploads the Excel or CSV it already keeps: any layout, several sheets, headings in English, Malay or Chinese, links hidden behind words. Claude sorts the columns when its key is set; without it, built-in rules do. The company checks the result, then adds everyone. The file isn't kept.
@@ -241,6 +249,7 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/stage_test.py`: campaigns with stages, day by day from the first drawing to the last payment: every group filled inside the budget, one offer for all of it, drafts, results on each post's own day, a stage moved, taken out or added after paying, replacements, no-shows, cancelling halfway, a company's own creators, and the same through a connected app.
 - `scripts/open_test.py`: what a creator reads before and after a yes in every place, handing a job back in time and too late, who isn't asked, asking for a job, being picked, turned down or the replacement.
 - `scripts/promise_test.py`: photo posts, Shorts and lengths, prices with and without competitors, views promised, counted, counted again and paid by, and posts that come down, come back or move.
+- `scripts/clients_test.py`: brands of one company and their rules, whose name each side reads, people who only see some brands, competitors inside one agency, and who hears what.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
 - Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The front page, joining and the notices score 99 or 100 in every part of Lighthouse, on a phone and a laptop, and nothing jumps while a page loads.

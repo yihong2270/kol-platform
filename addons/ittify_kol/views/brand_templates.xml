@@ -99,7 +99,8 @@
             <form class="kp-form" method="post" action="/brand/signup">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <input type="hidden" name="product" t-att-value="form.get('product') or ''"/><input type="hidden" name="budget" t-att-value="form.get('budget') or ''"/><input type="hidden" name="then" t-att-value="form.get('then') or ''"/>
-                <div class="kp-field"><label for="b-company">Company or brand</label><input id="b-company" name="company" type="text" required="required" autocomplete="organization" t-att-value="form.get('company')"/></div>
+                <div class="kp-field"><label for="b-company">Company</label><input id="b-company" name="company" type="text" required="required" autocomplete="organization" t-att-value="form.get('company')"/></div>
+                <fieldset class="ka-kind"><legend class="kp-sr">What are you?</legend><div class="ia-chips"><label><input type="radio" name="kind" value="brand" t-att-checked="None if form.get('kind') == 'agency' else 'checked'"/><span>We're a brand</span></label><label><input type="radio" name="kind" value="agency" t-att-checked="'checked' if form.get('kind') == 'agency' else None"/><span>We're an agency</span></label></div></fieldset>
                 <div class="kp-field"><label for="b-name">Your name</label><input id="b-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
                 <div class="kp-field"><label for="b-email">Work email</label><input id="b-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
                 <div class="kp-field"><label for="b-pass">Password (10 characters or more)</label><input id="b-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
@@ -118,14 +119,16 @@
             <t t-set="tab">home</t>
             <div class="kb-head"><h1 class="kb-title" t-out="brand.name"/><a t-if="campaigns" class="kp-btn" href="/brand/new">New campaign</a></div>
             <t t-set="art" t-value="'/ittify_kol/static/img/art/'"/>
-            <div t-if="not campaigns" class="lp-posters kb-first">
+            <div t-if="not campaigns and not house" class="lp-posters kb-first">
                 <section class="lp-poster is-pick"><h2>Find creators for me</h2><a class="kp-btn kp-btn-hot" href="/brand/new">Start a campaign</a>
                     <div class="lp-crew" aria-hidden="true"><span t-foreach="['aisyah', 'hafiz', 'mei', 'priya']" t-as="who"><img t-attf-src="#{art}person-#{who}.svg?v=#{static_v}" alt="" width="200" height="240"/></span></div></section>
                 <section class="lp-poster is-count"><h2>Bring my own</h2><a class="kp-btn kp-btn-quiet" href="/brand/creators">Upload my list</a><img class="kb-sheet" t-attf-src="#{art}sheet.svg?v=#{static_v}" alt="" width="460" height="298"/></section></div>
+            <nav t-if="len(houses) &gt; 1" class="ia-tabs kb-for" aria-label="Brands"><a href="/brand" t-att-aria-current="None if house else 'page'">All brands</a><a t-foreach="houses[:8]" t-as="h" t-attf-href="/brand?for=#{h.id}" t-att-aria-current="'page' if h == house else None" t-out="h.name"/><a t-if="len(houses) &gt; 8" href="/brand/company#brands">More</a></nav>
+            <p t-if="house and not campaigns" class="kp-hint">Nothing for <t t-out="house.name"/> yet. <a t-attf-href="/brand/new?house=#{house.id}">Start a campaign</a></p>
             <ul t-if="campaigns" class="kb-camps">
                 <li t-foreach="campaigns" t-as="c"><a t-attf-href="/brand/c/#{c.id}">
                     <img class="kb-pic" t-attf-src="#{art}post-#{c._picture()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
-                    <span class="kb-camps-name"><strong t-out="c.name"/><small><t t-if="c.is_own">Your creators, </t><t t-out="day(c.start_date, 'd MMM')"/> to <t t-out="day(c.end_date, 'd MMM y')"/></small></span>
+                    <span class="kb-camps-name"><strong t-out="c.name"/><small><t t-if="c.house_id and not house"><b t-out="c.house_id.name"/>, </t><t t-if="c.is_own">Your creators, </t><t t-out="day(c.start_date, 'd MMM')"/> to <t t-out="day(c.end_date, 'd MMM y')"/></small></span>
                     <t t-set="at" t-value="stage(c)"/><t t-set="need" t-value="needs[c.id]"/>
                     <span class="kb-camps-at" t-if="need"><span t-attf-class="kb-you#{' is-soon' if need[1] else ''}" t-out="need[0]"/></span>
                     <span class="kb-camps-at" t-else=""><span class="kp-track"><i t-foreach="range(4)" t-as="i" t-att-class="'is-done' if i &lt; at else ('is-now' if i == at else '')"/></span>
@@ -149,6 +152,7 @@
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="form.get('like')" type="hidden" name="like" t-att-value="form.get('like')"/>
                 <div>
                     <section class="st-part"><h2 class="kb-h">The product</h2>
+                        <t t-call="ittify_kol.brief_house"/>
                         <div class="kp-field"><label for="n-product">What are you promoting?</label><input id="n-product" name="product" type="text" required="required" maxlength="120" placeholder="Glow Serum 30ml" t-att-value="form.get('product')"/></div>
                         <div class="kp-field"><label for="n-desc">What is it, and who is it for?</label>
                             <textarea id="n-desc" name="description" rows="4" required="required" minlength="30" placeholder="A vitamin C serum for women 20 to 35 with dull skin. Halal certified, sold on Shopee and in Watsons."><t t-out="form.get('description') or ''"/></textarea>
@@ -200,6 +204,17 @@
             </form>
             <t t-call="ittify_kol.brand_wait"/>
         </t>
+    </template>
+
+    <!-- Which brand it's for. Only asked when a company has several, or is an agency. -->
+    <template id="brief_house" name="Brief: which brand it's for">
+        <t t-if="ask_house"><t t-set="for_house" t-value="str(form.get('house') or (houses.id if len(houses) == 1 else ''))"/><t t-set="typed" t-value="form.get('house_new') or ''"/>
+        <fieldset t-if="houses" class="kb-house" t-att-data-st-need="'1' if agency_asks else None"><legend>Which brand is it for?</legend><div class="ia-chips">
+            <label t-if="not agency_asks and new_house"><input type="radio" name="house" value="" t-att-checked="None if for_house or typed else 'checked'"/><span t-out="brand.name"/></label>
+            <label t-foreach="houses" t-as="h"><input type="radio" name="house" t-att-value="h.id" t-att-checked="'checked' if for_house == str(h.id) and not typed else None"/><span t-out="h.name"/></label>
+            <label t-if="new_house"><input type="radio" name="house" value="new" t-att-checked="'checked' if typed else None"/><span>Another brand</span></label></div><p class="st-need" role="alert">Choose one.</p>
+            <div t-if="new_house" class="kp-field kb-house-new"><label for="n-house">Its name</label><input id="n-house" name="house_new" type="text" maxlength="60" t-att-value="typed"/></div></fieldset>
+        <div t-else="" class="kp-field"><label for="n-house">Which brand is it for?</label><input id="n-house" name="house_new" type="text" required="required" maxlength="60" placeholder="Your client's name" t-att-value="typed"/></div></t>
     </template>
 
     <!-- How it runs: once, or in stages. Stages go to the calendar next, where the ready-made shapes are. -->
@@ -362,7 +377,7 @@
             <t t-set="page_title" t-value="campaign.name"/>
             <a class="kp-back" href="/brand">Campaigns</a>
             <div class="kb-hello"><img class="kb-pic" t-attf-src="/ittify_kol/static/img/art/post-#{campaign._picture()}.svg?v=#{static_v}" alt="" width="90" height="160"/>
-                <div><h1 class="kb-title" t-out="campaign.name"/><p class="kb-sub"><t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM y')"/></p></div></div>
+                <div><h1 class="kb-title" t-out="campaign.name"/><p class="kb-sub"><t t-if="campaign.house_id"><b t-out="campaign.house_id.name"/>, </t><t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM y')"/></p></div></div>
             <ol class="kb-stages"><li t-foreach="stages" t-as="s" t-att-class="'is-done' if s_index &lt; stage else ('is-now' if s_index == stage else '')" t-out="s"/></ol>
 
             <!-- the plan, before payment: who does it, what it costs, and everything that can change folded below -->
@@ -445,6 +460,11 @@
                 <p t-if="said_no" class="kp-hint"><t t-out="said_no"/> <t t-out="'creator' if said_no == 1 else 'creators'"/> couldn't take it. Their share went to a replacement or back to you.</p>
                 <p t-if="missed" class="kp-hint"><t t-out="len(missed)"/> <t t-out="'creator' if len(missed) == 1 else 'creators'"/> didn't post in time. Their share went back to you.</p>
                 <section t-if="not practice" class="kb-more"><details class="kb-fold"><summary>Your brief</summary><t t-call="ittify_kol.brief_view"/></details>
+                    <details t-if="report" class="kb-fold"><summary>What the report says<small><t t-if="campaign.is_own">Your own words on top</t><t t-elif="campaign.report_show_cost">With what it cost</t><t t-else="">Without what it cost</t></small></summary>
+                        <form method="post" t-attf-action="/brand/c/#{campaign.id}/report-choices" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <label t-if="not campaign.is_own" class="kp-check"><input type="checkbox" name="cost" value="1" t-att-checked="campaign.report_show_cost or None"/><span>Show what the campaign cost</span></label>
+                            <div class="kp-field"><label for="rp-note">A few words of your own on top (optional)</label><textarea id="rp-note" name="note" rows="3" maxlength="1500"><t t-out="campaign.report_note or ''"/></textarea></div>
+                            <div><button class="kp-btn">Save</button></div></form></details>
                     <t t-call="ittify_kol.brand_agreements"/>
                     <form t-if="may_cancel" class="kb-end" method="post" t-attf-action="/brand/c/#{campaign.id}/cancel"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" data-ia-confirm="Cancel the campaign? The offers are withdrawn and your money goes back.">Cancel the campaign and get my money back</button></form>
                     <p t-elif="campaign.state in ('approved', 'running') and (contact['email'] or contact['whatsapp'])" class="kp-hint">Something wrong, or need to stop? <t t-call="ittify_kol.reach_us"/></p></section>

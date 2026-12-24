@@ -39,5 +39,6 @@ from . import talk
 from . import whatsapp
 from . import blind
 from . import promise
+from . import clients
 from . import leaving
 from . import numbers

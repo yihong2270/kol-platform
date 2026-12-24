@@ -260,7 +260,7 @@ class BrandStages(BrandChannel):
         draft = env["kol.draft"].sudo().browse(draft_id).exists().with_context(active_test=False)
         brand = _brand()
         mine = draft and (user.has_group("ittify_kol.group_kol_staff") or (user.share and draft.partner_id == user.partner_id)
-                          or (brand and draft.booking_id.state not in ("offered", "proposed") and draft.campaign_id.client_id.commercial_partner_id == brand))
+                          or (brand and draft.booking_id.state not in ("offered", "proposed") and draft.campaign_id.client_id.commercial_partner_id == brand and user._kol_sees(draft.campaign_id)))
         files = draft.file_ids.sorted("id") if mine else None
         if not files or not 0 <= n < len(files):
             raise request.not_found()

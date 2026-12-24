@@ -157,6 +157,7 @@ class ResPartnerLeaving(models.Model):
             me += [["Company", company.name], ["Registration number", company.vat], ["TIN", company.kol_tin], ["SST number", company.kol_sst], ["Address", company.street], ["Company phone", company.phone], ["Joined", when(partner.create_date)]]
             sheets = [
                 ("Campaigns", ["Number", "Name", "Brief", "From", "To", "Budget", "Paid", "Refunded"], [[c.code, c.name, c.brief, str(c.start_date or ""), str(c.end_date or ""), c.budget, c.amount_paid, c.amount_refunded] for c in campaigns]),
+                ("Your brands", ["Name", "Website", "In every post", "To avoid", "Competitors"], [[h.name, h.website, h.must_do, h.must_not, h.avoid_brands] for h in self.env["kol.house"]._of(company)]),
                 ("Your creators", ["Name", "Email", "Phone", "Fee", "Tags", "Notes"], [[link.name, link.email, link.phone, link.fee, link.tags, link.note] for link in self.env["kol.brand.creator"].sudo().search([("brand_id", "=", company.id)])]),
             ]
             thread = self.env["kol.message"].sudo().search([("campaign_id", "in", campaigns.ids)])
@@ -247,6 +248,7 @@ class ResPartnerLeaving(models.Model):
         listed = links.partner_id
         links.unlink()
         self.env["kol.brand.sheet"].sudo().search([("brand_id", "=", self.id)]).unlink()
+        self.env["kol.house"].sudo().with_context(active_test=False).search([("company_id", "=", self.id)]).unlink()
         for person in listed.filtered(lambda p: p._kol_claimable() and not p.kol_brand_link_ids and not self.env["kol.booking"].sudo().with_context(active_test=False).search_count([("partner_id", "=", p.id)])):
             person.kol_account_ids.unlink()  # only this company followed them
             person.unlink()

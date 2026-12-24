@@ -266,14 +266,16 @@ class Workspace(BrandChannel):
             links = everyone.filtered(lambda l: l.id in picked)
             if not links:
                 errors.append(_("Tick at least one creator."))
+            house = self._for_house(post, errors)
             if not errors:
                 request.env["kol.security.event"].sudo()._limit("new campaigns", 40, 86400, f"brand{brand.id}")
-                campaign = request.env["kol.campaign"].sudo()._own_start(brand, request.env.user.partner_id.sudo(), {
+                values = {
                     "name": product[:80], "product_name": product[:120], "product_url": link_reader.web(post.get("product_url")) or False,
                     **self._brief_extra(post, post.get("delivery") if post.get("delivery") in dict(DELIVERY) else "none"), **request.env["kol.campaign"].sudo()._ad_choice(post.get("ads"), own=True), **request.env["kol.campaign"].sudo()._deal_choice(post, own=True),
                     "brief": post["description"].strip()[:4000], "start_date": start, "end_date": end,
                     "own_deliverables": (post.get("deliverables") or "").strip()[:120] or _("1 post"), "own_posts": int(min(max(number(post.get("posts")), 1), 20)),
-                }, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links}, self._drawn(post), between(post.get("after"), 1, 30, 7) if self._drawn(post) == "once" else 0, bool(post.get("draft")), self._own_like(post))
+                }
+                campaign = request.env["kol.campaign"].sudo()._own_start(brand, request.env.user.partner_id.sudo(), house._into(values) if house else values, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links}, self._drawn(post), between(post.get("after"), 1, 30, 7) if self._drawn(post) == "once" else 0, bool(post.get("draft")), self._own_like(post))
                 if campaign.designing:
                     return request.redirect(f"/brand/c/{campaign.id}/calendar")
                 waiting = len(links.filtered(lambda l: l.state != "joined"))
@@ -288,7 +290,7 @@ class Workspace(BrandChannel):
                 post[f"fee_{link.id}"] = f"{job.client_price / (1 if once else job.stage_id.qty or 1):,.0f}"
         return self._render("ittify_kol.brand_own_new", {
             "errors": errors, "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today),
-            "shapes": self._shape_cards(), "drawn": self._drawn(post), **self._deal_choices(own=True)})
+            **self._house_choices(), "shapes": self._shape_cards(), "drawn": self._drawn(post), **self._deal_choices(own=True)})
 
     def _own_like(self, post):
         like = self._like(post)
