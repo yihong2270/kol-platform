@@ -36,11 +36,11 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys. `links.py` reads any link a phone shares. `usage.py` counts paid calls. `checks.py` tries every connected service for Settings, Connections |
 | `services/mix.py`, `services/words.py` | Which creators bring the most for a budget (plans, replacements and the public estimate all use it). What a brief is about when Claude can't say, and which drawing stands for a product |
 | `views/mail_views.xml`, `data/mail_templates.xml` | Every email: one look, then the words; and who gets which |
-| `views/landing_templates.xml`, `static/src/portal/landing.scss` | The front page |
+| `views/landing_templates.xml`, `static/src/portal/landing.scss`, `static/src/portal/landing.js` | The front page. The first half of the styles is the page standing still, the second half (`body.is-film`) is the same page as a film that runs with the scroll |
 | `views/door_templates.xml`, `static/src/portal/auth.scss` | `door_shell`: the one frame around signing in, signing up, `/join`, invitations and passwords. A picture on a coloured half, the form on white |
 | `static/src/portal/*.scss` | All styling. `portal.scss` holds the design tokens and rules. Read its header first |
 | `static/src/portal/{app,brand,portal}.js` | Small helpers for each part. The landing page redraws its plan card here |
-| `design/art/` | Source of the drawings: posts, people, Nine. `python3 design/art/export.py` writes `static/img/art/`, `views/nine_templates.xml` and the two drawings inside `odoo/Caddyfile`. Never edit those by hand |
+| `design/art/` | Source of the drawings: posts, people, Nine. `python3 design/art/export.py` writes `static/img/art/`, the drawings that move by themselves (`views/nine_templates.xml`: Nine, the creator with your product, the list) and the two drawings inside `odoo/Caddyfile`. Never edit those by hand |
 | `design/nine/` | Source of the wordmark, the app icon, Nine's portrait and the pictures WhatsApp shows next to a link. Run `logo.py`, then `export.py` (after `design/art/export.py`) |
 | `odoo/` | Dockerfile, start script, Caddy front door. Pages and background work run in two separate Odoo processes |
 
@@ -88,13 +88,21 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 
 | He | Where |
 | --- | --- |
-| watches (`nine_watching`) | the front page, the doors, while a plan is made. His eyes follow what you type and close for a password (`brand.js`) |
-| pounces | the front page's last call, a brand's campaign when the offers are out and when it's finished |
+| watches (`nine_watching`) | the front page: on the pile, and on the top step at the end. The doors, while a plan is made. His eyes follow what you type and close for a password (`brand.js`) |
+| pounces | the front page's last call (in the film he leaps onto the steps), a brand's campaign when the offers are out and when it's finished |
 | sleeps (`nine-loaf`) | an empty list, nothing to do, slow down |
 | wears a plaster (`nine-oops`) | error pages |
 | looks on, 44px | next to words the AI wrote on a plan |
 
 Never in the logo, in an email, in the client report, in a table, or on a page where someone is working through something.
+
+**The film.** Only the front page moves like this: everywhere else motion answers something a person did, and is over in a blink.
+
+- The scroll is the clock. `landing.js` has an `Act` for each part: `act.move(element, "translate", [when, value, easing], ...)`, with `when` in screens of scrolling. No scroll is ever taken over, slowed down or snapped.
+- What stands where is in the styles, what moves is in the script. Take the script away and every word, picture and button is still there: that's also what people see who ask for less motion, who print, or whose window is lower than 480 px.
+- One thing happens at a time, and it says something about the product: the post you typed becomes the campaign, the budget lights up who it buys, the days fill, the views count up to the estimate above.
+- Words lie over what flies past, and are still long enough to read. The button "Get my plan" is never more than a flick away.
+- Only `translate`, `scale`, `rotate`, `clip-path` and `opacity` move. Keep a frame under 1 ms of script.
 
 ## One thing at a time
 
@@ -139,6 +147,10 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - Claude thinks before it answers and that counts towards `max_tokens`: a tight limit cuts the answer off. Leave out `temperature` and `budget_tokens`; use `effort`.
 - A meta refresh to an address that ends in `#something` only jumps there when it's the page you're on. Give it a query that changes.
 - Someone whose login ran out signs in and lands on the address of the form they sent. `FORM_PAGE` in `models/guard.py` sends them to the page it was on: add new pages with forms below them.
+- An animation from a script beats one from the stylesheet on the same property. In `landing.scss` the opening uses `transform`, because the film uses `translate`, `scale` and `rotate`.
+- People in lime clothes vanish on lime: `person-hafiz-coral.svg` and `person-jason-coral.svg` are for lime ground.
+- Something with `visibility: hidden` can't get the cursor, and screen readers skip it. The film only makes the first screen see-through once it's covered, so its form stays within reach.
+- In the film a poster's own style needs `&.is-pick` and so on next to it, or the one for the page that stands still wins.
 
 ## Test before pushing
 

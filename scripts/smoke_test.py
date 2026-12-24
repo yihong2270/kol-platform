@@ -145,6 +145,8 @@ def main():
     pictures = set(re.findall(r'/ittify_kol/static/img/art/[a-z0-9-]+\.svg', page.text))
     check("its pictures are there", len(pictures) > 8 and all(visitor.get(p).status_code == 200 for p in pictures), f"{len(pictures)} pictures")
     calm("the landing page", page, words=170)
+    film = [visitor.get(html.unescape(src)) for src in re.findall(r'<script[^>]+src="([^"]+landing\.js[^"]*)"', page.text)]
+    check("its film is there, and only there", len(film) == 1 and film[0].status_code == 200 and "data-lp-film" in page.text and "landing.js" not in visitor.get("/brand/signup").text)
     for name, path, words in (("choosing a door", "/login", 30), ("the brands' door", "/brand/login", 40), ("the creators' door", "/creator/login", 40), ("the team's door", "/team/login", 30),
                               ("signing up", "/brand/signup?product=Glow+Serum&budget=5000", 60), ("bringing a list", "/brand/signup?then=creators", 50), ("joining, all three steps", "/join", 190)):
         calm(name, visitor.get(path), words=words)

@@ -75,7 +75,7 @@
     document.querySelectorAll("[data-lp-ask]").forEach((form) => {
         const { low, high, symbol, open, curve } = JSON.parse(form.querySelector("script").textContent), pile = document.querySelector("[data-lp=pile]");
         const range = form.querySelector("input[type=range]"), slide = range.parentElement, field = form.querySelector("[name=budget]"), product = form.querySelector("[name=product]");
-        const at = (name) => pile.querySelector(`[data-lp=${name}]`), small = at("small"), name = at("name"), text = (n) => Math.round(n).toLocaleString("en-MY");
+        const at = (name) => pile.querySelector(`[data-lp=${name}]`), small = at("small"), names = document.querySelectorAll("[data-lp=name]"), text = (n) => Math.round(n).toLocaleString("en-MY");
         const short = (n) => n >= 1e6 ? `${(n / 1e6).toFixed(1).replace(/\.0$/, "")}M` : n >= 1000 ? `${Math.round(n / 1000)}K` : `${n}`;
         const toBudget = (t) => {
             const raw = low * Math.pow(high / low, t / 1000), step = raw < 5000 ? 100 : raw < 20000 ? 500 : 1000;
@@ -96,6 +96,8 @@
             at("views").textContent = short(seen);
             at("views").parentElement.hidden = !seen;  // XiaoHongShu tells nobody how often a note was seen
             pile.classList.toggle("is-many", hit.creators > 5);
+            pile.offer = { budget, creators: hit.creators || 1, views: seen };
+            pile.dispatchEvent(new Event("offer"));  // landing.js plays on with it
             while (small.children.length > posts) { small.lastElementChild.remove(); }
             while (small.children.length < posts) {
                 const post = new Image(90, 160);
@@ -105,8 +107,10 @@
         }
         function label() {
             const said = product.value.trim() || product.placeholder, most = Math.max(...said.split(/\s+/).map((word) => word.length));
-            name.textContent = said.length > 60 ? `${said.slice(0, 58)}…` : said;
-            name.style.setProperty("--fit", Math.min(1, 9.5 / most, said.length > 44 ? .62 : said.length > 30 ? .74 : said.length > 20 ? .88 : 1).toFixed(2));
+            names.forEach((name) => {
+                name.textContent = said.length > 60 ? `${said.slice(0, 58)}…` : said;
+                name.style.setProperty("--fit", Math.min(1, 9.5 / most, said.length > 44 ? .62 : said.length > 30 ? .74 : said.length > 20 ? .88 : 1).toFixed(2));
+            });
         }
         const typed = () => Number(field.value.replace(/[^\d.]/g, "")) || 0;
         range.addEventListener("input", () => { const b = toBudget(+range.value); field.value = text(b); paint(b); });

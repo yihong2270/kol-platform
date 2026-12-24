@@ -29,10 +29,12 @@ def jason(shirt=LIME):
             + f'<g fill="none" stroke="{INK}" stroke-width="3.6"><rect x="69" y="83" width="28" height="25" rx="10"/><rect x="103" y="83" width="28" height="25" rx="10"/><path d="M97 93 Q100 90 103 93"/></g>')
 
 
-def priya(top=WHITE, ring=LIME):
-    return (f'<path d="M46 98 C40 42 70 16 100 16 C130 16 160 42 154 98 C154 142 164 170 172 204 C146 214 54 214 28 204 C36 170 46 142 46 98Z" fill="{INK}"/>' + body(top) + neck(DEEP) + ears(DEEP) + head(DEEP)
-            + f'<path d="M100 40 C82 44 68 60 61 96 C50 66 62 28 100 28 C138 28 150 66 139 96 C132 60 118 44 100 40Z" fill="{INK}"/>'
-            + eyes() + cheeks(DEEP) + laugh() + f'<g fill="{ring}"><circle cx="58" cy="116" r="7.5"/><circle cx="142" cy="116" r="7.5"/></g>')
+def priya(top=WHITE, ring=LIME, live=False):
+    """`live`: her hair, head and eyes are parts of their own, for the page that moves them."""
+    part = lambda name, inner: f'<g class="s-{name}">{inner}</g>' if live else inner
+    return (part("hair", f'<path d="M46 98 C40 42 70 16 100 16 C130 16 160 42 154 98 C154 142 164 170 172 204 C146 214 54 214 28 204 C36 170 46 142 46 98Z" fill="{INK}"/>') + body(top) + neck(DEEP)
+            + part("head", ears(DEEP) + head(DEEP) + f'<path d="M100 40 C82 44 68 60 61 96 C50 66 62 28 100 28 C138 28 150 66 139 96 C132 60 118 44 100 40Z" fill="{INK}"/>'
+                   + part("eyes", eyes()) + cheeks(DEEP) + laugh() + f'<g fill="{ring}"><circle cx="58" cy="116" r="7.5"/><circle cx="142" cy="116" r="7.5"/></g>'))
 
 
 def mei(top=PAPER, stripe=INK):

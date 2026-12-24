@@ -87,13 +87,19 @@ def musik():
 POSTS = [tarik, serum, shades, unbox, lapis, boba, bunga, durian, noodles, musik, lipstick, kasut]
 
 
-def holding():
-    """The big one: a creator holding up a box. The page writes the product's name on it. 200 by 356."""
+def star(live=True):
+    """A creator holding up a box. The page writes the product's name on it. 200 by 356, no ground, and a bit of shirt under the edge: on the front page she steps out of her post."""
     finger = lambda x, y, w: f'<rect x="{x}" y="{y}" width="{w}" height="12.5" rx="6.2" fill="{DEEP}"/>'
     hand = "".join(finger(9 + d, 262 + i * 13.5, 27 - d) + finger(164, 262 + i * 13.5, 27 - d) for i, d in enumerate((2, 0, 1, 4)))
-    return (f'<path d="M0 0H200V356H0Z" fill="{CORAL}"/>' + '<g transform="translate(-6 26) scale(1.06)">' + PEOPLE["priya"](top=WHITE, ring=LIME) + '</g>'
-            f'<path d="M0 262 C2 236 14 226 40 224 L34 356 H0Z M200 262 C198 236 186 226 160 224 L166 356 H200Z" fill="{WHITE}"/><path d="M0 286 H200 V356 H0Z" fill="{WHITE}"/>'
-            f'<path d="M22 236 L34 224 H166 L178 236Z" fill="{LEAF}"/><path d="M22 235 H178 V336 Q178 340 174 340 H26 Q22 340 22 336Z" fill="{LIME}"/>{hand}')
+    return ('<g transform="translate(-6 26) scale(1.06)">' + PEOPLE["priya"](top=WHITE, ring=LIME, live=live) + '</g>'
+            + (f'<path d="M-26 480 C-24 380 -20 312 -8 270 C0 240 14 227 40 224 H160 C186 227 200 240 208 270 C220 312 224 380 226 480Z" fill="{WHITE}"/>' if live else  # her arms run on past the edges of the post
+               f'<path d="M0 262 C2 236 14 226 40 224 L34 356 H0Z M200 262 C198 236 186 226 160 224 L166 356 H200Z" fill="{WHITE}"/><path d="M0 286 H200 V356 H0Z" fill="{WHITE}"/>')
+            + f'<path d="M22 236 L34 224 H166 L178 236Z" fill="{LEAF}"/><path d="M22 235 H178 V336 Q178 340 174 340 H26 Q22 340 22 336Z" fill="{LIME}"/>{hand}')
+
+
+def holding():
+    """The same creator as a post: the big one in the pile."""
+    return f'<path d="M0 0H200V356H0Z" fill="{CORAL}"/>' + star(live=False)
 
 
 def box():
@@ -110,21 +116,27 @@ def paw():
             + '<path d="M45 45 Q57 47 62 55 M40 60 Q52 60 58 65 M46 76 Q56 73 62 74" fill="none" stroke="#4A4642" stroke-width="3.4" stroke-linecap="round"/>')
 
 
+def heart(color=CORAL): return f'<path d="M12 21.4 C-1.6 11.700 1.300 0 7.6 0 C10.6 0 12 2.500 12 4 C12 2.500 13.4 0 16.4 0 C22.700 0 25.600 11.700 12 21.4Z" fill="{color}"/>'
+
+
 def hearts():
     one = lambda x, y, s, c, t: f'<path transform="translate({x} {y}) rotate({t}) scale({s})" d="M0 9 C-14 -1 -11 -13 -4.5 -13 C-1.500 -13 0 -10.500 0 -9 C0 -10.500 1.500 -13 4.500 -13 C11 -13 14 -1 0 9Z" fill="{c}"/>'
     return one(70, 236, 2.1, CORAL, -10) + one(38, 176, 1.3, LIME, 12) + one(84, 138, 1.6, WHITE, 8) + one(48, 92, 1, CORAL, -14) + one(78, 58, .7, LIME, 10) + one(56, 28, .5, WHITE, -6)
 
 
-def sheet():
-    """Somebody's creator list, awake: a face, their numbers, which way they're going. 460 by 300."""
+def sheet(live=False):
+    """Somebody's creator list, awake: a face, their numbers, which way they're going. 460 by 300. `live`: every cell is a part of its own, so they can fly in."""
     import people as P
-    rows, faces = "", (("aisyah", CORAL), ("hafiz", MIST), ("mei", CORAL), ("priya", LIME))
+    count = iter(range(99))
+    part = lambda inner: f'<g class="l-cell" style="--i:{next(count)}">{inner}</g>' if live else inner
+    lines, rows, faces = "", "", (("aisyah", CORAL), ("hafiz", MIST), ("mei", CORAL), ("priya", LIME))
     for i, (who, ground_) in enumerate(faces):
         y, wide = 58 + i * 60, ((86, 44, 52), (64, 56, 34), (98, 38, 48), (74, 50, 40))[i]
-        rows += (f'<path d="M0 {y - 1} H460" stroke="{STONE}" stroke-width="1.6" opacity=".6"/><clipPath id="f{i}"><circle cx="42" cy="{y + 30}" r="22"/></clipPath><circle cx="42" cy="{y + 30}" r="22" fill="{ground_}"/>'
-                 f'<g clip-path="url(#f{i})"><g transform="translate(14 {y + 5}) scale(.28)">{P.PEOPLE[who]()}</g></g><rect x="82" y="{y + 23}" width="{wide[0]}" height="13" rx="4" fill="{INK}"/>'
-                 f'<rect x="208" y="{y + 23}" width="{wide[1]}" height="13" rx="4" fill="{STONE}"/><rect x="298" y="{y + 23}" width="{wide[2]}" height="13" rx="4" fill="{STONE}"/>'
-                 + (f'<path d="M386 {y + 42} L402 {y + 27} L411 {y + 34} L428 {y + 17}" fill="none" stroke="{LEAF}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>' if i != 1 else
-                    f'<path d="M386 {y + 24} L401 {y + 31} L411 {y + 27} L428 {y + 36}" fill="none" stroke="{CORAL}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'))
+        lines += f'<path d="M0 {y - 1} H460" stroke="{STONE}" stroke-width="1.6" opacity=".6"/>'
+        trend = (f'M386 {y + 42} L402 {y + 27} L411 {y + 34} L428 {y + 17}', LEAF) if i != 1 else (f'M386 {y + 24} L401 {y + 31} L411 {y + 27} L428 {y + 36}', CORAL)
+        rows += (part(f'<clipPath id="f{i}"><circle cx="42" cy="{y + 30}" r="22"/></clipPath><circle cx="42" cy="{y + 30}" r="22" fill="{ground_}"/><g clip-path="url(#f{i})"><g transform="translate(14 {y + 5}) scale(.28)">{P.PEOPLE[who]()}</g></g>')
+                 + part(f'<rect x="82" y="{y + 23}" width="{wide[0]}" height="13" rx="4" fill="{INK}"/>') + part(f'<rect x="208" y="{y + 23}" width="{wide[1]}" height="13" rx="4" fill="{STONE}"/>')
+                 + part(f'<rect x="298" y="{y + 23}" width="{wide[2]}" height="13" rx="4" fill="{STONE}"/>')
+                 + f'<path class="l-trend" pathLength="1" d="{trend[0]}" fill="none" stroke="{trend[1]}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>'.replace(' class="l-trend" pathLength="1"', "" if not live else ' class="l-trend" pathLength="1"'))
     return (f'<path d="M0 14 Q0 0 14 0 H446 Q460 0 460 14 V298 H0Z" fill="{WHITE}"/><path d="M0 14 Q0 0 14 0 H446 Q460 0 460 14 V57 H0Z" fill="{INK}"/>'
-            f'<g fill="{WHITE}" opacity=".9"><rect x="82" y="23" width="58" height="11" rx="4"/><rect x="208" y="23" width="40" height="11" rx="4"/><rect x="298" y="23" width="40" height="11" rx="4"/><rect x="386" y="23" width="40" height="11" rx="4"/></g>{rows}')
+            f'<g fill="{WHITE}" opacity=".9"><rect x="82" y="23" width="58" height="11" rx="4"/><rect x="208" y="23" width="40" height="11" rx="4"/><rect x="298" y="23" width="40" height="11" rx="4"/><rect x="386" y="23" width="40" height="11" rx="4"/></g>{lines}{rows}')

@@ -19,7 +19,7 @@
     <body t-attf-class="kp kb #{page_class or ''}">
         <a class="kp-skip" href="#main">Skip to content</a>
         <header class="kb-top"><div class="kb-wide">
-            <a class="kb-logo" href="/brand" aria-label="InstaKOL home"><img t-attf-src="/ittify_kol/static/img/#{'logo.svg' if page_class == 'is-land' else 'logo_light.svg'}?v=#{static_v}" alt="InstaKOL"/></a>
+            <a class="kb-logo" href="/brand" aria-label="InstaKOL home"><img t-attf-src="/ittify_kol/static/img/#{'logo.svg' if page_class == 'is-land' else 'logo_light.svg'}?v=#{static_v}" alt="InstaKOL"/><img t-if="page_class == 'is-land'" class="is-light" t-attf-src="/ittify_kol/static/img/logo_light.svg?v=#{static_v}" alt=""/></a>
             <nav class="kb-nav" aria-label="Main">
                 <t t-if="brand">
                     <a href="/brand" t-att-aria-current="'page' if tab == 'home' else None">Campaigns</a>
@@ -34,6 +34,7 @@
                     <a href="/brand/login">Sign in</a>
                 </t>
             </nav>
+            <a t-if="page_class == 'is-land'" class="kp-btn lp-again" href="#ask-product">Get my plan</a>
         </div></header>
         <t t-call="ittify_kol.practice_bar"/>
         <t t-call="ittify_kol.confirm_bar"/>
@@ -54,6 +55,7 @@
         </div></footer>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
+        <script t-if="page_class == 'is-land'" defer="defer" t-attf-src="/ittify_kol/static/src/portal/landing.js?v=#{static_v}"/>
         <script t-if="brand or practice" defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </body>
 </html>

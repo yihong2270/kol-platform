@@ -25,11 +25,15 @@ for i, draw in enumerate(posts.POSTS, 1):
     write(f"post-{i}", "0 0 90 160", draw())
 for name, draw in people.PEOPLE.items():
     write(f"person-{name}", "0 0 200 240", draw())
+for name, wear in (("hafiz", {"cap": people.CORAL}), ("jason", {"shirt": people.CORAL})):  # for a lime ground, where lime would disappear
+    write(f"person-{name}-coral", "0 0 200 240", people.PEOPLE[name](**wear))
 write("holding", "0 0 200 356", posts.holding())
 write("box", "0 0 200 240", posts.box())
 write("paw", "0 0 300 150", posts.paw())
 write("hearts", "0 0 120 260", posts.hearts())
 write("sheet", "0 0 460 298", posts.sheet())
+for name, color in (("coral", posts.CORAL), ("lime", posts.LIME), ("white", posts.WHITE)):
+    write(f"heart-{name}", "-1 -1 26 24", posts.heart(color))
 # Nine, by what is going on (the "Catcha Group mascot" boards): the pounce for a call to action and good news,
 # the loaf while someone waits or nothing is there yet, a plaster when something went wrong. Sitting and watching is below.
 write("nine-pounce", N.VIEW["pounce"], N.POUNCE)
@@ -39,10 +43,16 @@ write("nine-oops", N.VIEW["sit"], N.BODY + N.head("backup"))
 eyes, smile = N.eye(138) + N.eye(262), N.arc(138) + N.arc(262)
 LIVE = (N.BODY + N.EARS + N.SKULL + f'<g class="n-awake">{eyes}{N.MOUTH["curious"]}</g><g class="n-glad">{smile}{N.MOUTH["gotcha"]}</g>' + N.CHEEKS)
 (HERE.parents[1] / "addons/ittify_kol/views/nine_templates.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
-<!-- Written by design/art/export.py. Change the artwork there. -->
+<!-- Written by design/art/export.py. Change the artwork there. Drawn into the page, not asked for as pictures, because the page moves their parts. -->
 <odoo>
     <template id="nine_watching" name="Nine, watching">
         <svg class="nine" viewBox="{N.VIEW["sit"]}" aria-hidden="true" focusable="false" data-nine="1">{LIVE}</svg>
+    </template>
+    <template id="art_star" name="A creator with the visitor's product">
+        <svg class="star" viewBox="0 0 200 356" aria-hidden="true" focusable="false">{posts.star()}</svg>
+    </template>
+    <template id="art_sheet" name="Somebody's creator list">
+        <svg class="sheet" viewBox="0 0 460 298" aria-hidden="true" focusable="false">{posts.sheet(live=True)}</svg>
     </template>
 </odoo>
 ''')
