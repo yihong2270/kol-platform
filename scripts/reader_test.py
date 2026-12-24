@@ -253,8 +253,8 @@ HEADINGS = {
     "phone": ("HP", "H/P", "Tel", "Contact number", "WhatsApp"), "email": ("Email", "E-mail address"), "tags": ("Tags", "Tier", "Campaign", "Status"), "note": ("Remarks", "PIC", "Manager"), "niche": ("Niche", "Category"),
     "location": ("City", "State"), "language": ("Language",), "handle": ("Link", "Profile link", "ID", "Username"), "skip": ("Performance", "Topic", "Hotel", "Gender", "Order", "Number of posts")}
 wrong = {h: sheet_reader.guess_heading(h) for field, heads in HEADINGS.items() for h in heads if sheet_reader.guess_heading(h) != field}
-check("70 headings people use", not wrong, wrong)
-table = {"title": "Sheet", "columns": ["Influencer name", "Instagram", "TikTok", "Followers", "Fee (RM)"], "rows": [["Balqis Amira", "balqis.amira", "balqis.my", "38,200", "650"], ["Ryan Teh", "ryanmakan", "", "21.4k", "480"]]}
+check("the headings people use", not wrong, wrong)
+table = {"sheet": "Sheet1", "first": 2, "columns": ["Influencer name", "Instagram", "TikTok", "Followers", "Fee (RM)"], "rows": [["Balqis Amira", "balqis.amira", "balqis.my", "38,200", "650"], ["Ryan Teh", "ryanmakan", "", "21.4k", "480"]]}
 found, _left = sheet_reader.people([table], [sheet_reader.guess(table)])
 check("nobody is left out, and both accounts are read", [(p["name"], [a[0] for a in p["accounts"]]) for p in found] == [("Balqis Amira", ["instagram", "tiktok"]), ("Ryan Teh", ["instagram"])], found)
 
