@@ -119,6 +119,24 @@
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_short"/></field>
         </record>
+        <record id="mail_template_kol_case" model="mail.template">
+            <field name="name">KOL: a problem on a job</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">{{ ctx.get('case_title') }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_case"/></field>
+        </record>
+        <record id="mail_template_kol_answer" model="mail.template">
+            <field name="name">KOL: their question was answered</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">Your question about {{ ctx.get('title') }}</field>
+            <field name="partner_to">{{ object.id }}</field>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_answer"/></field>
+        </record>
         <record id="mail_template_kol_views" model="mail.template">
             <field name="name">KOL: fewer views than promised</field>
             <field name="model_id" ref="model_kol_booking"/>

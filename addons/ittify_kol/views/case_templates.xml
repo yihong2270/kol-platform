@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Questions before a yes, messages to everyone, and problems: one page for whoever reports or answers, one desk for the team that decides. The creator's side is in three languages. -->
+<odoo>
+    <!-- ============================================================ questions before a yes -->
+    <template id="portal_ask" name="KOL portal: ask something first">
+        <section id="ask" class="kp-block kq-ask" t-att-data-kx-soon="'1' if any(q['state'] == 'looking' for q in questions) else None">
+            <ul t-if="questions" class="kq-list"><li t-foreach="questions" t-as="q"><p class="kq-q" t-out="q['text']"/>
+                <p t-if="q['state'] == 'answered'" class="kq-a"><t t-out="q['answer']"/><small><t t-if="q['by'] == 'helper'">Answered from the brief</t><t t-elif="q['by'] == 'team'">InstaKOL answered</t><t t-else="">The brand answered</t></small></p>
+                <p t-elif="q['state'] == 'looking'" class="kq-a is-wait">Looking it up</p><p t-else="" class="kq-a is-wait">We asked them. You get an email when they answer.</p></li></ul>
+            <details class="kp-decline" t-att-open="None"><summary><t t-if="questions">Ask something else</t><t t-else="">Ask something first</t></summary>
+                <form method="post" t-att-action="ask_at" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <textarea name="text" rows="3" maxlength="500" required="required" aria-label="Your question"/>
+                    <button class="kp-btn kp-btn-quiet">Ask</button></form></details>
+        </section>
+    </template>
+
+    <template id="brand_questions" name="Brand channel: questions to answer">
+        <section t-if="questions" id="questions" class="kb-ask kq-brand"><h2><t t-if="len(questions) == 1">A creator has a question</t><t t-else=""><t t-out="len(questions)"/> questions from creators</t></h2>
+            <p>Everybody who's deciding reads your answer<t t-if="campaign.hide_brand">, without your name</t>.</p>
+            <form t-foreach="questions" t-as="q" method="post" t-attf-action="/brand/c/#{campaign.id}/answer/#{q.id}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><label t-attf-for="q-#{q.id}" t-out="q.text"/><textarea t-attf-id="q-#{q.id}" name="text" rows="2" required="required" maxlength="1000"/><button class="kp-btn">Answer</button></form></section>
+    </template>
+
+    <!-- ============================================================ every conversation of one campaign -->
+    <template id="talk_inbox" name="Messages: everyone on a campaign">
+        <form t-if="heard" method="post" t-att-action="talk_at" class="kx-write kx-all"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <textarea name="text" rows="3" required="required" t-att-maxlength="longest" aria-label="Your message" placeholder="Write to everyone"/>
+            <div><select t-if="len(talk_stages) &gt; 1" name="stage" aria-label="Who gets it"><option value="">Everyone (<t t-out="heard"/>)</option><option t-foreach="talk_stages" t-as="s" t-att-value="s.id">Only <t t-out="s.name"/></option></select>
+                <button class="kp-btn kp-btn-hot" type="submit"><t t-if="len(talk_stages) &gt; 1">Send</t><t t-elif="heard == 1">Send to 1 creator</t><t t-else="">Send to all <t t-out="heard"/></t></button></div></form>
+        <section t-if="rows" class="kx-fresh kx-inbox"><a t-foreach="rows" t-as="r" t-attf-href="#{talk_at}/#{r['b'].id}#last"><strong><t t-out="r['b'].partner_id.name"/> <i t-if="r['talk']['new']" class="kp-chip is-ok"><t t-out="r['talk']['new']"/> new</i></strong><span t-out="r['talk']['last'].text[:140] if r['talk']['any'] else 'Nothing written yet'"/><small t-if="r['talk']['any']" t-out="moment(r['talk']['last'].create_date)"/></a></section>
+        <p t-else="" class="kp-hint">Creators you can write to show up here once they've said yes.</p>
+    </template>
+    <template id="brand_inbox" name="Brand channel: messages on a campaign">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Messages</t><t t-set="tab">home</t>
+            <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/>
+            <h1 class="kb-title">Messages</h1>
+            <t t-call="ittify_kol.talk_inbox"/>
+        </t>
+    </template>
+    <template id="app_inbox" name="Staff app: messages on a campaign">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" t-attf-href="/app/c/#{c.id}" t-out="c.name"/>
+            <h1 class="ia-title">Messages</h1><p t-if="c.is_self_serve" class="ia-sub">Between <t t-out="c._house()"/> and its creators. Both sides read what you write.</p>
+            <t t-call="ittify_kol.talk_inbox"/>
+        </t>
+    </template>
+
+    <!-- ============================================================ a problem -->
+    <template id="case_files" name="Problems: pictures">
+        <p t-if="shown" class="kq-files"><a t-foreach="shown" t-as="f" t-attf-href="#{files_at}/#{case.id}/#{f['n']}" target="_blank" rel="noopener"><img t-if="f['kind'] == 'image'" t-attf-src="#{files_at}/#{case.id}/#{f['n']}" alt="Picture that was added" loading="lazy"/><t t-else="" t-out="f['name']"/></a></p>
+    </template>
+
+    <!-- What was said, by whom, and what was decided. The same for both of them. -->
+    <template id="case_said" name="Problems: what was said">
+        <ol class="kq-case">
+            <li><b><t t-if="case.side == side">You</t><t t-elif="case.side == 'team'">InstaKOL</t><t t-elif="case.side == 'brand'" t-out="case.campaign_id._house()"/><t t-else="" t-out="case.partner_id.name"/></b><small t-out="moment(case.create_date)"/><p class="kq-what"><t t-if="case._part_says()"><t t-out="case._part_says()"/>. </t><t t-out="case._about_says()"/></p><p class="kp-lines" t-out="case.words"/><t t-call="ittify_kol.case_files"><t t-set="shown" t-value="case._files()"/></t></li>
+            <li t-if="case.answer"><b><t t-if="case._other() == side">You</t><t t-elif="case._other() == 'brand'" t-out="case.campaign_id._house()"/><t t-else="" t-out="case.partner_id.name"/></b><small t-out="moment(case.answered_at)"/><p class="kp-lines" t-out="case.answer"/><t t-call="ittify_kol.case_files"><t t-set="shown" t-value="case._files(answer=True)"/></t></li>
+            <li t-if="case.said" class="is-us"><b>InstaKOL</b><small t-out="moment(case.decided_on)"/><p class="kq-what" t-out="case._verdict_says()"/><p class="kp-lines" t-out="case.said"/></li>
+            <li t-if="case.fixed"><b><t t-if="side == 'creator'">You</t><t t-else="" t-out="case.partner_id.name"/></b><p class="kp-lines" t-out="case.fixed"/></li>
+            <li t-if="case.state != 'closed' and not answers" class="is-wait"><t t-if="case.state == 'open'">Waiting for <t t-if="case._other() == 'brand'" t-out="case.campaign_id._house()"/><t t-else="" t-out="case.partner_id.name"/>, until <t t-out="day(case.answer_by, 'EEE d MMM')"/></t><t t-elif="case.state == 'fixing'">Waiting for <t t-out="case.partner_id.name"/></t><t t-else="">We're looking at it. The payment waits until it's decided.</t></li>
+        </ol>
+    </template>
+
+    <template id="case_page" name="Problems: the page for both sides">
+        <t t-if="case and (case.state != 'closed' or not may)">
+            <p t-if="answers" class="kp-flash kp-flash-warn"><t t-if="case.state == 'fixing'">Put it right by <t t-out="day(case.fix_by, 'EEE d MMM')"/>, then say so here.</t><t t-else="">Say your side by <t t-out="day(case.answer_by, 'EEE d MMM')"/>. After that we decide with what we have.</t></p>
+            <t t-call="ittify_kol.case_said"/>
+            <form t-if="answers" method="post" enctype="multipart/form-data" class="kp-form kq-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <div class="kp-field"><label for="cs-words"><t t-if="case.state == 'fixing'">What did you do?</t><t t-else="">What happened, from your side?</t></label><textarea id="cs-words" name="words" rows="5" required="required" maxlength="2000"/></div>
+                <div class="kp-field"><label for="cs-files">Screenshots (optional)</label><input id="cs-files" type="file" name="files" accept="image/*" multiple="multiple"/></div>
+                <div><button class="kp-btn kp-btn-hot" name="do" value="answer">Send</button></div></form>
+            <form t-if="case.side == side and case.state in ('open', 'team')" method="post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text" name="do" value="settled">It's settled, close this</button></form>
+        </t>
+        <t t-else="">
+            <form t-if="may" method="post" enctype="multipart/form-data" class="kp-form kq-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <fieldset><legend>What is it about?</legend><label t-foreach="reasons" t-as="r" class="kb-radio"><input type="radio" name="about" t-att-value="r[0]" required="required"/><span t-out="r[1]"/></label></fieldset>
+                <div t-if="len(parts) &gt; 1" class="kp-field"><label for="cs-part">Which part of the job?</label><select id="cs-part" name="part"><option value="">All of it</option><option t-foreach="parts" t-as="b" t-att-value="b.id" t-out="b.stage_id.name"/></select></div>
+                <div class="kp-field"><label for="cs-words">What happened?</label><textarea id="cs-words" name="words" rows="5" required="required" minlength="15" maxlength="2000"/></div>
+                <div class="kp-field"><label for="cs-files">Screenshots (optional)</label><input id="cs-files" type="file" name="files" accept="image/*" multiple="multiple"/></div>
+                <div><button class="kp-btn kp-btn-hot" name="do" value="report">Send</button></div>
+                <p class="kp-hint">They have three days to say their side. Then we decide, with the agreement, the drafts, the posts and your messages in front of us. The payment waits until then.</p></form>
+            <t t-if="case"><h2 class="kq-before">Before</h2><t t-call="ittify_kol.case_said"/></t>
+        </t>
+    </template>
+    <template id="brand_problem" name="Brand channel: a problem with a creator">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Something's wrong</t><t t-set="tab">home</t>
+            <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/>
+            <h1 class="kb-title"><t t-if="case and (case.state != 'closed' or not may)"><t t-out="booking.partner_id.name"/>: <t t-out="case.name"/></t><t t-else="">What's wrong with <t t-out="booking.partner_id.name"/>?</t></h1>
+            <t t-call="ittify_kol.case_page"/>
+        </t>
+    </template>
+    <template id="portal_problem" name="KOL portal: a problem on a job">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Something's wrong</t>
+            <a class="kp-back" t-attf-href="/my/kol/booking/#{booking.id}" t-out="booking._title()"/>
+            <h1 class="kp-title"><t t-if="case and (case.state != 'closed' or not may)" t-out="case.name"/><t t-else="">What's wrong?</t></h1>
+            <t t-call="ittify_kol.case_page"/>
+        </t>
+    </template>
+
+    <!-- On top of the brand's campaign: what waits for it, and what we're looking at. -->
+    <template id="brand_cases" name="Brand channel: open problems">
+        <section t-if="cases" class="kx-fresh"><a t-foreach="cases" t-as="k" t-attf-href="/brand/c/#{campaign.id}/problem/#{k.booking_ids[:1].id}"><strong><t t-if="k.state == 'open' and k.side == 'creator'"><t t-out="k.partner_id.name"/> says something is wrong</t><t t-else="">Your problem with <t t-out="k.partner_id.name"/></t></strong><span><t t-if="k.state == 'open' and k.side == 'creator'">Say your side by <t t-out="day(k.answer_by, 'EEE d MMM')"/></t><t t-elif="k.state == 'open'">Waiting for their side, until <t t-out="day(k.answer_by, 'EEE d MMM')"/></t><t t-elif="k.state == 'fixing'">They put it right by <t t-out="day(k.fix_by, 'EEE d MMM')"/></t><t t-else="">We're looking at it</t></span></a></section>
+    </template>
+
+    <!-- ============================================================ the team's desk -->
+    <template id="app_cases" name="Staff app: problems">
+        <t t-call="ittify_kol.app_shell">
+            <h1 class="ia-title">Problems</h1>
+            <nav class="ia-tabs" aria-label="Problems"><a href="/app/cases" t-att-aria-current="'page' if show != 'closed' else None">Open <b t-out="count"/></a><a href="/app/cases?show=closed" t-att-aria-current="'page' if show == 'closed' else None">Closed</a></nav>
+            <table t-if="cases" class="ia-table is-short"><thead><tr><th>Problem</th><th>Between</th><th>Status</th></tr></thead><tbody><tr t-foreach="cases" t-as="k">
+                <td><a t-attf-href="/app/cases/#{k.id}"><strong t-out="k._about_says()"/></a><small><t t-out="k.name"/>, <t t-out="day(k.create_date, 'd MMM')"/></small></td><td data-label=""><t t-out="k.campaign_id._house()"/> and <t t-out="k.partner_id.name"/><small t-out="k.campaign_id.name"/></td>
+                <td data-label="Status"><span t-attf-class="kp-chip#{' is-late' if k.state == 'team' else ' is-ok' if k.state == 'closed' else ''}"><t t-if="k.state == 'team'">To decide</t><t t-elif="k.state == 'closed'" t-out="verdicts.get(k.verdict)"/><t t-else="" t-out="states[k.state]"/></span></td></tr></tbody></table>
+            <div t-else="" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h3>No problems</h3><p t-if="show != 'closed'">When a brand or a creator reports one, it shows up here.</p></div></div>
+        </t>
+    </template>
+
+    <template id="app_case" name="Staff app: decide a problem">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" href="/app/cases">Problems</a>
+            <div class="ia-head"><div><h1 class="ia-title" t-out="case._about_says()"/><p class="ia-sub"><t t-out="case.name"/><t t-if="case._part_says()">, <t t-out="case._part_says()"/></t>. <a t-attf-href="/app/c/#{case.campaign_id.id}" t-out="case.campaign_id.name"/>, <t t-out="names['brand']"/> and <a t-attf-href="/app/k/#{case.partner_id.id}" t-out="case.partner_id.name"/></p></div><span class="ia-stage"><t t-if="case.state == 'team'">To decide</t><t t-else="" t-out="states[case.state]"/></span></div>
+            <div class="kq-desk"><div class="kq-both">
+                <ol class="kq-case">
+                    <li><b t-out="names[case.side]"/><small t-out="moment(case.create_date)"/><p class="kp-lines" t-out="case.words"/><t t-call="ittify_kol.case_files"><t t-set="shown" t-value="case._files()"/></t></li>
+                    <li t-if="case.answer"><b t-out="names[case._other()]"/><small t-out="moment(case.answered_at)"/><p class="kp-lines" t-out="case.answer"/><t t-call="ittify_kol.case_files"><t t-set="shown" t-value="case._files(answer=True)"/></t></li>
+                    <li t-elif="case.state == 'open'" class="is-wait">Waiting for <t t-out="names[case._other()]"/>, until <t t-out="day(case.answer_by, 'EEE d MMM')"/></li>
+                    <li t-elif="case.about != 'pay'" class="is-wait"><t t-out="names[case._other()]"/> didn't answer</li>
+                    <li t-if="case.said" class="is-us"><b><t t-out="case.decided_by.name or 'InstaKOL'"/></b><small t-out="moment(case.decided_on)"/><p class="kq-what" t-out="case._verdict_says()"/><p class="kp-lines" t-out="case.said"/></li>
+                    <li t-if="case.fixed"><b t-out="case.partner_id.name"/><p class="kp-lines" t-out="case.fixed"/></li></ol></div>
+            <div class="kq-past"><h2 class="ia-h2">What was agreed and done</h2>
+                <ol class="kq-record"><li t-foreach="record" t-as="r"><small><t t-out="moment(r[0])"/>, <t t-out="r[1]"/></small><a t-if="r[3]" t-att-href="r[3]" target="_blank" rel="noopener noreferrer" t-out="r[2]"/><span t-else="" class="kp-lines" t-out="r[2]"/></li><li t-if="not record"><span>Nothing was written down on this job.</span></li></ol>
+                <p t-if="before" class="ia-quiet">Earlier with this creator: <t t-foreach="before" t-as="k"><a t-attf-href="/app/cases/#{k.id}"><t t-out="k.name"/></a><t t-if="not k_last">, </t></t></p>
+            </div>
+            <aside><dl class="ia-facts"><div><dt>The creator gets</dt><dd t-out="money(fee)"/></div><div><dt>The brand paid</dt><dd t-out="money(price)"/></div></dl>
+                <form t-if="case.state != 'closed' and is_manager" method="post" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <fieldset><legend>What happens?</legend>
+                        <label class="kb-radio"><input type="radio" name="verdict" value="pay" required="required"/><span>Paid as agreed</span></label>
+                        <label class="kb-radio"><input type="radio" name="verdict" value="fix"/><span>The creator puts it right by <input type="date" name="fix_by" t-att-value="fix_on" aria-label="By"/></span></label>
+                        <t t-if="cuttable"><label class="kb-radio"><input type="radio" name="verdict" value="part"/><span>Only <input type="text" inputmode="numeric" name="share" size="3" placeholder="50" aria-label="Percent of the price"/> % is paid, the rest goes back</span></label>
+                        <label class="kb-radio"><input type="radio" name="verdict" value="none"/><span>Nothing is paid, the brand gets its money back</span></label></t></fieldset>
+                    <div class="kp-field"><label for="cs-said">Why, for both of them to read</label><textarea id="cs-said" name="said" rows="4" required="required" minlength="10" maxlength="2000"/></div>
+                    <div><button class="kp-btn kp-btn-hot" data-ia-confirm="Both get this by email, and the money follows by itself.">Decide</button></div></form>
+                <p t-elif="case.state != 'closed'" class="ia-quiet">A campaign manager decides this.</p></aside></div>
+        </t>
+    </template>
+
+    <template id="app_report" name="Staff app: report a problem for a client">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" t-attf-href="/app/c/#{c.id}" t-out="c.name"/>
+            <h1 class="ia-title">What's wrong with <t t-out="booking.partner_id.name"/>?</h1>
+            <form t-if="may" method="post" enctype="multipart/form-data" class="kp-form kq-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                <fieldset><legend>What is it about?</legend><label t-foreach="reasons" t-as="r" class="kb-radio"><input type="radio" name="about" t-att-value="r[0]" required="required"/><span t-out="r[1]"/></label></fieldset>
+                <div t-if="len(parts) &gt; 1" class="kp-field"><label for="cs-part">Which part of the job?</label><select id="cs-part" name="part"><option value="">All of it</option><option t-foreach="parts" t-as="b" t-att-value="b.id" t-out="b.stage_id.name"/></select></div>
+                <div class="kp-field"><label for="cs-words">What happened? The creator reads this.</label><textarea id="cs-words" name="words" rows="5" required="required" minlength="15" maxlength="2000"/></div>
+                <div class="kp-field"><label for="cs-files">Screenshots (optional)</label><input id="cs-files" type="file" name="files" accept="image/*" multiple="multiple"/></div>
+                <div><button class="kp-btn kp-btn-hot">Send</button></div></form>
+            <p t-else="" class="ia-quiet">Nothing can be reported on this job: it wasn't accepted, or it was too long ago.</p>
+        </t>
+    </template>
+
+    <template id="app_questions" name="Staff app: questions from creators">
+        <section t-if="questions" id="questions" class="ia-block"><h2 class="ia-h2">Questions before a yes</h2>
+            <ul class="kq-list"><li t-foreach="questions" t-as="q"><p class="kq-q"><t t-out="q.text"/> <small t-out="q.partner_id.name"/></p><p t-if="q.state == 'answered'" class="kq-a"><t t-out="q.answer"/><small t-out="{'helper': 'Answered from the brief', 'brand': 'The brand answered', 'team': 'We answered'}.get(q.by)"/></p>
+                <form t-else="" method="post" t-attf-action="/app/c/#{c.id}/answer/#{q.id}" class="ia-inline"><input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="text" name="text" required="required" maxlength="1000" placeholder="Everybody who's deciding reads it" aria-label="Your answer"/><button class="kp-btn kp-btn-quiet">Answer</button></form></li></ul></section>
+    </template>
+</odoo>

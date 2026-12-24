@@ -12,7 +12,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, links, makes, notes, words
+from ..services import config, links, notes, words
 
 STAYS = (30, 90, 365)   # days a post stays up, to choose from
 QUIETS = (14, 30, 60)   # days without a competitor

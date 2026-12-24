@@ -67,6 +67,11 @@ def flash(response):
     return html.unescape(found.group(1).strip()) if found else ""
 
 
+def words_in(page):
+    """What somebody reads on it."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page.text.split('id="main"')[-1])))
+
+
 def check(name, ok, detail=""):
     print(("  ok    " if ok else "  FAIL  ") + name + (f"  ({detail})" if detail else ""))
     if not ok:
@@ -278,10 +283,30 @@ def main():
     check("the team sees that someone waits", "Messages to answer" in staff.get("/app").text)
     r = staff.post(f"/app/c/{cid}/talk/{booking}", f"/app/c/{cid}/talk/{booking}", {"text": f"Friday {stamp}"})
     check("and answers", f"Which day is best {stamp}" in r.text and f"Friday {stamp}" in kol.get(f"/my/kol/booking/{booking}/talk").text)
+    r = kol.post(f"/my/kol/booking/{booking}/talk", f"/my/kol/booking/{booking}/talk", {"text": "How long do I have to keep the post?"})
+    check("what the record says is answered at once, for whoever asked", "Only you see this" in r.text and "at least 30 days" in r.text and "How long do I have to keep" in staff.get(f"/app/c/{cid}/talk").text, flash(r))
+    r = staff.post(f"/app/c/{cid}/talk", f"/app/c/{cid}/talk", {"text": f"The shop opens at ten {stamp}"})
+    check("one message to everyone", flash(r).startswith("Sent to") and f"opens at ten {stamp}" in kol.get(f"/my/kol/booking/{booking}/talk").text, flash(r))
     r = kol.post(f"/my/kol/booking/{booking}", f"/my/kol/booking/{booking}/post", {"url": f"https://www.instagram.com/reel/S{stamp}/"})
     check("creator adds the post", "instagram" in r.text.lower(), flash(r))
     r = staff.post(f"/app/c/{cid}", f"/app/c/{cid}/post", {"booking_id": other, "url": f"https://www.tiktok.com/@x/video/7{stamp}"})
     check("staff add a post", "Post added" in flash(r), flash(r))
+    wrong = f"/app/c/{cid}/problem/{booking}"
+    calm("saying what's wrong", staff.get(wrong))
+    r = staff.post(wrong, wrong, {"about": "wrong", "words": f"The logo is missing {stamp}, says the client."})
+    case = re.search(r"/app/cases/(\d+)", r.url)
+    check("a problem gets a number, and a page for the team", bool(case) and "Waiting" in r.text, flash(r))
+    check("the creator reads it, and what they can do", f"The logo is missing {stamp}" in kol.get(f"/my/kol/booking/{booking}/problem").text and "Say your side" in words_in(kol.get("/my/kol")) + words_in(kol.get(f"/my/kol/booking/{booking}/problem")))
+    r = kol.post(f"/my/kol/booking/{booking}/problem", f"/my/kol/booking/{booking}/problem", {"do": "answer", "words": f"It is, from second 9 {stamp}."}, files=[("files", ("proof.png", PNG, "image/png"))])
+    check("and answers with a picture", "We look at both sides" in flash(r), flash(r))
+    desk = f"/app/cases/{case[1]}"
+    check("the team has both sides and the picture", f"from second 9 {stamp}" in staff.get(desk).text and staff.get(f"/app/problem/{case[1]}/0").headers["Content-Type"] == "image/png" and "Problems" in staff.get("/app").text)
+    check("nobody else opens the picture", Person(base, args.db).get(f"/my/kol/problem/{case[1]}/0").headers["Content-Type"] != "image/png")
+    r = staff.post(f"/app/c/{cid}", desk, {"verdict": "pay", "said": "The logo is there from second 9."})
+    check("staff don't decide", "Only a campaign manager" in flash(r) and 'name="verdict"' not in r.text, flash(r))
+    r = manager.post(desk, desk, {"verdict": "pay", "said": f"The logo is there from second 9 {stamp}."})
+    check("a manager does", "Decided" in flash(r), flash(r))
+    check("and the creator reads the same words", f"The logo is there from second 9 {stamp}" in kol.get(f"/my/kol/booking/{booking}/problem").text)
     r = staff.post(f"/app/c/{cid}", f"/app/c/{cid}/do", {"action": "end"})
     check("posting closed, insights asked for", "Collecting insights" in r.text, flash(r))
 
@@ -451,8 +476,6 @@ def main():
     check("and thrown away", f"/brand/c/{plan}" not in boss.get("/brand").text, flash(r))
 
     print("Who picks, and what stays secret")
-    def words_in(page):
-        return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", page.text.split('id="main"')[-1])))
     secret = [("product", f"Zelora Serum {stamp}")] + brief[1:] + [("budget", "9000"), ("casting", "ask"), ("hide_brand", "1")]
     r = boss.post("/brand/new", "/brand/new", secret + [("teaser", "Zelora for dull skin")])
     check("a line that names the product is refused, and nothing typed is lost", "can&#39;t name your brand" in r.text and f"Zelora Serum {stamp}" in r.text, flash(r))
@@ -700,6 +723,16 @@ def main():
     staff.post(f"/app/k/{who[1]}", f"/app/k/{who[1]}/do", {"action": "to_roster"})
     r = girl2.get("/my/kol/deals")
     check("and find that somebody asked for them, not who", f"/my/kol/deals/{plan}" in r.text and "They asked for you" in r.text and "Own Co" not in r.text and f"Serum {stamp}" not in r.text)
+    r = girl2.post(f"/my/kol/deals/{plan}", f"/my/kol/deals/{plan}/ask", {"text": "When do I get paid for it?"})
+    check("a question the record answers is answered at once", "pay day" in words_in(r) and "question" not in words_in(boss.get(f"/brand/c/{plan}")), flash(r))
+    r = girl2.post(f"/my/kol/deals/{plan}", f"/my/kol/deals/{plan}/ask", {"text": f"Can my cat {stamp} be in it? Call 012-345 6789"})
+    check("another one goes to the brand, without a number", "We asked them" in words_in(r) and "345 6789" not in r.text, flash(r))
+    r = boss.get(f"/brand/c/{plan}")
+    todo = re.search(rf"/brand/c/{plan}/answer/\d+", r.text)
+    check("the brand has it on its list and on the campaign", bool(todo) and f"my cat {stamp}" in r.text and f"Wish {stamp}" not in r.text and "1 question to answer" in boss.get("/brand").text)
+    r = boss.post(f"/brand/c/{plan}", todo[0], {"text": f"Yes, everybody at Own Co {stamp} likes cats."})
+    seen = words_in(girl2.get(f"/my/kol/deals/{plan}"))
+    check("and its answer comes without its name", "likes cats" in seen and "Own Co" not in seen, flash(r))
     r = girl2.post(f"/my/kol/deals/{plan}", f"/my/kol/deals/{plan}", {"price": "650"})
     check("they say their price", "Sent" in flash(r), flash(r))
     r = boss.get(f"/brand/c/{plan}")

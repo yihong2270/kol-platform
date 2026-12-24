@@ -24,6 +24,14 @@
         <field name="company_id" eval="False"/>
     </record>
 
+    <record id="seq_kol_case" model="ir.sequence">
+        <field name="name">InstaKOL problem</field>
+        <field name="code">kol.case</field>
+        <field name="prefix">P%(year)s-</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
     <!-- Overview cards -->
     <record id="queue_briefs" model="kol.queue">
         <field name="name">Briefs to shortlist</field>
@@ -46,6 +54,16 @@
         <field name="name">New creators to check</field>
         <field name="description">They signed up themselves. Say yes and brands can book them</field>
         <field name="key">applications</field><field name="section">1_sell</field><field name="sequence">0</field>
+    </record>
+    <record id="queue_cases" model="kol.queue">
+        <field name="name">Problems to decide</field>
+        <field name="description">A brand or a creator says something is wrong. Both have told their side, or had their time to</field>
+        <field name="key">cases</field><field name="section">2_run</field><field name="sequence">0</field><field name="is_alert" eval="True"/>
+    </record>
+    <record id="queue_questions" model="kol.queue">
+        <field name="name">Questions to answer</field>
+        <field name="description">Creators ask something before they say yes, and nobody has answered for a day</field>
+        <field name="key">questions</field><field name="section">2_run</field><field name="sequence">0</field><field name="is_alert" eval="True"/>
     </record>
     <record id="queue_wished" model="kol.queue">
         <field name="name">Creators a brand asked for</field>

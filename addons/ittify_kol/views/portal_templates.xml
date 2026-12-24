@@ -209,6 +209,7 @@
             <a class="kp-back" href="/my/kol/campaigns">Campaigns</a>
             <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{booking._look()}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="page_title"/>
                 <p class="kp-sub"><t t-if="who != page_title"><t t-out="who"/>, </t><t t-if="len(all_jobs.account_id) == 1"><t t-out="platforms.get(all_jobs.account_id.platform)"/> <t t-out="all_jobs.account_id._shown('@', '')"/></t><t t-else=""><t t-out="', '.join(dict.fromkeys(platforms.get(a.platform) for a in all_jobs.account_id))"/></t></p></div></div>
+            <a t-if="case and case.state != 'closed'" t-attf-class="kq-case-to#{' is-you' if case.state == 'open' and case._other() == 'creator' or case.state == 'fixing' else ''}" t-attf-href="/my/kol/booking/#{booking.id}/problem"><strong><t t-if="case.state == 'fixing'">Put it right by <t t-out="day(case.fix_by)"/></t><t t-elif="case.side == 'creator'">What you reported</t><t t-else=""><t t-out="who"/> says something is wrong</t></strong><span><t t-if="case.state == 'open' and case._other() == 'creator'">Say your side by <t t-out="day(case.answer_by)"/></t><t t-elif="case.state == 'fixing'">See what to do</t><t t-elif="case.state == 'open'">Waiting for their side</t><t t-else="">We're looking at it</t></span></a>
             <section t-if="jobs.filtered(lambda b: b._still_free() and b.state == 'approved')" class="kp-open"><h2>It's for <t t-out="who"/></h2>
                 <p>Read the brief below. Not for you after all? Hand it back by <b t-out="clock(jobs[:1].free_until)"/> and it doesn't count against you.</p>
                 <p class="kp-hint">Keep it to yourself, also if you hand it back.</p></section>
@@ -259,6 +260,7 @@
                 </form>
             </section>
 
+            <t t-if="offer and not offer[0].is_own" t-call="ittify_kol.portal_ask"><t t-set="ask_at" t-value="'/my/kol/booking/%s/ask' % booking.id"/></t>
             <t t-set="unsaid" t-value="jobs.filtered(lambda b: b.yes_wanted and b.state in ('approved', 'posted', 'insights_due'))"/>
             <section t-if="unsaid and not offer" id="yes" class="kp-next is-soon"><t t-set="one" t-value="unsaid[0]"/>
                 <h2>Is this what we agreed?</h2>
@@ -309,6 +311,7 @@
                     <button class="kp-btn kp-btn-quiet" type="submit">Hand the job back</button></form>
                 <p class="kp-hint"><t t-if="jobs.post_ids">You're still paid for what you've posted. </t>Someone else gets the job. <t t-if="jobs.filtered(lambda b: b._still_free())">Until <t t-out="clock(jobs.filtered(lambda b: b._still_free())[:1].free_until)"/> it doesn't count against you.</t><t t-else="">Doing this often means fewer offers.</t></p>
             </details>
+            <p t-if="jobs and may_report" class="kq-wrong"><a t-attf-href="/my/kol/booking/#{booking.id}/problem">Something wrong with this job?</a></p>
         </t>
     </template>
 
@@ -778,6 +781,7 @@
                     <button class="kp-btn kp-btn-hot" type="submit"><t t-if="wished">Send my price</t><t t-else="">Ask for this deal</t></button></form>
                 <form t-if="wished" method="post" t-attf-action="/my/kol/deals/#{campaign.id}/no" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn">Not for me</button></form>
                 <p class="kp-next-due">If they pick you, you can still say no.</p></section>
+            <t t-call="ittify_kol.portal_ask"><t t-set="ask_at" t-value="'/my/kol/deals/%s/ask' % campaign.id"/></t>
         </t>
     </template>
 

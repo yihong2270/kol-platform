@@ -151,6 +151,12 @@ TALK = [
     ("send_message", "Send a message", "Writes to the other side of a conversation. They get it straight away, so confirm the words with the person first. Phone numbers, emails and fees are taken out.",
      {"conversation_id": whole("From messages"), "text": text("The message")}, ["conversation_id", "text"], True),
 ]
+TO_ALL = [
+    ("message_everyone", "Write to all creators of a campaign", "Sends the same message to every creator who said yes, each in their own conversation. They get it straight away, so confirm the words with the person first. Phone numbers, emails and prices are taken out.",
+     {"campaign_id": whole("From list_campaigns"), "text": text("The message"), "stage": text("Only creators on this stage, by its name in get_campaign")}, ["campaign_id", "text"], True),
+    ("answer_question", "Answer a creator's question", "Answers something a creator asked before saying yes. Everybody who is deciding about the same job reads the answer, so confirm the words with the person first. get_campaign has the questions.",
+     {"question_id": whole("From get_campaign"), "text": text("The answer")}, ["question_id", "text"], True),
+]
 DRAFT = {"type": "boolean", "description": "The company sees each post before it goes up and can ask for one change. The first post can go up a week later"}
 
 # (name, title, description, properties, required, changes something)
@@ -192,7 +198,7 @@ BRAND_TOOLS = [
       "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS, "stay_up_days": STAY, "no_competitors_days": QUIET, "for_brand": text("For an agency, or a company with several brands: the name of the brand it's for")}, ["name", "brief", "start_date", "end_date", "creator_ids"], True),
     ("add_post", "Add a post link", "Adds a creator's post to one of the company's own campaigns so its numbers are tracked.",
      {"campaign_id": whole("From list_campaigns"), "creator_id": whole("From list_creators"), "url": text("Full link to the post"), "stage": text("The stage it belongs to, when the campaign has several")}, ["campaign_id", "creator_id", "url"], True),
-    *TALK,
+    *TALK, *TO_ALL,
 ]
 TEAM_TOOLS = [
     ("what_needs_me", "What needs attention", "What is waiting for the InstaKOL team right now, with counts and links.", {}, [], False),
@@ -205,13 +211,15 @@ TEAM_TOOLS = [
     ("find_new_talent", "Find new creators", "Searches a platform for creators who aren't on file yet. Uses paid searches, so prefer one good set of words.",
      {"platform": text("Where to look", enum=["instagram", "tiktok", "youtube", "xhs"]), "words": text("What they post about, as people type it there, for example makan johor"), "minimum_followers": whole("At least this many followers")}, ["platform", "words"], False),
     ("add_prospects", "Keep creators as prospects", "Puts creators on file as prospects from their profile links and starts tracking them.", {"links": several("Full links to profile pages, up to 50"), "source": text("Where they were found")}, ["links"], True),
-    *TALK,
+    *TALK, *TO_ALL,
 ]
 CREATOR_TOOLS = [
     ("my_offers", "My offers and jobs", "Offers to answer and running jobs, with the brief, dates and fee.", {}, [], False),
     ("open_deals", "Open deals", "Campaigns looking for creators that suit my accounts.", {}, [], False),
     ("my_numbers", "My numbers", "Followers, growth and usual likes, comments, shares, saves and views on each of my accounts.", {}, [], False),
     ("messages", "My messages", "What the brands I work for wrote to me, and what I answered. Reading them here doesn't mark them as read.", {}, [], False), TALK[1],
+    ("ask_before_yes", "Ask about a job", "Asks something about an offer that waits for an answer, or about an open deal. What the record says comes back at once; anything else goes to the brand, without the creator's name.",
+     {"question": text("The question"), "offer_id": whole("From my_offers"), "deal_id": whole("From open_deals")}, ["question"], True),
 ]
 
 
@@ -333,6 +341,7 @@ class KolMcp(models.AbstractModel):
         return {"campaign_id": campaign.id, "name": campaign.name, "status": self._where(campaign), "brief": campaign.brief, "start": self._day(campaign.start_date), "end": self._day(campaign.end_date),
                 "deal": {"posts_stay_up_days": campaign.stay_days or 30, "no_competitors_days": campaign.quiet_days or None, "run_as_ads_days": campaign.ad_days or None,
                          "paid_by_views": {"views_promised": campaign._promised(), "never_under_percent_of_the_price": campaign.views_floor} if campaign.pay_by == "views" else None},
+                "questions_to_answer": self._to_answer(campaign), "problems": self._problems(campaign, "brand"),
                 "asked_for": [{"creator": f"@{w.handle.lstrip('@')}", "platform": w.platform, "status": self._wish_says(w)} for w in campaign.wish_ids.sorted("id")] or None,
                 "stages": stages, "drafts_to_answer_on_the_page": drafts, "views": campaign.total_views, "engagements": campaign.total_engagements, "creators": people, "report": report, "page": self._url(f"/brand/c/{campaign.id}")}
 
@@ -513,7 +522,69 @@ class KolMcp(models.AbstractModel):
             raise UserError(_("There's no open conversation with that number."))
         self.env["kol.security.event"].sudo()._limit("messages", 40, 3600, f"talk{self.env.uid}")
         said = booking.with_env(self.env(su=True))._say(side, text)
-        return {"sent": said.text, "note": "A phone number, email or price was taken out." if said.tidied else None}
+        helped = booking._talk(side)["thread"].filtered(lambda m: m.id > said.id and m.side == "helper")[-1:]
+        return {"sent": said.text, "note": "A phone number, email or price was taken out." if said.tidied else None, "answer_from_the_record": helped.text or None}
+
+    def _shout(self, campaign, side, text, stage):
+        """The same to everyone, or to everyone on one stage."""
+        only = campaign.stage_ids.filtered(lambda s: not s.removed_on and s.name.lower() == stage.strip().lower())[:1] if stage else campaign.stage_ids.browse()
+        if stage and not only:
+            raise UserError(_("There is no stage with that name."))
+        self.env["kol.security.event"].sudo()._limit("messages to all", 10, 3600, f"shout{self.env.uid}")
+        sent, took = campaign.with_env(self.env(su=True))._say_all(side, text, only)
+        return {"sent_to_creators": sent, "note": "A phone number, email or price was taken out." if took else None}
+
+    @staticmethod
+    def _to_answer(campaign):
+        return [{"question_id": q.id, "asked": q.text} for q in campaign._open_questions()] or None
+
+    def _problems(self, campaign, side):
+        """What is open between them, and where it stands. What is decided is decided on the page."""
+        states = {"open": "waiting for the other side", "team": "InstaKOL decides", "fixing": "being put right"}
+        return [{"number": c.name, "creator": c.partner_id.name, "about": c._about_says(), "status": "waiting for your side of it" if c.state == "open" and c._other() == side else states[c.state], "answer_by": self._day(c.answer_by) if c.state == "open" else None,
+                 "page": self._url(f"/app/cases/{c.id}" if side == "team" else f"/brand/c/{campaign.id}/problem/{c.booking_ids[:1].id}")} for c in (campaign.sudo().case_ids.filtered(lambda c: c.state != "closed") if side == "team" else campaign._cases_for(side))] or None
+
+    def _brand_message_everyone(self, campaign_id, text, stage=""):
+        campaign = self._company_campaign(campaign_id)
+        if campaign.is_practice:
+            raise UserError(_("There's nobody to write to yet."))
+        return self._shout(campaign, "brand", text, stage)
+
+    def _brand_answer_question(self, question_id, text):
+        question = self.env["kol.question"].sudo().search([("id", "=", question_id), ("campaign_id.is_self_serve", "=", True), ("campaign_id.client_id.commercial_partner_id", "=", self._company().id)])
+        if not question or not self.env.user._kol_sees(question.campaign_id):
+            raise UserError(_("There's no question with that number."))
+        took = question.with_env(self.env(su=True))._reply("brand", text)
+        return {"answered": question.answer, "note": "A phone number, email or price was taken out." if took else None}
+
+    def _team_message_everyone(self, campaign_id, text, stage=""):
+        campaign = self.env["kol.campaign"].search([("id", "=", campaign_id), ("is_own", "=", False), ("is_practice", "=", False)])
+        if not campaign:
+            raise UserError(_("There's no campaign with that number."))
+        return self._shout(campaign, "team", text, stage)
+
+    def _team_answer_question(self, question_id, text):
+        question = self.env["kol.question"].search([("id", "=", question_id), ("campaign_id.is_own", "=", False)])
+        if not question:
+            raise UserError(_("There's no question with that number."))
+        question.with_env(self.env(su=True))._reply("team", text)
+        return {"answered": question.answer}
+
+    def _creator_ask_before_yes(self, question, offer_id=0, deal_id=0):
+        me = self._me()
+        if offer_id:
+            campaign = self.env["kol.booking"].sudo().search([("id", "=", offer_id), ("partner_id", "=", me.id), ("state", "=", "offered")]).campaign_id
+        else:
+            campaign = self.env["kol.campaign"].sudo().browse(deal_id).exists() if deal_id else self.env["kol.campaign"]
+        if not campaign or not campaign._may_ask(me):
+            raise UserError(_("This job isn't open any more."))
+        self.env["kol.security.event"].sudo()._limit("questions", 20, 86400, f"ask{self.env.uid}")
+        asked = campaign._ask(me, question)
+        return {"asked": asked.text, "answer": asked._answer_for(me) or None, "note": None if asked.answer else "It's with the brand now. The answer comes by email, and shows on the job's page."}
+
+    def _asked_about(self, campaign):
+        """What was asked and answered about a job, as this creator may read it."""
+        return [{"question": q["text"], "answer": q["answer"] or None} for q in campaign._questions_for(self._me())] or None
 
     def _brand_messages(self, campaign_id):
         return self._conversations(self._company_campaign(campaign_id).booking_ids.filtered(lambda b: b.state in ACCEPTED), "brand")
@@ -554,7 +625,7 @@ class KolMcp(models.AbstractModel):
         if not c:
             raise UserError(_("There's no campaign with that number."))
         return {"campaign_id": c.id, "name": c.name, "client": c.client_id.commercial_partner_id.name, "status": c.state, "brief": c.brief, "budget_rm": c.budget, "client_total_rm": c.total_client, "creator_fees_rm": c.total_fees,
-                "margin_rm": c.margin, "start": self._day(c.start_date), "end": self._day(c.end_date), "views": c.total_views,
+                "margin_rm": c.margin, "start": self._day(c.start_date), "end": self._day(c.end_date), "views": c.total_views, "questions_to_answer": self._to_answer(c), "problems": self._problems(c, "team"),
                 "creators": [{"creator_id": b.partner_id.id, "name": b.partner_id.name, **({"group": b.group_id.name, "stage": b.stage_id.name, "from": self._day(b._from()), "to": self._day(b._by())} if b.stage_id else {}), "platform": b.account_id.platform or None, "handle": b.account_id.handle or None, "status": b.state, "deliverables": b.deliverables,
                               "fee_rm": b.agreed_fee if b.fee_locked else b.proposed_rate, "client_price_rm": b.client_price, "posts": [self._post(p) for p in b.post_ids]} for b in c.booking_ids],
                 "page": self._url(f"/app/c/{c.id}")}
@@ -604,7 +675,7 @@ class KolMcp(models.AbstractModel):
 
     def _creator_my_offers(self):
         rows = self.env["kol.booking"].sudo().search([("partner_id", "=", self._me().id), ("state", "in", ("offered", "approved", "posted", "insights_due", "insights_ok", "billed"))], order="id desc")
-        return {"note": "Until the creator says yes to an offer, it doesn't say who the brand is.", "jobs": [{"campaign": b._job_name() if b._known() else b._title(), "brand": b._brand(), "good_to_know": b.campaign_id.touchy_ids.mapped("name") or None, "status": {"offered": "waiting for your answer", "approved": {"none": "send a draft first", "sent": "the brand is looking at your draft", "change": "one change asked, then post it"}.get(b._draft_now(), "post it"), "posted": "posted",
+        return {"note": "Until the creator says yes to an offer, it doesn't say who the brand is.", "jobs": [{**({"offer_id": b.id, "questions": self._asked_about(b.campaign_id)} if b.state == "offered" else {}), "campaign": b._job_name() if b._known() else b._title(), "brand": b._brand(), "good_to_know": b.campaign_id.touchy_ids.mapped("name") or None, "status": {"offered": "waiting for your answer", "approved": {"none": "send a draft first", "sent": "the brand is looking at your draft", "change": "one change asked, then post it"}.get(b._draft_now(), "post it"), "posted": "posted",
                                      "insights_due": "send your insights"}.get(b.state, "payment on the way"),
                           "you_make": b._you_make(), "length": b.stage_id._how_long() or None, "stays_up_days": b.campaign_id.stay_days or 30, "no_competitors_days_after": b.campaign_id.quiet_days or None, "views_promised": b._promise() or None, "fee_rm": b.agreed_fee or b.proposed_rate, "brief": (b.campaign_id.brief or "")[:1500] if b._known() else None, "say": (b.stage_id.words or None) if b._known() else None, "post_from": self._day(b._from()), "post_by": self._day(b._by()),
                           "draft_by": self._day(b._draft_due()) if b._draft_now() == "none" else None, "may_run_as_an_ad_days": b.campaign_id.ad_days if b._for_ads() else None,
@@ -613,7 +684,7 @@ class KolMcp(models.AbstractModel):
     def _creator_open_deals(self):
         partner = self._me()
         found = self.env["kol.campaign"].sudo()._deals_for(partner)[:30]
-        return {"note": "The brand and its brief show once it picks the creator and the creator says yes.", "deals": [{"what": c._title_for(partner), "brand": c._brand_for(partner), "good_to_know": c.touchy_ids.mapped("name") or None, "fits_you": good, "they_asked_for_you": c._wishes(partner), "paid_by_views": c.pay_by == "views", "no_competitors_days_after": c.quiet_days or None,
+        return {"note": "The brand and its brief show once it picks the creator and the creator says yes.", "deals": [{"deal_id": c.id, "questions": self._asked_about(c), "what": c._title_for(partner), "brand": c._brand_for(partner), "good_to_know": c.touchy_ids.mapped("name") or None, "fits_you": good, "they_asked_for_you": c._wishes(partner), "paid_by_views": c.pay_by == "views", "no_competitors_days_after": c.quiet_days or None,
                            "work": [p["stages"]._all_say() for p in c._deal_parts(partner)], "brief": (c.brief or "")[:800] if c._known_to(partner) else None, "post_from": self._day(c.start_date), "post_by": self._day(c.end_date),
                            "platforms": c.platform_ids.mapped("name"), "page": self._url(f"/my/kol/deals/{c.id}")} for c, good in found]}
 

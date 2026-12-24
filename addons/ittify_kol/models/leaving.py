@@ -5,7 +5,6 @@ numbers of people we paid, payments, receipts and agreements. Everything else ab
 """
 import hashlib
 import secrets
-from datetime import timedelta
 
 from dateutil.relativedelta import relativedelta
 
@@ -14,6 +13,7 @@ from odoo.exceptions import UserError
 
 from ..services import notes
 from .reference import TIMEZONE
+from .cases import TO_TEAM
 from .selfserve import ACCEPTED
 
 GONE_NAME = "Closed account"
@@ -150,7 +150,9 @@ class ResPartnerLeaving(models.Model):
                     [b._title(), b._brand(), b.deliverables, str(b._from() or ""), str(b._by() or ""), states.get(b.state, b.state), b.agreed_fee or b.proposed_rate, str(b.paid_on or "")] for b in jobs]),
                 ("Posts", ["Campaign", "Link", "Posted on", "Views", "Likes", "Comments", "Reach"], [[p.campaign_id.name, p.url, str(p.posted_on or ""), p.views, p.likes, p.comments, p.reach] for p in jobs.post_ids]),
             ]
-            thread = self.env["kol.message"].sudo().search([("partner_id", "=", partner.id)])
+            thread = self.env["kol.message"].sudo().search([("partner_id", "=", partner.id), ("only", "in", (False, "creator"))])
+            asked = [[when(q.create_date), q.campaign_id._title_for(partner), q.text, q._answer_for(partner)] for q in self.env["kol.question"].sudo().search([("partner_id", "=", partner.id)])]
+            cases = self.env["kol.case"].sudo().search([("partner_id", "=", partner.id)])
             signed = self.env["kol.agreement"].sudo().search([("partner_id", "=", partner.id)])
         else:
             campaigns = self.env["kol.campaign"].sudo().search([("client_id.commercial_partner_id", "=", company.id), ("is_practice", "=", False)], order="id")
@@ -161,12 +163,17 @@ class ResPartnerLeaving(models.Model):
                 ("Your creators", ["Name", "Email", "Phone", "Fee", "Tags", "Notes"], [[link.name, link.email, link.phone, link.fee, link.tags, link.note] for link in self.env["kol.brand.creator"].sudo().search([("brand_id", "=", company.id)])]),
                 ("Your lists", ["Name", "Creators"], [[r.name, ", ".join(r._here().mapped("name"))] for r in self.env["kol.roster"]._of(company)]),
             ]
-            thread = self.env["kol.message"].sudo().search([("campaign_id", "in", campaigns.ids)])
+            thread = self.env["kol.message"].sudo().search([("campaign_id", "in", campaigns.ids), ("only", "in", (False, "brand"))])
+            asked = [[when(q.create_date), q.campaign_id.name, q.text, q.answer] for q in campaigns.question_ids.filtered(lambda q: q.by == "brand")]
+            cases = campaigns.case_ids.filtered(lambda c: c.side == "brand" or c.about not in TO_TEAM)
             signed = self.env["kol.agreement"].sudo().search([("partner_id.commercial_partner_id", "=", company.id)])
         log = self.env["kol.security.event"].sudo()
         kinds = dict(log._fields["kind"].selection)
         return [("You", ["What", "Kept as"], [[k, v or "-"] for k, v in me]), *sheets,
                 ("Messages", ["When", "Campaign", "Who", "Message"], [[when(m.create_date), m.campaign_id.name, m._whose(), m.text] for m in thread]),
+                ("Questions", ["When", "Campaign", "Question", "Answer"], asked),
+                ("Problems", ["Number", "When", "Campaign", "Reported by", "What happened", "The other side", "What we decided"], [
+                    [c.name, when(c.create_date), c._campaign_for("creator" if partner.is_kol else "brand"), dict(c._fields["side"].selection)[c.side], c.words, c.answer, f"{c._verdict_says()} {c.said or ''}".strip() if c.verdict else ""] for c in cases]),
                 ("Agreements", ["Number", "When", "For", "Agreed by"], [[a.name, when(a.signed_at), a.title, a.who] for a in signed]),
                 ("Sign-ins", ["When", "What", "Address"], [[when(e.at), kinds.get(e.kind), e.ip] for e in log.search([("who", "=", user.login)], limit=1000)])]
 
@@ -203,6 +210,8 @@ class ResPartnerLeaving(models.Model):
         bookings.draft_ids.write({"link": False, "words": False})
         self.env["kol.message"].sudo().search([("partner_id", "=", self.id)]).unlink()
         self.env["kol.pitch"].sudo().search([("partner_id", "=", self.id)]).unlink()
+        self.env["kol.question"].sudo().search([("partner_id", "=", self.id)]).unlink()
+        self.env["kol.case"].sudo().search([("partner_id", "=", self.id)])._forget_words()
         bookings.write({"ship_to": False, "ship_with": False, "ship_ref": False, "match_reason": False, "match_concerns": False, "decline_reason": False})
         for model, records in (("kol.booking", bookings), ("kol.submission", bookings.submission_ids), ("kol.account", self.kol_account_ids)):
             self.env["mail.message"].sudo().search([("model", "=", model), ("res_id", "in", records.ids)]).unlink()
@@ -245,6 +254,8 @@ class ResPartnerLeaving(models.Model):
                 campaign.unlink()
         campaigns = campaigns.exists()
         self.env["kol.message"].sudo().search([("campaign_id", "in", campaigns.ids)]).unlink()
+        campaigns.question_ids.unlink()
+        campaigns.case_ids._forget_words()
         campaigns.write({"report_token": False})
         bought = bool(campaigns.filtered("amount_paid"))
         links = self.env["kol.brand.creator"].sudo().search([("brand_id", "=", self.id)])

@@ -165,7 +165,7 @@ class BrandChannel(http.Controller):
         if booking.state in ("approved", "posted") and booking.post_ids and booking._missing():
             return _("%(done)s of %(all)s posted", done=len(booking.post_ids), all=booking.posts_expected)
         return {"shortlisted": "", "proposed": _("Not invited yet"), "offered": _("Waiting for an answer"), "approved": _("Booked"), "posted": _("Posted"), "insights_due": _("Results coming in"),
-                "insights_ok": _("Results in"), "billed": _("Results in"), "paid": _("Results in"), "declined": _("Didn't post") if booking.ended_how == "missed" else _("Out")}.get(booking.state, "")
+                "insights_ok": _("Results in"), "billed": _("Results in"), "paid": _("Results in"), "declined": {"missed": _("Didn't post"), "case": _("Money back")}.get(booking.ended_how) or _("Out")}.get(booking.state, "")
 
     @staticmethod
     def _parcel(booking):
@@ -239,6 +239,11 @@ class BrandChannel(http.Controller):
     @staticmethod
     def _needs(campaign):
         """What this campaign waits for from the brand, as (words, is it late soon). None while it runs by itself."""
+        if campaign._cases_for("brand").filtered(lambda c: c.state == "open" and c._other() == "brand"):
+            return _("A problem to answer"), True
+        questions = len(campaign._open_questions())
+        if questions:
+            return (_("1 question to answer") if questions == 1 else _("%s questions to answer", questions)), True
         if campaign.state == "draft":
             if campaign.designing:
                 return _("Finish your calendar"), False
@@ -647,7 +652,7 @@ class BrandChannel(http.Controller):
             "asked": self._asked(campaign) if campaign.state == "draft" else [],
             "too_soon": campaign.state == "draft" and (campaign.start_date < soonest or bool(campaign._too_soon())), "earliest": fields.Date.to_string(soonest),
             "parcels": [c for c in plan if c["ship"] and c["ship"]["state"] == "to_send"], "may_cancel": not campaign.is_practice and campaign._brand_may_cancel(),
-            "talks": campaign._talks("brand"), "ads": self._ads(campaign), "agreements": campaign.agreement_ids.sorted("id"), "delivery": dict(DELIVERY).get(campaign.delivery), "coming_back": sum(campaign.refund_ids.filtered(lambda r: r.state != "sent" and not r.again).mapped("amount")),
+            "talks": campaign._talks("brand"), "questions": campaign._open_questions(), "cases": campaign._cases_for("brand"), "ads": self._ads(campaign), "agreements": campaign.agreement_ids.sorted("id"), "delivery": dict(DELIVERY).get(campaign.delivery), "coming_back": sum(campaign.refund_ids.filtered(lambda r: r.state != "sent" and not r.again).mapped("amount")),
             "stage": self._stage(campaign), "stages": BRAND_STAGES, "report": report,
             "objective": dict(campaign._fields["objective"].selection).get(campaign.objective),
         })

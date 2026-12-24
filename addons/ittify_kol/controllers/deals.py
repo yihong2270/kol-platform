@@ -55,7 +55,7 @@ class KolDeals(KolPortal):
             return request.redirect("/my/kol/deals?message=" + quote(_("Sent. If they pick you, you get the offer here and by email.")))
         parts = campaign._deal_parts(partner)
         return self._kol_render("ittify_kol.portal_deal", "deals", {
-            "partner": partner, "campaign": campaign, "wished": campaign._wishes(partner), "parts": parts, "price": parts[0]["price"] if parts else campaign._terms(partner)[1], "symbol": request.env.company.currency_id.symbol,
+            "partner": partner, "campaign": campaign, "wished": campaign._wishes(partner), "questions": campaign._questions_for(partner), "parts": parts, "price": parts[0]["price"] if parts else campaign._terms(partner)[1], "symbol": request.env.company.currency_id.symbol,
             "staged": bool(parts) and not (len(parts) == 1 and parts[0]["group"]._simple() and parts[0]["stages"].qty == 1),
             "account": campaign._main_account(partner), "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env))})
 

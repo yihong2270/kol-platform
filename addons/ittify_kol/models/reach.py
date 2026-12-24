@@ -144,14 +144,16 @@ class ResPartnerReach(models.Model):
     def _reach_words(self, lang=None, me=None, link=True):
         """The message to paste: short, says who writes, why them, and how to say no."""
         self.ensure_one()
-        here = self.with_context(lang=lang or self._reach_lang())
-        campaign, said = here._reach_wish(), here.env._
-        values = {"name": (self.name or "").split("|")[0].strip()[:40], "me": (me or self.env.user).name.split(" ")[0], "link": self._reach_url() if link else ""}
-        why = said("%s asked for you.", campaign._brand_for(self)) if campaign else said("Brands book creators like you through us.")
-        return "\n\n".join(filter(None, [
-            said("Hi %(name)s, this is %(me)s from InstaKOL in Kuala Lumpur.", **values) + " " + why,
-            said("You set your price, see every job before you say yes, and get paid on fixed days."), said("Join here, it takes three minutes: %(link)s", **values) if link else "",
-            said("Not for you? Tell me and I won't write again.")]))
+        return self.with_context(lang=lang or self._reach_lang())._reach_said(me or self.env.user, self._reach_url() if link else "")
+
+    def _reach_said(self, me, link):
+        self.ensure_one()
+        campaign = self._reach_wish()
+        parts = [_("Hi %(name)s, this is %(me)s from InstaKOL in Kuala Lumpur.", name=(self.name or "").split("|")[0].strip()[:40], me=me.name.split(" ")[0]) + " "
+                 + (_("%s asked for you.", campaign._brand_for(self)) if campaign else _("Brands book creators like you through us.")),
+                 _("You set your price, see every job before you say yes, and get paid on fixed days."), _("Join here, it takes three minutes: %s", link) if link else "",
+                 _("Not for you? Tell me and I won't write again.")]
+        return "\n\n".join(part for part in parts if part)
 
     @api.model
     def _reach_person(self, token):

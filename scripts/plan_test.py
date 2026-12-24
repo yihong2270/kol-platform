@@ -127,5 +127,7 @@ for text, names, product, gone, kept in (
         ("A malt drink for kids", ["Nestle (M) Berhad"], "Milo Kosong", (), "A malt drink for kids")):
     seen = words.nameless(text, names, product)
     check(f"without its names: {seen}", kept in seen and not any(g in seen for g in gone), seen)
+seen = words.nameless("Lumi's founder loves it. Your skin will glow, says LUMI", ["Skin Group Sdn Bhd"], "Night cream", ["@lumi.my", "@glow_official"])
+check(f"somebody who tags @lumi.my is Lumi: {seen}", "umi" not in seen and "LUMI" not in seen and "Your skin will glow" in seen, seen)
 print("\nAll good" if not bad else f"\n{len(bad)} went wrong: {bad}")
 raise SystemExit(bool(bad))

@@ -393,6 +393,7 @@
             <!-- the plan, before payment: who does it, what it costs, and everything that can change folded below -->
             <div t-if="campaign.state == 'draft'" class="kb-two is-plan">
                 <div>
+                    <t t-call="ittify_kol.brand_questions"/>
                     <div class="kb-says" t-if="campaign.plan_summary"><img t-attf-src="/ittify_kol/static/img/nine-head-curious.svg?v=#{static_v}" alt="" width="44" height="38"/><p class="kb-say" t-out="campaign.plan_summary"/></div>
                     <p t-if="one" class="kc-once">Everyone posts <t t-out="one._says().split(' ', 1)[0] if one.qty &gt; 1 else 'once'"/><t t-if="one.qty &gt; 1"> times</t> between <b t-out="day(one.start_date, 'EEE d MMM')"/> and <b t-out="day(one.end_date, 'EEE d MMM')"/><t t-if="one.draft">, and you see a draft first</t>. <a t-attf-href="/brand/c/#{campaign.id}/calendar">Split it into stages</a></p>
                     <section t-elif="board" class="kc-mine"><div class="kb-mine-head"><h2 class="kb-h">Your calendar</h2><a class="ia-text" t-attf-href="/brand/c/#{campaign.id}/calendar">Change it</a></div><t t-call="ittify_kol.calendar_shown"/></section>
@@ -453,6 +454,8 @@
                     <t t-else=""><h2><t t-if="[c for c in creators if c['state'] == 'offered']">Offers are out</t><t t-else="">Everyone has answered</t></h2><p>First posts on <t t-out="day(campaign.start_date, 'EEEE d MMMM')"/>.</p></t></div>
                     <img t-attf-src="/ittify_kol/static/img/art/nine-pounce.svg?v=#{static_v}" alt="" width="516" height="372"/></section>
                 <p t-if="campaign.cancelled_on" class="kb-told">Cancelled on <t t-out="day(campaign.cancelled_on, 'd MMMM y')"/>. <t t-if="campaign.booking_ids.post_ids">Creators who had already posted are still paid, and you still get their results.</t><t t-else="">Everything you paid goes back the way it came. Banks can take a few working days.</t></p>
+                <t t-call="ittify_kol.brand_cases"/>
+                <t t-call="ittify_kol.brand_questions"/>
                 <t t-call="ittify_kol.brand_drafts"/>
                 <t t-call="ittify_kol.brand_parcels"/>
                 <t t-call="ittify_kol.brand_talks"/>
@@ -466,12 +469,13 @@
                 <t t-call="ittify_kol.brand_ads"/>
                 <t t-call="ittify_kol.brand_stages"/>
                 <t t-call="ittify_kol.brand_drafts_done"/>
-                <t t-if="creators"><h2 class="kb-h">Your creators</h2>
+                <t t-if="creators"><div class="kb-mine-head"><h2 class="kb-h">Your creators</h2><a t-if="not practice and any(c['talk'] and (c['talk']['open'] or c['talk']['any']) for c in creators)" class="ia-text" t-attf-href="/brand/c/#{campaign.id}/talk">Write to everyone</a></div>
                 <t t-call="ittify_kol.brand_creator_rows"/>
                 <form t-if="not practice and [c for c in creators if c['revealed']] and campaign.state in ('running', 'insights', 'reporting', 'done')" method="post" action="/brand/creators/lists" class="kb-keep"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="campaign" t-att-value="campaign.id"/><button class="ia-text">Save them as a list</button></form></t>
-                <t t-set="missed" t-value="[c for c in declined if c['ended'] == 'missed']"/><t t-set="said_no" t-value="len(declined) - len(missed)"/>
+                <t t-set="missed" t-value="[c for c in declined if c['ended'] == 'missed']"/><t t-set="settled" t-value="[c for c in declined if c['ended'] == 'case']"/><t t-set="said_no" t-value="len(declined) - len(missed) - len(settled)"/>
                 <p t-if="said_no" class="kp-hint"><t t-out="said_no"/> <t t-out="'creator' if said_no == 1 else 'creators'"/> couldn't take it. Their share went to a replacement or back to you.</p>
                 <p t-if="missed" class="kp-hint"><t t-out="len(missed)"/> <t t-out="'creator' if len(missed) == 1 else 'creators'"/> didn't post in time. Their share went back to you.</p>
+                <p t-if="settled" class="kp-hint">After a problem you got the money for <t t-out="len(settled)"/> <t t-out="'creator' if len(settled) == 1 else 'creators'"/> back.</p>
                 <section t-if="not practice" class="kb-more"><details class="kb-fold"><summary>Your brief</summary><t t-call="ittify_kol.brief_view"/></details>
                     <details t-if="report" class="kb-fold"><summary>What the report says<small><t t-if="campaign.is_own">Your own words on top</t><t t-elif="campaign.report_show_cost">With what it cost</t><t t-else="">Without what it cost</t></small></summary>
                         <form method="post" t-attf-action="/brand/c/#{campaign.id}/report-choices" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>

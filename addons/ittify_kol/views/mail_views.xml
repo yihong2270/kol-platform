@@ -56,6 +56,18 @@
         <p style="margin: 0 0 12px; padding: 12px 16px; background: #F3F2EE; white-space: pre-line;" t-out="ctx.get('words') or ''"/></t>
     </template>
 
+    <template id="mail_kol_case" name="Email: KOL: a problem on a job">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title" t-value="ctx.get('case_title')"/><t t-set="link" t-value="'/my/kol/booking/%s/problem' % object.id"/><t t-set="label">Open it</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object._title()"/></p>
+        <p style="margin: 0 0 12px; padding: 12px 16px; background: #F3F2EE; white-space: pre-line;" t-out="ctx.get('case_text') or ''"/></t>
+    </template>
+
+    <template id="mail_kol_answer" name="Email: KOL: their question was answered">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your answer is here</t><t t-set="link" t-value="ctx.get('link') or '/my/kol'"/><t t-set="label">See the job</t><t t-set="why">You get this because you asked something on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px; color: #67625B;" t-out="ctx.get('asked')"/>
+        <p style="margin: 0 0 12px; padding: 12px 16px; background: #F3F2EE; white-space: pre-line;" t-out="ctx.get('said')"/></t>
+    </template>
+
     <template id="mail_kol_draft_due" name="Email: KOL: time to make a draft">
         <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="ctx.get('late')">Your draft is late</t><t t-else="">Time to make your draft</t></t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label">Send my draft</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;"><strong t-out="object._brand()"/> would like to see your post for <strong t-out="object._job_name()"/> before it goes up: <t t-out="object._you_make()"/>.</p>

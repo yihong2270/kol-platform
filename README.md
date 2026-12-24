@@ -55,9 +55,9 @@ Creators prove an account is theirs in **Profile**, one of three ways: sign in w
 
 The server address is `https://<your domain>/mcp`. In Claude: **Settings > Connectors > Add custom connector**, paste the address, sign in to InstaKOL, say yes. It works for all three kinds of login and shows each one what its own pages show:
 
-- **Brands:** campaigns with every stage, estimates, draft plans (one post each, one of the ready-made calendars, or groups and stages of their own), their creators and numbers, adding creators and posts, starting a campaign with their own creators, codes to run posts as ads, messages.
-- **Team:** what needs attention, campaigns, the roster, new talent, adding prospects, messages.
-- **Creators:** offers with their pay days, open deals, their numbers, messages.
+- **Brands:** campaigns with every stage, estimates, draft plans (one post each, one of the ready-made calendars, or groups and stages of their own), their creators and numbers, adding creators and posts, starting a campaign with their own creators, codes to run posts as ads, messages, one message to everyone, answering creators' questions, and what is open as a problem.
+- **Team:** what needs attention, campaigns, the roster, new talent, adding prospects, messages, questions and problems.
+- **Creators:** offers with their pay days, open deals, their numbers, messages, asking something before a yes.
 
 Nothing can be paid, refunded or approved through it, and IC and bank details are never returned. The person chooses at sign-in whether the app may make changes or only look. **Password and security** lists every connected app, with a button to disconnect it, and makes keys for apps that can't sign in by themselves.
 
@@ -110,6 +110,25 @@ Every yes is kept in the words people saw: a creator's yes to a job or to other 
 
 A brand and a creator can write to each other from the creator's yes until a month after the campaign. Phone numbers, emails, links to other chat apps and amounts close to the fee or the price are taken out, because neither side may learn the other's. Whoever hasn't read a message after five minutes gets an email (creators WhatsApp too). The team can read every talk, and is the other side itself on campaigns it runs for a client.
 
+**One message to everyone** goes to all creators of a campaign, or of one stage. Each answers in their own conversation, and all of them are on one page.
+
+**What the record knows is answered at once.** "When do I get paid?", "How long do I keep it up?", "When do they post next?": InstaKOL reads questions in English, Malay and Chinese and answers from the job itself. Only whoever asked sees that answer, and one press sends the question to the other side after all. With a Claude key it also reads the brief. It never promises or changes anything, and never says what the other side pays or gets.
+
+**Questions before a yes.** Someone with an offer, or looking at an open job, can ask first. What isn't in the record goes to the brand without a name, a number or a price. The brand's answer is there for everybody who is deciding, without the brand's name, and whoever asked gets at least 12 hours to decide with it.
+
+### When something goes wrong
+
+From a conversation or a job's page, a brand or a creator can say what is wrong, with pictures, about the whole job or one stage. From then on the payment for that part waits.
+
+| Step | Who | How long |
+| --- | --- | --- |
+| Say what happened | Brand or creator (or the team, for a client without a page) | Up to 60 days after the campaign |
+| Say your side | The other one | Three days. Without an answer it goes on |
+| Decide | A Campaign manager, with the agreement, drafts, posts, screenshots and messages on one page | |
+| Paid as agreed, put right by a day, part of the price, or nothing | Follows by itself: the creator's fee and the brand's price go down by the same share, and the brand's part goes back to its card | |
+
+Both read the same decision and the reason, never the other's sum. What a creator reports about their own payment stays between them and InstaKOL. Whoever reported something can also say it's settled.
+
 ### Posts as ads
 
 In the brief a brand can ask to run its creators' posts as ads for 30 or 60 days. That adds 20% for every 30 days (Settings) to each price and to each creator's fee, Stories excepted. Creators hand over the code TikTok, Instagram, Facebook or XiaoHongShu makes for the post, or say yes to the brand's request on YouTube, and aren't paid before they have. The brand uses it in its own ad account: InstaKOL never runs an ad. Someone whose account can't do it says so, and that part of the price goes back.
@@ -150,6 +169,7 @@ Under **Password and security** brands and creators can download what InstaKOL h
 | Campaigns | Each one shows its run, the one next step, the creators' sheet, its calendar and drafts, posts, brief, client links and history |
 | Brands | Every company that signed up: what they planned and paid, who still needs a hello, notes, and a new password link for someone who can't get email |
 | Creators | Search and filter the roster, rank it for a brief, add people one by one, by profile link, or by loading a CSV |
+| Problems | Under Campaigns: what a brand or a creator reported, both sides, everything on record, and the decision |
 | Review | Screenshots beside the public numbers. Correct and approve, or send back with a reason |
 | Tracking, Find new creators | Under Creators: every account's numbers side by side, odd ones flagged, and a search of TikTok, Instagram, YouTube and XiaoHongShu for people not on file |
 | Payouts | Campaign managers only: who is paid on which pay day, payment runs, approval, Excel for finance, mark as paid, and a sales file per month for the books |
@@ -266,6 +286,7 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/promise_test.py`: photo posts, Shorts and lengths, prices with and without competitors, views promised, counted, counted again and paid by, and posts that come down, come back or move.
 - `scripts/reach_test.py`: what a bio says about reaching somebody, one email and one reminder, "never again", and creators a brand asks for by name.
 - `scripts/roster_test.py`: who may be on a list, copying and sharing it, asking the same creators first, a brand that chooses for itself, and lists when somebody leaves.
+- `scripts/case_test.py`: what a question is about in three languages, answers from the record and who sees them, questions before a yes, one message to everyone, and problems from the report to the decision, with the fee, the price and the refund, payment runs that wait, and what stays when somebody leaves.
 - `scripts/clients_test.py`: brands of one company and their rules, whose name each side reads, people who only see some brands, competitors inside one agency, and who hears what.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.

@@ -6,6 +6,7 @@ them has a day to hand it back without it counting against them, a few times.
 
 What not everybody promotes (alcohol, loans, ...) is always said before the yes, and whoever never does it isn't asked at all.
 """
+import re
 from datetime import timedelta
 
 from odoo import _, api, fields, models
@@ -94,7 +95,7 @@ class KolCampaignBlind(models.Model):
     def _nameless(self, text):
         """A brand's own words for creators who don't know it yet, without its name, the product's and any address."""
         self.ensure_one()
-        return words.nameless(text or "", [self._house(), self.client_id.commercial_partner_id.name], self.product_name or self.name)
+        return words.nameless(text or "", [self._house(), self.client_id.commercial_partner_id.name], self.product_name or self.name, re.findall(r"@[\w.]+", f"{self.brief or ''} {self.must_do or ''}"))
 
     # ------------------------------------------------------------ who isn't asked
 

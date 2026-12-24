@@ -17,6 +17,8 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/company.py` | `/brand/company`: people, receipts, details |
 | `controllers/rosters.py`, `models/rosters.py`, `views/roster_templates.xml` | Lists of creators (`kol.roster`) for a company and for the team, `/shortlist/list/<token>`, creators asked first (`first_ids`, `only_first`), and `/brand/c/<id>/choose` where a brand picks for itself (`_others`, `_choose`) |
 | `services/contacts.py`, `models/reach.py`, `controllers/reach.py`, `views/reach_templates.xml` | Writing to creators who aren't here yet: ways to reach them read from their own profile, `kol.approach` (what was sent), the personal link (`/join/<token>`, `/join/no/<token>`), and creators a brand asks for by name (`kol.wish`) |
+| `models/helper.py`, `services/helper.py`, `models/questions.py` | Answers from the record: what a question is about in three languages (`topics()`), what may be said to a creator (`_knows()`) and to a brand (`_knows_for_brand()`), and questions before a yes (`kol.question`) |
+| `models/cases.py`, `controllers/cases.py`, `views/case_templates.xml` | Problems (`kol.case`): reported, answered, decided by a manager, and what that does to the fee, the price and the refund. Also the page with every conversation, and writing to everyone (`_say_all()`) |
 | `controllers/houses.py`, `models/clients.py` | `/brand/company/brands`: agencies and companies with several brands (`kol.house`). `campaign._house()` is the name everybody reads, `_through()` the agency behind it. People can be limited to some brands |
 | `controllers/brands.py` | `/app/brands`: the team's view of companies that signed up. Sales file for the books |
 | `controllers/reset.py`, `models/account.py` | Lost passwords, confirming an email address, login warnings, the team's morning email |
@@ -95,6 +97,9 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 32. To creators and in reports a campaign is `campaign._house()`'s, never `client_id.commercial_partner_id`: that can be an agency.
 33. Somebody who isn't here yet is written to through `_reach()` only: one email and one reminder, never after a no, never more a day than the setting. Contacts come from their own public profile (`services/contacts.py`), are kept only while they aren't here, and are never shown to a brand.
 34. A brand that asks for somebody by name (`kol.wish`) learns whether they want to, never whether they were here or on its plan already.
+35. The helper says only what `_knows()` and `_knows_for_brand()` say, to whoever asked (`kol.message.only`). A new sentence there is read by one side: no fee for a brand, no price and no name before a yes for a creator.
+36. A question before a yes reaches the brand without a name, a number or a price. Creators read its answer through `_answer_for()` only.
+37. A problem holds the payment of the jobs it's about until it's closed. Only a campaign manager decides, `_cut_to()` takes the same share off the fee and the price, and the refund goes out through `_refund_free_money()`. A creator's problem with their own payment is never shown to the brand (`TO_TEAM`).
 
 ## Look and voice
 
@@ -180,6 +185,7 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - No model method may be called `_name`: it replaces the model's name and the whole registry fails.
 - Nobody can switch off the login they're using, not even with `sudo()`: `_leave()` runs as `with_user(SUPERUSER_ID)`. A person with a closed login is only found with `active_test=False`, and only archived with `active_test=True`.
 - `data-ia-confirm` and other `data-` words aren't translated. In a page that has languages, put them in a `<t t-set>` body and use `t-att-data-ia-confirm`.
+- `_()` inside a generator or a lambda doesn't know which language is wanted (`" ".join(_("...") for b in jobs)`): use a loop.
 - A phrase from Python needs `#. odoo-python` above it in the `.po` file, or Odoo leaves it in English.
 - A script that changes what is on the page (one step of a form, the calendar, the film) stands in the `<head>` with `defer` and `blocking="render"`: nothing is drawn before it ran, so nothing jumps. At the end of the body it would.
 - The heading font on the site has one weight, 700 (`design/fonts.py` cuts it out of the full one). The families "Text Before" and "Heading Before" are fonts a phone already has, stretched to the width of ours: measure them again when a font changes.
@@ -201,6 +207,7 @@ odoo shell -d test --no-http < scripts/open_test.py      # the same: what creato
 odoo shell -d test --no-http < scripts/promise_test.py   # the same: lengths, photos and Shorts, posts that stay up, no competitors, paying by views
 odoo shell -d test --no-http < scripts/reach_test.py     # the same: writing to creators who aren't here yet, and those a brand asks for by name
 odoo shell -d test --no-http < scripts/roster_test.py    # the same: lists, asking the same creators first, a brand that chooses for itself
+odoo shell -d test --no-http < scripts/case_test.py      # the same: answers from the record, questions before a yes, one message to everyone, problems and their money
 odoo shell -d test --no-http < scripts/clients_test.py   # the same: agencies, their brands, and people who only see some of them
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...

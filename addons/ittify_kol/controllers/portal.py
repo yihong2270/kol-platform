@@ -25,7 +25,7 @@ from odoo.addons.portal.controllers.portal import CustomerPortal
 MAX_FILES = 10
 MAX_BYTES = 15 * 1024 * 1024
 DRAFT_BYTES = 100 * 1024 * 1024  # a minute of video from a phone; bigger ones go in as a link
-MOST_AT_ONCE = 160 * 1024 * 1024  # what odoo/Caddyfile lets through to these two addresses. Odoo stops at 128 by itself
+MOST_AT_ONCE = 160 * 1024 * 1024  # what odoo/Caddyfile lets through to these two addresses, and to those of a problem. Odoo stops at 128 by itself
 ALLOWED_TYPES = ("image/png", "image/jpeg", "image/webp", "image/heic", "video/mp4", "video/quicktime")
 IC_PATTERN = re.compile(r"^\d{6}-?\d{2}-?\d{4}$")
 VISIBLE_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed", "paid")
@@ -168,6 +168,13 @@ class KolPortal(CustomerPortal):
                     said = talk["thread"].filtered(lambda m: m.side != "creator")[-1:]
                     add("talk", booking, _("%s wrote to you", said._whose()), _("Read it"), "last", False, 1, "soon", said.text[:160])
                     todos[-1]["url"] = f"/my/kol/booking/{booking.id}/talk#last"
+            if (campaign.id, "case") not in seen and booking.state in ACCEPTED:
+                seen.add((campaign.id, "case"))
+                case = booking._case()
+                if case.state == "open" and case._other() == "creator" or case.state == "fixing":
+                    due = case.fix_by if case.state == "fixing" else case.answer_by
+                    add("case", booking, _("Put it right: %s", name) if case.state == "fixing" else _("%s says something is wrong", who), _("See what it is"), "", due, -1, "late", _("Your payment waits until it's settled."))
+                    todos[-1]["url"] = f"/my/kol/booking/{booking.id}/problem"
             if booking.yes_wanted and booking.state in ("approved", "posted", "insights_due") and (campaign.id, "yes") not in seen:
                 seen.add((campaign.id, "yes"))
                 add("yes", booking, _("Say yes to %s", campaign.name), _("Read it and say yes"), "yes", False, 0, "soon", _("Our team booked you. Check that it's what you agreed."))
@@ -402,7 +409,7 @@ class KolPortal(CustomerPortal):
         return self._kol_render("ittify_kol.portal_booking", "campaigns", {
             "partner": partner,
             "booking": booking, "offer": offer, "jobs": jobs - offer, "gone": booking._mine() - jobs if booking.stage_id else booking.browse(), "parcel": booking._parcel_booking(), "next_job": (jobs - offer)._next_job() if jobs - offer else booking,
-            "campaign": booking.campaign_id, "looks_left": partner.sudo()._kol_looks() < LOOKS, "talk": booking._talk("creator"), "agreements": booking.campaign_id.agreement_ids.filtered(lambda a: a.partner_id == partner and a.kind in ("yes", "dates")).sorted("id"),
+            "campaign": booking.campaign_id, "looks_left": partner.sudo()._kol_looks() < LOOKS, "talk": booking._talk("creator"), "questions": booking.campaign_id._questions_for(partner), "case": booking._case(), "may_report": booking._may_report("creator"), "agreements": booking.campaign_id.agreement_ids.filtered(lambda a: a.partner_id == partner and a.kind in ("yes", "dates")).sorted("id"),
             "bank": partner.bank_ids[:1],
             "bank_tail": (partner.bank_ids[:1].acc_number or "")[-4:],
             "platforms": dict(env["kol.post"]._fields["platform"]._description_selection(env)),

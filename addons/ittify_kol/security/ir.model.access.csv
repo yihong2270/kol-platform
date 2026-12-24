@@ -55,3 +55,5 @@ access_kol_house_staff,kol.house staff,model_kol_house,group_kol_staff,1,0,0,0
 access_kol_roster_staff,kol.roster staff,model_kol_roster,group_kol_staff,1,0,0,0
 access_kol_approach_staff,kol.approach staff,model_kol_approach,group_kol_staff,1,0,0,0
 access_kol_wish_staff,kol.wish staff,model_kol_wish,group_kol_staff,1,0,0,0
+access_kol_question_staff,kol.question staff,model_kol_question,group_kol_staff,1,0,0,0
+access_kol_case_staff,kol.case staff,model_kol_case,group_kol_staff,1,0,0,0

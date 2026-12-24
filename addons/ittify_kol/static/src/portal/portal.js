@@ -86,4 +86,19 @@
         ["dragleave", "drop"].forEach((name) => drop.addEventListener(name, () => drop.classList.remove("is-over")));
         form.addEventListener("submit", () => { button.disabled = true; button.textContent = "…"; });
     });
+
+    // An answer that's being looked up appears by itself.
+    const soon = document.querySelector("[data-kx-soon]");
+    if (soon) {
+        let left = 10;
+        const look = async () => {
+            if (!left--) { return; }
+            try {
+                const page = new DOMParser().parseFromString(await (await fetch(location.pathname, { credentials: "same-origin" })).text(), "text/html"), fresh = page.getElementById(soon.id);
+                if (fresh && !fresh.dataset.kxSoon) { document.getElementById(soon.id).replaceWith(fresh); return; }
+            } catch (_gone) { /* no connection: the next look may do better */ }
+            setTimeout(look, 3000);
+        };
+        setTimeout(look, 3000);
+    }
 })();

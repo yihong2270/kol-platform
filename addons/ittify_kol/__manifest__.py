@@ -50,6 +50,7 @@
         "views/workspace_templates.xml",
         "views/roster_templates.xml",
         "views/reach_templates.xml",
+        "views/case_templates.xml",
         "views/app_templates.xml",
         "views/login_templates.xml",
         "views/door_templates.xml",

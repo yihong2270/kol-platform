@@ -12,7 +12,7 @@ from odoo.exceptions import UserError
 
 from .selfserve import ACCEPTED
 
-SIDES = [("brand", "The brand"), ("creator", "The creator"), ("team", "InstaKOL")]
+SIDES = [("brand", "The brand"), ("creator", "The creator"), ("team", "InstaKOL"), ("helper", "InstaKOL, by itself")]
 STAYS = 30  # days after the campaign that they can still write
 LONGEST = 2000
 GAP = "•••"
@@ -61,12 +61,15 @@ class KolMessage(models.Model):
     seen_creator = fields.Datetime(readonly=True)
     seen_team = fields.Datetime(readonly=True)
     told = fields.Datetime("Emailed about", readonly=True)
+    shout = fields.Boolean("To everyone", readonly=True, help="The brand wrote the same to all its creators here at once.")
+    only = fields.Selection([("brand", "The brand"), ("creator", "The creator")], "Only shown to", readonly=True, help="An answer from the record, for whoever asked (models/helper.py).")
+    held = fields.Boolean("Answered by itself", readonly=True, help="The other side sees it here but gets no email, until whoever asked wants them to answer.")
 
     def _tell(self):
         """A few minutes later, for whoever hasn't read it: one email about everything that waits, and no more until they look or a day goes by."""
-        for message in self.sudo().exists().filtered(lambda m: not m.told):
+        for message in self.sudo().exists().filtered(lambda m: not m.told and not m.held and not m.only):
             campaign, creator, now = message.campaign_id, message.partner_id, fields.Datetime.now()
-            thread = self.sudo().search([("campaign_id", "=", campaign.id), ("partner_id", "=", creator.id)])
+            thread = self.sudo().search([("campaign_id", "=", campaign.id), ("partner_id", "=", creator.id), ("only", "=", False), ("held", "=", False)])
             for side in ("brand", "creator"):
                 waiting = thread.filtered(lambda m, s=side: m.side != s and not m[f"seen_{s}"])
                 if message not in waiting or waiting.filtered(lambda m: m.told and m.told > now - timedelta(days=1)):
@@ -92,19 +95,19 @@ class KolBookingTalk(models.Model):
         """How these two stand: {"open": may they write, "any": is there something to read, "new": how much `side` hasn't read, "who": the other one}."""
         self.ensure_one()
         campaign, creator = self.campaign_id, self.partner_id
-        thread = self.env["kol.message"].sudo().search([("campaign_id", "=", campaign.id), ("partner_id", "=", creator.id)])
+        thread = self.env["kol.message"].sudo().search([("campaign_id", "=", campaign.id), ("partner_id", "=", creator.id), *([] if side == "team" else [("only", "in", (False, side))])])
         going = self._mine().filtered(lambda b: b.state in ACCEPTED) and not campaign.is_practice and not campaign.cancelled_on and creator.sudo().user_ids
         until = campaign.end_date and campaign.end_date + timedelta(days=STAYS)
         brand = campaign._house() if campaign.is_self_serve else "InstaKOL"
         return {"open": bool(going and (not until or fields.Date.context_today(self) <= until)), "any": bool(thread), "thread": thread, "new": len(thread.filtered(lambda m: m.side != side and not m[f"seen_{side}"])),
-                "last": thread[-1:], "who": brand if side == "creator" else creator.name, "id": self.id}
+                "last": thread.filtered(lambda m: m.side != "helper")[-1:], "who": brand if side == "creator" else creator.name, "id": self.id}
 
     def _read_talk(self, side):
         """Someone opened it."""
         self._talk(side)["thread"].filtered(lambda m: not m[f"seen_{side}"]).write({f"seen_{side}": fields.Datetime.now()})
 
-    def _say(self, side, text):
-        """Send it. Gives back the message, with `tidied` when something was taken out."""
+    def _say(self, side, text, shout=False):
+        """Send it. Gives back the message, with `tidied` when something was taken out. `shout`: the same words go to everyone on the campaign."""
         self.ensure_one()
         text = "\n".join(line.rstrip() for line in (text or "").replace("\r", "").strip().split("\n"))[:LONGEST]
         if not text:
@@ -117,7 +120,7 @@ class KolBookingTalk(models.Model):
             sums = {v for v in jobs.mapped(field) + [sum(jobs.mapped(field))] if v}
             text, tidied = tidy(text, sums)
         message = self.env["kol.message"].sudo().create({
-            "campaign_id": self.campaign_id.id, "partner_id": self.partner_id.id, "side": side, "user_id": self.env.user.id, "text": text, "tidied": tidied, f"seen_{side}": fields.Datetime.now()})
+            "campaign_id": self.campaign_id.id, "partner_id": self.partner_id.id, "side": side, "user_id": self.env.user.id, "text": text, "tidied": tidied, "shout": shout, f"seen_{side}": fields.Datetime.now()})
         message.with_delay(priority=6, eta=300, description=f"Tell the other side about a message on {self.campaign_id.code}")._tell()
         return message
 
@@ -130,13 +133,28 @@ class KolCampaignTalk(models.Model):
     def _talks(self, side):
         """Creators whose words `side` hasn't read yet on this campaign: [(their booking, how many, the last one)]."""
         self.ensure_one()
-        fresh = self.sudo().message_talk_ids.filtered(lambda m: m.side != side and not m[f"seen_{side}"])
+        fresh = self.sudo().message_talk_ids.filtered(lambda m: m.side not in (side, "helper") and not m[f"seen_{side}"])
         found = []
         for creator, waiting in fresh.grouped("partner_id").items():
             booking = self.booking_ids.filtered(lambda b, p=creator: b.partner_id == p)[:1]
             if booking:
                 found.append((booking, len(waiting), waiting.sorted("id")[-1:]))
         return sorted(found, key=lambda t: t[2].id)
+
+    def _heard(self, stage=None):
+        """Everybody the brand (or the team) can write to now, one booking for each. Only those on one stage when `stage` is given."""
+        self.ensure_one()
+        packs = self.booking_ids.filtered(lambda b: b.state in ACCEPTED and (not stage or b.stage_id == stage))._packs()
+        return [pack[:1] for pack in packs if pack[:1]._talk("brand")["open"]]
+
+    def _say_all(self, side, text, stage=None):
+        """The same words to everyone, each in their own conversation, so every answer comes back to one place. Gives (how many got it, whether something was taken out)."""
+        self.ensure_one()
+        people = self._heard(stage)
+        if not people:
+            raise UserError(_("There's nobody to write to yet."))
+        sent = [booking._say(side, text, shout=len(people) > 1) for booking in people]
+        return len(sent), any(m.tidied for m in sent)
 
     @api.model
     def _team_talks(self):

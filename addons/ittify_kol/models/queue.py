@@ -53,11 +53,13 @@ QUEUES = {
                   "Posts to check", "list,form", {}),
     "gone_posts": ("kol.post", lambda env, today: [("gone_on", "!=", False), ("gone_ok", "=", False), ("campaign_id.is_practice", "=", False)], "Posts that came down", "list,form", {}),
     "talks": ("kol.campaign", lambda env, today: env["kol.campaign"]._team_talks(), "Creators waiting for an answer", "list,form", {}),
+    "cases": ("kol.case", lambda env, today: [("state", "=", "team")], "Problems to decide", "list,form", {}),
+    "questions": ("kol.campaign", lambda env, today: env["kol.campaign"]._team_questions(), "Questions to answer", "list,form", {}),
     "on_hold": ("kol.campaign", lambda env, today: [("money_hold", "!=", False)], "Campaigns with payouts on hold", "list,form", {}),
     "pay_soon": ("kol.booking", lambda env, today: [
         ("state", "=", "billed"), ("payment_due_date", "<=", today + timedelta(days=7))],
         "KOL payments due within 7 days", "list", {"payment_list": True}),
-    "to_pay": ("kol.booking", lambda env, today: [("state", "=", "billed"), ("payout_id", "=", False), ("campaign_id.money_hold", "=", False),
+    "to_pay": ("kol.booking", lambda env, today: [("state", "=", "billed"), ("payout_id", "=", False), ("campaign_id.money_hold", "=", False), ("case_ids", "not any", [("state", "!=", "closed")]),
                                                   ("partner_id.kol_details_received", "=", True)],  # what is held up shows under its own reason
                "All KOL payments to send to finance", "list", {"payment_list": True}),
 }

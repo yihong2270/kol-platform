@@ -33,7 +33,7 @@ QUEUE_LINKS = {
     "briefs": "/app/campaigns?stage=draft", "with_client": "/app/campaigns?stage=proposed",
     "running": "/app/campaigns?stage=running", "to_report": "/app/campaigns?stage=insights", "review": "/app/review",
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
-    "applications": "/app/creators?flag=applied", "wished": "/app/creators?flag=wished", "followups": "/app/creators?flag=followups", "no_creators": "/app/campaigns?stage=draft&kind=self",
+    "cases": "/app/cases", "questions": "/app/campaigns?stage=all&kind=ask", "applications": "/app/creators?flag=applied", "wished": "/app/creators?flag=wished", "followups": "/app/creators?flag=followups", "no_creators": "/app/campaigns?stage=draft&kind=self",
     "new_brands": "/app/brands?show=new", "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
     "refunds_failed": "/app/campaigns?stage=all&kind=refund", "talks": "/app/campaigns?stage=all&kind=talk", "storage": "/app/settings#storage",
 }
@@ -233,6 +233,8 @@ class StaffApp(http.Controller):
             base += [("is_own", "=", True)] if kind == "own" else [("is_self_serve", "=", kind == "self"), ("is_own", "=", False)]
         if kind == "held":
             base.append(("money_hold", "!=", False))
+        if kind == "ask":
+            base += request.env["kol.campaign"]._team_questions()
         if kind == "talk":
             base += Campaign._team_talks()
         if kind == "refund":
@@ -314,7 +316,7 @@ class StaffApp(http.Controller):
         names = {b.id: b.partner_id.name for b in campaign.booking_ids}
         talks = {pack[:1].partner_id.id: pack[:1]._talk("team") for pack in packs if not pack[:1].is_own and not campaign.is_practice}
         return self._render("ittify_kol.app_campaign", "campaigns", campaign.name, {
-            "talks": {who: t for who, t in talks.items() if t["any"] or t["open"] and not campaign.is_self_serve},
+            "talks": {who: t for who, t in talks.items() if t["any"] or t["open"] and not campaign.is_self_serve}, "questions": campaign.question_ids, "cases": campaign.case_ids.filtered(lambda k: k.state != "closed"),
             "c": campaign, "bookings": bookings, "packs": packs, "live": live, "steps": steps, "status": self._status, "staged": staged and not campaign._one_stage(), "one": campaign._one_stage(),
             "board": campaign._board(live=campaign.state != "draft"), "drafts": campaign.booking_ids.draft_ids.sorted("id", reverse=True), "draft_names": dict(request.env["kol.draft"]._fields["state"].selection),
             "post_numbers": [(label, field) for label, field in ((_("Views"), "views"), (_("Likes"), "likes"), (_("Comments"), "comments"), (_("Shares"), "shares"), (_("Saves"), "saves"), (_("Reach"), "reach")) if any(campaign.post_ids.mapped(field))],

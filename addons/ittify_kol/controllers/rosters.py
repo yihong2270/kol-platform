@@ -1,6 +1,4 @@
 """Lists of creators: /brand/creators/lists for a company, /app/lists for the team, and /shortlist/list/<token> for whoever gets the link."""
-from urllib.parse import quote
-
 from odoo import _, http
 from odoo.exceptions import UserError
 from odoo.http import request

@@ -276,6 +276,7 @@
             </ol>
 
             <form t-if="c.money_hold" method="post" action="/app/payouts/do" class="kp-flash kp-flash-bad"><input type="hidden" name="csrf_token" t-att-value="csrf"/>Payouts on hold. <t t-out="c.money_hold"/> <button t-if="is_manager" class="ia-text" name="action" t-attf-value="release:#{c.id}" data-ia-confirm="Release every payout on this campaign?">Release them</button></form>
+            <p t-foreach="cases" t-as="k" class="kp-flash kp-flash-bad"><t t-out="k._about_says()"/>, <t t-out="k.partner_id.name"/>. <a t-attf-href="/app/cases/#{k.id}"><t t-if="k.state == 'team'">Decide</t><t t-else="">See it</t></a></p>
             <!-- the one thing to do next -->
             <div class="ia-next">
                 <div class="ia-next-say">
@@ -322,6 +323,7 @@
                         <td class="ia-acts"><form t-if="p.state == 'new' and not c.is_self_serve" method="post" t-attf-action="/app/c/#{c.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button name="action" t-attf-value="pick:#{p.id}">Add to sheet</button></form></td></tr></tbody></table>
                 <p t-else="" class="ia-quiet"><t t-if="c.open_deal">On the deals board. Nobody has asked yet.</t><t t-else="">Not on the deals board. Put it there and creators on the roster can ask for it at their own price. They never see the budget.</t></p></section>
 
+            <t t-call="ittify_kol.app_questions"/>
             <section class="ia-block" t-if="board and staged"><h2 class="ia-h2">Calendar</h2><t t-call="ittify_kol.calendar_board"/></section>
             <p t-elif="one" class="ia-quiet ia-block">Everyone posts between <t t-out="day(one.start_date)"/> and <t t-out="day(one.end_date)"/><t t-if="one.draft">, and the brand sees a draft first</t>. Results are asked <t t-out="one.after_days"/> <t t-out="'day' if one.after_days == 1 else 'days'"/> after each post.</p>
 

@@ -104,8 +104,9 @@ _SIZE = re.compile(r"\b\d+(?:[.,]\d+)?\s?(?:ml|l|g|gm|kg|mg|oz|cm|mm|inch|pcs|pa
 _NAMES = {"milo", "nintendo", "playstation"}  # in the lists above, but somebody's name all the same
 
 
-def nameless(text, names, product=""):
-    """A brand's own words without its name, its product's, links, handles and hashtags. What the product is stays: a serum is still a serum."""
+def nameless(text, names, product="", tags=()):
+    """A brand's own words without its name, its product's, links, handles and hashtags. What the product is stays: a serum is still a serum.
+    `tags`: the handles it wants in its posts. Somebody who tags @lumi.my is Lumi."""
     out = re.sub(r"(?:https?://|www\.)\S+|\b[\w-]+\.(?:com|my|net|co|shop|store)(?:\.my)?(?:/\S*)?\b|[@#][\w.]+", GAP, text or "", flags=re.I)
     usual = _PLAIN | {w for line in [*NICHES.values(), *PICTURES.values()] for w in line.split()} - _NAMES
     said = [product or "", re.sub(r"\S*\d\S*", " ", product or "")]  # 'Glow Serum 30ml', and 'Glow Serum'
@@ -113,8 +114,11 @@ def nameless(text, names, product=""):
     said = [name for name, left in zip(said, bare) if re.search(r"\d", left) or any(w.lower() not in usual for w in re.findall(r"[^\W\d_]+", left))]
     whole = {" ".join(n.split()) for name in [*names, *said] for n in (name or "", _FIRM.sub(" ", name or "")) if len(n.strip()) > 2}
     for name in sorted(whole, key=len, reverse=True):
-        out = re.sub(re.escape(name).replace(r"\ ", r"\s+"), GAP, out, flags=re.I)
+        plain = all(w.lower() in usual for w in re.findall(r"[^\W\d_]+", name))  # a company called Skin: 'Skin' goes, 'dull skin' stays
+        out = re.sub(re.escape(name).replace(r"\ ", r"\s+"), GAP, out, flags=0 if plain else re.I)
     for word in {w for name in whole for w in re.findall(r"[^\W\d_]{3,}", name)}:
         if word.lower() not in usual:  # only written like a name: 'Glow' goes, 'makes your skin glow' stays
             out = re.sub(rf"\b{re.escape(word)}\b", GAP, out)
+    for word in {w.lower() for tag in tags for w in re.findall(r"[^\W\d_]{3,}", tag.lstrip("@").split(".")[0])} - usual:
+        out = re.sub(rf"\b(?:{re.escape(word.capitalize())}|{re.escape(word.upper())})\b", GAP, out)
     return re.sub(rf"{GAP}(?:[\s'’s]*{GAP})+", GAP, out).strip()
