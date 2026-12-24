@@ -38,10 +38,10 @@ body.kb { padding: 0; background: #fff; min-height: 100vh; display: flex; flex-d
 // ------------------------------------------------------------ two columns: work left, money right
 
 .kb-two { display: grid; gap: 34px 56px; margin-top: 8px; &.is-plan { margin-top: 26px; } > * { min-width: 0; } }
-@media (min-width: 960px) { .kb-two { grid-template-columns: minmax(0, 1fr) 350px; align-items: start; } .kb-buy, .kb-carry { position: sticky; top: 24px; } }
-// The plan: who, then what it costs, then what can change. On a wide screen the cost stands beside both.
+@media (min-width: 960px) { .kb-two:not(.is-plan) { grid-template-columns: minmax(0, 1fr) 350px; align-items: start; .kb-buy, .kb-carry { position: sticky; top: 24px; } } }
+// The plan: who, then what it costs, then what can change. On a wide screen the cost stands beside both; a tablet needs its whole width for the creators.
 .kb-two.is-plan { > div { min-width: 0; } > div:first-child > .kc-once:first-child, > div:first-child > .kb-h:first-child, > div:first-child > .kc-mine:first-child { margin-top: 0; } }
-@media (min-width: 960px) { .kb-two.is-plan { grid-template-rows: auto 1fr; gap: 0 56px; > .kb-buy { grid-column: 2; grid-row: 1 / 3; margin-top: 0; } > .kb-says:first-child { margin-top: 0; } } }
+@media (min-width: 1141px) { .kb-two.is-plan { grid-template-columns: minmax(0, 1fr) 350px; grid-template-rows: auto 1fr; gap: 0 56px; align-items: start; > .kb-buy { grid-column: 2; grid-row: 1 / 3; margin-top: 0; position: sticky; top: 24px; } > .kb-says:first-child { margin-top: 0; } } }
 .kb .kb-buy form > .kp-btn:first-of-type { margin-top: 20px; }
 .kb-more { margin-top: 44px; .is-plan > & { margin-top: 34px; } .kb-fold + .kb-fold { margin-top: 0; } }
 .kb .kb-end { margin-top: 24px; } .kb .kb-brief-do { margin-top: 20px; }
@@ -50,7 +50,8 @@ body.kb { padding: 0; background: #fff; min-height: 100vh; display: flex; flex-d
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; padding: 11px MAX(24px, calc((100% - 1192px) / 2)) calc(11px + env(safe-area-inset-bottom, 0px)); border: 0; background: $ink; color: #fff; text-align: left; text-decoration: none; cursor: pointer; transition: transform .2s; &.is-away { transform: translateY(110%); visibility: hidden; }
     b { display: block; color: #fff; font: 700 23px/1.15 $display; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } small { font: 400 14px/1.4 $text; color: $quiet-dark; } i { flex: 0 1 auto; min-width: 150px; padding: 14px 24px; border-radius: 10px; background: $lime; color: $ink; font: 600 17px/1.2 $text; text-align: center; } &:hover i { background: #fff; }
 }
-body:has(.kb-paybar.is-wide) .kb-foot { padding-bottom: 72px; } @media (max-width: 959px) { body:has(.kb-paybar) .kb-foot { padding-bottom: 72px; } } @media (min-width: 960px) { .kb-paybar:not(.is-wide) { display: none; } }
+body:has(.kb-paybar.is-wide) .kb-foot { padding-bottom: 72px; } @media (max-width: 1140px) { body:has(.kb-paybar) .kb-foot { padding-bottom: 72px; } } @media (min-width: 1141px) { .kb-paybar:not(.is-wide) { display: none; } }
+@media (min-width: 960px) { .kb-two:not(.is-plan) ~ .kb-paybar:not(.is-wide) { display: none; } }
 .kb .kp-form { gap: 20px; margin-top: 22px; }
 
 // A long form in parts. With the script one part shows at a time; without it they are all there, each under its own heading.
