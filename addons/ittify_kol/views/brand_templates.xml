@@ -143,7 +143,7 @@
             <h1 class="kb-title"><t t-if="edit">Change the brief</t><t t-else="">New campaign</t></h1>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
             <form class="kb-two kb-brief" method="post" t-att-action="'/brand/c/%s/edit' % edit.id if edit else '/brand/new'" data-kb-ask="1" data-kb-wait="1" t-att-data-st="None if errors else 'edit' if edit else '1'">
-                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="form.get('like')" type="hidden" name="like" t-att-value="form.get('like')"/>
                 <div>
                     <section class="st-part"><h2 class="kb-h">The product</h2>
                         <div class="kp-field"><label for="n-product">What are you promoting?</label><input id="n-product" name="product" type="text" required="required" maxlength="120" placeholder="Glow Serum 30ml" t-att-value="form.get('product')"/></div>
@@ -275,7 +275,7 @@
         </table>
     </template>
     <template id="brand_job" name="Brand channel: one creator, one stage">
-        <span t-if="job['posts']"><t t-foreach="job['posts']" t-as="p"><a t-att-href="p['url']" target="_blank" rel="noopener noreferrer" t-attf-aria-label="#{c['name']}: see the post" t-out="p['views'] if p['views'] != '0' else 'See the post'"/><t t-if="not p_last"> + </t></t><t t-if="any(p['views'] != '0' for p in job['posts'])"> views</t><small t-if="job['missing']" t-out="job['label']"/></span>
+        <span t-if="job['posts']"><t t-foreach="job['posts']" t-as="p"><a t-att-href="p['url']" target="_blank" rel="noopener noreferrer" t-attf-aria-label="#{p['views'] + ' views, post' if p['views'] != '0' else 'See the post'} by #{c['name']}" t-out="p['views'] if p['views'] != '0' else 'See the post'"/><t t-if="not p_last"> + </t></t><t t-if="any(p['views'] != '0' for p in job['posts'])"> views</t><small t-if="job['missing']" t-out="job['label']"/></span>
         <span t-else="" t-att-class="'is-you' if job['draft'] == 'sent' else 'is-calm'" t-out="job['label'] or 'Booked'"/>
     </template>
 
@@ -387,7 +387,7 @@
                 <t t-set="waiting" t-value="[d for d in drafts if d['open']]"/><t t-set="needs_you" t-value="waiting or parcels or extra"/>
                 <t t-set="over" t-value="campaign.state in ('reporting', 'done') and not campaign.cancelled_on"/><t t-set="out" t-value="campaign.state == 'approved' and not campaign.cancelled_on"/>
                 <section t-if="(over or out) and not needs_you" class="kb-win"><div>
-                    <t t-if="over"><h2><t t-if="campaign.total_views"><t t-out="compact(campaign.total_views)"/> views</t><t t-else="">Your campaign is finished</t></h2><a t-if="report" class="kp-btn" t-att-href="report" target="_blank">Open the report</a></t>
+                    <t t-if="over"><h2><t t-if="campaign.total_views"><t t-out="compact(campaign.total_views)"/> views</t><t t-else="">Your campaign is finished</t></h2><p class="kb-win-do"><a t-if="report" class="kp-btn" t-att-href="report" target="_blank">Open the report</a> <a t-if="not practice" class="kp-btn kp-btn-quiet" t-attf-href="/brand/new?like=#{campaign.id}">Run it again</a></p></t>
                     <t t-else=""><h2><t t-if="[c for c in creators if c['state'] == 'offered']">Offers are out</t><t t-else="">Everyone has answered</t></h2><p>First posts on <t t-out="day(campaign.start_date, 'EEEE d MMMM')"/>.</p></t></div>
                     <img t-attf-src="/ittify_kol/static/img/art/nine-pounce.svg?v=#{static_v}" alt="" width="516" height="372"/></section>
                 <p t-if="campaign.cancelled_on" class="kb-told">Cancelled on <t t-out="day(campaign.cancelled_on, 'd MMMM y')"/>. <t t-if="campaign.booking_ids.post_ids">Creators who had already posted are still paid, and you still get their results.</t><t t-else="">Everything you paid goes back the way it came. Banks can take a few working days.</t></p>

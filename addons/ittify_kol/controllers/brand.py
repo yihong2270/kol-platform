@@ -345,12 +345,36 @@ class BrandChannel(http.Controller):
         return {"must_do": (post.get("must_do") or "").strip()[:1500] or False, "must_not": (post.get("must_not") or "").strip()[:1000] or False,
                 "delivery": delivery, "delivery_note": (post.get("delivery_note") or "").strip()[:1000] or False}
 
-    def _brief_page(self, errors, form, campaign=None):
+    def _like(self, post):
+        """The finished campaign someone wants again: one of this company's, or nothing."""
+        found = ints([post.get("like")])
+        campaign = self._campaign(found[0]) if found else None
+        return campaign if campaign and not campaign.is_practice else None
+
+    def _like_form(self, like):
+        """The brief of a campaign that runs again: everything is filled in, with new dates."""
+        start, end = like._again(fields.Date.context_today(request.env.user))
+        once = like._one_stage() if like.is_own else like._plain()
+        return {**self._as_form(like), "like": like.id, "start_date": fields.Date.to_string(start), "end_date": fields.Date.to_string(end), "shape": "once" if once or not like.group_ids else "launch",
+                "after": once.after_days or "", "draft": "1" if once.draft else ""}
+
+    @staticmethod
+    def _as_form(campaign):
+        """A campaign's brief, the way the form has it."""
+        stage = campaign._plain()
+        return {
+            "ads": str(campaign.ad_days or ""), "after": stage.after_days or "", "draft": "1" if stage.draft else "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
+            "budget": f"{campaign.budget:.0f}", "start_date": fields.Date.to_string(campaign.start_date), "end_date": fields.Date.to_string(campaign.end_date),
+            "location": campaign.target_location or "", "avoid": campaign.avoid_brands or "", "open_deal": "1" if campaign.open_deal else "", "must_do": campaign.must_do or "",
+            "must_not": campaign.must_not or "", "delivery": campaign.delivery, "delivery_note": campaign.delivery_note or ""}
+
+    def _brief_page(self, errors, form, campaign=None, like=None):
         env = request.env
         today = fields.Date.context_today(env.user)
         chosen = request.httprequest.form
-        if campaign and not errors:
-            picked = campaign.platform_ids.ids, campaign.language_ids.ids, campaign.niche_ids.ids if campaign.niches_by == "brand" else []
+        source = campaign or like
+        if source and not errors:
+            picked = source.platform_ids.ids, source.language_ids.ids, source.niche_ids.ids if source.niches_by == "brand" else []
         else:
             picked = ints(chosen.getlist("platform")), ints(chosen.getlist("language")), ints(chosen.getlist("niche"))
         budget = self._budget(form.get("budget"))
@@ -384,11 +408,21 @@ class BrandChannel(http.Controller):
                 drawn = self._drawn(post)
                 campaign = env["kol.campaign"].sudo().create({
                     **values, "client_id": env.user.partner_id.id, "is_self_serve": True, "user_id": env.ref("base.user_admin").id, "designing": drawn != "once"})
-                campaign._lay_out(drawn, campaign.start_date, campaign.end_date, between(post.get("after"), 1, 30, 7) if drawn == "once" else 0, bool(post.get("draft")))
+                like = self._like(post) if drawn != "once" else None
+                if like and like.group_ids and not like._plain():
+                    campaign._lay_like(like)
+                else:
+                    campaign._lay_out(drawn, campaign.start_date, campaign.end_date, between(post.get("after"), 1, 30, 7) if drawn == "once" else 0, bool(post.get("draft")))
                 if drawn != "once":
                     return request.redirect(f"/brand/c/{campaign.id}/calendar")
                 campaign.action_brand_plan()
                 return request.redirect(f"/brand/c/{campaign.id}")
+        else:
+            like = self._like(post)
+            if like and like.is_own:
+                return request.redirect(f"/brand/own/new?like={like.id}")
+            if like:
+                return self._brief_page([], self._like_form(like), like=like)
         return self._brief_page(errors, post)
 
     @http.route("/brand/c/<int:campaign_id>/edit", type="http", auth="user", methods=["GET", "POST"])
@@ -402,11 +436,7 @@ class BrandChannel(http.Controller):
             return request.redirect(f"{here}?error={quote(_('The offers are out, so the brief stays as it is.'))}")
         stage = campaign._plain()
         if request.httprequest.method == "GET":
-            return self._brief_page([], {
-                "ads": str(campaign.ad_days or ""), "after": stage.after_days or "", "draft": "1" if stage.draft else "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
-                "budget": f"{campaign.budget:.0f}", "start_date": fields.Date.to_string(campaign.start_date), "end_date": fields.Date.to_string(campaign.end_date),
-                "location": campaign.target_location or "", "avoid": campaign.avoid_brands or "", "open_deal": "1" if campaign.open_deal else "", "must_do": campaign.must_do or "",
-                "must_not": campaign.must_not or "", "delivery": campaign.delivery, "delivery_note": campaign.delivery_note or ""}, campaign)
+            return self._brief_page([], self._as_form(campaign), campaign)
         values, errors = self._brief(post, campaign)
         if errors:
             return self._brief_page(errors, post, campaign)

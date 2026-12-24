@@ -247,6 +247,28 @@ check("the report goes out by itself once every stage is in", c.state == "report
 c.booking_ids.filtered(lambda z: z.state == "billed").with_user(env.ref("base.user_admin")).sudo().action_mark_paid()
 check("and closes when everyone is paid", c.state == "done" and level(c), c.state)
 
+print("Once more")
+
+
+def drawn(campaign):
+    """Its groups and stages, with days counted from the first one."""
+    here = campaign.stage_ids.filtered(lambda s: not s.removed_on)
+    first = min(here.mapped("start_date"))
+    return [(s.group_id.name, s.group_id.wanted, s.name, s.make, s.qty, (s.start_date - first).days, (s.end_date - first).days, s.after_days, s.draft) for s in here]
+
+
+start, end = c._again(today)
+again = Campaign.create({"name": "Again", "budget": c.budget, "client_id": person.id, "is_self_serve": True, "language_ids": [(6, 0, fit.ids)], "niche_ids": [(6, 0, beauty.ids)], "start_date": start, "end_date": end, "designing": True})
+again._lay_like(c)
+check("a finished campaign can run again: the same groups and stages, as long as before", drawn(again) == drawn(c) and (again.start_date, again.end_date) == (start, end), (drawn(again), drawn(c)))
+check("on days that work", not again._calendar_read(again._calendar())[1], again._calendar_read(again._calendar())[1])
+again.write({"start_date": start, "end_date": start + (end - start) * 2})
+again._lay_like(c)
+check("or stretched to other dates", [d[:5] for d in drawn(again)] == [d[:5] for d in drawn(c)] and again.end_date == start + (end - start) * 2, drawn(again))
+again.designing = False
+again.action_brand_plan()
+check("and gets its own creators and price", again.state == "draft" and again.booking_ids and again.total_client > 0 and not again.amount_paid, (again.state, len(again.booking_ids)))
+
 print("A company's own creators")
 Link = env["kol.brand.creator"].sudo()
 links = Link
@@ -258,6 +280,8 @@ check("who joined has the offer, who didn't waits", sorted(own.booking_ids.mappe
 check("no InstaKOL money in it", own.amount_paid == 0 and own.margin == 0)
 staged = Campaign._own_start(brand, person, {"name": "Raya plan", "product_name": "Raya plan", "brief": "Open the box on camera, please.", "start_date": today + timedelta(days=5), "end_date": today + timedelta(days=30)}, links, {}, shape="same")
 check("with a calendar nothing goes out yet", staged.state == "draft" and staged.designing and set(staged.booking_ids.mapped("state")) == {"proposed"} and len(staged.booking_ids) == 12, (staged.state, len(staged.booking_ids)))
+same = Campaign._own_start(brand, person, {"name": "Raya again", "product_name": "Raya again", "brief": "Open the box on camera, please.", "start_date": today + timedelta(days=50), "end_date": today + timedelta(days=75)}, links[1:], {links[1].id: 700}, shape="launch", like=staged)
+check("the same again, with fewer people and another fee", drawn(same) == drawn(staged) and same.booking_ids.partner_id == links[1:].partner_id and 700 in same.booking_ids.mapped("proposed_rate"), (drawn(same), same.booking_ids.mapped(lambda z: (z.partner_id.name, z.proposed_rate))))
 staged._own_go()
 check("until it's sent", staged.state == "approved" and len(staged.booking_ids.filtered(lambda z: z.state == "offered").partner_id) == 2)
 mixed = draw(rows=[("m", "Main", 2, "mid"), ("o", "Our own", 0, "any", {"own": True, "who": links[2:].ids})], stages=[("m", "Launch", "tiktok", 1, 6, 9), ("o", "Reviews", "note", 1, 8, 20)])

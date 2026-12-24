@@ -28,8 +28,14 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/report.py`, `excel.py` | Client report and shortlist by secret link; Excel for clients and finance |
 | `controllers/home.py` | Where each login lands. `/odoo` is for administrators only |
 | `models/selfserve.py` | Planning, budget estimate, payment, offers, refunds, the hourly job that runs campaigns |
+| `models/agreements.py`, `controllers/agreements.py`, `views/terms_templates.xml` | What people said yes to, in the words they saw: jobs, other dates, orders, terms, the privacy notice (English, Malay, Chinese) |
+| `models/talk.py`, `controllers/talk.py`, `static/src/portal/talk.js` | Messages between a brand and a creator, and what is taken out of them (`tidy()`) |
+| `models/ads.py` | Running a post as an ad: what it adds to a price, the codes, giving that part back |
+| `models/whatsapp.py`, `services/messaging.py` | WhatsApp next to the emails: six approved texts in three languages (`MOMENTS`) |
+| `models/leaving.py` | A copy of someone's details, closing an account, and what stays for seven years |
+| `models/numbers.py`, `controllers/numbers.py` | `/app/numbers`: the year for campaign managers, and as Excel |
 | `models/stages.py` | Groups (`kol.group`) and stages (`kol.stage`) of a campaign, results asked per post on its own day, the daytime reminders. Start here for anything about stages |
-| `models/layout.py`, `services/makes.py`, `services/dates.py` | The calendar: reading, checking, saving and drawing it; what can be made and the ready-made shapes; public holidays and sale days |
+| `models/layout.py`, `services/makes.py`, `services/dates.py` | The calendar: reading, checking, saving, drawing it and running it again (`_lay_like`); what can be made and the ready-made shapes; public holidays, sale days and the fixed pay days |
 | `models/casting.py`, `models/drafts.py`, `models/changes.py` | Filling every group inside the budget; drafts; moving, removing or adding a stage after paying |
 | `controllers/stages.py`, `views/stage_templates.xml`, `static/src/portal/calendar.{js,scss}` | `/brand/c/<id>/calendar` and what a brand can do with its stages |
 | `models/campaign.py`, `booking.py`, `submission.py` | The campaign, one creator on it, one insight upload |
@@ -71,6 +77,11 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 21. The dragged calendar and the typed one end in the same check, `_calendar_read`. What the browser says is never trusted.
 22. A draft is one round, and silence is yes. Its files are for the brand, the creator and staff only, and are deleted after a month.
 23. A refund goes back to the payment the money came from: the first one, or the one that paid for an added stage (`kol.payment`).
+24. An agreement is written once and never changed. The creator's copy has the fee; the brand's is written without it, not hidden when it's shown.
+25. What a brand and a creator write goes through `tidy()` before it's saved: no way to reach each other outside, no fee, no price. A company and its own creators write freely.
+26. Service tax is inside every price a brand sees. Use `_without_tax()` for sales and margin, and `campaign.tax_percent` (kept from the day it was paid), never the setting.
+27. Personal details go through `_leave()` only. Something new that is kept about a person needs a line there, in `_my_copy()` and in the privacy notice.
+28. The terms and the notice describe what the system does. Change them together, in all three languages.
 
 ## Look and voice
 
@@ -152,6 +163,12 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - Something with `visibility: hidden` can't get the cursor, and screen readers skip it. The film only makes the first screen see-through once it's covered, so its form stays within reach.
 - In the film a poster's own style needs `&.is-pick` and so on next to it, or the one for the page that stands still wins.
 
+- No model method may be called `_name`: it replaces the model's name and the whole registry fails.
+- Nobody can switch off the login they're using, not even with `sudo()`: `_leave()` runs as `with_user(SUPERUSER_ID)`. A person with a closed login is only found with `active_test=False`, and only archived with `active_test=True`.
+- `data-ia-confirm` and other `data-` words aren't translated. In a page that has languages, put them in a `<t t-set>` body and use `t-att-data-ia-confirm`.
+- A phrase from Python needs `#. odoo-python` above it in the `.po` file, or Odoo leaves it in English.
+- Browsers fetch pages ahead. Opening a talk marks it as read, so `/*/talk/*` is left out of the speculation rules and answers 503 to `Sec-Purpose: prefetch`. Do the same for any page that changes something by being opened.
+
 ## Test before pushing
 
 Pushing to `main` deploys to Railway. On a local database (never the live one):
@@ -163,10 +180,13 @@ odoo -d test -u ittify_kol --stop-after-init
 odoo shell -d test --no-http < scripts/pick_test.py
 odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database
 odoo shell -d test --no-http < scripts/stage_test.py     # the same
+odoo shell -d test --no-http < scripts/deal_test.py      # the same: pay days, tax, ads, agreements, messages, leaving, numbers
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...
 python3 scripts/security_test.py --url http://localhost:8069 --db test --staff ... --admin ... --kol ... --brand ...
 ```
+
+`scripts/test_kit.py` is what the stage and deal tests share: a stand-in for Stripe, creators, campaigns, days that pass.
 
 The smoke and privacy tests need `TEAM_TWO_STEP=0` on the server. The security test needs it on (the default). Set `DATA_KEY` to anything locally.
 

@@ -463,6 +463,8 @@ a.kp-row:hover { background: $paper; }
 .kx-terms { font-size: 14px; color: rgba(#fff, .72); a { color: #fff !important; } } .kx-do { margin-top: 22px; } .kx-print { overflow-wrap: anywhere; } .kx-said { margin-top: 10px; font-size: 15px; color: $muted; }
 @media print { .kp-back, .kx-do, .kb-docs, .kp-skip { display: none !important; } .kx-rows > div { break-inside: avoid; } }
 
+.ia .kx-rows, .ia .kx-talk { margin-top: 24px; }  // the team's pages take the space off every list
+
 // Messages: what you wrote is lime and on the right.
 .kx-talk { list-style: none; display: flex; flex-direction: column; gap: 14px; margin: 26px 0 0; padding: 0; max-width: 680px;
     li { max-width: 82%; align-self: flex-start; scroll-margin: 40vh; p { padding: 11px 15px; border-radius: 6px 14px 14px 14px; background: $surface; border: 1px solid $line; white-space: pre-line; overflow-wrap: anywhere; } small { display: block; margin-top: 4px; font-size: 13.5px; color: $muted; } }

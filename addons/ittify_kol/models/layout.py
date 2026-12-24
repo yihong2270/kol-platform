@@ -91,6 +91,41 @@ class KolCampaignLayout(models.Model):
                     "draft": s["draft"], "words": s["words"] or False})
         campaign._sync_dates()
 
+    def _again(self, today):
+        """The days to suggest for running this once more: as long as it was, and late enough for everything it needs."""
+        self.ensure_one()
+        stages = self.stage_ids.filtered(lambda s: not s.removed_on)
+        first, last = min(stages.mapped("start_date") or [self.start_date]), max(stages.mapped("end_date") or [self.end_date])
+        start = today + timedelta(days=max(7, self._lead_days() + (makes.MADE + makes.LOOK + makes.FIX if any(stages.mapped("draft")) else 0) + 1))
+        return start, start + (last - first)
+
+    def _lay_like(self, like, links=None):
+        """The calendar of an earlier campaign, stretched to fit this one's dates: the same groups and stages. `links`: the company's own creators
+        who do it this time. Someone new goes in the first group."""
+        self.ensure_one()
+        campaign, old_stages, start = self.sudo(), like.sudo().stage_ids.filtered(lambda s: not s.removed_on), self.start_date
+        if not old_stages:
+            return self._lay_out("launch", start, self.end_date, links=links)
+        first, length = min(old_stages.mapped("start_date")), (max(old_stages.mapped("end_date")) - min(old_stages.mapped("start_date"))).days
+        stretch = (self.end_date - start).days / length if length else 1
+
+        def moved(day):
+            return start + timedelta(days=round((day - first).days * stretch))
+        campaign.group_ids.unlink()
+        mine = self.env["kol.brand.creator"].sudo().search([("brand_id", "=", self.client_id.commercial_partner_id.id)]) if links is None else links
+        new = mine - like.sudo().group_ids.link_ids if links is not None else mine.browse()
+        for order, old in enumerate(like.sudo().group_ids):
+            stages, who = old.stage_ids.filtered(lambda s: not s.removed_on), (old.link_ids & mine) | new
+            if not stages or (old.is_own and not who):
+                continue
+            new = mine.browse()
+            group = self.env["kol.group"].sudo().create({"campaign_id": campaign.id, "sequence": order, "name": old.name, "wanted": old.wanted, "size": old.size, "is_own": old.is_own, "link_ids": [(6, 0, who.ids if old.is_own else [])]})
+            for s in stages:
+                self.env["kol.stage"].sudo().create({
+                    "group_id": group.id, "name": s.name, "make": s.make, "qty": s.qty, "start_date": moved(s.start_date), "end_date": moved(s.end_date), "after_days": s.after_days, "send_days": s.send_days,
+                    "draft": s.draft, "words": s.words})
+        campaign._sync_dates()
+
     def _one_stage(self):
         """The only stage of a campaign where everyone posts once, or nothing."""
         self.ensure_one()

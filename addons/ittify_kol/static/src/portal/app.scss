@@ -95,7 +95,7 @@ $who: 220px; $state: 104px; $gap: 18px;
 .ia-board { border: 1px solid $line; border-radius: 14px; overflow: hidden; }
 .ia-board-head {
     position: relative; height: 38px; margin: 0 calc(#{$state} + #{$gap}) 0 calc(#{$who} + #{$gap}); font-size: 13px; line-height: 38px; color: $muted; font-variant-numeric: tabular-nums;
-    span { position: absolute; top: 0; padding-left: 7px; white-space: nowrap; } .is-today { color: $ink; font-weight: 600; }
+    span { position: absolute; top: 0; padding-left: 7px; white-space: nowrap; } .is-today { color: $ink; font-weight: 600; } .is-close { display: none; }
 }
 .ia-board-rows { border-top: 1px solid $line; }
 .ia-board-rows li + li a { border-top: 1px solid $line; }

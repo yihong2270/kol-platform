@@ -60,7 +60,7 @@
     <template id="app_board" name="Staff app: schedule board">
         <div class="ia-board" t-if="board['rows']">
             <div class="ia-board-head" aria-hidden="true">
-                <span t-foreach="board['weeks']" t-as="week" t-attf-class="#{'is-today' if week['now'] else 'is-near' if abs(week['left'] - board['today']) &lt; 17 else ''}" t-attf-style="left:#{week['left']}%" t-out="week['label']"/>
+                <span t-foreach="board['weeks']" t-as="week" t-attf-class="#{'is-today' if week['now'] else 'is-near is-close' if 0 &lt; week['left'] - board['today'] &lt; 9 else 'is-near' if abs(week['left'] - board['today']) &lt; 17 else ''}" t-attf-style="left:#{week['left']}%" t-out="week['label']"/>
             </div>
             <ul class="ia-board-rows" t-attf-style="--now: #{board['today']}">
                 <li t-foreach="board['rows']" t-as="row">

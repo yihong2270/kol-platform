@@ -250,3 +250,5 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
     @media (max-width: 620px) { li { grid-template-columns: minmax(0, 1fr) auto; > div { grid-column: 1 / -1; } } } }
 .kb .kb-codes-ok { grid-column: 2 / -1; color: $muted; }
 .kb .ws-receipt .ws-of td { padding: 5px 0; border: 0; color: $muted; font-size: 15px; }
+@media (max-width: 760px) { .kb .ws-receipt .ia-table { display: table; width: 100%; tbody { display: table-row-group; } tr { display: table-row; } td { display: table-cell; padding: 10px 0; border-bottom: 1px solid $line; vertical-align: top; } td.n { text-align: right; white-space: nowrap; padding-left: 14px; } .ws-total td { border-top: 1.5px solid $ink; border-bottom: 0; } .ws-of td { padding: 4px 0; border: 0; } } }  // two columns fit on a phone too
+.kb .kb-win-do { display: flex; flex-wrap: wrap; gap: 10px; .kp-btn { width: auto; margin: 0; } } .kb .kb-win .kb-win-do { margin-top: 18px; }

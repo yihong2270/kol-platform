@@ -273,14 +273,26 @@ class Workspace(BrandChannel):
                     **self._brief_extra(post, post.get("delivery") if post.get("delivery") in dict(DELIVERY) else "none"), **request.env["kol.campaign"].sudo()._ad_choice(post.get("ads"), own=True),
                     "brief": post["description"].strip()[:4000], "start_date": start, "end_date": end,
                     "own_deliverables": (post.get("deliverables") or "").strip()[:120] or _("1 post"), "own_posts": int(min(max(number(post.get("posts")), 1), 20)),
-                }, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links}, self._drawn(post), between(post.get("after"), 1, 30, 7) if self._drawn(post) == "once" else 0, bool(post.get("draft")))
+                }, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links}, self._drawn(post), between(post.get("after"), 1, 30, 7) if self._drawn(post) == "once" else 0, bool(post.get("draft")), self._own_like(post))
                 if campaign.designing:
                     return request.redirect(f"/brand/c/{campaign.id}/calendar")
                 waiting = len(links.filtered(lambda l: l.state != "joined"))
                 return self._back(f"/brand/c/{campaign.id}", message=_("Campaign made. %s of them still need an invitation.", waiting) if waiting else _("Campaign made. Your creators have the offer now."))
+        elif like := self._own_like(post):  # the same again, with the same people for the same fees
+            jobs = like.booking_ids.filtered(lambda b: b.state not in ("declined", "cancelled"))
+            again, once = everyone.filtered(lambda l: l.partner_id in jobs.partner_id), like._one_stage()
+            picked = again.ids
+            post = {**self._like_form(like), "deliverables": like.own_deliverables or "", "posts": like.own_posts or 1}
+            for link in again:
+                job = jobs.filtered(lambda b, p=link.partner_id: b.partner_id == p)[:1]
+                post[f"fee_{link.id}"] = f"{job.client_price / (1 if once else job.stage_id.qty or 1):,.0f}"
         return self._render("ittify_kol.brand_own_new", {
             "errors": errors, "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today),
             "shapes": self._shape_cards(), "drawn": self._drawn(post), "ad_prices": [(days, 0) for days, _more in request.env["kol.campaign"].sudo()._ad_prices()]})
+
+    def _own_like(self, post):
+        like = self._like(post)
+        return like if like and like.is_own else None
 
     @staticmethod
     def _own_label(booking, link=None):

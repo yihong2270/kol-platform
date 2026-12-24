@@ -147,7 +147,10 @@ def main():
             if WORDS.search(text) or re.search(r"client price", text, re.IGNORECASE):
                 problems.append(f"KOL portal page {path} mentions margin or client price")
         for job in sorted(jobs, key=int):  # one page holds every stage they do in that campaign
-            text = re.sub(r"<[^>]+>", " ", kol.get(f"{base}/my/kol/booking/{job}").text)
+            page = kol.get(f"{base}/my/kol/booking/{job}").text
+            papers = [kol.get(base + path).text for path in sorted(set(re.findall(r'"(/my/kol/agreement/\d+|/my/kol/booking/\d+/talk)[#"]', page)))]  # what they agreed to, and what was written
+            text = re.sub(r"<[^>]+>", " ", " ".join([page, *papers]))
+            checked += len(papers)
             here, _err = call(staff, "kol.booking", "search_read", [["id", "=", int(job)]], fields=["campaign_id", "partner_id"])
             mine, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", here[0]["campaign_id"][0]], ["partner_id", "=", here[0]["partner_id"][0]]],
                               fields=["proposed_rate", "agreed_fee", "client_price"]) if here else ([], None)
@@ -167,6 +170,7 @@ def main():
             bookings, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", cid]],
                                   fields=["proposed_rate", "agreed_fee", "margin", "client_price", "state", "partner_id", "is_own"])
             pages = [brand.get(f"{base}/brand/c/{cid}{part}") for part in ("", "/calendar", "/add")]  # the calendar page also carries its numbers as data
+            pages += [brand.get(base + path) for path in sorted(set(re.findall(rf'"(/brand/c/{cid}/(?:agreement|talk)/\d+)[#"]', pages[0].text)))]
             text = " ".join(re.sub(r"<[^>]+>", " ", page.text) for page in pages if page.status_code == 200)
             text = re.sub(r'"minimum": [\d.]+', "", text)  # the smallest budget a brand can have, which may equal a fee
             checked += len(pages)

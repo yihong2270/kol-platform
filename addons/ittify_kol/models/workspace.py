@@ -284,14 +284,18 @@ class KolCampaignOwn(models.Model):
                             help="The company books and pays its own creators. InstaKOL tracks and reports, and takes no money.")
 
     @api.model
-    def _own_start(self, brand, person, values, links, fees, shape="once", after=0, draft=False):
-        """A campaign with creators from the company's own list. When everyone posts once it starts now; any other shape goes to the calendar first."""
+    def _own_start(self, brand, person, values, links, fees, shape="once", after=0, draft=False, like=None):
+        """A campaign with creators from the company's own list. When everyone posts once it starts now; any other shape goes to the calendar first,
+        drawn as it was in `like` when it's that campaign again."""
         if not links:
             raise UserError(_("Tick at least one creator."))
         campaign = self.create({
             **values, "client_id": person.id, "is_self_serve": True, "is_own": True, "state": "draft", "budget": 0, "open_deal": False, "designing": shape != "once",
             "user_id": self.env.ref("base.user_admin").id, "platform_ids": [(6, 0, self.env["kol.platform"].search([("code", "in", links.account_ids.mapped("platform"))]).ids)]})
-        campaign._lay_out(shape, campaign.start_date, campaign.end_date, after, draft, links)
+        if like and shape != "once" and not like._one_stage():
+            campaign._lay_like(like, links)
+        else:
+            campaign._lay_out(shape, campaign.start_date, campaign.end_date, after, draft, links)
         for link in links.filtered(lambda l: not l.fee and fees.get(l.id)):  # the first fee typed for someone is worth keeping on the list
             link.fee = max(0.0, min(fees[link.id], 10_000_000))
         if shape == "once":

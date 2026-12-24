@@ -116,7 +116,7 @@
             <p class="kb-sub">You pay them yourself. We do the rest.</p>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
             <div t-if="not everyone" class="kb-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><p>Your list is empty.</p><a class="kp-btn kp-btn-hot" href="/brand/creators">Upload my list</a></div></div>
-            <form t-else="" method="post" action="/brand/own/new" class="ws-own" data-kb-wait="1" t-att-data-st="None if errors else '1'"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <form t-else="" method="post" action="/brand/own/new" class="ws-own" data-kb-wait="1" t-att-data-st="None if errors else '1'"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="form.get('like')" type="hidden" name="like" t-att-value="form.get('like')"/>
                 <section class="st-part"><h2 class="kb-h">The brief</h2>
                     <div class="kp-field"><label for="o-product">What are you promoting?</label><input id="o-product" name="product" type="text" required="required" maxlength="120" placeholder="Raya gift box" t-att-value="form.get('product')"/></div>
                     <div class="kp-field"><label for="o-desc">What should creators show and say?</label><textarea id="o-desc" name="description" rows="4" required="required" minlength="20" placeholder="Open the box on camera and say who you'd give it to."><t t-out="form.get('description') or ''"/></textarea></div>
@@ -161,7 +161,7 @@
             <t t-else="">
                 <t t-set="waiting" t-value="[d for d in drafts if d['open']]"/>
                 <div class="kb-now"><dl class="kb-figures"><div><dt>Posted</dt><dd><t t-out="posted"/><small> of <t t-out="len(live)"/></small></dd></div><div t-if="views"><dt>Views so far</dt><dd t-out="compact(views)"/></div><div><dt>Fees</dt><dd t-out="money(fees)"/></div><div t-if="paid"><dt>Paid by you</dt><dd t-out="money(paid)"/></div></dl>
-                    <a t-if="report" t-attf-class="kp-btn #{'kp-btn-quiet' if waiting else 'kp-btn-hot'}" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a></div>
+                    <p class="kb-win-do"><a t-if="report" t-attf-class="kp-btn #{'kp-btn-quiet' if waiting else 'kp-btn-hot'}" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a> <a t-if="campaign.state in ('insights', 'reporting', 'done')" class="kp-btn kp-btn-quiet" t-attf-href="/brand/own/new?like=#{campaign.id}">Run it again</a></p></div>
                 <t t-call="ittify_kol.brand_drafts"/>
                 <t t-call="ittify_kol.brand_talks"/>
                 <section t-if="uninvited" class="kb-ask"><div><h2><t t-out="len(uninvited)"/> <t t-out="'creator hasn\'t' if len(uninvited) == 1 else 'creators haven\'t'"/> joined yet</h2>

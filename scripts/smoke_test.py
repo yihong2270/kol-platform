@@ -26,6 +26,7 @@ PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001
 class Person:
     def __init__(self, base, db, login=None, door="team"):
         self.base, self.s = base, requests.Session()
+        self.s.request = self.patient(self.s.request)
         self.s.headers["User-Agent"] = "Mozilla/5.0 (smoke test) Chrome/140 Safari/537.36"
         if not login:
             self.s.get(f"{base}/web/login", params={"db": db})
@@ -35,6 +36,17 @@ class Person:
         page = self.s.get(f"{base}/{door}/login")
         self.landing = self.s.post(f"{base}/{door}/login", data={
             "csrf_token": self.token(page.text), "login": user, "password": password}).url.replace(base, "")
+
+    @staticmethod
+    def patient(ask):
+        """This test opens more pages than one visitor may: when the site says "too fast", wait for the next minute and ask again."""
+        def request(*args, **kw):
+            reply = ask(*args, **kw)
+            while reply.status_code == 429:
+                time.sleep(61 - time.time() % 60)
+                reply = ask("GET", reply.url) if reply.history else ask(*args, **kw)  # what was sent already did its work
+            return reply
+        return request
 
     @staticmethod
     def token(text):
@@ -494,6 +506,10 @@ def main():
     check("one more stage", "Follow-up is added" in flash(r) and "Follow-up" in girl.get("/my/kol").text, flash(r))
     r = boss.post(f"/brand/c/{staged}", f"/brand/c/{staged}/own", {"action": "end"})
     check("ended today: the report has the stage that ran", "/report/" in r.text, flash(r))
+    again = re.search(r'href="(/brand/own/new\?like=\d+)"', r.text)
+    page = boss.get(again.group(1)).text if again else ""
+    check("it can run again: the brief, the people and their fees are filled in", bool(again) and re.search(r'name="fee_\d+" value="432"', page) and re.search(r'name="pick" value="\d+" checked', page) and re.search(r'name="start_date"[^>]*value="20', page), again and again.group(1))
+    check("not by another company", "432" not in rival.get(again.group(1) if again else "/brand").text)
 
     print("Brands, for the team")
     found = re.search(rf'/app/brands/(\d+)"><strong>Own Co {stamp}', staff.get(f"/app/brands?show=new&q=Own Co {stamp}").text)
