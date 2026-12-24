@@ -18,11 +18,11 @@ HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "addons", 
 package = types.ModuleType("services")
 package.__path__ = [HERE]
 sys.modules["services"] = package
-for name in ("config", "usage", "platforms", "ai"):
+for name in ("config", "usage", "platforms", "ai", "links", "sheet_reader"):
     spec = importlib.util.spec_from_file_location(f"services.{name}", os.path.join(HERE, f"{name}.py"))
     sys.modules[f"services.{name}"] = module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-config, usage, platforms, ai = (sys.modules[f"services.{name}"] for name in ("config", "usage", "platforms", "ai"))
+config, usage, platforms, ai, sheet_reader = (sys.modules[f"services.{name}"] for name in ("config", "usage", "platforms", "ai", "sheet_reader"))
 
 SETTINGS = {"tikhub_api_key": "test", "anthropic_api_key": "test"}
 config.get = lambda env, key, default=None: SETTINGS.get(key, config.DEFAULTS.get(key, default))
@@ -244,6 +244,19 @@ moods[:] = ["cut off"]
 check("cut off: said so, never half a number", "cut off" in str(fails(lambda: ai.read_screenshots(None, [shot(400, 860)]))))
 moods[:] = ["refusal"]
 check("declined: said so", "declined" in str(fails(lambda: ai.read_screenshots(None, [shot(400, 860)]))))
+
+print("The columns of somebody's Excel, without Claude")
+HEADINGS = {
+    "instagram": ("Instagram", "IG", "IG handle", "Instagram link"), "tiktok": ("TikTok", "Tik Tok", "TikTok username"), "xhs": ("XHS", "RED", "小红书"), "youtube": ("YouTube channel",), "facebook": ("FB",),
+    "name": ("Influencer", "Influencer Name", "KOL", "KOLs", "Creator", "Talent", "Nama", "名字"), "followers": ("Followers", "IG Followers", "No. of followers", "Subscribers", "粉丝"),
+    "er": ("ER", "ER%", "Avg ER", "Engagement rate"), "views": ("Views", "Avg. views"), "fee": ("Rate (RM)", "Rates", "Fee (RM)", "RM", "Cost per post", "报价"),
+    "phone": ("HP", "H/P", "Tel", "Contact number", "WhatsApp"), "email": ("Email", "E-mail address"), "tags": ("Tags", "Tier", "Campaign", "Status"), "note": ("Remarks", "PIC", "Manager"), "niche": ("Niche", "Category"),
+    "location": ("City", "State"), "language": ("Language",), "handle": ("Link", "Profile link", "ID", "Username"), "skip": ("Performance", "Topic", "Hotel", "Gender", "Order", "Number of posts")}
+wrong = {h: sheet_reader.guess_heading(h) for field, heads in HEADINGS.items() for h in heads if sheet_reader.guess_heading(h) != field}
+check("70 headings people use", not wrong, wrong)
+table = {"title": "Sheet", "columns": ["Influencer name", "Instagram", "TikTok", "Followers", "Fee (RM)"], "rows": [["Balqis Amira", "balqis.amira", "balqis.my", "38,200", "650"], ["Ryan Teh", "ryanmakan", "", "21.4k", "480"]]}
+found, _left = sheet_reader.people([table], [sheet_reader.guess(table)])
+check("nobody is left out, and both accounts are read", [(p["name"], [a[0] for a in p["accounts"]]) for p in found] == [("Balqis Amira", ["instagram", "tiktok"]), ("Ryan Teh", ["instagram"])], found)
 
 print("\nAll good." if not bad else f"\n{len(bad)} failed: " + "; ".join(bad))
 sys.exit(bool(bad))

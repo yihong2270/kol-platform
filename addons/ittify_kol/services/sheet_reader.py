@@ -15,9 +15,9 @@ PLATFORM_WORDS = {
 }
 HOSTS = links.HOSTS
 FIELD_WORDS = [  # first match wins, so the more specific ones come first
-    ("email", ("email", "e-mail", "emel", "邮箱", "电邮")), ("phone", ("phone", "mobile", "whatsapp", "contact no", "contact number", "no tel", "tel", "hp", "wechat", "电话", "联系")),
+    ("email", ("email", "e-mail", "emel", "邮箱", "电邮")), ("phone", ("phone", "mobile", "whatsapp", "contact no", "contact number", "no tel", "tel", "hp", "h/p", "wechat", "电话", "联系")),
     ("followers", ("follower", "followers", "subs", "subscriber", "pengikut", "粉丝", "fans", "following size", "reach size")),
-    ("views", ("avg view", "average view", "views", "tontonan", "浏览", "观看", "avg reach")), ("er", ("engagement", " er", "er%", "er ", "互动率")),
+    ("views", ("avg view", "average view", "views", "tontonan", "浏览", "观看", "avg reach")), ("er", ("engagement", "er", "互动率")),
     ("fee", ("rate", "fee", "price", "cost", "quotation", "quote", "budget", "harga", "bayaran", "rm", "报价", "价格", "费用")),
     ("niche", ("niche", "category", "categories", "genre", "content type", "vertical", "kategori", "类别", "领域")),
     ("location", ("location", "city", "state", "based", "area", "lokasi", "bandar", "地区", "城市")), ("language", ("language", "lang", "bahasa", "语言")),
@@ -161,10 +161,17 @@ def _is_platform_word(text):
     return any(text.lower() in words for words in PLATFORM_WORDS.values()) or text.lower() in ("link", "here", "profile", "yes", "no")
 
 
+def _said(word, heading):
+    """Whether a heading has this word. A word counts from where it begins, or "Instagram" would be a column of tags, and one of three letters or fewer stands alone, or "Influencer" would be an ER."""
+    if not word.isascii():
+        return word in heading
+    return bool(re.search(rf"(?<![a-z]){re.escape(word)}" + (r"s?(?![a-z])" if len(word) < 4 else ""), heading))
+
+
 def guess_heading(text):
-    low = f" {(text or '').lower().strip()} "
+    low = (text or "").lower()
     for field, words in FIELD_WORDS:
-        if any(w in low for w in words):
+        if any(_said(w, low) for w in words):
             platform = platform_of(text)
             if platform and field in ("handle", "name"):
                 return platform
