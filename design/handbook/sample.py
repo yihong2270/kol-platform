@@ -1,0 +1,264 @@
+"""A small world for the pictures in the handbooks and on the help pages: one skincare brand, an agency, thirty creators, and a campaign at every step.
+
+On an empty local database with the module installed, never on the live one (DATA_KEY set to anything):
+
+    odoo shell -d book --no-http < design/handbook/sample.py
+
+Everyone's password is `demo-pass-1234`. The team: admin/admin and aina@instakol.example. Everything is made the way people make it, so the pages look the way they look for real.
+"""
+import base64
+import io
+import os
+import random
+
+from odoo.modules import get_module_path
+
+ROOT = os.path.abspath(os.path.join(get_module_path("ittify_kol"), "..", ".."))
+exec(open(os.path.join(ROOT, "scripts/test_kit.py")).read(), globals())  # noqa: S102
+random.seed(11)
+PW, STILLS = "demo-pass-1234", os.path.join(ROOT, "design/handbook/out/stills")
+env = env(context=dict(env.context, no_reset_password=True, kol_trusted_password=True))  # noqa: F821
+Campaign, Booking, Partner, Users = env["kol.campaign"], env["kol.booking"], env["res.partner"], env["res.users"]
+for key, value in {"service_tax": "8", "contact_legal": "InstaKOL", "contact_email": "hello@instakol.example", "contact_whatsapp": "", "contact_reg": "", "contact_sst": ""}.items():
+    params.set_param(f"ittify_kol.{key}", value)
+ref = lambda name: env.ref(name).id  # noqa: E731
+PORTAL = ref("base.group_portal")
+day = lambda n: today + timedelta(days=n)  # noqa: E731
+
+
+def login(who, email, groups=(PORTAL,), **more):
+    return Users.create({"name": who.name, "login": email, "password": PW, "partner_id": who.id, "groups_id": [(6, 0, list(groups))], "lang": "en_US", **more})
+
+
+# ---------------------------------------------------------------- people
+brand.write({"name": "Lumi Beauty", "email": "farah@lumi.my", "phone": "012-771 4410"})
+person.write({"name": "Farah Aziz", "email": "farah@lumi.my"})
+brand, person = brand.with_env(env), person.with_env(env)
+farah = login(person, "farah@lumi.my")
+aina = Users.create({"name": "Aina Rosli", "login": "aina@instakol.example", "email": "aina@instakol.example", "password": PW, "groups_id": [(6, 0, [ref("ittify_kol.group_kol_manager"), ref("base.group_user")])]})
+Users.create({"name": "Zul Hakimi", "login": "zul@instakol.example", "email": "zul@instakol.example", "password": PW, "groups_id": [(6, 0, [ref("ittify_kol.group_kol_staff" if env.ref("ittify_kol.group_kol_staff", raise_if_not_found=False) else "ittify_kol.group_kol_user"), ref("base.group_user")])]})
+NICHES = {n.name: n.id for n in env["kol.niche"].search([])}
+TONGUES = {n.name: n.id for n in env["kol.language"].search([])}
+BANK = env["res.bank"].search([("name", "=", "Maybank")], limit=1) or env["res.bank"].create({"name": "Maybank"})
+PEOPLE = [  # name, city, niches, {platform: (followers, usual views, price)}
+    ("Aisyah Rahman", "Kuala Lumpur", "Beauty,Lifestyle", {"instagram": (68000, 31000, 1500), "tiktok": (54400, 27000, 1300)}),
+    ("Chloe Tan", "Penang", "Beauty,Fashion", {"instagram": (54000, 24000, 1200), "tiktok": (43200, 21000, 1100)}),
+    ("Nurin Sofea", "Shah Alam", "Beauty,Parenting", {"instagram": (41000, 19000, 900), "tiktok": (32800, 22000, 850)}),
+    ("Jasmine Lee", "Petaling Jaya", "Beauty,Lifestyle", {"instagram": (88000, 36000, 1900), "tiktok": (70400, 33000, 1600), "xhs": (88000, 0, 1200)}),
+    ("Sara Iman", "Johor Bahru", "Beauty,Food", {"instagram": (35000, 16000, 750), "tiktok": (28000, 18000, 800)}),
+    ("Tiara Zahra", "Kuala Lumpur", "Beauty,Fashion", {"instagram": (340000, 120000, 6500), "tiktok": (272000, 140000, 6200)}),
+    ("Kavitha Nair", "Klang", "Beauty,Lifestyle", {"instagram": (38000, 17000, 780)}), ("Priya Menon", "Petaling Jaya", "Fashion,Beauty", {"instagram": (64000, 26000, 1400)}),
+    ("Fatin Adlina", "Melaka", "Beauty,Lifestyle", {"tiktok": (31000, 15000, 690)}), ("Danial Hakim", "Shah Alam", "Lifestyle,Tech", {"tiktok": (128000, 52000, 2400)}),
+    ("Siti Nabila", "Kuala Terengganu", "Food", {"tiktok": (46000, 21000, 850)}), ("Marcus Lee", "Penang", "Food,Travel", {"youtube": (92000, 34000, 1900)}),
+    ("Hana Yusof", "Kuala Lumpur", "Parenting", {"facebook": (57000, 22000, 1100)}), ("Izzat Rahim", "Ipoh", "Fitness", {"tiktok": (71000, 30000, 1300)}),
+    ("Adam Zulkifli", "Kuantan", "Automotive", {"youtube": (84000, 40000, 1700)}), ("Haziq Fitri", "Seremban", "Gaming", {"tiktok": (105000, 48000, 2000)}),
+    *[(n, c, "Beauty", {"xhs": (f, 0, p)}) for n, c, f, p in (("Vivian Chong", "Klang", 12500, 320), ("Emily Koh", "Subang Jaya", 9800, 280), ("Grace Lim", "Melaka", 15600, 390), ("Joey Wong", "Penang", 7400, 240),
+      ("Hazel Ng", "Kuala Lumpur", 18200, 420), ("Amanda Foo", "Cheras", 11900, 350), ("Celine Teoh", "Ipoh", 10400, 300), ("Wong Jia Hui", "Kuala Lumpur", 19300, 460))]]
+WHO = {}
+for name, city, niches, accounts in PEOPLE:
+    handle = name.lower().replace(" ", "")
+    who = WHO[name] = Partner.create({"name": name, "is_kol": True, "kol_stage": "roster", "email": f"{handle}@example.com", "kol_location": city, "kol_niche_locked": True,
+                                      "kol_niche_ids": [(6, 0, [NICHES[n] for n in niches.split(",")])], "kol_language_ids": [(6, 0, [TONGUES["Chinese"] if "xhs" in accounts else TONGUES["Malay"], TONGUES["English"], fit.id])],
+                                      "kol_ship_to": f"{name}\n12, Jalan Mawar 3\n47800 {city}"})
+    for platform, (followers, views, price) in accounts.items():
+        env["kol.account"].create({"partner_id": who.id, "platform": platform, "handle": handle, "followers": followers, "median_views": views, "engagement_rate": round(random.uniform(3, 8), 1),
+                                   "last_tracked": fields.Datetime.now(), **({"verified_by": "login", "verified_at": fields.Datetime.now()} if name != "Fatin Adlina" else {})})
+        env["kol.rate"].create({"partner_id": who.id, "platform": platform, "content_format": {"xhs": "Note", "instagram": "Reel"}.get(platform, "Video"), "price": price})
+
+
+def bank(who, n):
+    """IC and bank details, made up."""
+    env["res.partner.bank"].create({"partner_id": who.id, "acc_number": f"51401234{n:04d}", "bank_id": BANK.id, "acc_holder_name": who.name})
+    who.write({"kol_legal_name": who.name, "kol_ic_number": f"90010114{n:04d}", "kol_details_received_at": fields.Datetime.now()})
+
+
+for i, who in enumerate(WHO.values()):
+    login(who, who.email)
+    if i % 4 != 1:
+        bank(who, i + 11)
+
+# ---------------------------------------------------------------- the brand's campaigns, one at every step
+BRIEF = {"brief": "A vitamin C serum for women 20 to 35 with dull skin. Halal certified, sold on Shopee and in Watsons.", "must_do": "Tag @lumi.my and use #GlowWithLumi. Say it's in Watsons.", "must_not": "No medical claims.",
+         "platform_ids": [(6, 0, env["kol.platform"].search([("code", "in", ("instagram", "tiktok", "xhs"))]).ids)]}
+MAIN, REVIEWERS = ("m", "Main creators", 3, "mid"), ("r", "Reviewers", 5, "small")
+LAUNCH = [("m", "Teaser", "story", 2, 5, 8, {"words": "Show the box, not the product. Say when it's out."}), ("m", "Launch", "tiktok", 1, 13, 18, {"draft": True, "words": "First use, on camera."}),
+          ("r", "Reviews", "note", 1, 17, 30, {"words": "An honest review after a week of use."}), ("m", "Last call", "story", 1, 32, 34, {})]
+
+
+def camp(name, budget, rows, stages, **values):
+    made = draw(budget=budget, rows=rows, stages=stages, product_name=name, **{**BRIEF, **values})
+    made.name = name
+    return made
+
+
+def offers(campaign):
+    return campaign.booking_ids.filtered(lambda b: b.state == "offered")._packs()
+
+
+def file(name):
+    with open(os.path.join(STILLS, f"{name}.png"), "rb") as f:
+        return f.read()
+
+
+# finished, with a report
+balm = camp("Cleansing Balm", 9600, [("m", "Creators", 0, "any")], [("m", "Post", "any", 1, 4, 12)], brief="A melting balm that takes off waterproof make-up. Sold in Guardian.")
+pay(balm)
+for pack in offers(balm):
+    pack[:1].action_kol_accept()
+days(balm, 6)
+for b in balm.booking_ids.filtered(lambda b: b.state == "approved"):
+    post(b, views=random.randint(9000, 42000))
+days(balm, 12)
+for b in balm.booking_ids:
+    results(b)
+days(balm, 10)
+
+# running: a teaser that is over, a launch that is up, reviews to come, products on their way, and people who talk
+SHIPPED = [(row, name, what, count, start + 3, end + 3, more) for row, name, what, count, start, end, more in LAUNCH]  # a parcel needs a few days
+sun = camp("Mineral Sunscreen", 20000, [MAIN, REVIEWERS], SHIPPED, delivery="ship", brief="A light sunscreen for daily use, SPF 50. No white cast. Sold on Shopee and in Watsons.", **Campaign._ad_choice("30"))
+pay(sun)
+for pack in offers(sun):
+    pack[:1].action_kol_accept()
+main = [p._by_date() for p in sun.booking_ids.filtered(lambda b: b.state == "approved")._packs() if len(p) > 1]
+rest = [p for p in sun.booking_ids.filtered(lambda b: b.state == "approved")._packs() if len(p) == 1]
+for pack in main:
+    pack[0]._parcel_booking()._ship("Pos Laju", f"ERC{random.randint(10**8, 10**9 - 1)}MY")
+days(sun, 3)
+for pack in main:
+    pack[0]._parcel_booking()._got()
+for pack in rest[:2]:
+    pack[0]._parcel_booking()._ship("J&T Express", f"6300{random.randint(10**8, 10**9 - 1)}")
+days(sun, 6)
+for pack in main:
+    for _n in range(2):
+        post(pack[0], views=random.randint(3000, 9000))
+days(sun, 2)
+main[0][1]._send_draft("", "Morning routine in three steps. #GlowWithLumi", [("morning-routine.png", "image/png", file("draft-1"))])
+main[1][1]._send_draft("", "I open with the texture, then the price at the end.", [("texture-first.png", "image/png", file("draft-2"))])
+main[1][1].draft_ids._answer(True)
+main[0][0]._say("brand", "Hi! Love the teaser. Could you show the SPF number close up in the next one?")
+main[0][0]._say("creator", "Sure, I'll open with it. Do you want the price in the video too?")
+main[0][0]._say("brand", "Yes please, at the end. It's RM 49 at Watsons.")
+main[2][0]._say("brand", "Hi! Please film it outdoors if you can, the texture looks best in daylight.")
+
+# just paid: some said yes, some still have it, and one asks something first
+lip = camp("Lip Oil", 6500, [("m", "Creators", 0, "any")], [("m", "Post", "any", 1, 6, 16)], hide_brand=True, brief="A lip oil with a tint that lasts through lunch. Four shades, sold on Shopee.")
+pay(lip)
+waiting = offers(lip)
+for pack in waiting[: max(1, len(waiting) // 2)]:
+    pack[:1].action_kol_accept()
+asker = offers(lip)[0][:1]
+lip._ask(asker.partner_id, "Can I film it with my sister? We often do lip colours together.")
+
+# a draft to come
+mask = camp("Night Mask", 4200, [("m", "Creators", 0, "any")], [("m", "Post", "tiktok", 1, 11, 18, {"draft": True, "words": "Your evening routine, with the mask as the last step."})], brief="An overnight mask with rice water, for tired skin. Sold in Guardian.")
+pay(mask)
+for pack in offers(mask):
+    pack[:1].action_kol_accept()
+
+# a plan that isn't paid yet, with people who asked for the job at their own price
+plan = camp("Glow Serum 30ml", 16000, [MAIN, REVIEWERS], LAUNCH, hide_brand=True, open_deal=True)
+asked = [w for w in WHO.values() if w not in plan.booking_ids.partner_id and plan in [c for c, _good in Campaign._deals_for(w)]]
+for who, price, note in zip(asked, (2900, 340), ("I've used vitamin C for two years and can show my own before and after.", "My followers ask me about serums every week.")):
+    plan._pitch(who, price, note)
+try:
+    plan._wish("https://www.instagram.com/dr.lynnskin/")
+except UserError as exc:
+    print("  no wish:", exc.args[0])
+
+# ---------------------------------------------------------------- the brand's own creators, from its Excel
+import openpyxl  # noqa: E402
+
+book = openpyxl.Workbook()
+sheet = book.active
+sheet.append(["Name", "Instagram", "TikTok", "Followers", "Fee (RM)", "Phone", "Email", "Niche", "Notes"])
+OWN = [("Balqis Amira", "balqis.amira", "balqis.amira", 38200, 650, "012-334 1200", "balqis@example.com", "Beauty", "Great with skincare"), ("Ryan Teh", "ryanmakan", "", 21400, 480, "016-220 8841", "ryan@example.com", "Food", ""),
+       ("Kirthana Devi", "kirthanadevi", "kirthanadevi", 55900, 900, "017-551 2098", "kirthana@example.com", "Beauty", "Tamil and English"), ("Mia Sofia", "miasofia", "miasofia.my", 17300, 350, "011-2098 7741", "mia@example.com", "Lifestyle", "Raya campaign 2026"),
+       ("Hui Min", "huimin.daily", "", 26800, 550, "012-998 1043", "huimin@example.com", "Beauty", ""), ("Arif Danish", "", "arifdanish", 74100, 1100, "013-448 2210", "arif@example.com", "Fitness", "Gym sets")]
+for row in OWN:
+    sheet.append(list(row))
+data = io.BytesIO()
+book.save(data)
+env["kol.brand.sheet"]._open(brand, "Our creators.xlsx", data.getvalue())._add_all()
+mine = env["kol.brand.creator"].search([("brand_id", "=", brand.id)])
+for n, link in enumerate(mine):
+    for account in link.account_ids:
+        account.write({"followers": account.followers or 20000, "median_views": random.randint(6000, 30000), "engagement_rate": round(random.uniform(3, 8), 1), "last_tracked": fields.Datetime.now()})
+    link.write({"state": ("joined", "joined", "invited", "listed", "joined", "listed")[n % 6], "tags": ("Ambassador", "Raya 2026", "Ambassador, Gifted", "", "Gifted", "")[n % 6],
+                "joined_at": fields.Datetime.now() if n % 6 in (0, 1, 4) else False, "invited_at": fields.Datetime.now() if n % 6 != 3 else False})
+
+# ---------------------------------------------------------------- an agency with three brands
+north = Partner.create({"name": "Northstar Media", "is_company": True, "is_brand": True, "email": "mei@northstar.example"})
+if "brand_kind" in Partner._fields:
+    north.brand_kind = "agency"
+mei = Partner.create({"name": "Mei Tan", "parent_id": north.id, "email": "mei@northstar.example"})
+login(mei, "mei@northstar.example")
+adam = login(Partner.create({"name": "Adam Lim", "parent_id": north.id, "email": "adam@northstar.example"}), "adam@northstar.example")
+House = env["kol.house"]
+kopi = House.create({"company_id": north.id, "name": "Kopi Kita", "must_do": "Tag @kopikita.my", "website": "kopikita.example"})
+zelora = House.create({"company_id": north.id, "name": "Zelora", "must_do": "Tag @zelora.my", "must_not": "No medical claims", "avoid_brands": "CeraVe, Cetaphil"})
+House.create({"company_id": north.id, "name": "Batik Boutique", "website": "batikboutique.example"})
+kopi.user_ids = [(4, adam.id)]
+camp("Barrier Cream", 9000, [("m", "Creators", 0, "any")], [("m", "Post", "any", 1, 9, 18)], client_id=mei.id, house_id=zelora.id, brief="A ceramide cream for dry skin, for women 25 to 40. Sold in Watsons.")
+
+# ---------------------------------------------------------------- a campaign the team runs by hand
+cafe = Partner.create({"name": "Kopi Lane", "is_company": True, "email": "ops@kopilane.example"})
+hand = Campaign.create({"name": "New outlet, Bangsar", "client_id": cafe.id, "brief": "Come by for breakfast and show the coffee.", "budget": 9000, "start_date": day(-2), "end_date": day(9), "platform_ids": [(6, 0, env["kol.platform"].search([("code", "=", "tiktok")]).ids)]})
+for name in ("Siti Nabila", "Danial Hakim"):
+    Booking.create({"campaign_id": hand.id, "partner_id": WHO[name].id, "account_id": WHO[name].kol_account_ids[0].id, "proposed_rate": 800, "client_price": 1100, "deliverables": "1 video"})
+hand.action_propose()
+hand.booking_ids.action_client_approve()
+hand.action_client_approved()
+hand.action_start()
+hand.booking_ids[0]._confirm_yes()
+
+# ---------------------------------------------------------------- the launch goes up, one creator is late with a teaser's numbers, and something goes wrong
+days(sun, 5)
+for pack in main[:2]:
+    post(pack[1], views=random.randint(20000, 60000))
+days(sun, 2)
+main[2][1]._send_draft("", "Me at the beach at noon, no white cast.", [("at-noon.png", "image/png", file("draft-3"))])  # the brand has until tomorrow
+days(sun, 2)
+main[1][1].post_ids[:1]._give_code("#v2aB3cD4eF5gH6iJ7kL8mN9==")
+for one in main[1][0].post_ids.filtered(lambda p: p._waits_for_creator()):
+    env["kol.submission"].with_context(kol_no_autoread=True).create({"booking_id": main[1][0].id, "post_id": one.id, "views": one.views, "reach": one.views // 2, "likes": one.likes, "ai_confidence": "high"})._approve()
+main[0][1]._report("brand", "wrong", "The video doesn't show the SPF number, and we agreed on that.")
+
+# ---------------------------------------------------------------- lists, and what waits for the team
+Roster = env["kol.roster"]
+lists = Roster.create([{"company_id": brand.id, "name": "Skincare regulars", "partner_ids": [(6, 0, (sun | balm).booking_ids.partner_id[:5].ids)]}, {"company_id": False, "name": "Beauty, under RM 1,000", "partner_ids": [(6, 0, [WHO[n].id for n in ("Sara Iman", "Kavitha Nair", "Fatin Adlina", "Grace Lim")])]}])
+for name, handle, platform, followers, views, price, city in (("Alya Batrisyia", "alya.glow", "tiktok", 38200, 14500, 650, "Shah Alam"), ("Ben Ooi", "benmakan", "instagram", 21400, 8900, 480, "Ipoh"), ("Shalini Raj", "shaliniraj", "tiktok", 55900, 19800, 900, "Penang")):
+    new = Partner.create({"name": name, "is_kol": True, "kol_stage": "prospect", "kol_application": "new", "email": f"{handle.replace('.', '')}@example.com", "kol_location": city, "kol_niche_ids": [(6, 0, [NICHES["Beauty" if platform == "tiktok" else "Food"]])]})
+    env["kol.account"].create({"partner_id": new.id, "platform": platform, "handle": handle, "followers": followers, "median_views": views, "engagement_rate": 5.2, "last_tracked": fields.Datetime.now()})
+    env["kol.rate"].create({"partner_id": new.id, "platform": platform, "content_format": "Video" if platform == "tiktok" else "Reel", "price": price})
+login(Partner.search([("name", "=", "Alya Batrisyia")]), "alyaglow@example.com")
+found = env["kol.talent.search"]._add({"platform": "tiktok", "handle": "nadia.skin", "external_id": "", "name": "Nadia Zulkifli", "url": "https://www.tiktok.com/@nadia.skin", "followers": 18400, "bio": "Skincare murah tapi power"}, "Search: skincare")
+nadia = found if found._name == "res.partner" else found.partner_id
+nadia.write({"kol_niche_ids": [(6, 0, [NICHES["Beauty"]])], "kol_language_ids": [(6, 0, [TONGUES["Malay"]])], "kol_location": "Shah Alam"})
+nadia.kol_account_ids[:1].write({"followers": 18400, "median_views": 9200, "engagement_rate": 6.4, "last_tracked": fields.Datetime.now()})
+nadia.kol_account_ids[:1]._keep_about({"bio": "Skincare murah tapi power. Collab: nadia.skin@example.com | WhatsApp 013-222 3344 | IG: @nadia.skin | linktr.ee/nadiaskin"})
+doubt = main[1][1].post_ids[:1]
+doubt.write({"views": 56906, "likes": 2845, "comments": 58, "shares": 109, "saves": 377})
+seen = {"views": 65906, "reach": 51240, "likes": 2845, "comments": 61, "shares": 118, "saves": 402}
+upload = env["kol.submission"].with_context(kol_no_autoread=True).create({"booking_id": main[1][1].id, "post_id": doubt.id, **seen, "ai_confidence": "high"})
+upload.attachment_ids = [(6, 0, env["ir.attachment"].create({"name": "insights.png", "raw": file("insights"), "mimetype": "image/png", "res_model": "kol.submission", "res_id": upload.id}).ids)]
+upload.write({"state": "review", "check_notes": "\n".join(upload._run_checks({**seen, "confidence": "high", "account_name": "aisyahrahman"}))})
+for c in (balm, sun):
+    c._ensure_report_token()
+run = env["kol.payout"].with_user(aina)._prepare(balm.booking_ids.filtered(lambda b: b.state == "billed")[-3:])  # waits for the other manager
+for model in ("kol.post", "kol.account"):  # these links don't lead anywhere
+    env[model].search([("last_error", "!=", False)]).write({"last_error": False})
+
+# ---------------------------------------------------------------- where everything is, for shots.py
+open_offer = next((p for p in offers(lip) if p.partner_id != asker.partner_id and p[:1].account_id.platform == "tiktok"), offers(lip)[0])[:1]
+IDS = {**{name: c.id for name, c in (("balm", balm), ("sun", sun), ("lip", lip), ("plan", plan), ("hand", hand))}, "asker": asker.id, "offer": open_offer.id, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].id,
+       **{f"{pack.partner_id.name.split()[0].lower()}_{n}": b.id for pack in main for n, b in enumerate(pack, 1)}, "parcel": rest[0][:1].id, "case": env["kol.case"].search([], limit=1).id,
+       "own": mine[:1].id, "zelora": zelora.id, "adam": adam.id, "last_call": main[0][2].stage_id.id, "reviews": rest[0][:1].stage_id.id, "nadia": nadia.id, "list": f"/brand/creators/lists/{lists[0].id}", "roster": lists[1].id, "run": run.id,
+       "report": f"/report/{balm.report_token}", "live": f"/report/{sun.report_token}", "aisyah": main[1].partner_id.id, "brand": brand.id, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].id, "agreement": env["kol.agreement"].search([("partner_id", "=", main[1].partner_id.id)], limit=1).id,
+       "logins": {"new": "alyaglow@example.com", "dealer": asked[2].email, "pitcher": asked[0].email, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email, "offer": open_offer.partner_id.email, "asker": asker.partner_id.email, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email,
+                                                             "nurin": main[0].partner_id.email, "aisyah": main[1].partner_id.email, "jasmine": main[2].partner_id.email, "parcel": rest[0].partner_id.email}}
+with open(os.path.join(ROOT, "design/handbook/out/ids.json"), "w") as f:
+    json.dump(IDS, f, indent=1)
+(sun | balm).booking_ids.write({"free_until": fields.Datetime.now() - timedelta(days=9)})  # days() moves dates, not this moment
+print("asked for the job:", asked[:4], "| made:", IDS)
+done()
