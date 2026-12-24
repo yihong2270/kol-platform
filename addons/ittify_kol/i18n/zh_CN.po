@@ -8,6 +8,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "% of what you sell"
+msgstr "%（按你卖出的金额计算）"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
+msgid "% of what you sell with your own code, on top"
+msgstr "%（按你用专属码卖出的金额计算），另外付给你"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
+msgid "% of what you sell with your own code, on top of your price."
+msgstr "%（按你用专属码卖出的金额计算），在你的报价之外另算。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "% of what you usually get. With fewer, your fee goes down with them, never under"
 msgstr "%（以你平时的观看次数计算）。不足时，你的酬劳按比例减少，最低不少于"
@@ -27,8 +42,8 @@ msgstr "%(agency)s，代表 %(brand)s"
 #. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/agreements.py:0
-msgid "%(brand)s may run these posts as ads for %(days)s days, counted from the day the creator gives the code. Stories aren't included."
-msgstr "%(brand)s 可以把这些帖子作为广告投放 %(days)s 天，从创作者提供代码当天算起。不包括 Story。"
+msgid "%(brand)s may run these posts as ads for %(days)s days, counted from the day the creator gives the code. Stories and LIVEs aren't included."
+msgstr "%(brand)s 可以把这些帖子作为广告投放 %(days)s 天，从创作者提供代码当天算起。不包括 Story 和直播。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -93,6 +108,12 @@ msgstr "%s 条 Instagram 图片帖"
 #. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/stages.py:0
+msgid "%s TikTok LIVEs"
+msgstr "%s 场 TikTok 直播"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
 msgid "%s TikTok videos"
 msgstr "%s 条 TikTok 视频"
 
@@ -128,6 +149,12 @@ msgstr "%s想找你合作。"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/models/agreements.py:0
+msgid "%s can ask for one change."
+msgstr "%s 可以要求修改一次。"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "%s is required."
 msgstr "请填写%s。"
@@ -143,6 +170,12 @@ msgstr "%s 不是个人主页链接。请在应用中打开你的主页，点分
 #: code:addons/ittify_kol/models/leaving.py:0
 msgid "%s jobs that aren't finished and paid yet"
 msgstr "%s 份尚未完成并付款的工作"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/agreements.py:0
+msgid "%s may post it on its own accounts and website and run it as an ad, for one year from the day it has the video. The creator made it themselves, with nothing in it that belongs to somebody else."
+msgstr "%s 可以在自己的账号和网站上发布，也可以作为广告投放，为期一年，从收到视频当天算起。视频由创作者自己制作，其中没有属于他人的内容。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -188,6 +221,12 @@ msgstr "由 %s 寄给创作者。"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
+msgid "%s videos for the brand to post"
+msgstr "%s 条由品牌发布的视频"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/connect.py:0
 msgid "%s wasn't connected. Try again when you're ready."
 msgstr "%s 未连接。准备好后再试一次。"
@@ -217,6 +256,12 @@ msgid "%s%% of what wasn't paid yet is paid."
 msgstr "未支付的部分，支付其中的 %s%%。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/sales.py:0
+msgid "%s: commission"
+msgstr "%s：佣金"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "(new dates)"
 msgstr "（新日期）"
@@ -240,6 +285,11 @@ msgstr "，其中"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_reach
 msgid ", and one of them asked for you by name"
 msgstr "，其中一个品牌点名想找你"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid ", and paste its link here."
+msgstr "前开直播，并把链接贴在这里。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -278,6 +328,11 @@ msgstr "，付款日为每月"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid ", once they have your video."
+msgstr "付款，前提是他们已收到你的视频。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid ", once your insights are approved."
 msgstr "，数据截图通过审核后付款。"
 
@@ -285,6 +340,11 @@ msgstr "，数据截图通过审核后付款。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid ", or"
 msgstr "，否则"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.help_index
+msgid ", or ask us"
+msgstr "，或者直接问我们"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_gone
@@ -417,6 +477,11 @@ msgid ". Please don't post for it any more."
 msgstr "。请不要再为它发布内容。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code
+msgid ". Say it in your post and put it in the caption."
+msgstr "。请在帖子里说出来，也写进文案里。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
 msgid ". Send it today, so there's still time for them to look."
 msgstr "。请今天发送，让他们还有时间查看。"
@@ -442,6 +507,11 @@ msgid ". They have three days to say yes or ask for one change."
 msgstr "。他们有三天时间同意或要求修改一次。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
+msgid ". They post it themselves, so nothing goes up on your account."
+msgstr "。由他们自己发布，你的账号上不会出现任何内容。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid ". We answer within 21 days."
 msgstr "。我们会在 21 天内答复。"
@@ -457,9 +527,19 @@ msgid ". You can print it or save it."
 msgstr "。你可以打印或保存。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid ". You don't post it."
+msgstr "。你不用发布。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
 msgid ". You know which before you say yes."
 msgstr "付款。答应之前就知道是哪一天。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold
+msgid ". Your commission is on its way."
+msgstr "。你的佣金会付给你。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -510,6 +590,12 @@ msgstr "1 条 Story"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
+msgid "1 TikTok LIVE"
+msgstr "1 场 TikTok 直播"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/models/stages.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.brand_own_new model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
 msgid "1 TikTok video"
 msgstr "1 条 TikTok 视频"
@@ -531,6 +617,12 @@ msgstr "1 条 YouTube Short"
 #: code:addons/ittify_kol/models/stages.py:0
 msgid "1 YouTube video"
 msgstr "1 条 YouTube 视频"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_stage__length__h1
+msgid "1 hour"
+msgstr "1 小时"
 
 #. module: ittify_kol
 #. odoo-python
@@ -581,9 +673,27 @@ msgstr "1 条视频"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
+msgid "1 video for the brand to post"
+msgstr "1 条由品牌发布的视频"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/models/stages.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_stage__length__s15
 msgid "15 to 30 seconds"
 msgstr "15 到 30 秒"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_stage__length__h2
+msgid "2 hours"
+msgstr "2 小时"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_stage__length__h3
+msgid "3 hours"
+msgstr "3 小时"
 
 #. module: ittify_kol
 #. odoo-python
@@ -782,6 +892,11 @@ msgid "<span>Say yes.</span> <span>Or no.</span>"
 msgstr "<span>想接就接。</span> <span>不接也行。</span>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.brand_landing model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "<span>See it move</span><span hidden=\"hidden\">Keep it still</span>"
+msgstr "<span>看动画版</span><span hidden=\"hidden\">保持静止</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
 msgid "<span>Your posts.</span> <span>Your price.</span>"
 msgstr "<span>你的帖子。</span> <span>你定价格。</span>"
@@ -943,7 +1058,7 @@ msgstr "上班前的早晨"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/portal.py:0
+#: code:addons/ittify_kol/controllers/portal.py:0 code:addons/ittify_kol/controllers/stages.py:0 code:addons/ittify_kol/controllers/talk.py:0
 msgid "A phone number, email or price was taken out."
 msgstr "电话号码、电邮或价格已被隐去。"
 
@@ -1163,6 +1278,11 @@ msgid "All insights received and checked."
 msgstr "所有数据截图已收到并审核。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.help_end
+msgid "All of it as a PDF"
+msgstr "全部内容（PDF）"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
 msgid "All time:"
 msgstr "累计："
@@ -1176,6 +1296,11 @@ msgstr "需要密钥的应用"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "An offer says what to make, when, what you get and what kind of brand it is. You can ask first, and you can always say no."
 msgstr "邀约会写明要做什么、什么时候、你能得到多少，以及是哪类品牌。你可以先提问，也随时可以拒绝。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_phone
+msgid "Android"
+msgstr "Android"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_script model_terms:ir.ui.view,arch_db:ittify_kol.script_list
@@ -1548,6 +1673,18 @@ msgid "Comments"
 msgstr "评论"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/agreements.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.brief_view model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
+msgid "Commission"
+msgstr "佣金"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/sales.py:0
+msgid "Commission on what you sold"
+msgstr "销售佣金"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
 msgid "Confirm your email"
 msgstr "确认你的电邮"
@@ -1595,8 +1732,8 @@ msgstr "创作者登录"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
-msgid "Creators: your name, email, phone, profile links, prices, posts and results, drafts, scripts you write here, what you never promote, contracts you tell us about, IC number, bank account, and a delivery address when a brand sends you something."
-msgstr "创作者：你的姓名、电邮、电话、主页链接、价格、帖子和数据、草稿、你在这里写的脚本、你从不推广的内容、你告诉我们的合约、身份证号码、银行账户，以及品牌寄东西给你时的收件地址。"
+msgid "Creators: your name, email, phone, profile links, prices, posts and results, drafts and videos you send here, a code a brand gives you and what was sold with it, scripts you write here, what you never promote, contracts you tell us about, IC number, bank account, and a delivery address when a brand sends you something."
+msgstr "创作者：你的姓名、电邮、电话、主页链接、价格、帖子和数据、你在这里发送的草稿和视频、品牌给你的专属码以及用它卖出的金额、你在这里写的脚本、你从不推广的内容、你告诉我们的合约、身份证号码、银行账户，以及品牌寄东西给你时的收件地址。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
@@ -1738,8 +1875,8 @@ msgstr "需要草稿"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
-msgid "Drafts: a month after the stage they were for. Delivery addresses: six weeks after the campaign."
-msgstr "草稿：所属阶段结束后一个月。收货地址：活动结束后六周。"
+msgid "Drafts: a month after the stage they were for. Videos a brand posts itself: 90 days after it has them. Delivery addresses: six weeks after the campaign."
+msgstr "草稿：所属阶段结束后一个月。由品牌自己发布的视频：品牌收到后 90 天。收货地址：活动结束后六周。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_queue model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
@@ -1802,8 +1939,8 @@ msgstr "日期和酬劳都写得清清楚楚。"
 #. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/agreements.py:0
-msgid "Every post stays up for %s days or longer. Stories aren't included."
-msgstr "每条帖子保留 %s 天或更久。不包括 Story。"
+msgid "Every post stays up for %s days or longer. Stories and LIVEs aren't included."
+msgstr "每条帖子保留 %s 天或更久。不包括 Story 和直播。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -1861,6 +1998,11 @@ msgid "Fill in followers, usual views and your price for @%s."
 msgstr "请填写 @%s 的粉丝数、平均观看数和报价。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
+msgid "Film between"
+msgstr "拍摄时间"
+
+#. module: ittify_kol
 #: model:kol.niche,name:ittify_kol.niche_finance
 msgid "Finance"
 msgstr "理财"
@@ -1914,6 +2056,11 @@ msgstr "创作者"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "For the first part, and"
 msgstr "付第一部分，"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "For you"
+msgstr "你得到"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot
@@ -2004,7 +2151,22 @@ msgid "Go back, reload the page and try again."
 msgstr "请返回，刷新页面后再试一次。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "Go live"
+msgstr "开直播"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
+msgid "Go live between"
+msgstr "直播时间"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "Go live by"
+msgstr "请在"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.help_topic model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "Good to know"
 msgstr "请留意"
 
@@ -2036,6 +2198,12 @@ msgid "Have a login already?"
 msgstr "已有账号？"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/help.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_me model_terms:ir.ui.view,arch_db:ittify_kol.creator_foot model_terms:ir.ui.view,arch_db:ittify_kol.help_index model_terms:ir.ui.view,arch_db:ittify_kol.help_topic model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Help"
+msgstr "帮助"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_brand_invite model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_reach model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
 msgid "Hi"
 msgstr "你好，"
@@ -2048,7 +2216,7 @@ msgstr "你好 %(name)s，我是吉隆坡 InstaKOL 的 %(me)s。"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/app.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_numbers model_terms:ir.ui.view,arch_db:ittify_kol.app_queue model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
+#: code:addons/ittify_kol/controllers/app.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_numbers model_terms:ir.ui.view,arch_db:ittify_kol.app_queue model_terms:ir.ui.view,arch_db:ittify_kol.portal_home model_terms:ir.ui.view,arch_db:ittify_kol.portal_shared
 msgid "Home"
 msgstr "首页"
 
@@ -2182,6 +2350,11 @@ msgstr "如果你用 TikTok、Instagram 或 YouTube 登录"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "In TikTok Studio, open LIVE, tap the one you did and screenshot its numbers."
+msgstr "打开 TikTok Studio 里的 LIVE，点开你的那一场，截图数据。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "In YouTube Studio, open the video's Analytics and screenshot Overview and Reach."
 msgstr "在 YouTube Studio 打开该视频的 Analytics，截取 Overview 和 Reach 页面。"
 
@@ -2217,7 +2390,7 @@ msgid "InstaKOL does, by bank transfer. You never have to chase a brand."
 msgstr "InstaKOL 直接银行转账给你。你不用追着品牌要钱。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.help_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
 msgid "InstaKOL home"
 msgstr "InstaKOL 首页"
 
@@ -2225,6 +2398,11 @@ msgstr "InstaKOL 首页"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_brand model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "InstaKOL is run by"
 msgstr "InstaKOL 由"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_phone
+msgid "InstaKOL on your phone"
+msgstr "把 InstaKOL 放到手机上"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_foot
@@ -2280,8 +2458,8 @@ msgstr "帖子不见了。请重新放上，或贴上新链接。恢复之前，
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
-msgid "It may not use your face, voice or post anywhere else without asking you."
-msgstr "未经你同意，品牌不得在其他地方使用你的肖像、声音或帖子。"
+msgid "It may not use your face, voice or post anywhere else without asking you. Only a video you made for the brand to post itself is different: see Your posts."
+msgstr "未经你同意，品牌不得在其他地方使用你的肖像、声音或帖子。只有你拍给品牌自己发布的视频例外，见“你的帖子”。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -2423,11 +2601,6 @@ msgid "Just one reminder, in case the first email got lost."
 msgstr "只提醒这一次，怕你没看到上一封电邮。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
-msgid "Keep it still"
-msgstr "保持静止"
-
-#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Keep it to yourself, also if you hand it back."
 msgstr "请保密，就算退回也一样。"
@@ -2454,8 +2627,20 @@ msgid "Keep what you read about a job to yourself until your post is up, also wh
 msgstr "在你的帖子发布之前，请不要透露工作内容，退回之后也一样。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__live
+msgid "LIVE"
+msgstr "直播"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "LIVE, one hour"
+msgstr "直播，一小时"
+
+#. module: ittify_kol
 #. odoo-javascript
-#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model:ir.model.fields,field_description:ittify_kol.field_kol_brand_creator__language model_terms:ir.ui.view,arch_db:ittify_kol.app_reach model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.never_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome model_terms:ir.ui.view,arch_db:ittify_kol.portal_script model_terms:ir.ui.view,arch_db:ittify_kol.script_list model_terms:ir.ui.view,arch_db:ittify_kol.terms_page model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_search
+#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model:ir.model.fields,field_description:ittify_kol.field_kol_brand_creator__language model_terms:ir.ui.view,arch_db:ittify_kol.app_reach model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.help_top model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.never_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome model_terms:ir.ui.view,arch_db:ittify_kol.portal_script model_terms:ir.ui.view,arch_db:ittify_kol.script_list model_terms:ir.ui.view,arch_db:ittify_kol.terms_page model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_search
 msgid "Language"
 msgstr "语言"
 
@@ -2503,6 +2688,18 @@ msgid "Link to your profile"
 msgstr "个人主页链接"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/agreements.py:0
+msgid "Live between %(first)s and %(last)s."
+msgstr "直播时间：%(first)s 至 %(last)s。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/agreements.py:0
+msgid "Live on %s."
+msgstr "直播日期：%s。"
+
+#. module: ittify_kol
 #: model:kol.touchy,name:ittify_kol.touchy_money
 msgid "Loans or investing"
 msgstr "贷款或投资"
@@ -2543,7 +2740,7 @@ msgid "Made from the brief. Nobody else sees it."
 msgstr "根据简报写成，只有你看得到。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.help_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
 msgid "Main"
 msgstr "主要"
 
@@ -2574,6 +2771,11 @@ msgstr "改好后就可以发布。也可以先发送新版本，让他们看过
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer
+msgid "Make the change and send it again within a week. That was their one round of changes."
+msgstr "请修改并在一周内重新发送。他们只能要求修改一次，这次已经用掉了。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer
 msgid "Make the change, send it again if you like, and post it by"
 msgstr "请修改，需要的话可以再发一次，并在此日期前发布："
 
@@ -2586,6 +2788,11 @@ msgstr "由你本人按自己的风格制作，并遵循简报。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "Mark it as a paid partnership in the app. It has to be clear that it's sponsored."
 msgstr "在应用中标记为付费合作，必须清楚表明是赞助内容。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_open
+msgid "Mark it as a paid partnership, and paste the link in your portal while you're live."
+msgstr "请标注为付费合作，并在直播时把链接贴到你的页面上。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_open
@@ -2631,6 +2838,11 @@ msgstr "奶茶"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home model_terms:ir.ui.view,arch_db:ittify_kol.portal_money model_terms:ir.ui.view,arch_db:ittify_kol.view_kol_campaign_form
 msgid "Money"
 msgstr "收入"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.help_topic
+msgid "More help"
+msgstr "更多帮助"
 
 #. module: ittify_kol
 #. odoo-python
@@ -2776,6 +2988,12 @@ msgid "No draft needed. Post it when its day comes."
 msgstr "不需要草稿。到日子直接发布就行。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/phone.py:0
+msgid "No job is waiting for a link right now."
+msgstr "目前没有工作在等链接。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "No longer part of this job:"
 msgstr "已不属于这份工作："
@@ -2818,6 +3036,12 @@ msgstr "不接这一类的其他品牌"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
 msgid "No pitching, no chasing."
 msgstr "不用自荐，不用追单。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
+msgid "No results needed. Nothing goes up on your account."
+msgstr "不需要数据。你的账号上不会出现任何内容。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -2906,10 +3130,21 @@ msgid "Noted. We told them it's not for you."
 msgstr "收到。我们已告诉对方这个不适合你。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.help_index
+msgid "Nothing about that. Try another word"
+msgstr "没有找到相关内容。换个词试试"
+
+#. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/brands.py:0 code:addons/ittify_kol/controllers/cases.py:0 code:addons/ittify_kol/controllers/company.py:0 code:addons/ittify_kol/controllers/deals.py:0 code:addons/ittify_kol/controllers/join.py:0 code:addons/ittify_kol/controllers/rosters.py:0 code:addons/ittify_kol/controllers/writer.py:0
+#: code:addons/ittify_kol/controllers/brands.py:0 code:addons/ittify_kol/controllers/cases.py:0 code:addons/ittify_kol/controllers/company.py:0 code:addons/ittify_kol/controllers/deals.py:0 code:addons/ittify_kol/controllers/join.py:0 code:addons/ittify_kol/controllers/rosters.py:0 code:addons/ittify_kol/controllers/sales.py:0 code:addons/ittify_kol/controllers/writer.py:0
 msgid "Nothing changed."
 msgstr "没有更改。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
+msgid "Nothing goes up on your account."
+msgstr "你的账号上不会出现任何内容。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -3034,6 +3269,22 @@ msgid "On the way"
 msgstr "待付款"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/agreements.py:0
+msgid "On top of the fee, %(share)s%% of what is sold with the creator's own code, for sales until %(day)s. %(brand)s types what was sold. It's paid on a fixed pay day after %(brand)s has paid it."
+msgstr "在酬劳之外，按用创作者专属码卖出金额的 %(share)s%% 计算，截至 %(day)s。由 %(brand)s 填写卖出的金额。%(brand)s 付款后，在固定的付款日支付。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "On top of your fee you get"
+msgstr "除了酬劳，你还会得到"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "On top of your fee. You get a code of your own for their shop"
+msgstr "在酬劳之外另算。你会有一个他们商店的专属码"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.account
 msgid "On. You need your phone to sign in."
 msgstr "已开启。登录时需要你的手机。"
@@ -3117,9 +3368,14 @@ msgid "Open it and say yes in YouTube Studio."
 msgstr "打开邮件，在 YouTube Studio 中同意。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_moved model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_short model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_moved model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_short model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views
 msgid "Open the job"
 msgstr "打开这份工作"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_phone
+msgid "Open the menu of Chrome, tap Add to Home screen, then Install. After that InstaKOL is in the list when you tap Share on a post."
+msgstr "打开 Chrome 的菜单，选“添加到主屏幕”，再点“安装”。之后点帖子的“分享”，列表里就会有 InstaKOL。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -3155,6 +3411,11 @@ msgstr "在 TikTok 打开视频，点击三个点。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "Open the video, tap More data (or the three dots, then Analytics), and screenshot Overview and Viewers."
 msgstr "打开视频，点击 More data（或三个点，再点 Analytics），截取 Overview 和 Viewers 页面。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_phone
+msgid "Open this page in Safari, tap Share, then Add to Home Screen."
+msgstr "用 Safari 打开这个页面，点“分享”，再选“添加到主屏幕”。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -3282,6 +3543,11 @@ msgid "Password changed. Other devices are signed out."
 msgstr "密码已更改，其他设备已退出登录。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "Paste its link here while you're live."
+msgstr "请在直播时把链接贴在这里。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_ad
 msgid "Paste the code"
 msgstr "粘贴代码"
@@ -3290,6 +3556,11 @@ msgstr "粘贴代码"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_link
 msgid "Paste the link to the next one"
 msgstr "贴上下一篇的链接"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_link
+msgid "Paste the link to your LIVE"
+msgstr "粘贴你的直播链接"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_link
@@ -3348,6 +3619,11 @@ msgstr "付款记录和你同意过的内容：七年，供税务机关查核。
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
 msgid "Payments for your campaigns will show here."
 msgstr "你的活动收入会显示在这里。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold
+msgid "People bought for RM"
+msgstr "已卖出 RM"
 
 #. module: ittify_kol
 #. odoo-python
@@ -3544,6 +3820,16 @@ msgid "Put it back, or paste its new link. Your payment waits until it's there."
 msgstr "请重新放上，或贴上新链接。恢复之前，付款先暂停。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_phone
+msgid "Put it on my phone"
+msgstr "放到我的手机上"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_phone
+msgid "Put it on your home screen and it opens like an app."
+msgstr "把它添加到主屏幕，打开时就像应用一样。"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/portal.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_gone
 msgid "Put it right"
@@ -3642,7 +3928,7 @@ msgid "Running shoes"
 msgstr "跑鞋"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_settings model_terms:ir.ui.view,arch_db:ittify_kol.brand_calendar model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_company model_terms:ir.ui.view,arch_db:ittify_kol.brand_creator model_terms:ir.ui.view,arch_db:ittify_kol.brand_house model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.brand_person model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.portal_script model_terms:ir.ui.view,arch_db:ittify_kol.script_list
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_settings model_terms:ir.ui.view,arch_db:ittify_kol.brand_calendar model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_company model_terms:ir.ui.view,arch_db:ittify_kol.brand_creator model_terms:ir.ui.view,arch_db:ittify_kol.brand_house model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.brand_person model_terms:ir.ui.view,arch_db:ittify_kol.brand_sales_form model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.portal_script model_terms:ir.ui.view,arch_db:ittify_kol.script_list
 msgid "Save"
 msgstr "保存"
 
@@ -3787,14 +4073,19 @@ msgid "Script"
 msgstr "脚本"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_brands model_terms:ir.ui.view,arch_db:ittify_kol.app_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.app_creators model_terms:ir.ui.view,arch_db:ittify_kol.app_find model_terms:ir.ui.view,arch_db:ittify_kol.help_index
+msgid "Search"
+msgstr "搜索"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_deals
 msgid "See all deals"
 msgstr "查看所有合作"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
-msgid "See it move"
-msgstr "看动画版"
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold
+msgid "See my money"
+msgstr "查看我的收入"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_paid
@@ -3897,9 +4188,20 @@ msgid "Send clearer screenshots"
 msgstr "请提交更清晰的截图"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due model_terms:ir.ui.view,arch_db:ittify_kol.portal_home model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_home model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "Send it by"
 msgstr "请在此日期前发送："
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
+msgid "Send it on the job's page by %s. They post it, not you."
+msgstr "请在 %s 前在这份工作的页面上发送。由他们发布，不是你。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
+msgid "Send it today. Without it the job closes and isn't paid."
+msgstr "请今天发送，否则这份工作会关闭，不会付款。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -3911,6 +4213,12 @@ msgstr "发送我的草稿"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "Send my price"
 msgstr "发送我的报价"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due model_terms:ir.ui.view,arch_db:ittify_kol.portal_draft
+msgid "Send my video"
+msgstr "发送我的视频"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -3928,6 +4236,11 @@ msgid "Send the changed one"
 msgstr "发送修改后的版本"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "Send the changed one and this job is done."
+msgstr "发送修改后的视频，这份工作就完成了。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
 msgid "Send the link again"
 msgstr "重新发送链接"
@@ -3942,6 +4255,23 @@ msgstr "发送草稿：%s"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_insight_request
 msgid "Send your insights"
 msgstr "发送你的数据"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Send your video by"
+msgstr "请在此日期前发送视频："
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Send your video: %s"
+msgstr "请发送你的视频：%s"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/agreements.py:0
+msgid "Sent to %(brand)s by %(day)s. The creator doesn't post it."
+msgstr "%(day)s 前发送给 %(brand)s。创作者不发布。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -4017,7 +4347,7 @@ msgid "Show that your accounts are yours"
 msgstr "证明账号是你的"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.auth_side model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.door model_terms:ir.ui.view,arch_db:ittify_kol.door_choose model_terms:ir.ui.view,arch_db:ittify_kol.door_email model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.login_instakol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.auth_side model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.door model_terms:ir.ui.view,arch_db:ittify_kol.door_choose model_terms:ir.ui.view,arch_db:ittify_kol.door_email model_terms:ir.ui.view,arch_db:ittify_kol.help_top model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.login_instakol
 msgid "Sign in"
 msgstr "登录"
 
@@ -4058,7 +4388,7 @@ msgid "Six-digit code"
 msgstr "六位数代码"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.help_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
 msgid "Skip to content"
 msgstr "跳到正文"
 
@@ -4076,6 +4406,11 @@ msgstr "请慢一点"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views
 msgid "So this job pays"
 msgstr "所以这份工作支付"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "Sold so far"
+msgstr "目前卖出"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
@@ -4146,6 +4481,11 @@ msgid "Step #{min(len([m for m in marks if m == 'is-done']) + 1, len(marks))} of
 msgstr "第 #{min(len([m for m in marks if m == 'is-done']) + 1, len(marks))} 步，共 #{len(marks)} 步"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.help_end
+msgid "Still stuck?"
+msgstr "还没解决？"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deals
 msgid "Stop these emails"
 msgstr "停止发送"
@@ -4190,6 +4530,11 @@ msgstr "点击 Ad settings，打开 Ad authorization。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_ad
 msgid "Tap Partnership label &amp; ads."
 msgstr "点击 Partnership label &amp; ads。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_link
+msgid "Tap Share in your LIVE, then Copy link. Over already? The link to your profile is fine."
+msgstr "在直播里点“分享”，再点“复制链接”。已经结束了？贴你主页的链接也可以。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_choose
@@ -4295,6 +4640,12 @@ msgstr "电邮格式不正确。"
 #. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/post.py:0
+msgid "That isn't a TikTok LIVE. Tap Share in your LIVE, then Copy link."
+msgstr "这不是 TikTok 直播的链接。请在直播里点“分享”，再点“复制链接”。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
 msgid "That isn't a link from Instagram, TikTok, YouTube, Facebook or XiaoHongShu. On the post, tap Share, then Copy link."
 msgstr "这不是 Instagram、TikTok、YouTube、Facebook 或小红书的链接。请在帖子上点分享，再点复制链接。"
 
@@ -4339,6 +4690,11 @@ msgstr "这篇帖子已不在这里。"
 #: code:addons/ittify_kol/models/workspace.py:0
 msgid "That profile already belongs to someone. Write to us and we'll sort it out."
 msgstr "该资料已属于其他人。请联系我们处理。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer
+msgid "That was all of it: you don't post anything."
+msgstr "这样就完成了，你不用发布任何内容。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -4421,6 +4777,17 @@ msgstr "品牌还没看过这篇的草稿，我们的团队会先查看。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
 msgid "The brand is looking at your draft"
 msgstr "品牌正在看你的草稿"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
+msgid "The brand posts the video itself, for up to a year"
+msgstr "视频由品牌自己发布，最长一年"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/drafts.py:0
+msgid "The brand posts this one itself. Send your video here instead of a link."
+msgstr "这条由品牌自己发布。请在这里发送视频，不用贴链接。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -4625,6 +4992,12 @@ msgstr "之后你有 %s 小时可以退回，对你没有影响。"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/controllers/phone.py:0
+msgid "There's no link to a post in what you shared."
+msgstr "你分享的内容里没有帖子链接。"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/models/helper.py:0 code:addons/ittify_kol/models/questions.py:0
 msgid "There's nothing to send for this one."
 msgstr "这份工作不需要寄东西。"
@@ -4703,6 +5076,11 @@ msgid "They pay you directly."
 msgstr "对方直接付款给你。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "They post it, not you. They can ask for one change"
+msgstr "由他们发布，不是你。他们可以要求修改一次"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "They said yes."
 msgstr "他们同意了。"
@@ -4733,6 +5111,11 @@ msgstr "你答应之后，他们会寄给你。寄出后，工作页面会显示
 #: code:addons/ittify_kol/models/cases.py:0
 msgid "They told us it's settled, so nothing changes."
 msgstr "对方告诉我们已经解决，所以一切不变。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer
+msgid "They took your video"
+msgstr "他们收下了你的视频"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -4867,6 +5250,16 @@ msgstr "我们只提醒这一次。"
 #: code:addons/ittify_kol/controllers/brand.py:0 code:addons/ittify_kol/controllers/connect.py:0 code:addons/ittify_kol/controllers/doors.py:0 code:addons/ittify_kol/controllers/join.py:0 code:addons/ittify_kol/controllers/reset.py:0
 msgid "Tick the box to show you're a person, then try again."
 msgstr "请勾选方框证明你是真人，然后重试。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
+msgid "Time to film"
+msgstr "该拍视频了"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_open
+msgid "Time to go live"
+msgstr "该开直播了"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
@@ -5083,6 +5476,12 @@ msgstr "验证你的账号"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Video a brand posts"
+msgstr "由品牌发布的视频"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/app.py:0 code:addons/ittify_kol/controllers/tracking.py:0 code:addons/ittify_kol/models/agreements.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_booking__total_views model:ir.model.fields,field_description:ittify_kol.field_kol_campaign__total_views model:ir.model.fields,field_description:ittify_kol.field_kol_content__views model:ir.model.fields,field_description:ittify_kol.field_kol_metric_snapshot__views model:ir.model.fields,field_description:ittify_kol.field_kol_post__views model:ir.model.fields,field_description:ittify_kol.field_kol_report_campaign__views model:ir.model.fields,field_description:ittify_kol.field_kol_report_post__views model:ir.model.fields,field_description:ittify_kol.field_kol_submission__views model_terms:ir.ui.view,arch_db:ittify_kol.account_story model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_numbers model_terms:ir.ui.view,arch_db:ittify_kol.brand_company model_terms:ir.ui.view,arch_db:ittify_kol.brand_house model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal model_terms:ir.ui.view,arch_db:ittify_kol.view_kol_campaign_form model_terms:ir.ui.view,arch_db:ittify_kol.view_kol_submission_form
 msgid "Views"
 msgstr "观看次数"
@@ -5200,6 +5599,11 @@ msgid "We didn't get your post"
 msgstr "我们没有收到你的帖子"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed
+msgid "We didn't get your video"
+msgstr "我们没有收到你的视频"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_post_reminder
 msgid "We don't have your post link for"
 msgstr "我们还没收到你的帖子链接，活动："
@@ -5258,6 +5662,11 @@ msgid "We need your IC and bank account before we can pay you."
 msgstr "我们需要你的身份证和银行账户才能付款。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold
+msgid "We pay it on"
+msgstr "付款日："
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
 msgid "We pay to your"
 msgstr "我们会付款至你的"
@@ -5266,6 +5675,11 @@ msgstr "我们会付款至你的"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "We pay you"
 msgstr "我们会付给你"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer
+msgid "We pay you on"
+msgstr "付款日："
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
@@ -5502,8 +5916,18 @@ msgstr "如果邀约要求不接竞品，在写明的日期之前，请不要推
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
+msgid "When the offer has a commission, you get your share of what is sold with your own code until 30 days after the last day to post. The brand types what was sold, you see it, and we pay you on the next pay day after the brand has paid."
+msgstr "如果邀约里有佣金，在最后发布日之后的 30 天内，用你的专属码卖出的金额，你都能得到你的那一份。品牌填写卖出的金额，你看得到，品牌付款后，我们会在下一个付款日付给你。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "When the offer promises views and your post has fewer on its day, it gets a second week. What is still missing comes off your fee, never more than the offer says."
 msgstr "如果邀约承诺了观看次数，而你的帖子当天不足，会多给一周时间。仍不足的部分从酬劳中扣除，但不会超过邀约写明的限度。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
+msgid "When the offer says the brand posts the video itself, you send the video and don't post it. The brand may use it on its own accounts and website and in its ads for one year. Everything in it, the music too, has to be yours to give."
+msgstr "如果邀约写明由品牌自己发布视频，你只要把视频发过来，不用发布。品牌可以在自己的账号、网站和广告里使用它，为期一年。视频里的一切，包括音乐，都必须是你有权提供的。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -5519,6 +5943,11 @@ msgstr "产品寄到哪里？"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "Where to find your insights"
 msgstr "在哪里查看数据"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_shared
+msgid "Which job is this post for?"
+msgstr "这条帖子是哪份工作的？"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
@@ -5569,6 +5998,12 @@ msgstr "谁能看到"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "Whoever has the link to a list of creators sees their names, public profiles and public numbers."
 msgstr "拿到创作者名单链接的人，能看到他们的名字、公开主页和公开数据。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/agreements.py:0
+msgid "Whose video it is"
+msgstr "视频归谁使用"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
@@ -5731,6 +6166,12 @@ msgstr "可以，他们能投放 %s 天广告。你的价格已包括这一项�
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
+msgid "Yes. They may post it themselves, use it on their website and run it as an ad, for a year."
+msgstr "可以。他们可以自己发布、放在网站上，也可以作为广告投放，为期一年。"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/models/helper.py:0 code:addons/ittify_kol/models/questions.py:0
 msgid "Yes. This job doesn't keep you from working with others."
 msgstr "可以。这份工作不影响你和其他品牌合作。"
@@ -5766,7 +6207,12 @@ msgid "You don't have to give us any of it. But without an email there is no log
 msgstr "你可以不提供这些资料。但没有电邮就无法登录，没有身份证号码和银行账户我们就无法付款给你。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "You film it,"
+msgstr "你来拍，"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "You get"
 msgstr "你的酬劳"
 
@@ -5791,7 +6237,7 @@ msgid "You get this because you joined InstaKOL as a creator. Questions? Reply t
 msgstr "你收到此电邮，是因为你以创作者身份加入了 InstaKOL。有疑问？请回复此电邮。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_insight_request model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_ad_code model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_case model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_gone model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_message model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_moved model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_open model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_paid model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_short model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_wished model_terms:ir.ui.view,arch_db:ittify_kol.mail_post_reminder
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_insight_request model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_ad_code model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_case model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_gone model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_message model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_moved model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_open model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_paid model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_short model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_wished model_terms:ir.ui.view,arch_db:ittify_kol.mail_post_reminder
 msgid "You get this because you work with InstaKOL as a creator. Questions? Reply to this email."
 msgstr "你收到此电邮，是因为你是与 InstaKOL 合作的创作者。有疑问？请回复此电邮。"
 
@@ -5805,6 +6251,11 @@ msgstr "登录信息有变动时都会收到此电邮，无法关闭。"
 #: code:addons/ittify_kol/controllers/talk.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "You get your jobs on WhatsApp too."
 msgstr "你也会在 WhatsApp 收到工作通知。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "You go live"
+msgstr "直播时间"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
@@ -5895,6 +6346,17 @@ msgstr "你一答应，就能看到是谁。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
 msgid "You see who it is, and the whole brief, right after your yes. If it isn't for you, you have a day to hand it back."
 msgstr "答应后马上就能看到是谁，以及完整的资料。不适合的话，你有一天时间可以退回。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
+msgid "You send it"
+msgstr "发送时间"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/stages.py:0
+msgid "You send the video on the job's page. They post it, not you."
+msgstr "你在这份工作的页面上发送视频。由他们发布，不是你。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.join_page
@@ -6058,6 +6520,16 @@ msgstr "你的活动"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_draft
 msgid "Your caption (optional)"
 msgstr "你的文案（选填）"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "Your code"
+msgstr "你的专属码"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code
+msgid "Your code:"
+msgstr "你的专属码："
 
 #. module: ittify_kol
 #: model:mail.template,subject:ittify_kol.mail_template_kol_draft_due
@@ -6236,6 +6708,16 @@ msgstr "你平时的报价："
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "Your video"
+msgstr "你的视频"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
+msgid "Your video is late"
+msgstr "你的视频迟了"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "Your views are counted again on"
 msgstr "我们会再统计一次观看次数："
 
@@ -6313,6 +6795,11 @@ msgstr "点名想找你。告诉他们你想要的价格。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
 msgid "before it goes up:"
 msgstr "，内容："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "between"
+msgstr "时间："
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -6415,6 +6902,11 @@ msgid "files,"
 msgstr "个文件，每个不超过"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel
+msgid "film your video."
+msgstr "拍你的视频。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_brand_paid model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_paid model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "for"
 msgstr "，内容："
@@ -6435,14 +6927,29 @@ msgid "for the last. Each once its results are approved"
 msgstr "付最后一部分。每部分都在数据通过审核后付款"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold
+msgid "for what you sold"
+msgstr "是你的销售佣金"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_reach
 msgid "from InstaKOL in Kuala Lumpur. Brands in Malaysia book creators through us"
 msgstr "，来自吉隆坡的 InstaKOL。马来西亚的品牌通过我们找创作者合作"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed
+msgid "from you, so it's closed and won't be paid."
+msgstr "，因此已关闭，不会付款。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_brand_invite
 msgid "gave us your email. Not you, or not interested? Ignore it and nothing happens."
 msgstr "把你的电邮给了我们。不是你，或不感兴趣？忽略即可。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "gives you the code here."
+msgstr "会在这里给你专属码。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views
@@ -6453,6 +6960,11 @@ msgstr "获得"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot
 msgid "has an account, a link is on its way. It works for four hours."
 msgstr "有账号，链接正在发送，四小时内有效。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "has it since"
+msgstr "已收到，日期："
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel
@@ -6478,6 +6990,11 @@ msgstr "小时考虑。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "hours to hand it back without it counting against you, three times in 90 days."
 msgstr "小时可以退回，不影响你的记录，90 天内最多三次。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_phone
+msgid "iPhone"
+msgstr "iPhone"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -6506,8 +7023,8 @@ msgstr "已确认。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed
-msgid "is over and there was no post link from you, so it's closed and won't be paid."
-msgstr "的发布时间已过，我们没有收到你的帖子链接，因此已关闭，不会付款。"
+msgid "is over and there was no"
+msgstr "的时间已过，我们没有收到你的"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.talk_thread
@@ -6525,9 +7042,19 @@ msgid "is waiting for you."
 msgstr "正在等你。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
+msgid "is waiting for your video for"
+msgstr "正在等你的视频，用于"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled
 msgid "is withdrawn, so there's nothing to answer any more."
 msgstr "已撤回，不用再回复。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "is yours, on top of your fee."
+msgstr "）归你，在酬劳之外另算。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -6560,7 +7087,8 @@ msgid "less."
 msgstr "。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+#. odoo-python
+#: code:addons/ittify_kol/models/submission.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "likes"
 msgstr "点赞"
 
@@ -6573,6 +7101,11 @@ msgstr "个链接，活动："
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer
 msgid "looked at your draft for"
 msgstr "看了你的草稿，活动："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code
+msgid "made a code of your own for"
+msgstr "为你准备了专属码，用于"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel
@@ -6629,6 +7162,16 @@ msgstr "（当日版本）"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "of the month."
 msgstr "日。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "of what is sold with it until"
+msgstr "（按用它卖出的金额计算，截至"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "of what is sold with your own code."
+msgstr "（按用你的专属码卖出的金额计算）。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -6714,9 +7257,19 @@ msgid "post by"
 msgstr "在此日期前发布："
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed
+msgid "post link"
+msgstr "帖子链接"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_short
 msgid "posts for"
 msgstr "篇帖子，活动："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+msgid "posts it. Nothing goes up on your account."
+msgstr "来发布。你的账号上不会出现任何内容。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.account model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
@@ -6801,19 +7354,25 @@ msgid "today or yesterday. It was meant to stay up for"
 msgstr "（昨天和今天都没看到）。它应该保留"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_sale
+msgid "types this. It goes to your next pay day once they've paid it. Doesn't look right? Report it below."
+msgstr "填写这个数字。他们付款后，会在你的下一个付款日付给你。觉得不对？请在下面反映。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "us"
 msgstr "我们"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/models/post.py:0
+#: code:addons/ittify_kol/models/post.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed
 msgid "video"
 msgstr "视频"
 
 #. module: ittify_kol
 #. odoo-javascript
-#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_estimate_bar model_terms:ir.ui.view,arch_db:ittify_kol.brand_home model_terms:ir.ui.view,arch_db:ittify_kol.brand_house model_terms:ir.ui.view,arch_db:ittify_kol.brand_job model_terms:ir.ui.view,arch_db:ittify_kol.brand_landing model_terms:ir.ui.view,arch_db:ittify_kol.landing_pile model_terms:ir.ui.view,arch_db:ittify_kol.portal_job model_terms:ir.ui.view,arch_db:ittify_kol.stage_far
+#. odoo-python
+#: code:addons/ittify_kol/models/submission.py:0 code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_estimate_bar model_terms:ir.ui.view,arch_db:ittify_kol.brand_home model_terms:ir.ui.view,arch_db:ittify_kol.brand_house model_terms:ir.ui.view,arch_db:ittify_kol.brand_job model_terms:ir.ui.view,arch_db:ittify_kol.brand_landing model_terms:ir.ui.view,arch_db:ittify_kol.landing_pile model_terms:ir.ui.view,arch_db:ittify_kol.portal_job model_terms:ir.ui.view,arch_db:ittify_kol.stage_far
 msgid "views"
 msgstr "观看"
 
@@ -6867,6 +7426,11 @@ msgstr "我们寻找马来西亚创作者时找到的资料"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_parcel
 msgid "will send it to:"
 msgstr "会寄到："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold
+msgid "with your code"
+msgstr "，用的是你的专属码"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking

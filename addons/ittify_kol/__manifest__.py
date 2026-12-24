@@ -35,6 +35,8 @@
         "views/overview_views.xml",
         "views/settings_views.xml",
         "views/menus.xml",
+        "views/phone_templates.xml",
+        "views/help_templates.xml",
         "views/portal_templates.xml",
         "views/practice_templates.xml",
         "views/join_templates.xml",
@@ -69,6 +71,7 @@
             "ittify_kol/static/src/portal/calendar.scss",
             "ittify_kol/static/src/portal/app.scss",
             "ittify_kol/static/src/portal/auth.scss",
+            "ittify_kol/static/src/portal/help.scss",
         ],
         "web.assets_frontend": ["ittify_kol/static/src/scss/frontend.scss"],
         "web.assets_backend": [

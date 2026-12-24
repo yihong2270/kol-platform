@@ -145,6 +145,7 @@ AFTER = whole("Ask creators for their results this many days after each post, 1 
 ADS = whole("The company may run the posts as ads for this many days: 30 or 60. It adds to each creator's price, except for Stories and LIVEs", enum=[30, 60])
 STAY = whole("Posts stay up for at least this many days. Usual: 30", enum=[30, 90, 365])
 QUIET = whole("Creators promote no competitor until this many days after their last post. It adds to each creator's price", enum=[14, 30, 60])
+SHARE = whole("A commission on top of the price: % of what is sold with each creator's own code. The brand gives the codes, types what was sold and pays it on the campaign's page", enum=[5, 10, 15, 20])
 LONG = {"15-30s": "s15", "30-60s": "s30", "1-3min": "s60", "3-8min": "l3", "8-15min": "l8", "over 15min": "l15", "1 photo": "p1", "3-5 photos": "p3", "6-10 photos": "p6", "1 hour": "h1", "2 hours": "h2", "3 hours": "h3"}
 TALK = [
     ("messages", "Read messages", "What the company and the creators wrote to each other. Reading them here doesn't mark them as read.", {"campaign_id": whole("From list_campaigns")}, ["campaign_id"], False),
@@ -172,6 +173,7 @@ BRAND_TOOLS = [
       "niches": several("Kinds of creators that fit, for example Beauty or Food"), "must_include": text("Tags, hashtags or words every post needs"), "must_avoid": text("What creators should not say or show"),
       "delivery": text("How creators get the product", enum=["none", "ship", "visit"]), "delivery_note": text("Where to come and when, or what is in the parcel"),
       "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS, "stay_up_days": STAY, "no_competitors_days": QUIET,
+      "commission_percent": SHARE,
       "pay_by_views": {"type": "boolean", "description": "Each creator promises a share of their usual views, and what is missing comes off the price. Otherwise the price is fixed"},
       "for_brand": text("For an agency, or a company with several brands: the name of the brand it's for. list_campaigns has them; a new name makes a new one"),
       "teaser": text("What creators read before they say yes: the product in one line, without its name or the company's. Example: A vitamin C serum for dull skin"),
@@ -372,7 +374,7 @@ class KolMcp(models.AbstractModel):
         return House._named(company, name)
 
     def _brand_make_plan(self, product, description, budget, start_date, end_date, platforms, objective="awareness", location="", niches=None, must_include="", must_avoid="", delivery="none",
-                         delivery_note="", shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0, pay_by_views=False, teaser="", for_brand="", groups=None, stages=None, ask_first="", only_them=False):
+                         delivery_note="", shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0, pay_by_views=False, commission_percent=0, teaser="", for_brand="", groups=None, stages=None, ask_first="", only_them=False):
         brand = self._company()
         start, end = as_date(start_date), as_date(end_date)
         minimum = float(config.get(self.env, "min_budget") or 0)
@@ -392,7 +394,7 @@ class KolMcp(models.AbstractModel):
         self.env["kol.security.event"].sudo()._limit("new plans", 15, 86400, f"brand{brand.id}")
         Campaign = self.env["kol.campaign"].sudo()
         values = {
-            **Campaign._deal_choice({"stay": stay_up_days, "quiet": no_competitors_days, "pay_by": "views" if pay_by_views else "post"}), "teaser": teaser or False, "touchy_ids": [(6, 0, Campaign._touchy_in(product, description).ids)],
+            **Campaign._deal_choice({"stay": stay_up_days, "quiet": no_competitors_days, "pay_by": "views" if pay_by_views else "post", "sales": commission_percent}), "teaser": teaser or False, "touchy_ids": [(6, 0, Campaign._touchy_in(product, description).ids)],
             "name": product.strip()[:80], "product_name": product.strip()[:120], "brief": description.strip()[:4000], "objective": objective, "budget": min(budget, 1_000_000), "start_date": start, "end_date": end,
             "platform_ids": [(6, 0, self.env["kol.platform"].sudo().search([("code", "in", platforms)]).ids)], "target_location": location.strip()[:80] or False,
             **self._extras(must_include, must_avoid, delivery, delivery_note), "niche_ids": [(6, 0, self.env["kol.niche"].sudo().search([("name", "in", niches or [])]).ids)], "niches_by": "brand" if niches else False,

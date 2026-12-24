@@ -34,6 +34,7 @@ OPEN = ("/brand", "/join", "/creator", "/team", "/login", "/account", "/web/logi
         "/web/session/logout", "/report/", "/shortlist/", "/instakol/", "/kolab/", "/ittify/", "/robots.txt", "/.well-known/",
         "/web/health", "/directory", "/web/image/res.company/", "/favicon.ico", "/oauth", "/mcp", "/privacy", "/terms")
 FOUND = ("/brand", "/creator", "/join", "/brand/terms", "/creator/terms", "/privacy")  # what search engines may keep
+FOUND_BELOW = ("/brand/help", "/creator/help")  # and everything under these
 ALSO = {"creator": ("/my/kol",), "brand": (), "none": (), "team": ("/app", "/my/kol/booking/", "/web/content/", "/web/image/")}
 ENGLISH = ("/brand", "/app", "/team", "/report", "/shortlist")  # pages with one language
 CLOSED = ("/web/database", "/xmlrpc", "/jsonrpc", "/web/session/authenticate", "/web/session/get_lang_list", "/web/become")
@@ -470,5 +471,5 @@ class IrHttp(models.AbstractModel):
             headers["Content-Security-Policy"] = getattr(response, "kol_csp", None) or CSP
             if request.session.uid or starts(path, ("/brand/login", "/creator/login", "/team", "/login", "/web")):
                 headers["Cache-Control"] = "no-store"
-        if path not in FOUND:
+        if path not in FOUND and not starts(path, FOUND_BELOW):
             headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"

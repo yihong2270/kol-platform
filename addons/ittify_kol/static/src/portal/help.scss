@@ -1,0 +1,50 @@
+// Help (/brand/help, /creator/help, /app/help): a drawing for every subject, then the page itself with numbers on it, then a few words.
+.hp { max-width: 1160px; h2 { font: 700 25px/1.2 $display; letter-spacing: -.02em; } a { color: inherit; } }
+.hp-title { font: 700 clamp(34px, 5vw, 50px)/1.04 $display; letter-spacing: -.034em; text-wrap: balance; }
+.hp-h { font: 700 25px/1.2 $display; letter-spacing: -.02em; }
+.hp-n { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: $ink; color: #fff; font: 600 14px/1 $text; }
+.hp-key { display: inline; white-space: nowrap; padding: 1px 7px 2px; border: 1.5px solid $ink; border-radius: 7px; background: #fff; font-weight: 600; font-size: .95em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+// All subjects
+.hp-top { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 44px; padding: 38px 40px 0; border-radius: 14px; background: $lime; overflow: hidden; > div { flex: 1 1 auto; min-width: 0; padding-bottom: 38px; } .nine { flex: none; width: 168px; height: auto; margin-right: 26px; } }
+.hp.is-creator .hp-top { background: $coral; }
+.hp-find { display: flex; gap: 10px; max-width: 480px; margin-top: 20px; input { flex: 1; min-width: 0; height: 52px; padding: 0 18px; border: 0; border-radius: 10px; background: #fff; font: 400 17px/1 $text; color: $ink; } .kp-btn { height: 52px; width: auto; } &.is-quick .kp-btn { display: none; } }
+.hp-group { margin-bottom: 46px; }
+.hp .hp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(218px, 1fr)); gap: 28px 20px; margin-top: 18px; a { display: block; text-decoration: none; } img { display: block; width: 100%; height: auto; border-radius: 12px; } strong { display: block; margin-top: 11px; font: 600 17px/1.3 $text; text-wrap: balance; } @media (hover: hover) { a:hover strong { text-decoration: underline; text-underline-offset: 3px; } } }
+.hp .hp-cards.is-small { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; strong { font-size: 15px; } }
+.hp-none { padding: 20px 0 50px; font-size: 18px; }
+
+// One subject
+.hp-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 360px); gap: 28px 48px; align-items: center; margin: 14px 0 46px; img { display: block; width: 100%; height: auto; border-radius: 14px; } .kp-btn { width: auto; margin-top: 22px; } }
+.hp .hp-lead { margin-top: 14px; max-width: 34em; font-size: 20px; line-height: 1.45; text-wrap: pretty; }
+.hp-parts { display: grid; gap: 56px; margin-bottom: 60px; .hp-part { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0 44px; align-items: start; } .hp-shot { grid-column: 2; grid-row: 1 / span 2; } }
+.hp-part > h2 { margin-bottom: 12px; text-wrap: balance; }
+.hp-say { font-size: 17px; line-height: 1.6; }
+.hp-steps { display: grid; gap: 14px; font-size: 17px; line-height: 1.5; li { display: flex; gap: 12px; } .hp-n { margin-top: -1px; } }
+.hp-shot { img { display: block; height: auto; border-radius: 12px; outline: 1px solid $line; outline-offset: -1px; } }
+
+// Creators: one phone next to the other. On a phone they slide
+.hp-phones { display: grid; grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); grid-template-rows: auto auto; gap: 0 34px; margin-bottom: 48px; .hp-part { display: grid; grid-row: span 2; grid-template-rows: subgrid; margin-bottom: 30px; } .hp-say { display: flex; gap: 11px; font-size: 16px; line-height: 1.55; } .hp-shot { align-self: start; margin-top: 14px; width: 100%; max-width: 290px; padding: 8px; border-radius: 34px; background: $ink; } .hp-shot img { width: 100%; outline: 0; border-radius: 26px; } }
+@media (min-width: 901px) { .hp-beside { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 72px; align-items: start; .hp-phones { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 276px; } .hp-notes ul { grid-template-columns: 1fr; } } }
+@media (max-width: 700px) {
+    .hp-phones { display: flex; grid-template-rows: none; gap: 20px; margin-inline: -20px; padding: 0 20px 4px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; .hp-part { flex: 0 0 MIN(78%, 290px); display: flex; flex-direction: column; justify-content: space-between; scroll-snap-align: start; margin-bottom: 0; } .hp-part:only-child { flex: 1 1 auto; } }
+    .hp-top { padding: 26px 22px 0; margin-bottom: 34px; > div { padding-bottom: 26px; } .nine { width: 92px; margin: 0 -8px 0 -14px; } }
+    .hp-head { grid-template-columns: 1fr; gap: 20px; margin-bottom: 34px; img { order: -1; } }
+    .hp .hp-lead { font-size: 18px; } .hp-key { white-space: normal; } .hp-group { margin-bottom: 36px; }
+    .hp .hp-cards { grid-template-columns: 1fr 1fr; gap: 20px 14px; strong { font-size: 15.5px; } } .hp .hp-cards.is-small { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 900px) { .hp-parts { gap: 42px; .hp-part { display: block; } .hp-shot { margin-top: 18px; } } }
+
+.hp-scroll { margin-bottom: 48px; overflow-x: auto; }
+.hp-flow { display: block; width: 100%; min-width: 600px; max-width: 800px; height: auto; font-family: $text; }
+.hp-table { width: 100%; border-collapse: collapse; font-size: 17px; line-height: 1.5; th, td { padding: 14px 24px 14px 0; border-bottom: 1px solid $line; text-align: left; vertical-align: top; } th { width: 34%; font-weight: 600; } thead th, thead td { padding-top: 0; border-bottom: 1.5px solid $ink; font-weight: 400; color: $muted; } .hp-sub th { width: auto; padding-top: 30px; border-bottom: 1.5px solid $ink; font: 700 21px/1.25 $display; letter-spacing: -.015em; }
+    @media (max-width: 700px) { thead { display: none; } tr { display: block; padding: 13px 0; border-bottom: 1px solid $line; } th, td { display: block; width: auto; padding: 0; border: 0; } td { margin-top: 3px; } td[data-label]:not(:empty)::before { content: attr(data-label) ": "; color: $muted; } .hp-sub { padding: 24px 0 8px; border-bottom: 1.5px solid $ink; th { padding: 0; border: 0; } } } }
+.hp-notes { margin-bottom: 52px; ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 34px; margin-top: 14px; } li { padding: 14px 0 18px; border-top: 1.5px solid $ink; font-size: 17px; line-height: 1.5; } }
+.hp-more { padding-top: 34px; border-top: 1px solid $line; }
+.hp-end { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin: 44px 0 20px; .kp-btn { width: auto; } }
+
+.kb-nav:has(> .kp-lang) { align-items: center; } .kb .kb-nav .kp-lang { gap: 4px; a { min-width: 30px; text-align: center; } a[aria-current] { background: none; } }
+
+// The way in, in the top bar of the creators' pages.
+.kp-to-help + .kp-lang { margin-left: -10px; } @media (min-width: 720px) { .kp-top-in { gap: 16px; } .kp-top .kp-lang { flex: none; white-space: nowrap; } } @media (min-width: 720px) and (max-width: 840px) { .kp-top-in { gap: 10px; padding: 0 16px; } .kp-nav { gap: 2px; a { padding: 8px 8px; } } .kp-to-help + .kp-lang { margin-left: -4px; a:where(:not(.kp-btn)) { padding: 6px 7px; } } }
+.kp-to-help { flex: none; margin-left: auto; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, .34); color: #fff; font: 600 16px/1 $text; text-decoration: none; }

@@ -4,6 +4,8 @@
 
 One custom Odoo module (`addons/ittify_kol`) holds everything. Working on it with Claude Code? Start with [CLAUDE.md](CLAUDE.md).
 
+**Handbooks** (PDF, a picture of every page): [for brands](addons/ittify_kol/handbook/InstaKOL%20for%20brands.pdf) · for creators in [English](addons/ittify_kol/handbook/InstaKOL%20for%20creators.pdf), [Malay](addons/ittify_kol/handbook/InstaKOL%20for%20creators%20ms.pdf) and [Chinese](addons/ittify_kol/handbook/InstaKOL%20for%20creators%20zh.pdf) · [the whole one, for the team](addons/ittify_kol/handbook/InstaKOL%20handbook.pdf). The same help is on the site: `/brand/help`, `/creator/help`, `/app/help`.
+
 ## The three doors
 
 | Who | Address | Signs in at | What they do there |
@@ -98,7 +100,18 @@ The rest of the deal is one fold in the brief, with answers most brands never to
 - **Fixed price, or by views.** By views, each creator promises 80% of their usual views. A post that is short on its results day gets a second week, and the higher number counts. What is still missing comes off the price for both sides, never under 60% of it, and the brand's part goes back. Stories, photos, XiaoHongShu and Facebook always have a fixed price, because nobody can count their views from outside.
 - **No competitors** for 14, 30 or 60 days after the last post, for 20% on top for each 30 days. InstaKOL doesn't offer those creators a job for another brand of the same kind meanwhile.
 
+- **A commission.** The brand can add 5, 10, 15 or 20% of what is sold with each creator's own code, on top of the price: see below.
+
 The percentages are in **Settings > Selling rules**. A campaign keeps those of the day it was made.
+
+### LIVEs, and videos the brand posts itself
+
+- **A TikTok LIVE** is bought by the hour, one to three. The creator pastes its link while they're live. Nobody can count a LIVE from outside, so the numbers come from a screenshot the day after, and a plan never promises them.
+- **A video for the brand** never goes up on the creator's account. They send it on the job's page, the brand says yes or asks for one change within three days (no answer is a yes), and that's the whole job: no post, no insights, and the payment gets its day. The brand downloads it within 90 days and may use it for a year, on its own accounts, its website and in ads. A creator who never gave a price for either is offered a guess from their usual one, and sees the sum first.
+
+### Commission on sales
+
+The brand makes a code for each creator in its own shop and types them on the campaign's page; each creator gets theirs. It counts until 30 days after the last day to post. The brand types what was sold with each code and pays the commission online, as often as it likes. Creators see what was typed, and their part goes to their next pay day. The brand reads the rate it pays, never what a creator gets of it. What nobody settles two weeks after the codes stopped is on the team's list.
 
 ### Scripts
 
@@ -160,6 +173,14 @@ Clients who brief the team directly go through the same system from **New campai
 ## Try it without keys or creators
 
 **Practice** on the staff home page runs one campaign from brief to report with sample creators, in any of the ready-made shapes. Switch between what the brand, the creator and the team see, and press Next to move it along. No money moves, nobody is emailed, and nothing shows up in real lists, totals or payouts.
+
+## Help, and InstaKOL on a phone
+
+- **Help** is in the menu of every page and opens the subject that belongs to it: a drawing, the page itself with numbers on it, and a few sentences. For creators in three languages. Anybody can read what is there for brands and creators; the team's part needs its login.
+- **The handbooks** say the same on paper. The words are in `addons/ittify_kol/services/guide_*.py`, the pictures are taken from a made-up world by script, and `scripts/guide_test.py` says when a button in them isn't on a page any more.
+- **On the home screen** InstaKOL opens like an app, without a store (**Profile > InstaKOL on your phone**). On Android it's then in the list when a creator taps Share on a post, and the link lands on the job that waits for it.
+
+To make them again after a change: `design/handbook/sample.py` (a made-up world in an empty local database), `shots.py` (every picture), `book.py` (the PDFs).
 
 ## Leaving, and personal data
 
@@ -294,6 +315,8 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/case_test.py`: what a question is about in three languages, answers from the record and who sees them, questions before a yes, one message to everyone, and problems from the report to the decision, with the fee, the price and the refund, payment runs that wait, and what stays when somebody leaves.
 - `scripts/writer_test.py`: which addresses are never opened, reading a product's page, briefs from a link and from notes, an outline for every kind of post and length in three languages, scripts with a stand-in for Claude, who reads which one, and what is taken out of them.
 - `scripts/clients_test.py`: brands of one company and their rules, whose name each side reads, people who only see some brands, competitors inside one agency, and who hears what.
+- `scripts/kinds_test.py`: TikTok LIVEs and videos the brand posts itself from the price to the payment, and commission: codes, what was typed, what the brand pays and each creator gets, and that no ringgit is lost.
+- `scripts/guide_test.py`: every button, picture and address in the help and the handbooks is really there, in every language, and every page has a subject.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
 - The website's version of 23 December with 24 campaigns in every state, updated to this one: every fee, price, payment and refund the same, every timed job run, and 900 pages opened as the brand, its creators and the team.

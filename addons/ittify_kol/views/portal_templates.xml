@@ -9,6 +9,7 @@
         <meta name="theme-color" content="#1A1918"/>
         <title><t t-out="page_title"/> | InstaKOL</title>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
+        <t t-call="ittify_kol.phone_head"><t t-set="door" t-value="'creator'"/></t>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/portal.js?v=#{static_v}"/>
     </head>
@@ -55,6 +56,7 @@
                         <span>Profile</span>
                     </a>
                 </nav>
+                <a class="kp-to-help" t-att-href="help_at or '/creator/help'" aria-label="Help" t-att-aria-current="'page' if tab == 'help' else None">?</a>
                 <div class="kp-lang" role="group" aria-label="Language">
                     <t t-foreach="languages" t-as="language">
                         <a t-attf-href="/my/kol/lang/#{language[0]}?back=#{request.httprequest.path}"
@@ -392,7 +394,7 @@
                 <p t-else="">Post it by <b t-out="day(job._by())"/>, then paste its link.</p>
             </t>
             <t t-set="link_open" t-value="job.state in ('approved', 'posted', 'insights_due') and (not job.stage_id or job._missing() and job._from() - datetime.timedelta(days=1) &lt;= today)"/>
-            <details t-if="link_open and now in ('none', 'sent')" class="kp-decline"><summary>It's already up</summary><t t-call="ittify_kol.portal_link"/></details>
+            <details t-if="link_open and now in ('none', 'sent')" class="kp-decline" t-att-open="'open' if shared_link else None"><summary>It's already up</summary><t t-call="ittify_kol.portal_link"/></details>
             <t t-elif="link_open" t-call="ittify_kol.portal_link"/>
             <p t-if="last_day" class="kp-late">The campaign is over. Add your link by <t t-out="day(last_day)"/>, or the job closes without payment.</p>
         </li>
@@ -518,11 +520,12 @@
         <form class="kp-form kp-linkform" method="post" t-attf-action="/my/kol/booking/#{job.id}/post" data-kp-link="">
             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             <label t-attf-for="kp-url-#{job.id}">
-                <t t-if="job.post_ids and job.stage_id">Paste the link to the next one</t>
+                <t t-if="live">Paste the link to your LIVE</t>
+                <t t-elif="job.post_ids and job.stage_id">Paste the link to the next one</t>
                 <t t-elif="job.post_ids">Posted something else for this campaign? Paste its link</t>
                 <t t-else="">Paste the link to your post</t>
             </label>
-            <input t-attf-id="kp-url-#{job.id}" name="url" type="text" inputmode="url" required="required" autocomplete="off" autocapitalize="none" placeholder="https://"/>
+            <input t-attf-id="kp-url-#{job.id}" name="url" type="text" inputmode="url" required="required" autocomplete="off" autocapitalize="none" placeholder="https://" t-att-value="shared_link or None"/>
             <input t-if="job.stage_id.make in ('story', 'live')" type="hidden" name="content_format" t-att-value="job.stage_id.make"/>
             <p class="kp-hint" data-kp-link-hint=""><t t-if="live">Tap Share in your LIVE, then Copy link. Over already? The link to your profile is fine.</t><t t-elif="job.stage_id.make == 'story'">Do it while the Story is still up: tap the three dots, then Copy link.</t><t t-else="">Use the Share button on the post, then Copy link.</t></p>
             <button class="kp-btn" type="submit">Save link</button>
@@ -728,11 +731,12 @@
                     </label>
                     <button class="kp-btn" type="submit">Save payment details</button>
                 </form></details>
+                <t t-call="ittify_kol.portal_phone"/>
             </div>
 
             <form t-if="whatsapp_on" method="post" action="/my/kol/whatsapp" class="kp-block"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <p class="kp-hint"><t t-if="partner.kol_whatsapp">You get your jobs on WhatsApp too.</t><t t-else="">WhatsApp messages are off.</t> <button class="kp-textbtn"><t t-if="partner.kol_whatsapp">Stop these messages</t><t t-else="">Turn them on</t></button></p></form>
-            <p class="kp-out"><a href="/account">Password and security</a> <a href="/creator/terms">Terms</a> <a href="/privacy">Privacy</a> <a href="/web/session/logout?redirect=/creator/login">Sign out</a></p>
+            <p class="kp-out"><a href="/account">Password and security</a> <a href="/creator/help">Help</a> <a href="/creator/terms">Terms</a> <a href="/privacy">Privacy</a> <a href="/web/session/logout?redirect=/creator/login">Sign out</a></p>
         </t>
     </template>
 

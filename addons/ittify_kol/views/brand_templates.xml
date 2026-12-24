@@ -11,7 +11,7 @@
         <title><t t-out="page_title"/> | InstaKOL</title>
         <meta t-if="refresh" http-equiv="refresh" t-att-content="refresh"/>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
-        <link rel="apple-touch-icon" t-attf-href="/ittify_kol/static/img/apple-touch-icon.png?v=#{static_v}"/>
+        <t t-call="ittify_kol.phone_head"><t t-set="door" t-value="'brand'"/></t>
         <t t-call="ittify_kol.share_card"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script t-if="turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>
@@ -31,6 +31,7 @@
                     <a href="/brand" t-att-aria-current="'page' if tab == 'home' else None">Campaigns</a>
                     <a href="/brand/creators" t-att-aria-current="'page' if tab == 'creators' else None">Creators</a>
                     <a href="/brand/company" t-att-aria-current="'page' if tab == 'company' else None">Company</a>
+                    <a t-att-href="help_at or '/brand/help'" class="is-wide" t-att-aria-current="'page' if tab == 'help' else None">Help</a>
                     <a href="/web/session/logout?redirect=/brand" class="is-wide">Sign out</a>
                 </t>
                 <t t-elif="practice"><a href="/app/practice">Back to the staff app</a></t>
@@ -56,6 +57,7 @@
         <footer class="kb-foot"><div class="kb-wide">
             <span>InstaKOL, by <t t-out="contact['legal']"/>. Malaysia.</span>
             <t t-call="ittify_kol.reach_us"/>
+            <a t-att-href="help_at or '/brand/help'">Help</a>
             <a href="/brand/terms">Terms</a>
             <a href="/privacy?lang=en_US">Privacy</a>
             <a t-if="not brand" href="/creator">For creators</a><a href="/directory/all" rel="nofollow" tabindex="-1" aria-hidden="true" class="kb-trap">Directory</a>

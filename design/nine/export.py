@@ -1,6 +1,6 @@
 """Writes the PNG logos and icons, Nine's portrait, and the picture WhatsApp shows next to a shared link. Needs playwright. Run logo.py first.
 Artwork: nine_parts.py, taken unchanged from the "Catcha Group mascot" boards."""
-import asyncio, base64, nine_parts as N
+import asyncio, base64, os, nine_parts as N
 from playwright.async_api import async_playwright
 from pathlib import Path
 from PIL import Image
@@ -25,6 +25,11 @@ async def share(b, out, ground, line, picture):
         p{{display:flex;gap:8px;margin-top:17px}} i,em{{padding:13px 0;border-radius:11px;text-align:center;font:600 18px/1.1 Instrument;font-style:normal}} i{{flex:1;background:#1A1918;color:#fff}} em{{padding-inline:15px;color:#67625B}}</style><div class="logo" style="position:static">{logo}</div><h1>{line}</h1>{picture}""")
     await pg.evaluate("document.fonts.ready"); await pg.wait_for_timeout(300); await pg.screenshot(path=A+"img/"+out); await pg.close()
     Image.open(A+"img/"+out).convert("RGB").quantize(128, dither=Image.Dither.NONE).save(A+"img/"+out)  # a third of the size
+async def icons(png):
+    """What a phone puts on its home screen. iPhones and Android cut the corners off by themselves: those two are square to the edge."""
+    square=A+"img/icon.svg.full"; open(square,"w").write(open(A+"img/icon.svg").read().replace(' rx="112"',""))
+    await png(square,180,180,A+"img/apple-touch-icon.png"); await png(square,512,512,A+"img/app-full.png"); os.remove(square)
+    for size in (192,512): await png(A+"img/icon.svg",size,size,A+f"img/app-{size}.png")
 async def main():
     async with async_playwright() as p:
         b=await p.chromium.launch()
@@ -33,7 +38,7 @@ async def main():
             await pg.set_content(f'<style>body{{margin:0;background:{bg};display:grid;place-items:center;height:100vh}}svg{{width:{w-2*pad}px;height:{h-2*pad}px}}</style>{t}'); await pg.screenshot(path=out,omit_background=True); await pg.close()
         await png(A+"img/logo.svg",1040,W,A+"img/logo.png"); await png(A+"img/logo_light.svg",1040,W,A+"img/logo_light.png")
         await png(A+"img/icon.svg",192,192,A+"img/favicon.png"); await png(A+"img/icon.svg",256,256,A+"description/icon.png")
-        await png(A+"img/icon.svg",180,180,A+"img/apple-touch-icon.png")
+        await icons(png)
         await share(b,"share.png","#C8F250","I have<br>a product and<br>a budget.",PILE)
         await share(b,"share_join.png","#FF6A4D","Get paid<br>to post.",OFFER)
         await b.close()

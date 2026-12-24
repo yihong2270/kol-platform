@@ -16,7 +16,7 @@ from odoo.tools.translate import LazyTranslate
 
 from odoo.addons.web.controllers.session import Session
 
-from ..models.guard import FOUND, address, visitor
+from ..models.guard import FOUND, FOUND_BELOW, address, visitor
 from ..services import turnstile
 from ..services.roster_csv import ints
 from .excel import _Book
@@ -271,7 +271,7 @@ class Doors(InstaKolHome):
 
     @http.route("/robots.txt", type="http", auth="none", sitemap=False)
     def robots(self, **kw):
-        open_pages = "".join(f"Allow: {p}$\n" for p in FOUND)
+        open_pages = "".join(f"Allow: {p}$\n" for p in FOUND) + "".join(f"Allow: {p}\n" for p in FOUND_BELOW)
         return request.make_response("User-agent: *\n" + open_pages + "Disallow: /\n", [("Content-Type", "text/plain")])
 
 

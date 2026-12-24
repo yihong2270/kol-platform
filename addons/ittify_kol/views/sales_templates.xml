@@ -27,7 +27,7 @@
     <template id="portal_sale" name="KOL portal: a code and what was sold with it">
         <section t-if="sale and jobs" id="sales" class="kp-block"><h2 class="kp-h">Your code</h2>
             <div class="kp-insight ks-mine"><t t-if="sale['code']"><p class="ks-big" t-out="sale['code']"/>
-                    <p>You get <b><t t-out="'%g' % sale['percent']"/>%</b> of what is sold with it until <t t-out="day(sale['until'], 'd MMM')"/>, on top of your fee.</p>
+                    <p><b><t t-out="'%g' % sale['percent']"/>%</b> of what is sold with it until <t t-out="day(sale['until'], 'd MMM')"/> is yours, on top of your fee.</p>
                     <dl t-if="sale['sold']" class="kp-pay-lines"><div><dt>Sold so far</dt><dd t-out="money(sale['sold'])"/></div><div><dt>For you</dt><dd t-out="money(sale['theirs'])"/></div></dl>
                     <p t-if="sale['sold']" class="kp-hint"><t t-out="who"/> types this. It goes to your next pay day once they've paid it. Doesn't look right? Report it below.</p></t>
                 <p t-else="">On top of your fee you get <b><t t-out="'%g' % sale['percent']"/>%</b> of what is sold with your own code. <t t-out="who"/> gives you the code here.</p></div></section>

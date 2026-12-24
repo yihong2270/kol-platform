@@ -20,6 +20,7 @@ body.kb { padding: 0; background: #fff; min-height: 100vh; display: flex; flex-d
 .kb-logo img { height: 27px; width: auto; display: block; }
 .kb .kb-nav { display: flex; gap: 28px; a { color: $quiet-dark; text-decoration: none; font-weight: 600; font-size: 15px; white-space: nowrap; &:hover, &[aria-current] { color: #fff; } } }
 @media (max-width: 640px) { .kb .kb-nav { gap: 15px; a { font-size: 14px; } a[href="/brand/new"], .is-wide { display: none; } } .kb-logo { margin-right: 14px; img { height: 21px; } } }
+@media (max-width: 380px) { .kb .kb-nav { gap: 11px; } .kb-logo { margin-right: 10px; img { height: 19px; } } }
 .kb-main { padding-top: 44px; padding-bottom: 88px; }
 .kb .kb-foot { background: $ink; > div { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-top: 28px; padding-bottom: 34px; font-size: 14px; color: $quiet-dark; } span { margin-right: auto; } a { color: $quiet-dark; text-decoration: none; &:hover { color: $lime; } } }
 .kb .kb-title { font: 700 clamp(36px, 5vw, 60px)/1 $display; letter-spacing: -0.028em; overflow-wrap: anywhere; }

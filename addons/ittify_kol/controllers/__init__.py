@@ -26,3 +26,5 @@ from . import agreements
 from . import talk
 from . import numbers
 from . import sales
+from . import phone
+from . import help

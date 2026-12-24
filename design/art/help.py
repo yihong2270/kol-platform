@@ -5,6 +5,7 @@
 No words in any of them: the creators' pages come in three languages. Numbers and RM are the same everywhere.
 """
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from people import CORAL, FAIR, INK, LEAF, LIME, MIST, PAPER, PEOPLE, STONE, WAR
 
 OUT = HERE.parents[1] / "addons/ittify_kol/static/img/help/art"
 _n = iter(range(10_000))
+LETTER = re.search(r'<path d="([^"]+)"', (HERE.parents[1] / "addons/ittify_kol/static/img/icon.svg").read_text()).group(1)  # the K of the app's own icon, 512 wide
 
 
 # ---------------------------------------------------------------- parts
@@ -316,8 +318,22 @@ def money():
 
 def install():
     app = lambda x, y, c: box(x, y, 24, 24, c, 7)
-    return (ground(CORAL) + phone(120, 14, "".join(app(16 + c * 32, 24 + r * 34, STONE if (r, c) != (1, 1) else LIME) for r in range(3) for c in range(3)) + shape("M52 67 L56.500 60 L59 66 H65 L67.500 60 L72 67 V74 Q72 79 62 79 Q52 79 52 74Z", INK) + dot(58, 72, 1.8, LIME) + dot(66, 72, 1.8, LIME) + box(16, 176, 88, 30, PAPER, 9), 120, 230)
+    return (ground(CORAL) + phone(120, 14, "".join(app(16 + c * 32, 24 + r * 34, STONE if (r, c) != (1, 1) else LIME) for r in range(3) for c in range(3)) + g(48, 58, shape(LETTER, INK), 24 / 512) + box(16, 176, 88, 30, PAPER, 9), 120, 230)
             + plus(280, 74, 27) + arrow("M76 74 V126", "M58 110 L76 128 L94 110", INK, 9) + stroke("M48 146 H104", INK, 9))
+
+
+def clip():
+    """A video goes to the brand, and the brand puts it up."""
+    awning = "".join(shape(f"M{226 + i * 20} 62 H{246 + i * 20} V88 Q{236 + i * 20} 102 {226 + i * 20} 88Z", INK if i % 2 else CORAL) for i in range(5))
+    return (ground(LIME) + post(P.serum, 34, 38, 82, -5, 9) + play(80, 122, 21) + arrow("M138 116 H196", "M180 98 L198 116 L180 134", INK, 9)
+            + box(232, 70, 88, 132, WHITE, 3) + post(P.serum, 249, 104, 54, 0, 5) + play(276, 157, 13) + awning + shape("M226 62 L236 32 H316 L326 62Z", INK) + shape("M0 200 H360 V220 H0Z", INK))
+
+
+def sales():
+    """What people buy with a creator's own code."""
+    ticket = '<path d="M0 10 Q0 0 10 0 H142 Q152 0 152 10 V28 A14 14 0 0 0 152 56 V76 Q152 86 142 86 H10 Q0 86 0 76 V56 A14 14 0 0 0 0 28Z" fill="{l}"/>'.format(l=CORAL)
+    return (ground(LIME) + stroke("M70 82 V58 Q70 26 100 26 Q130 26 130 58 V82", INK, 9) + bottle(78, 44, .66) + shape("M40 78 H160 L170 196 Q170 202 164 202 H36 Q30 202 30 196Z", WHITE) + heart(74, 124, 2, CORAL)
+            + g(178, 34, ticket + stroke("M58 62 L94 24", INK, 9) + dot(60, 29, 10, INK) + dot(60, 29, 3.600, CORAL) + dot(92, 58, 10, INK) + dot(92, 58, 3.600, CORAL), 1, 7) + note(196, 140, 1, -5, INK, LIME))
 
 
 # ---------------------------------------------------------------- the team

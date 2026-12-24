@@ -90,12 +90,13 @@
     <template id="mail_kol_code" name="Email: KOL: a code to sell with">
         <t t-set="sale" t-value="object._sale() or {}"/><t t-call="ittify_kol.mail_frame"><t t-set="title">Your code: <t t-out="object.sales_code"/></t><t t-set="link" t-value="'/my/kol/booking/%s#sales' % object.id"/><t t-set="label">Open the job</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;"><strong t-out="object._brand()"/> made a code of your own for <strong t-out="object.campaign_id.name"/>. Say it in your post and put it in the caption.</p>
-        <p style="margin: 0 0 12px;">You get <strong><t t-out="'%g' % sale.get('percent', 0)"/>%</strong> of what is sold with it until <t t-out="object._day(sale.get('until'))"/>, on top of your fee.</p></t>
+        <p style="margin: 0 0 12px;"><strong><t t-out="'%g' % sale.get('percent', 0)"/>%</strong> of what is sold with it until <t t-out="object._day(sale.get('until'))"/> is yours, on top of your fee.</p></t>
     </template>
 
     <template id="mail_kol_sold" name="Email: KOL: commission on its way">
         <t t-set="seller" t-value="object.campaign_id._sellers().filtered(lambda b: b.partner_id == object.partner_id)[:1]"/><t t-call="ittify_kol.mail_frame"><t t-set="title">RM <t t-out="'{:,.2f}'.format(object.agreed_fee)"/> for what you sold</t><t t-set="link" t-value="'/my/kol/money'"/><t t-set="label">See my money</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
-        <p style="margin: 0 0 12px;">People bought for RM <t t-out="'{:,.2f}'.format(seller.sold)"/> with your code <strong t-out="seller.sales_code"/> for <strong t-out="object.campaign_id.name"/>. Your commission is on its way.</p>
+        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.name"/></p>
+        <p style="margin: 0 0 12px;">People bought for RM <t t-out="'{:,.2f}'.format(seller.sold)"/> with your code <strong t-out="seller.sales_code"/>. Your commission is on its way.</p>
         <p t-if="object.payment_due_date" style="margin: 0 0 12px;">We pay it on <strong t-out="object._day(object._paid_on())"/>.</p></t>
     </template>
 

@@ -108,3 +108,4 @@ div.kc-tail { touch-action: none; }
 .kc-add .kp-pair { align-items: flex-start; } .kc-newcomers { margin-top: 12px; padding-left: 31px; } .kc-add fieldset:has(input[value="new"]:not(:checked)) .kc-newcomers { display: none; }
 
 @media (max-width: 700px) { .kc-grid { --side: 118px; } .kc-who { padding: 11px 10px; font-size: 15px; } .kc-shapes { flex-wrap: nowrap !important; overflow-x: auto; margin-inline: -24px; padding: 2px 24px; scrollbar-width: none; button { flex: none; } } .kb .kc-edit { padding: 20px 18px; } }
+.kc-get { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; + .kc-hint { margin-top: 10px; } }

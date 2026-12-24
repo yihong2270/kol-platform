@@ -1,12 +1,15 @@
-"""Every picture of a page in the handbooks and on the help pages, taken from the sample world (sample.py).
+"""Every picture of a page in the handbooks and on the help pages, taken from the two sample worlds (sample.py says why there are two).
 
-    python3 design/handbook/shots.py [key ...] [--side brand|creator|team] [--url http://localhost:8070]
+    python3 design/handbook/shots.py [key ...] [--side brand|creator|team] [--url http://localhost:8070] [--rest http://localhost:8072]
+
+`--url` is the server of the brands' world, `--rest` the one for creators and the team.
 
 The server needs TEAM_TWO_STEP=0 and any value for the Stripe, TikTok, Instagram and Google keys, so the pages look the way they do once those are in.
 Masters go to design/handbook/out/shots (not in git). The small ones the pages use go to static/img/help (brands, creators in three languages) and to
 handbook/team (the team's: only somebody who is signed in for the team can open them). A dot is drawn on the page itself, next to what the step is about.
 """
 import argparse
+import datetime
 import json
 import os
 from pathlib import Path
@@ -42,17 +45,21 @@ def team(key, url, first=None, last=None, who="aina", **more):
 brand("b-front", "/brand", view=(1180, 700), who="none", dots=[(1, ".lp-ask input, .lp-form input", "tl"), (2, "t:Get my plan", "tr")])
 brand("b-signup", "/brand/signup", view=(960, 700), who="none", fill={"[name=company]": "Lumi Beauty", "[name=name]": "Farah Aziz", "[name=email]": "farah@lumi.my"})
 brand("b-login", "/brand/login", view=(960, 640), who="none")
-brand("b-home", "/brand", "main h1", "main .kb-main > :last-child", dots=[(1, "t:New campaign", "tl"), (2, "t:1 question to answer", "tr")])
+brand("b-home", "/brand", "main h1", "main .kb-main > :last-child", cut=640, dots=[(1, "t:New campaign", "tl"), (2, "t:1 question to answer", "tl")])
 NEW = {"[name=product]": "Glow Serum 30ml", "[name=description]": "A vitamin C serum for women 20 to 35 with dull skin. Halal certified, sold on Shopee and in Watsons."}
 brand("b-new-1", "/brand/new", ".st-nav, main form.kb-brief", "main form.kb-brief", fill=NEW, dots=[(1, "[name=product]", "tl"), (2, "[name=description]", "tl"), (3, "aside.kb-buy", "tl")])
 brand("b-rules", "/brand/new", "main section.is-on details", fill=NEW, open=["section.is-on details"])
-brand("b-new-2", "/brand/new", "main form.kb-brief", fill=NEW, click=["aside.kb-buy button.kp-btn-hot"], cut=640)
+NEXT = "aside.kb-buy button.kp-btn-hot"
+brand("b-new-2", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT], cut=640, dots=[(n, f".kb-shapes label:nth-child({n})", "tl") for n in range(1, 5)])
+brand("b-live-1", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT, ".kb-shapes label:has([value=live])"], cut=640)
+brand("b-clip-1", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT, ".kb-shapes label:has([value=clip])"], cut=640)
+brand("b-share", "/brand/new", "fieldset:has([name=sales])", "fieldset:has([name=ads])", fill=NEW, click=[NEXT], open=["section.is-on details"])
 brand("b-length", "/brand/new", "main section.is-on details", fill=NEW, click=["aside.kb-buy button.kp-btn-hot"], open=["section.is-on details"])
 brand("b-deal", "/brand/new", "t:What do you pay for?", "main section.is-on > :last-child", fill=NEW, click=["aside.kb-buy button.kp-btn-hot"], open=["section.is-on details"])
-brand("b-new-3", "/brand/new", "main form.kb-brief", fill=NEW, click=["aside.kb-buy button.kp-btn-hot", "aside.kb-buy button.kp-btn-hot"], open=["section.is-on details"])
+brand("b-new-3", "/brand/new", "main form.kb-brief", fill=NEW, then=[NEXT, "section.is-on label:has-text('Instagram')", "section.is-on label:has-text('TikTok')", ("[name=start_date]", 9), ("[name=end_date]", 20), NEXT], cut=660)
 brand("b-from", "/brand/new", "main h1", "details.kw-from", open=["details.kw-from"], fill={"details.kw-from textarea": "https://lumi.my/glow-serum"}, dots=[(1, "details.kw-from textarea", "tl"), (2, "details.kw-from button", "r")])
-brand("b-plan", "/brand/c/{plan}", ".kb-two.is-plan", ".kc-group", cut=900, dots=[(1, "aside.kb-buy h2", "tl"), (2, ".kc-group table tbody tr", "l"), (3, ".kc-group .kb-x, .kc-group [name=remove], .kc-group td:last-child button", "tr"), (4, "aside.kb-buy button", "tl")])
-brand("b-pay", "/brand/c/{plan}", "aside#pay", w=960)
+brand("b-plan", "/brand/c/{plan}", ".kb-two.is-plan", ".kc-group", cut=760, w=1180, hide=[".kb-paybar", ".kc-mine", "#stages"], dots=[(1, "aside.kb-buy h2", "tl"), (2, ".kc-group table tbody tr", "l"), (3, ".kc-group .kb-x, .kc-group [name=remove], .kc-group td:last-child button", "tr"), (4, "aside.kb-buy button", "tr")])
+brand("b-pay", "/brand/c/{plan}", "aside#pay", w=1180, hide=[".kb-paybar"])
 brand("b-asked", "/brand/c/{plan}", "#asked", dots=[(1, "#asked button", "tl")])
 brand("b-choose", "/brand/c/{plan}/choose", "main h1", ".kb-choose section", hide=[".kb-paybar"], dots=[(1, ".is-choose tbody tr:nth-child(1) input", "tr"), (2, ".is-choose tbody tr:nth-child(4) input", "tr")])
 brand("b-wish", "/brand/c/{plan}", "#wish", open=["#wish"])
@@ -73,19 +80,22 @@ brand("b-add", "/brand/c/{sun}/add", "main h1", "main .kb-main > :last-child")
 brand("b-live", "/brand/c/{sun}", ".kb-now")
 brand("b-creators", "/brand/c/{sun}", ".kc-group")
 brand("b-ads", "/brand/c/{sun}", "#ads", open=["#ads details"], dots=[(1, "#ads button", "tr")])
-brand("b-done", "/brand/c/{balm}", ".kb-hello", "table.kb-tab")
+brand("b-clips", "/brand/c/{clips}", "#videos")
+brand("b-codes", "/brand/c/{live}", "#sales")
+brand("b-sales", "/brand/c/{sale}", "#sales", open=["#sales"])
+brand("b-done", "/brand/c/{balm}", ".kb-hello", "table.kb-tab", cut=600)
 brand("b-says", "/brand/c/{balm}", "t:What the report says", open=["details:has(form.kp-form)"], up="details")
 brand("b-report", "{report}", view=(960, 1100), who="none")
 brand("b-problem", "/brand/c/{sun}/problem/{jasmine_2}", "main h1", "main form")
 brand("b-problem-2", "/brand/c/{sun}/problem/{nurin_2}", "main h1", "main .kb-main > :last-child")
-brand("b-cancel", "/brand/c/{plan}", "form.kb-end")
 brand("b-own-add", "/brand/creators", "#add", open=["#add"])
 brand("b-own", "/brand/creators", "main h1", "form.ws-list", dots=[(1, "t:Start a campaign", "tl"), (2, "form.ws-list tbody input", "tl")])
 brand("b-own-1", "/brand/creators/{own}", "main h1", ".kb-two", open=[".ws-notes"])
+brand("b-invite-one", "/brand/creators/{invited}", "main h1", "main .kb-main > :last-child", cut=520)
 brand("b-own-new", "/brand/own/new", "main h1", "form.ws-own", fill={"[name=product]": "Raya gift box"}, click=["form.ws-own section.is-on ~ .kp-btn-hot, form.ws-own button.kp-btn-hot", "form.ws-own button.kp-btn-hot"])
 brand("b-worked", "/brand/creators/worked", "main h1", "main .kb-main > :last-child", cut=560)
 brand("b-list", "{list}", "main h1", "main .kb-main > :last-child")
-brand("b-company", "/brand/company", "main h1", "main .kb-main > :last-child")
+brand("b-company", "/brand/company", "main h1", "main .kb-main > :last-child", cut=430)
 brand("b-invite", "/brand/company", "t:People", "t:Details on your receipts", open=["details:has(input[type=email])"])
 brand("b-brands", "/brand/company", "main h1", "main .ws-part", who="mei")
 brand("b-brand", "/brand/company/brands/{zelora}", "main h1", "main .kb-main > :last-child", who="mei", open=["main details"])
@@ -122,6 +132,9 @@ creator("c-draft", "draft", "/my/kol/booking/{draft}", "li.is-now", gap=90)
 creator("c-post", "parcel", "/my/kol/booking/{parcel}", "li.is-now", gap=90)
 creator("c-insights", "nurin", "/my/kol/booking/{nurin_1}", "li.is-now", gap=90)
 creator("c-where", "nurin", "/my/kol/booking/{nurin_1}", "li.is-now details.kp-help", gap=110, open=["li.is-now details.kp-help"])
+creator("c-live", "goes_live", "/my/kol/booking/{goes_live}", "ol.kp-steps", gap=90)
+creator("c-clip", "film", "/my/kol/booking/{film}", "ol.kp-steps", gap=90)
+creator("c-code", "seller", "/my/kol/booking/{seller}", "#sales", gap=200)
 creator("c-ads", "nurin", "/my/kol/booking/{nurin_2}", "#ads{nurin_2}", gap=90, open=["#s{nurin_2}"])
 creator("c-money", "nurin", "/my/kol/money")
 creator("c-talk", "nurin", "/my/kol/booking/{nurin_1}/talk")
@@ -174,6 +187,12 @@ DOT = """([e,n,at])=>{const r=e.getBoundingClientRect(),d=document.createElement
 d.style.cssText=`position:absolute;left:${c[0]+scrollX-15}px;top:${c[1]+scrollY-15}px;width:30px;height:30px;border-radius:50%;background:#1A1918;color:#fff;border:2.5px solid #fff;box-sizing:border-box;font:600 14px/25px "Instrument Sans",sans-serif;text-align:center;z-index:9999;font-style:normal`;document.body.append(d)}"""
 
 
+# addresses on a page are those of the server the picture was taken on: in a handbook they're InstaKOL's
+HERE_IS = """()=>{const said=t=>t.replace(/(https?:\\/\\/)?localhost:\\d+/g,(all,scheme)=>(scheme?'https://':'')+'instakol.example'),walk=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node,n=0;
+while(node=walk.nextNode())if(/localhost:/.test(node.data)){node.data=said(node.data);n++}
+document.querySelectorAll('input,textarea').forEach(e=>{if(/localhost:/.test(e.value)){e.value=said(e.value);n++}});return n}"""
+
+
 def take(page, s, base, ids, lang, out):
     s = {k: v.format(**ids) if k == "first" and v else [x.format(**ids) for x in v] if k == "open" else v for k, v in s.items()}
     width = (s.get("view") or (s.get("w") or (390 if s["phone"] else 1100 if s["side"] == "team" else 960), 844 if s["phone"] else 900))
@@ -189,11 +208,20 @@ def take(page, s, base, ids, lang, out):
     for where in s.get("click", ()):
         next(e for e in page.query_selector_all(where) if e.is_visible()).click()
         page.wait_for_timeout(350)
+    for what in s.get("then", ()):  # in this order: something to press, or a date to fill in
+        if isinstance(what, tuple):
+            page.fill(what[0], str(datetime.date.today() + datetime.timedelta(days=what[1])))
+        else:
+            next(e for e in page.query_selector_all(what) if e.is_visible()).click()
+        page.wait_for_timeout(250)
     for where in s.get("open", ()):
         page.evaluate("s=>document.querySelectorAll(s).forEach(d=>d.open=true)", where)
     for where in s.get("shut", ()):
         page.evaluate("s=>document.querySelectorAll(s).forEach(d=>d.open=false)", where)
     page.evaluate("document.activeElement&&document.activeElement.blur()")
+    if page.evaluate(HERE_IS):
+        print("     its address was changed", flush=True)
+    page.mouse.move(0, 0)  # or the last button pressed stays lit
     page.wait_for_timeout(150)
     if s["phone"] and s.get("first") and not s.get("clip"):
         there = find(page, s["first"])
@@ -212,7 +240,9 @@ def take(page, s, base, ids, lang, out):
         if s.get("up"):
             a = b = a.evaluate_handle("(e,s)=>e.closest(s)", s["up"]).as_element()
         r = page.evaluate("""([a,b])=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect(),d=[...document.querySelectorAll('.hb-dot')].map(e=>e.getBoundingClientRect());
-            return [Math.min(x.left,y.left,...d.map(r=>r.left+8))+scrollX,Math.min(x.top,y.top)+scrollY,Math.max(x.right,y.right,...d.map(r=>r.right-8))+scrollX,Math.max(x.bottom,y.bottom)+scrollY]}""", [a, b])
+            const box=[Math.min(x.left,y.left,...d.map(r=>r.left+8)),Math.max(x.right,y.right,...d.map(r=>r.right-8))],all=document.querySelector('main .kb-main, main.ia-main');  // a button at the far end of the first line belongs to it
+            if(all){const s=getComputedStyle(all),l=all.getBoundingClientRect().left+parseFloat(s.paddingLeft),w=all.getBoundingClientRect().right-parseFloat(s.paddingRight);if(box[1]-box[0]>.6*(w-l)){box[0]=Math.min(box[0],l);box[1]=Math.max(box[1],w)}}
+            return [box[0]+scrollX,Math.min(x.top,y.top)+scrollY,box[1]+scrollX,Math.max(x.bottom,y.bottom)+scrollY]}""", [a, b])
         pad = s.get("pad", 16)
         top, height = max(0, r[1] - pad), min(r[3] - r[1], s.get("cut") or 10_000) + (pad if s.get("cut") else 2 * pad)
         page.screenshot(path=out, full_page=True, clip={"x": max(0, r[0] - pad), "y": top, "width": min(r[2] - r[0] + 2 * pad, width[0] - max(0, r[0] - pad)), "height": height})
@@ -227,55 +257,66 @@ def small(master, target, phone):
     im.save(target, "WEBP", quality=80, method=6)
 
 
+def note_sizes():
+    """How large every picture is on the page it was taken from: the help pages show it that large, and leave the place for it before it's there."""
+    made = {}
+    for file in sorted(MASTERS.glob("*.png")):
+        with Image.open(file) as im:
+            scale = 2.5 if file.stem.startswith("c-") else 2
+            made[file.stem] = [round(im.width / scale), round(im.height / scale)]
+    (PUBLIC / "sizes.json").write_text(json.dumps(made, separators=(",", ":")))
+
+
 def main():
     parse = argparse.ArgumentParser()
     parse.add_argument("keys", nargs="*")
     parse.add_argument("--side")
     parse.add_argument("--url", default="http://localhost:8070")
+    parse.add_argument("--rest", default="http://localhost:8072")
     parse.add_argument("--lang")
     ask = parse.parse_args()
-    ids = json.loads((HERE / "out/ids.json").read_text())
-    people = {"none": None, "farah": ("farah@lumi.my", "brand"), "mei": ("mei@northstar.example", "brand"), "aina": ("aina@instakol.example", "team"), "adm": ("admin", "team"), **{k: (v, "creator") for k, v in ids["logins"].items()}}
     failed = []
     with sync_playwright() as p:
         browser = p.chromium.launch(args=["--lang=en-GB"], env={**os.environ, "LANG": "en_GB.UTF-8", "LANGUAGE": "en_GB"})  # days before months in date fields
         for side, shots in SHOTS.items():
             if ask.side and side != ask.side:
                 continue
-            for lang in (LANGS if side == "creator" else ("en",)):
-                if ask.lang and lang != ask.lang:
-                    continue
-                wanted = [s for s in shots if not ask.keys or s["key"] in ask.keys]
-                for who in dict.fromkeys(s["who"] for s in wanted):
-                    phone = side == "creator"
-                    context = browser.new_context(device_scale_factor=2.5 if phone else 2, is_mobile=phone, has_touch=phone, reduced_motion="reduce", locale=LANGS[lang][1], timezone_id="Asia/Kuala_Lumpur",
+            url, ids = ask.url if side == "brand" else ask.rest, json.loads((HERE / f"out/ids{'' if side == 'brand' else '-rest'}.json").read_text())
+            people = {"none": None, "farah": ("farah@lumi.my", "brand"), "mei": ("mei@northstar.example", "brand"), "aina": ("aina@instakol.example", "team"), "adm": ("admin", "team"), **{k: (v, "creator") for k, v in ids["logins"].items()}}
+            phone, wanted = side == "creator", [s for s in shots if not ask.keys or s["key"] in ask.keys]
+            langs = [lang for lang in (LANGS if phone else ("en",)) if not ask.lang or lang == ask.lang]
+            for who in dict.fromkeys(s["who"] for s in wanted):  # everybody signs in once: InstaKOL stops a computer that does it all the time
+                for spoken in ([langs] if people[who] else [[lang] for lang in langs]):
+                    context = browser.new_context(device_scale_factor=2.5 if phone else 2, is_mobile=phone, has_touch=phone, reduced_motion="reduce", locale=LANGS[spoken[0]][1], timezone_id="Asia/Kuala_Lumpur",
                                                   user_agent="Mozilla/5.0 Chrome/140 Safari/537.36", viewport={"width": 390 if phone else 960, "height": 844 if phone else 900})
                     context.add_init_script("try{localStorage.clear();sessionStorage.clear()}catch(e){}")  # a brief remembers the step somebody was on
                     page = context.new_page()
                     page.on("dialog", lambda d: d.accept())
                     if people[who]:
                         login, door = people[who]
-                        page.goto(f"{ask.url}/{door}/login")
+                        page.goto(f"{url}/{door}/login")
                         page.fill("input[name=login]", login)
                         page.fill("input[name=password]", "admin" if login == "admin" else "demo-pass-1234")
                         page.click("button.btn-primary")
                         page.wait_for_timeout(900)
                         assert "login" not in page.url, f"{login} couldn't sign in"
-                    if phone:
-                        page.goto(f"{ask.url}/my/kol/lang/{LANGS[lang][0]}")
-                    for s in (s for s in wanted if s["who"] == who):
-                        name = s["key"] + (f".{lang}" if phone else "")
-                        out = MASTERS / f"{name}.png"
-                        out.parent.mkdir(parents=True, exist_ok=True)
-                        try:
-                            take(page, {**s, "phone": phone, "side": side}, ask.url, ids, lang, out)
-                            small(out, (TEAM if side == "team" else PUBLIC) / f"{name}.webp", phone)
-                            print("ok ", name, Image.open(out).size)
-                        except Exception as exc:  # noqa: BLE001 (say which, and take the rest)
-                            failed.append(name)
-                            print("BAD", name, str(exc).split("\n")[0][:200])
+                    for lang in spoken:
+                        if phone:
+                            page.goto(f"{url}/my/kol/lang/{LANGS[lang][0]}")
+                        for s in (s for s in wanted if s["who"] == who):
+                            name = s["key"] + (f".{lang}" if phone else "")
+                            out = MASTERS / f"{name}.png"
+                            out.parent.mkdir(parents=True, exist_ok=True)
+                            try:
+                                take(page, {**s, "phone": phone, "side": side}, url, ids, lang, out)
+                                small(out, (TEAM if side == "team" else PUBLIC) / f"{name}.webp", phone)
+                                print("ok ", name, Image.open(out).size, flush=True)
+                            except Exception as exc:  # noqa: BLE001 (say which, and take the rest)
+                                failed.append(name)
+                                print("BAD", name, str(exc).split("\n")[0][:200], flush=True)
                     context.close()
         browser.close()
+    note_sizes()
     print("All there" if not failed else f"{len(failed)} missing: {' '.join(failed)}")
 
 

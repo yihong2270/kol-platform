@@ -11,7 +11,7 @@
         <t t-if="page_about"><meta name="description" t-att-content="page_about"/></t><meta t-else="" name="robots" content="noindex"/>
         <title><t t-out="page_title"/> | InstaKOL</title>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
-        <link rel="apple-touch-icon" t-attf-href="/ittify_kol/static/img/apple-touch-icon.png?v=#{static_v}"/>
+        <t t-call="ittify_kol.phone_head"><t t-set="door" t-value="kind if kind in ('team', 'creator') else 'brand'"/></t>
         <t t-if="card_title" t-call="ittify_kol.share_card"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script t-if="turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>

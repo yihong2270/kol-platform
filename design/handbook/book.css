@@ -1,0 +1,61 @@
+/* The handbooks on paper: A4, the colours and type of the site. book.py puts the pages together. */
+@font-face{font-family:"Instrument Sans";src:url("fonts/InstrumentSans-Regular.ttf");font-weight:400}
+@font-face{font-family:"Instrument Sans";src:url("fonts/InstrumentSans-SemiBold.ttf");font-weight:600}
+@font-face{font-family:"Bricolage 96";src:url("fonts/Bricolage-96.ttf");font-weight:700}
+@font-face{font-family:"Bricolage 46";src:url("fonts/Bricolage-46.ttf");font-weight:700}
+@font-face{font-family:"Bricolage 19";src:url("fonts/Bricolage-19.ttf");font-weight:700}
+@page{size:210mm 297mm;margin:0}
+:root{--ink:#1A1918;--soft:#34312D;--lime:#C8F250;--coral:#FF6A4D;--paper:#F3F2EE;--line:#DFDCD5;--muted:#67625B;--quiet:#B9B4AB;--cjk:"Noto Sans CJK SC"}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font:400 11pt/1.5 "Instrument Sans",var(--cjk),sans-serif;color:var(--ink);background:#999}
+a{color:inherit;text-decoration-color:var(--quiet);text-underline-offset:.18em;text-decoration-thickness:.25mm}
+b{font-weight:600} ul,ol{list-style:none} p,li{text-wrap:pretty}
+h1{font:700 30pt/1.04 "Bricolage 46",var(--cjk),sans-serif;letter-spacing:-.028em;text-wrap:balance}
+h2{font:700 15pt/1.18 "Bricolage 19",var(--cjk),sans-serif;letter-spacing:-.015em}
+:lang(zh) h1,:lang(zh) h2,:lang(zh) .card b{letter-spacing:0;word-break:keep-all}
+
+.pg{position:relative;width:210mm;height:297mm;padding:19mm 20mm 0;background:#fff;overflow:hidden;break-after:page}
+.pg:last-of-type{break-after:auto}
+.ft{position:absolute;left:20mm;right:20mm;bottom:10.5mm;display:flex;justify-content:space-between;font-size:8.5pt;line-height:1;color:var(--muted)} .ft b{color:var(--ink);font-size:9.5pt}
+#store{width:170mm;position:absolute;left:0;top:0;visibility:hidden}
+
+/* a subject: its name and drawing, then the pages with what to do on them */
+.hd{display:grid;grid-template-columns:minmax(0,1fr) 58mm;gap:9mm;align-items:center;padding-bottom:8mm} .hd img{display:block;width:58mm;border-radius:3.2mm}
+.lead{margin-top:3mm;font-size:12.5pt;line-height:1.45;color:var(--soft)}
+.part{padding-bottom:8.5mm} .part h2{margin-bottom:2.2mm} .part .say{max-width:150mm}
+.shot{margin-top:3.2mm;width:min(100%,calc(var(--w)*var(--k,1)*1mm))} .shot img{display:block;width:100%;border:.25mm solid var(--line);border-radius:3mm}
+.part.is-side{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 9mm;align-items:start} .part.is-side .shot{margin-top:0;grid-row:1/span 2;grid-column:2;width:calc(var(--w)*var(--k,1)*1mm)}
+.steps li{display:grid;grid-template-columns:6.4mm 1fr;gap:3mm;align-items:start} .steps li+li{margin-top:1.7mm}
+.num{display:grid;place-items:center;width:6.4mm;height:6.4mm;border-radius:50%;background:var(--ink);color:#fff;font:600 9.5pt/1 "Instrument Sans"}
+.hp-key{white-space:nowrap;display:inline;padding:0 1.6mm .2mm;border:.3mm solid var(--ink);border-radius:1.5mm;font-size:.93em;line-height:1.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.notes{padding-bottom:8mm} .notes h2{margin-bottom:1.6mm} .notes li{padding:2.1mm 0;border-top:.2mm solid var(--line);font-size:10.5pt;line-height:1.48} .notes li:first-child{border-top:.35mm solid var(--ink)}
+.notes.is-two ul{display:grid;grid-template-columns:1fr 1fr;gap:0 8mm} .notes.is-two li:nth-child(2){border-top:.35mm solid var(--ink)}
+
+/* creators: phones next to each other */
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 7mm;grid-template-rows:auto auto;padding-bottom:9mm} .row.is-2{grid-template-columns:64mm 64mm;gap:0 14mm} .row>figure{display:grid;grid-row:span 2;grid-template-rows:subgrid}
+figcaption{display:grid;grid-template-columns:6.4mm 1fr;gap:2.4mm;font-size:10.5pt;line-height:1.48;align-items:start} .row figcaption{padding-bottom:3.4mm}
+.phone{align-self:start;background:var(--ink);border-radius:6.4mm;padding:1.5mm} .phone img{display:block;width:100%;border-radius:5mm}
+.alone{display:grid;grid-template-columns:78mm minmax(0,1fr);gap:0 12mm;padding-bottom:8mm} .alone .say{padding-top:1mm;font-size:12pt;line-height:1.5} .alone .notes{padding:9mm 0 0}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:8mm 9mm;padding-bottom:8mm} .four figure{display:grid;grid-template-columns:42mm 1fr;gap:4mm} .four figcaption{align-content:start;padding-top:1mm;grid-template-columns:1fr;font-size:10pt}
+
+table{width:100%;border-collapse:collapse;font-size:10pt;line-height:1.42} .tbl{padding-bottom:8mm} .tbl.is-part{padding-bottom:5mm}
+th{font-weight:600;text-align:left;vertical-align:top;width:34%} thead th{font-size:9pt;font-weight:400;color:var(--muted);padding:0 5mm 1.6mm 0;border-bottom:.35mm solid var(--ink)}
+td,tbody th{padding:var(--cell,2.1mm) 5mm var(--cell,2.1mm) 0;border-bottom:.2mm solid var(--line);vertical-align:top} td:last-child,th:last-child{padding-right:0}
+.sub th{font:700 12.5pt/1.2 "Bricolage 19",var(--cjk),sans-serif;letter-spacing:-.01em;padding:5mm 0 1.6mm;border-bottom:.35mm solid var(--ink)} tbody:first-of-type .sub th{padding-top:0} thead+tbody .sub th{padding-top:4mm!important}
+.is-wide th{width:24%} .is-wide td:nth-child(2){width:38%}
+.is-5 th,.is-5 td{width:auto} .is-5 tbody th{width:27%}
+
+/* what is inside: the same drawings, small */
+.toc h1{margin-bottom:7mm} .set{display:grid;grid-template-columns:31mm 1fr;gap:5mm;padding:3.6mm 0 4.6mm;border-top:.35mm solid var(--ink)} .set h2{font-size:12.5pt}
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:3.6mm 3mm} .card{display:block;text-decoration:none;font-size:7.7pt;line-height:1.27} .card img{display:block;width:100%;border-radius:1.5mm} .card span{display:flex;gap:1mm;justify-content:space-between;margin-top:1.2mm} .card b{font-weight:600} .card i{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.where{position:absolute;left:20mm;right:20mm;bottom:19mm;display:flex;gap:9mm;font-size:9.5pt;line-height:1.4;color:var(--muted)} .where b{color:var(--ink)}
+
+/* the cover, and the first page of a part: a colour, big words, and a wall of the drawings that runs off the page */
+.cover{padding:20mm} .cover .logo{display:block;height:9.5mm} .cover .when{position:absolute;right:20mm;top:22.6mm;font-size:10pt;line-height:1}
+.cover h1{margin-top:19mm;font-family:"Bricolage 96",var(--cjk);font-size:72pt;line-height:.94;letter-spacing:-.04em} .cover p.about{max-width:118mm;margin-top:7mm;font-size:14pt;line-height:1.42}
+.wall{position:absolute;left:-7mm;right:-7mm;bottom:-9mm;display:grid;grid-template-columns:repeat(4,1fr);gap:4mm} .wall i{aspect-ratio:360/220;border-radius:3.4mm;background-size:cover}
+.cover .nine{position:absolute;right:21mm;bottom:95.4mm;width:42mm;height:auto} .nine .n-glad{display:none}
+.is-lime{background:var(--lime)} .is-coral{background:var(--coral)} .is-ink{background:var(--ink);color:#fff}
+.door{display:grid;grid-template-columns:repeat(3,1fr);gap:3mm;padding-bottom:8mm} .door>div{color:var(--ink);border-radius:3.5mm;padding:5mm;min-height:40mm} .door>.is-ink{color:#fff} .door h2{font-size:17pt} .door p{margin-top:1.4mm;font-size:9.5pt;line-height:1.5} .door a{text-decoration-color:currentColor;overflow-wrap:anywhere}
+.flow svg{display:block;width:166mm;height:auto;font-family:"Instrument Sans"} .flow{padding-bottom:6mm}

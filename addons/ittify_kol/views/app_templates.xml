@@ -10,6 +10,7 @@
         <title><t t-out="page_title"/> | InstaKOL</title>
         <meta t-if="refresh" http-equiv="refresh" t-att-content="refresh"/>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
+        <t t-call="ittify_kol.phone_head"><t t-set="door" t-value="'team'"/></t>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
     </head>
@@ -52,6 +53,7 @@
         <span t-out="user.name"/>
         <a t-if="is_admin" href="/app/settings" t-att-aria-current="'page' if tab == 'settings' else None">Settings</a>
         <a t-if="is_admin" href="/app/security" t-att-aria-current="'page' if tab == 'security' else None">Security</a>
+        <a t-att-href="help_at or '/app/help'" t-att-aria-current="'page' if tab == 'help' else None">Help</a>
         <a href="/account">Password and security</a>
         <a href="/web/session/logout?redirect=/team/login">Sign out</a>
     </template>

@@ -42,6 +42,10 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `models/whatsapp.py`, `services/messaging.py` | WhatsApp next to the emails: six approved texts in three languages (`MOMENTS`) |
 | `models/leaving.py` | A copy of someone's details, closing an account, and what stays for seven years |
 | `models/numbers.py`, `controllers/numbers.py` | `/app/numbers`: the year for campaign managers, and as Excel |
+| `models/sales.py`, `controllers/sales.py`, `views/sales_templates.xml` | Commission: a code for each creator, what was sold with it, what the brand pays and the creator gets. The money is bookings of its own (`is_sales`), which aren't a job |
+| `controllers/help.py`, `services/guide.py`, `guide_brand.py`, `guide_creator.py`, `guide_team.py`, `views/help_templates.xml`, `static/src/portal/help.{scss,js}` | Help for each door. The words are data, read by the pages and by the handbooks. `NEAR` says which subject belongs to which page |
+| `controllers/phone.py`, `views/phone_templates.xml` | InstaKOL on a phone's home screen, and posts shared to it from another app |
+| `design/handbook/` | `sample.py` (a made-up world), `shots.py` (every picture of a page), `book.py` (the PDFs, into `addons/ittify_kol/handbook`). The team's pictures and handbook go out through `/app/help/...` only |
 | `models/stages.py` | Groups (`kol.group`) and stages (`kol.stage`) of a campaign, results asked per post on its own day, the daytime reminders. Start here for anything about stages |
 | `models/layout.py`, `services/dates.py` | The calendar: reading, checking, saving, drawing it and running it again (`_lay_like`); public holidays, sale days and the fixed pay days |
 | `models/casting.py`, `models/drafts.py`, `models/changes.py` | Filling every group inside the budget; drafts; moving, removing or adding a stage after paying |
@@ -56,7 +60,7 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `views/door_templates.xml`, `static/src/portal/auth.scss` | `door_shell`: the one frame around signing in, signing up, `/join`, invitations and passwords. A picture on a coloured half, the form on white |
 | `static/src/portal/*.scss` | All styling. `portal.scss` holds the design tokens and rules. Read its header first |
 | `static/src/portal/{app,brand,portal}.js` | Small helpers for each part. The landing page redraws its plan card here |
-| `design/art/` | Source of the drawings: posts, people, Nine. `python3 design/art/export.py` writes `static/img/art/`, the drawings that move by themselves (`views/nine_templates.xml`: Nine, the creator with your product, the list) and the two drawings inside `odoo/Caddyfile`. Never edit those by hand |
+| `design/art/` | Source of the drawings: posts, people, Nine, and one for every subject of the help (`help.py`, 360 by 220, no words). `python3 design/art/export.py` writes `static/img/art/`, the drawings that move by themselves (`views/nine_templates.xml`: Nine, the creator with your product, the list) and the two drawings inside `odoo/Caddyfile`. Never edit those by hand |
 | `design/nine/` | Source of the wordmark, the app icon, Nine's portrait and the pictures WhatsApp shows next to a link. Run `logo.py`, then `export.py` (after `design/art/export.py`) |
 | `odoo/` | Dockerfile, start script, Caddy front door. Pages and background work run in two separate Odoo processes |
 
@@ -104,6 +108,10 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 38. A script is a suggestion. It never goes into an agreement, creators read the brand's one after their yes only (`_given()`), and a creator's own is nobody else's.
 39. An address somebody typed is only opened through `services/shop.py` (or `links.expand` for the platforms' short links): it refuses everything that isn't on the public internet, at every hop.
 
+40. A LIVE is never promised, counted or run as an ad: its numbers come from the creator's screenshot. A video the brand posts itself (`make == "clip"`, `_is_clip()`) has no post and no insights: the brand's yes, or its silence, hands it over (`_hand_over()`) and that is the whole job.
+41. The brand reads what it pays of a sale (`sales_percent`), the creator what they get (`sales_share`), and neither the other's. What was paid can't be typed lower afterwards. Anything that goes through jobs skips `is_sales`.
+42. A new button name, page or rule changes the help too: `services/guide_*.py`, then `shots.py` for the pictures, then `book.py`. `scripts/guide_test.py` says what's missing. The repository is public: no sentence or picture says what is added to a fee.
+
 ## Look and voice
 
 - Ink `#1A1918`, lime `#C8F250`, coral `#FF6A4D`, paper `#F3F2EE`, white. No other colours, gradients or shadows. Inside the app coral means late or needs a person.
@@ -120,7 +128,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 
 | He | Where |
 | --- | --- |
-| watches (`nine_watching`) | the front pages: on the pile, and on the top step at the end. The doors, while a plan is made. His eyes follow what you type and close for a password (`brand.js`) |
+| watches (`nine_watching`) | the front pages: on the pile, and on the top step at the end. The doors, while a plan is made, the first page of the help. His eyes follow what you type and close for a password (`brand.js`) |
 | pounces | the front pages' last call (in the film he leaps onto the steps), a brand's campaign when the offers are out and when it's finished |
 | sleeps (`nine-loaf`) | an empty list, nothing to do, slow down |
 | wears a plaster (`nine-oops`) | error pages |
@@ -203,6 +211,7 @@ Pushing to `main` deploys to Railway. On a local database (never the live one):
 python3 scripts/plan_test.py                             # no Odoo needed
 python3 scripts/reader_test.py                           # the same: what TikTok, Instagram, XiaoHongShu and Claude send
 python3 scripts/brief_test.py                            # the same: old briefs in three languages, sorted without Claude
+python3 scripts/guide_test.py                            # the same: the help and the handbooks say what the product has
 odoo -d test -u ittify_kol --stop-after-init
 odoo shell -d test --no-http < scripts/pick_test.py
 odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database
@@ -210,6 +219,7 @@ odoo shell -d test --no-http < scripts/stage_test.py     # the same
 odoo shell -d test --no-http < scripts/deal_test.py      # the same: pay days, tax, ads, agreements, messages, leaving, numbers
 odoo shell -d test --no-http < scripts/open_test.py      # the same: what creators read before a yes, asking, being picked, handing back
 odoo shell -d test --no-http < scripts/promise_test.py   # the same: lengths, photos and Shorts, posts that stay up, no competitors, paying by views
+odoo shell -d test --no-http < scripts/kinds_test.py     # the same: LIVEs, videos the brand posts itself, commission
 odoo shell -d test --no-http < scripts/reach_test.py     # the same: writing to creators who aren't here yet, and those a brand asks for by name
 odoo shell -d test --no-http < scripts/roster_test.py    # the same: lists, asking the same creators first, a brand that chooses for itself
 odoo shell -d test --no-http < scripts/case_test.py      # the same: answers from the record, questions before a yes, one message to everyone, problems and their money

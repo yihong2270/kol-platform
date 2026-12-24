@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- InstaKOL on a phone's home screen: controllers/phone.py. -->
+<odoo>
+    <!-- In the head of every page of a door ("creator", "brand" or "team"). -->
+    <template id="phone_head" name="Phone app: what the page says about it">
+        <link rel="apple-touch-icon" t-attf-href="/ittify_kol/static/img/apple-touch-icon.png?v=#{static_v}"/>
+        <link rel="manifest" t-attf-href="/instakol/app/#{door}.webmanifest?v=#{static_v}"/>
+        <meta name="mobile-web-app-capable" content="yes"/>
+        <meta name="apple-mobile-web-app-title" content="InstaKOL"/>
+    </template>
+
+    <!-- In a creator's profile. Gone once they opened InstaKOL from their home screen. -->
+    <template id="portal_phone" name="KOL portal: InstaKOL on their phone">
+        <details id="phone" class="kp-phone"><summary>InstaKOL on your phone</summary>
+            <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/phone.js?v=#{static_v}"/>
+            <p>Put it on your home screen and it opens like an app.</p>
+            <button type="button" class="kp-btn" data-install="1" hidden="hidden">Put it on my phone</button>
+            <dl><div><dt>iPhone</dt><dd>Open this page in Safari, tap Share, then Add to Home Screen.</dd></div>
+                <div><dt>Android</dt><dd>Open the menu of Chrome, tap Add to Home screen, then Install. After that InstaKOL is in the list when you tap Share on a post.</dd></div></dl>
+        </details>
+    </template>
+
+    <template id="portal_shared" name="KOL portal: which job is this post for?">
+        <t t-call="ittify_kol.portal_shell"><t t-set="page_title">Which job is this post for?</t>
+            <a class="kp-back" href="/my/kol">Home</a>
+            <h1 class="kp-title">Which job is this post for?</h1>
+            <p class="kp-sub kp-shared" t-out="link.split('?')[0]"/>
+            <ul class="kp-which"><li t-foreach="rows" t-as="row"><a t-att-href="row[1]"><strong t-out="row[0].stage_id.name if row[0].stage_id and len(row[0]._mine()) &gt; 1 else row[0].campaign_id.name"/>
+                <span><t t-out="row[0]._you_make()"/><t t-if="row[0]._by()">, <t t-out="day(row[0]._by())"/></t></span></a></li></ul>
+        </t>
+    </template>
+</odoo>

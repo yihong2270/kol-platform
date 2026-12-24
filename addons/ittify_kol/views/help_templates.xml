@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Help for brands, creators and the team: controllers/help.py. The subjects and their words are in services/guide*.py; what stands here is only what every page has. -->
+<odoo>
+    <template id="brand_help" name="Help: brands"><t t-call="ittify_kol.brand_shell"><t t-set="card_text" t-value="page_about"/><t t-set="card_title" t-value="page_title + ' | InstaKOL'"/><t t-call="ittify_kol.help_body"/></t></template>
+    <template id="portal_help" name="Help: creators who are signed in"><t t-call="ittify_kol.portal_shell"><t t-call="ittify_kol.help_body"/></t></template>
+    <template id="app_help" name="Help: the team"><t t-call="ittify_kol.app_shell"><t t-call="ittify_kol.help_body"/></t></template>
+
+    <!-- Creators who aren't signed in, or aren't here yet. -->
+    <template id="open_help" name="Help: creators, for everybody">&lt;!DOCTYPE html&gt;
+<html t-att-lang="(current_lang or 'en_US').replace('_', '-')">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <meta name="theme-color" content="#1A1918"/>
+        <title><t t-out="page_title"/> | InstaKOL</title>
+        <meta name="description" t-att-content="page_about"/>
+        <t t-call="ittify_kol.share_card"><t t-set="card_text" t-value="page_about"/><t t-set="card_title" t-value="page_title + ' | InstaKOL'"/><t t-set="card_img" t-value="'share_join.png'"/></t>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
+        <t t-call="ittify_kol.phone_head"><t t-set="door" t-value="'creator'"/></t>
+        <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+    </head>
+    <body class="kp kb">
+        <t t-call="ittify_kol.help_top"/>
+        <main id="main"><div class="kb-main kb-wide"><t t-call="ittify_kol.help_body"/></div></main>
+        <t t-call="ittify_kol.creator_foot"/>
+    </body>
+</html>
+    </template>
+    <template id="help_top" name="Help: header for everybody">
+        <a class="kp-skip" href="#main">Skip to content</a>
+        <header class="kb-top"><div class="kb-wide">
+            <a class="kb-logo" t-attf-href="/creator?lang=#{current_lang}" aria-label="InstaKOL home"><img t-attf-src="/ittify_kol/static/img/logo_light.svg?v=#{static_v}" alt="InstaKOL"/></a>
+            <nav class="kb-nav" aria-label="Main">
+                <span class="kp-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="#{request.httprequest.path}?lang=#{language[0]}" t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/></span>
+                <a href="/creator/login">Sign in</a>
+            </nav>
+        </div></header>
+    </template>
+
+    <template id="help_body" name="Help: every page">
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/help.js?v=#{static_v}"/>
+        <div t-attf-class="hp is-#{side}">
+            <t t-if="topic" t-call="ittify_kol.help_topic"/><t t-else="" t-call="ittify_kol.help_index"/>
+        </div>
+    </template>
+
+    <!-- Everything there is, as drawings. The search works without a script too. -->
+    <template id="help_index" name="Help: all subjects">
+        <div class="hp-top"><div>
+            <h1 class="hp-title">Help</h1>
+            <form role="search" method="get" t-att-action="base" class="hp-find" data-hp-find="1"><label class="kp-sr" for="hp-q">Search</label><input id="hp-q" name="q" type="search" autocomplete="off" t-att-value="q or None" placeholder="Search"/><button class="kp-btn">Search</button></form></div>
+            <t t-call="ittify_kol.nine_watching"/>
+        </div>
+        <section t-foreach="groups" t-as="g" t-if="g['topics']" class="hp-group"><h2 class="hp-h" t-out="g['name']"/>
+            <ul class="hp-cards"><li t-foreach="g['topics']" t-as="t" t-att-data-words="t['words']"><a t-attf-href="#{base}/#{t['key']}"><img t-attf-src="/ittify_kol/static/img/help/art/#{t['art']}.svg?v=#{static_v}" alt="" width="360" height="220" loading="lazy"/><strong t-out="t['title']"/></a></li></ul></section>
+        <p class="hp-none" data-hp-none="1" t-att-hidden="'hidden' if any(g['topics'] for g in groups) else None">Nothing about that. Try another word<t t-if="contact['email'] or contact['whatsapp']">, or ask us</t>.</p>
+        <t t-call="ittify_kol.help_end"/>
+    </template>
+
+    <template id="help_topic" name="Help: one subject">
+        <a class="kp-back" t-att-href="base">Help</a>
+        <div class="hp-head"><div><h1 class="hp-title" t-out="topic['title']"/><p class="hp-lead" t-out="topic['lead']"/>
+                <a t-if="topic['go']" class="kp-btn kp-btn-hot" t-att-href="topic['go'][0]" t-out="topic['go'][1]"/></div>
+            <img t-attf-src="/ittify_kol/static/img/help/art/#{topic['art']}.svg?v=#{static_v}" alt="" width="360" height="220"/></div>
+        <t t-set="phones" t-value="side == 'creator'"/>
+        <div t-if="flow" class="hp-scroll" tabindex="0" role="region" t-att-aria-label="topic['title']" t-out="flow"/>
+        <div t-attf-class="#{'hp-beside' if phones and 0 &lt; len(topic['scenes']) &lt; 3 and topic['notes'] else 'hp-below'}"><div t-if="topic['scenes']" t-attf-class="#{'hp-phones' if phones else 'hp-parts'}" t-att-tabindex="'0' if phones and len(topic['scenes']) &gt; 1 else None" t-att-role="'group' if phones and len(topic['scenes']) &gt; 1 else None" t-att-aria-label="topic['title'] if phones and len(topic['scenes']) &gt; 1 else None">
+            <section t-foreach="topic['scenes']" t-as="s" class="hp-part"><t t-set="size" t-value="sizes.get(s['pic'] + ('.' + short if phones else '')) or (390, 844)"/>
+                <h2 t-if="s['title']" t-out="s['title']"/>
+                <p t-if="s['say']" class="hp-say"><b t-if="phones and len(topic['scenes']) &gt; 1" class="hp-n" t-out="s_index + 1"/><span t-out="s['say']"/></p>
+                <ol t-if="s['steps']" class="hp-steps"><li t-foreach="s['steps']" t-as="step"><b class="hp-n" aria-hidden="true" t-out="step_index + 1"/><span t-out="step"/></li></ol>
+                <figure class="hp-shot"><img t-attf-src="#{shot(s['pic'])}?v=#{static_v}" t-att-alt="s['title'] or topic['title']" t-att-width="size[0]" t-att-height="size[1]" t-attf-style="max-width:min(100%, #{size[0]}px)" loading="lazy"/></figure></section>
+        </div>
+        <t t-if="topic['table']" t-call="ittify_kol.help_table"/>
+        <section t-if="topic['notes']" class="hp-notes"><h2>Good to know</h2><ul><li t-foreach="topic['notes']" t-as="n" t-out="n"/></ul></section></div>
+        <nav class="hp-more" aria-label="More help"><h2 class="hp-h" t-if="others" t-out="topic['group']"/>
+            <ul t-if="others" class="hp-cards is-small"><li t-foreach="others" t-as="t"><a t-attf-href="#{base}/#{t['key']}"><img t-attf-src="/ittify_kol/static/img/help/art/#{t['art']}.svg?v=#{static_v}" alt="" width="360" height="220" loading="lazy"/><strong t-out="t['title']"/></a></li></ul></nav>
+        <t t-call="ittify_kol.help_end"/>
+    </template>
+
+    <!-- Rows of two or more cells, in parts when they have a name. -->
+    <template id="help_table" name="Help: a table">
+        <div class="hp-scroll"><table t-attf-class="hp-table is-#{len(topic['head']) or 2}">
+            <thead t-if="topic['head']"><tr><t t-foreach="topic['head']" t-as="h"><th t-if="h" t-out="h"/><td t-else=""/></t></tr></thead>
+            <t t-foreach="topic['table']" t-as="row"><tbody t-if="isinstance(row, dict)"><tr class="hp-sub"><th t-att-colspan="len(topic['head']) or 2" scope="rowgroup" t-out="row['name']"/></tr>
+                    <tr t-foreach="row['rows']" t-as="r"><t t-foreach="r" t-as="c"><th t-if="c_first" scope="row" t-out="c"/><td t-else="" t-out="c" t-att-data-label="topic['head'][c_index] if len(topic['head']) &gt; 2 else None"/></t></tr></tbody>
+                <tbody t-else=""><tr><t t-foreach="row" t-as="c"><th t-if="c_first" scope="row" t-out="c"/><td t-else="" t-out="c" t-att-data-label="topic['head'][c_index] if len(topic['head']) &gt; 2 else None"/></t></tr></tbody></t>
+        </table></div>
+    </template>
+
+    <template id="help_end" name="Help: the handbook, and how to reach us">
+        <div t-if="pdf or contact['email'] or contact['whatsapp']" class="hp-end">
+            <a t-if="pdf" class="kp-btn kp-btn-quiet" t-attf-href="#{base}/handbook.pdf#{'?lang=' + short if side == 'creator' else ''}" target="_blank">All of it as a PDF</a>
+            <p t-if="side != 'team' and (contact['email'] or contact['whatsapp'])">Still stuck? <t t-call="ittify_kol.reach_us"/></p></div>
+    </template>
+</odoo>

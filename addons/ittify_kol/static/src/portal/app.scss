@@ -408,3 +408,4 @@ input.ia-num { width: 130px !important; }
 .ia .rc-ways, .rc-ways { border-top: 1.5px solid $ink; > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding: 11px 0; border-bottom: 1px solid $line; > span:first-child { min-width: 0; overflow-wrap: anywhere; b { margin-right: 6px; } small { display: block; color: $muted; } } > span:last-child { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; } .kp-btn { min-height: 40px; padding: 0 16px; } } }
 .rc-sent { color: $ok; font-weight: 600; } .ia-table .rc-by { display: block; color: $muted; }
 .kb .kb-wishes { margin-bottom: 16px; .kp-chip { flex: none; } }
+.ia p { text-wrap: pretty; }

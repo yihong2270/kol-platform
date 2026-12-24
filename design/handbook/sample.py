@@ -2,7 +2,11 @@
 
 On an empty local database with the module installed, never on the live one (DATA_KEY set to anything):
 
-    odoo shell -d book --no-http < design/handbook/sample.py
+    odoo shell -d book --no-http < design/handbook/sample.py                      the world of the brands' pictures
+    KOL_SAMPLE=rest odoo shell -d book2 --no-http < design/handbook/sample.py     the same one with other prices, for the creators' and the team's
+
+There are two because anybody can read both handbooks: with one world, a price in one and the fee for the same job in the other would tell what InstaKOL adds. In the second one every
+creator charges something else, and what is added isn't what InstaKOL adds.
 
 Everyone's password is `demo-pass-1234`. The team: admin/admin and aina@instakol.example. Everything is made the way people make it, so the pages look the way they look for real.
 """
@@ -16,11 +20,15 @@ from odoo.modules import get_module_path
 ROOT = os.path.abspath(os.path.join(get_module_path("ittify_kol"), "..", ".."))
 exec(open(os.path.join(ROOT, "scripts/test_kit.py")).read(), globals())  # noqa: S102
 random.seed(11)
+REST = os.environ.get("KOL_SAMPLE") == "rest"
 PW, STILLS = "demo-pass-1234", os.path.join(ROOT, "design/handbook/out/stills")
 env = env(context=dict(env.context, no_reset_password=True, kol_trusted_password=True))  # noqa: F821
 Campaign, Booking, Partner, Users = env["kol.campaign"], env["kol.booking"], env["res.partner"], env["res.users"]
 for key, value in {"service_tax": "8", "contact_legal": "InstaKOL", "contact_email": "hello@instakol.example", "contact_whatsapp": "", "contact_reg": "", "contact_sst": ""}.items():
     params.set_param(f"ittify_kol.{key}", value)
+if REST:
+    params.set_param("ittify_kol.default_markup", "19")
+    params.set_param("ittify_kol.sales_kept", "0")
 ref = lambda name: env.ref(name).id  # noqa: E731
 PORTAL = ref("base.group_portal")
 day = lambda n: today + timedelta(days=n)  # noqa: E731
@@ -54,6 +62,9 @@ PEOPLE = [  # name, city, niches, {platform: (followers, usual views, price)}
     ("Adam Zulkifli", "Kuantan", "Automotive", {"youtube": (84000, 40000, 1700)}), ("Haziq Fitri", "Seremban", "Gaming", {"tiktok": (105000, 48000, 2000)}),
     *[(n, c, "Beauty", {"xhs": (f, 0, p)}) for n, c, f, p in (("Vivian Chong", "Klang", 12500, 320), ("Emily Koh", "Subang Jaya", 9800, 280), ("Grace Lim", "Melaka", 15600, 390), ("Joey Wong", "Penang", 7400, 240),
       ("Hazel Ng", "Kuala Lumpur", 18200, 420), ("Amanda Foo", "Cheras", 11900, 350), ("Celine Teoh", "Ipoh", 10400, 300), ("Wong Jia Hui", "Kuala Lumpur", 19300, 460))]]
+if REST:
+    other = random.Random(5)
+    PEOPLE = [(name, city, niches, {code: (followers, views, round(price * share, -1)) for code, (followers, views, price) in accounts.items()}) for name, city, niches, accounts in PEOPLE for share in [other.choice((.8, .86, .92, 1.1, 1.18, 1.26))]]
 WHO = {}
 for name, city, niches, accounts in PEOPLE:
     handle = name.lower().replace(" ", "")
@@ -120,6 +131,9 @@ pay(sun)
 for pack in offers(sun):
     pack[:1].action_kol_accept()
 main = [p._by_date() for p in sun.booking_ids.filtered(lambda b: b.state == "approved")._packs() if len(p) > 1]
+for named in [p for p in main if p.partner_id.name == "Aisyah Rahman"]:  # the second one: it's her name on the screenshot that comes in later
+    main.remove(named)
+    main.insert(1, named)
 rest = [p for p in sun.booking_ids.filtered(lambda b: b.state == "approved")._packs() if len(p) == 1]
 for pack in main:
     pack[0]._parcel_booking()._ship("Pos Laju", f"ERC{random.randint(10**8, 10**9 - 1)}MY")
@@ -245,20 +259,44 @@ upload.attachment_ids = [(6, 0, env["ir.attachment"].create({"name": "insights.p
 upload.write({"state": "review", "check_notes": "\n".join(upload._run_checks({**seen, "confidence": "high", "account_name": "aisyahrahman"}))})
 for c in (balm, sun):
     c._ensure_report_token()
+
+# ---------------------------------------------------------------- a LIVE and a sale with a share of what is sold, and videos the brand posts itself
+SHARE = Campaign._deal_choice({"sales": "10"})
+live = camp("Payday Bundle", 5200, [("m", "Creators", 2, "any")], [("m", "LIVE", "live", 1, 5, 7, {"length": "h1", "words": "Show all three, then the price with your code."})], brief="Three of our best sellers in one box, for one payday weekend. Sold on Shopee and TikTok Shop.", **SHARE)
+sale = camp("Year-end Sale", 5200, [("m", "Creators", 3, "any")], [("m", "Post", "tiktok", 1, 4, 9, {"words": "Your three favourites, and your code at the end."})], brief="30% off everything for the last week of the year, on Shopee and in our own shop.", **SHARE)
+clips = camp("Body Wash", 3600, [("m", "Creators", 3, "any")], [("m", "Videos", "clip", 1, 7, 17, {"words": "Your shower shelf, the foam up close, then how your skin feels."})], brief="A gentle body wash with oat milk, for the whole family. Sold in Guardian.")
+for c in (live, sale, clips):
+    pay(c)
+    for pack in offers(c):
+        pack[:1].action_kol_accept()
+sale._save_codes(sale._suggest_codes())
+days(live, 5)
+days(sale, 9)
+for one, sold in zip(sale._sellers(), (2480.0, 1315.5, 890.0)):
+    post(one, views=random.randint(12000, 48000))
+    sale._save_sales({one.id: sold})
+days(clips, 8)
+films = clips.booking_ids.filtered(lambda b: b.state == "approved")
+films[0]._send_draft("", "Foam first, then the shelf. 28 seconds.", [("body-wash.png", "image/png", file("draft-2"))])
+films[0].draft_ids._answer(True)
+films[1]._send_draft("", "I filmed it with my daughter's towel in the background, hope that's fine!", [("shower-shelf.png", "image/png", file("draft-3"))])
 run = env["kol.payout"].with_user(aina)._prepare(balm.booking_ids.filtered(lambda b: b.state == "billed")[-3:])  # waits for the other manager
 for model in ("kol.post", "kol.account"):  # these links don't lead anywhere
     env[model].search([("last_error", "!=", False)]).write({"last_error": False})
 
+for who in (farah, Users.search([("login", "=", "mei@northstar.example")])):  # they were here today
+    env["res.users.log"].with_user(who).sudo().create({})
+
 # ---------------------------------------------------------------- where everything is, for shots.py
 open_offer = next((p for p in offers(lip) if p.partner_id != asker.partner_id and p[:1].account_id.platform == "tiktok"), offers(lip)[0])[:1]
-IDS = {**{name: c.id for name, c in (("balm", balm), ("sun", sun), ("lip", lip), ("plan", plan), ("hand", hand))}, "asker": asker.id, "offer": open_offer.id, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].id,
-       **{f"{pack.partner_id.name.split()[0].lower()}_{n}": b.id for pack in main for n, b in enumerate(pack, 1)}, "parcel": rest[0][:1].id, "case": env["kol.case"].search([], limit=1).id,
-       "own": mine[:1].id, "zelora": zelora.id, "adam": adam.id, "last_call": main[0][2].stage_id.id, "reviews": rest[0][:1].stage_id.id, "nadia": nadia.id, "list": f"/brand/creators/lists/{lists[0].id}", "roster": lists[1].id, "run": run.id,
-       "report": f"/report/{balm.report_token}", "live": f"/report/{sun.report_token}", "aisyah": main[1].partner_id.id, "brand": brand.id, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].id, "agreement": env["kol.agreement"].search([("partner_id", "=", main[1].partner_id.id)], limit=1).id,
+IDS = {**{name: c.id for name, c in (("balm", balm), ("sun", sun), ("lip", lip), ("plan", plan), ("hand", hand), ("live", live), ("sale", sale), ("clips", clips))}, "asker": asker.id, "offer": open_offer.id, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].id,
+       **{f"{part}_{n}": b.id for part, pack in zip(("nurin", "aisyah", "jasmine"), main) for n, b in enumerate(pack, 1)}, "parcel": rest[0][:1].id, "case": env["kol.case"].search([], limit=1).id,
+       "own": mine[:1].id, "invited": mine.filtered(lambda l: l.state == "invited")[:1].id, "zelora": zelora.id, "adam": adam.id, "last_call": main[0][2].stage_id.id, "reviews": rest[0][:1].stage_id.id, "nadia": nadia.id, "list": f"/brand/creators/lists/{lists[0].id}", "roster": lists[1].id, "run": run.id,
+       "report": f"/report/{balm.report_token}", "going": f"/report/{sun.report_token}", "goes_live": live._sellers()[:1].id, "seller": sale._sellers()[:1].id, "film": films[2:3].id, "aisyah": main[1].partner_id.id, "brand": brand.id, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].id, "agreement": env["kol.agreement"].search([("partner_id", "=", main[1].partner_id.id)], limit=1).id,
        "logins": {"new": "alyaglow@example.com", "dealer": asked[2].email, "pitcher": asked[0].email, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email, "offer": open_offer.partner_id.email, "asker": asker.partner_id.email, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email,
-                                                             "nurin": main[0].partner_id.email, "aisyah": main[1].partner_id.email, "jasmine": main[2].partner_id.email, "parcel": rest[0].partner_id.email}}
-with open(os.path.join(ROOT, "design/handbook/out/ids.json"), "w") as f:
+                                                             "nurin": main[0].partner_id.email, "aisyah": main[1].partner_id.email, "jasmine": main[2].partner_id.email, "parcel": rest[0].partner_id.email, "goes_live": live._sellers()[:1].partner_id.email, "seller": sale._sellers()[:1].partner_id.email, "film": films[2:3].partner_id.email}}
+with open(os.path.join(ROOT, f"design/handbook/out/ids{'-rest' if REST else ''}.json"), "w") as f:
     json.dump(IDS, f, indent=1)
-(sun | balm).booking_ids.write({"free_until": fields.Datetime.now() - timedelta(days=9)})  # days() moves dates, not this moment
+(sun | balm | live | sale | clips).booking_ids.write({"free_until": fields.Datetime.now() - timedelta(days=9)})  # days() moves dates, not this moment
 print("asked for the job:", asked[:4], "| made:", IDS)
 done()

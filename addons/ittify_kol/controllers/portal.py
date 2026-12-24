@@ -16,7 +16,7 @@ from odoo.http import request
 from ..models.blind import LOOKS
 from ..models.reference import LANGUAGES, TIMEZONE
 from ..models.selfserve import ACCEPTED
-from ..services import connect, dates, makes, messaging, notes
+from ..services import connect, dates, links, makes, messaging, notes
 from ..services.roster_csv import as_date, ints
 from ..services.words import GAP
 from odoo.tools import format_date, format_datetime
@@ -422,7 +422,7 @@ class KolPortal(CustomerPortal):
             "partner": partner,
             "booking": booking, "offer": offer, "jobs": jobs - offer, "gone": booking._mine() - jobs if booking.stage_id else booking.browse(), "parcel": booking._parcel_booking(), "next_job": (jobs - offer)._next_job() if jobs - offer else booking,
             "campaign": booking.campaign_id, "looks_left": partner.sudo()._kol_looks() < LOOKS, "talk": booking._talk("creator"), "questions": booking.campaign_id._questions_for(partner), "sale": booking._sale(), "case": booking._case(), "may_report": booking._may_report("creator"), "agreements": booking.campaign_id.agreement_ids.filtered(lambda a: a.partner_id == partner and a.kind in ("yes", "dates")).sorted("id"),
-            "bank": partner.bank_ids[:1],
+            "bank": partner.bank_ids[:1], "shared_link": links.find(kw.get("link") or ""),
             "bank_tail": (partner.bank_ids[:1].acc_number or "")[-4:],
             "platforms": dict(env["kol.post"]._fields["platform"]._description_selection(env)),
             "last_day": booking._last_day() if booking.state == "insights_due" and not booking.post_ids and not booking.is_own else False,

@@ -187,6 +187,36 @@ def main():
                               ("signing up", "/brand/signup?product=Glow+Serum&budget=5000", 60), ("bringing a list", "/brand/signup?then=creators", 50), ("joining, all three steps", "/join", 190)):
         calm(name, visitor.get(path), words=words)
 
+    print("Help")
+    doors = {"brand": (visitor, "/brand/help", ""), "creator": (visitor, "/creator/help", "?lang=en_US"), "team": (staff, "/app/help", "")}
+    for side, (who, at, lang) in doors.items():
+        index = who.get(at + lang)
+        there = list(dict.fromkeys(re.findall(rf'href="({at}/[a-z]+)"', index.text)))
+        pages = {path: who.get(path + lang) for path in there}
+        pictures = {html.unescape(p) for page in pages.values() for p in re.findall(r'<img[^>]+src="([^"]+)"', page.text)}
+        broken = [p for p in pictures if who.get(p).status_code != 200]
+        check(f"{side}: every subject opens, with all its pictures", len(there) > 20 and all(r.status_code == 200 and "hp-head" in r.text for r in pages.values()) and not broken, (len(there), broken[:5]))
+        check(f"{side}: a drawing and a few words for each", index.text.count("/img/help/art/") == len(there) and len(words_in(index).split()) < 6 * len(there) + 40, len(words_in(index).split()))
+        found = re.findall(rf'href="({at}/[a-z]+)"', who.get(f"{at}?q=draft").text)
+        check(f"{side}: the search finds what fits, without a script", 0 < len(found) < len(there) / 2, len(found))
+        check(f"{side}: nothing by that name, back to all of it", who.get(f"{at}/nosuchthing").url.endswith(at))
+        book = who.get(f"{at}/handbook.pdf")
+        check(f"{side}: all of it as a PDF", book.content[:5] == b"%PDF-" and len(book.content) > 1_000_000, book.url)
+    check("creators read it in their own language", "Jawab tawaran" in visitor.get("/creator/help?lang=ms_MY").text and "回复邀约" in visitor.get("/creator/help?lang=zh_CN").text and "Terima kerja ini" in visitor.get("/creator/help/offer?lang=ms_MY").text)
+    shared = visitor.get("/creator/help/offer?lang=ms_MY")
+    check("a link to it says what it's about, and may be found", 'property="og:title" content="Jawab tawaran | InstaKOL"' in shared.text and "48 jam" in shared.text.split("og:description", 1)[1][:200] and "noindex" not in shared.headers.get("X-Robots-Tag", "") and "noindex" in staff.get("/app/help").headers.get("X-Robots-Tag", ""))
+    visitor.get("/creator/help?lang=en_US")
+    outside = [path for path in ("/app/help", "/app/help/pay", "/app/help/handbook.pdf", "/app/help/pic/t-topay.webp") for who in (visitor, kol) if (r := who.get(path)).status_code == 200 and "/app/help" in r.url]
+    check("the team's part is for the team", not outside and staff.get("/app/help/pic/..%2f..%2fREADME.webp").status_code == 404, outside)
+    check("Help leads to the subject of the page", 'href="/creator/help/money"' in kol.get("/my/kol/money").text and 'href="/app/help/campaign"' in staff.get("/app/campaigns").text)
+    app = visitor.get("/instakol/app/creator.webmanifest")
+    icons = [visitor.get(icon["src"]).status_code for icon in app.json()["icons"]]
+    check("a phone can put it on its home screen", app.headers["Content-Type"].startswith("application/manifest+json") and app.json()["start_url"] == "/my/kol" and icons == [200] * 3 and "/instakol/app/creator.webmanifest" in kol.get("/my/kol").text, app.text[:200])
+    check("and brands and the team too", all(visitor.get(f"/instakol/app/{d}.webmanifest").json()["start_url"] == s for d, s in (("brand", "/brand"), ("team", "/app"))) and visitor.get("/instakol/app/nobody.webmanifest").status_code == 404)
+    shared = kol.get("/my/kol/shared", params={"text": "Look at this https://www.tiktok.com/@someone/video/7301234567890123456"})  # no job waits for a post, one does, or she chooses
+    check("a post shared from another app goes to its job", "/my/kol?error=" in shared.url or "/my/kol/booking/" in shared.url or "/my/kol/booking/" in shared.text and "?link=https%3A%2F%2Fwww.tiktok.com" in shared.text, shared.url)
+    check("and words without a link go nowhere", "/my/kol?error=" in kol.get("/my/kol/shared", params={"text": "Look at this"}).url)
+
     print("Where each login lands")
     check("staff", staff.landing.startswith("/app"), staff.landing)
     check("manager", manager.landing.startswith("/app"), manager.landing)
@@ -784,10 +814,10 @@ def main():
 
     print("Practice campaign")
     before = re.findall(r"<dd>(.*?)</dd>", staff.get("/app").text)
-    for shape in ("once", "launch"):
+    for shape in ("once", "launch", "live", "clip"):
         r = staff.post("/app/practice", "/app/practice", {"product": "Practice serum", "budget": "8000", "shape": shape})
         pid = re.search(r"/brand/c/(\d+)", r.url).group(1)
-        if shape != "once":
+        if shape == "launch":
             r = staff.post(f"/brand/c/{pid}/calendar", f"/brand/c/{pid}/calendar", {"calendar": json.dumps(drawing(r)["state"]), "do": "save"})
         check(f"{shape}: the plan is ready", "creators for your budget" in re.sub(r"<[^>]+>|\s+", " ", r.text).replace("  ", " "), r.url)
         check("a creator can't open it", f"/brand/c/{pid}" not in kol.get(f"/brand/c/{pid}").url)
@@ -798,8 +828,11 @@ def main():
             r = staff.post(f"/brand/c/{pid}", f"/app/practice/{pid}/next")
             if not flash(r).startswith("Done"):
                 check(f"step {steps}", False, flash(r))
-        report = staff.get(re.search(r'href="(/report/[^"]+)"', page).group(1))
-        check(f"finished in {steps} steps, with a report", "Finished. Start another" in page and report.status_code == 200 and ("Stage by stage" in report.text) == (shape != "once"))
+        if shape == "clip":  # nothing went up, so there is no report: the brand has the videos
+            check(f"finished in {steps} steps, with videos to post", "Finished. Start another" in page and "to post yourself" in page and "/report/" not in page)
+        else:
+            report = staff.get(re.search(r'href="(/report/[^"]+)"', page).group(1))
+            check(f"finished in {steps} steps, with a report", "Finished. Start another" in page and report.status_code == 200 and ("Stage by stage" in report.text) == (shape == "launch"))
         check("nothing of it in the real totals", re.findall(r"<dd>(.*?)</dd>", staff.get("/app").text) == before and "Practice serum" not in staff.get("/app/campaigns?stage=all").text)
         staff.post("/app/practice", f"/app/practice/{pid}/end")
         check("deleted", f"/brand/c/{pid}" not in staff.get("/app/practice").text)
