@@ -27,7 +27,7 @@ class Terms(BrandChannel):
 
     def _doc(self, kind, lang="", version=None):
         user, active = request.env.user, dict(request.env["res.lang"].sudo().search([("code", "in", [code for code, _label in LANGUAGES])]).mapped(lambda l: (l.code, l)))
-        mine = version.lang if version else "en_US" if kind == "brand" else lang or (user.lang if not user._is_public() else "en_US")  # brands work in English here
+        mine = version.lang if version else "en_US" if kind == "brand" else lang or (user.lang if not user._is_public() else request.env.lang)  # brands work in English here
         lang = mine if mine in active else "en_US"
         request.update_context(lang=lang)
         names = {"brand": _("Terms for brands"), "creator": _("Terms for creators"), "privacy": _("Privacy notice")}

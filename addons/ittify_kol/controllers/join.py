@@ -1,20 +1,23 @@
-"""Creators sign themselves up at /join: their accounts, what they usually get, and what they charge.
+"""The front page for creators, /creator, and signing up at /join: their accounts, what they usually get, and what they charge.
 
 They get a login straight away. Brands can't see or book them until staff say yes (models/join.py).
 """
+import math
 import re
+from datetime import timedelta
 from urllib.parse import quote
 
-from odoo import _, http
+from odoo import _, fields, http
 from odoo.http import request
 
 from ..models.guard import address
-from ..services import links, makes, notes, turnstile
+from ..services import config, dates, links, makes, notes, turnstile
 from ..services.roster_csv import number
 from .brand import EMAIL, ints
-from .portal import LANGUAGES
+from .portal import LANGUAGES, KolPortal
 
 ROWS = 3
+PRICES = 100.0, 10_000.0  # where the slider on the front page starts and ends
 
 
 def read_accounts(post):
@@ -46,19 +49,66 @@ def read_accounts(post):
     return accounts, errors
 
 
+def in_language(lang):
+    """Show this page in one of the creators' languages: (all of them, this one). What somebody chooses is kept for the pages after it; until then it's the language of their phone
+    (`_kol_lang` in models/guard.py)."""
+    installed = {code for code, _name in request.env["res.lang"].sudo().get_installed()}
+    active = {code: label for code, label in LANGUAGES if code in installed}
+    if lang in active:
+        if request.env.user._is_public() and lang != request.env.lang:
+            request.session["kol_lang"] = lang
+    else:
+        lang = request.env.lang if request.env.lang in active else "en_US"
+        request.future_response.headers["Vary"] = "Accept-Language"
+    request.update_context(lang=lang)
+    return active, lang
+
+
+def on_days(days, lang):
+    """The fixed pay days of a month, said out loud: "14th or the 28th"."""
+    if lang == "zh_CN":
+        return "或 ".join(f"{day} 日" for day in days)
+    if lang == "ms_MY":
+        return " atau ".join(map(str, days))
+    return " or the ".join(f"{day}{'th' if 10 < day % 100 < 14 else {1: 'st', 2: 'nd', 3: 'rd'}.get(day % 10, 'th')}" for day in days)
+
+
 class CreatorJoin(http.Controller):
+
+    @http.route("/creator", type="http", auth="public", methods=["GET"], sitemap=True)
+    def front(self, lang=None, handle="", price="", **kw):
+        """The front page for creators. Like the brands' it starts with a sentence to finish. What is typed there goes along to /join."""
+        env = request.env
+        if not env.user._is_public() and env.user._kol_door() == "creator":
+            return request.redirect("/my/kol")
+        active, lang = in_language(lang)
+        env, (low, high) = request.env, PRICES
+        ask, today, pay_days = max(low, min(high, number(price) or 800.0)), fields.Date.context_today(env.user), dates.month_days(config.get(env, "pay_days"))
+        hours, first = int(config.get(env, "offer_hours") or 48), today + timedelta(days=10)
+
+        def day(date):
+            return KolPortal._day(env.user.partner_id, date)
+        return request.render("ittify_kol.creator_landing", {
+            "languages": active.items(), "current_lang": lang, "symbol": env.company.currency_id.symbol, "handle": handle.strip()[:80], "price": ask, "low": int(low), "high": int(high),
+            "at": round(math.log(ask / low) / math.log(high / low), 4), "hours": hours, "pay_days": on_days(pay_days, lang), "last_day": pay_days[-1] if pay_days else 30,
+            # an offer as it would come in today: a week for results, three days to send them, and the pay day that follows from that
+            "first": day(first), "last": day(first + timedelta(days=5)), "answer": day(today + timedelta(hours=hours)), "paid": day(dates.pay_day(first + timedelta(days=15), 30, pay_days))})
+
+    @staticmethod
+    def _from_front(handle, price):
+        """What was typed on the front page, as the first account of the form. A name without a link is looked for on TikTok first: people see it and can change it."""
+        found, name, charge = links.find(handle), re.sub(r"[^\w.\-]", "", handle)[:40], number(price)
+        return {"link_1": found or (f"tiktok.com/@{name}" if name else ""), "price_1": f"{charge:,.0f}" if charge > 0 else ""}
 
     @http.route("/join", type="http", auth="public", methods=["GET", "POST"], sitemap=True)
     def join(self, lang=None, **post):
-        env = request.env
-        if not env.user._is_public():
+        if not request.env.user._is_public():
             return request.redirect("/")
-        active = dict((code, label) for code, label in LANGUAGES
-                      if env["res.lang"].sudo().search_count([("code", "=", code), ("active", "=", True)]))
-        lang = lang if lang in active else "en_US"
-        request.update_context(lang=lang)
+        active, lang = in_language(lang)
         env = request.env
         errors, accounts = [], []
+        if request.httprequest.method == "GET" and (post.get("handle") or post.get("price")):
+            post.update(self._from_front((post.get("handle") or "").strip()[:200], post.get("price")))
         if request.httprequest.method == "POST":
             env["kol.security.event"].sudo()._limit("sign-up", 15, 3600)
         if request.httprequest.method == "POST" and not post.get("website"):  # "website" is hidden: only bots fill it

@@ -28,6 +28,7 @@ for name, draw in people.PEOPLE.items():
 for name, wear in (("hafiz", {"cap": people.CORAL}), ("jason", {"shirt": people.CORAL})):  # for a lime ground, where lime would disappear
     write(f"person-{name}-coral", "0 0 200 240", people.PEOPLE[name](**wear))
 write("holding", "0 0 200 356", posts.holding())
+write("filming", "0 0 200 356", posts.filming())
 write("box", "0 0 200 240", posts.box())
 write("paw", "0 0 300 150", posts.paw())
 write("hearts", "0 0 120 260", posts.hearts())
@@ -50,6 +51,9 @@ LIVE = (N.BODY + N.EARS + N.SKULL + f'<g class="n-awake">{eyes}{N.MOUTH["curious
     </template>
     <template id="art_star" name="A creator with the visitor's product">
         <svg class="star" viewBox="0 0 200 356" aria-hidden="true" focusable="false">{posts.star()}</svg>
+    </template>
+    <template id="art_maker" name="A creator with her clapperboard">
+        <svg class="star" viewBox="0 0 200 356" aria-hidden="true" focusable="false">{posts.maker()}</svg>
     </template>
     <template id="art_sheet" name="Somebody's creator list">
         <svg class="sheet" viewBox="0 0 460 298" aria-hidden="true" focusable="false">{posts.sheet(live=True)}</svg>

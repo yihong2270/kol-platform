@@ -1,6 +1,7 @@
 from odoo import fields, models
 
 TIMEZONE = "Asia/Kuala_Lumpur"  # everyone here lives on Malaysian time
+LANGUAGES = (("en_US", "EN"), ("ms_MY", "BM"), ("zh_CN", "中文"))  # what creators can read our pages in. Brands and the team have English
 PLATFORMS = [
     ("instagram", "Instagram"),
     ("tiktok", "TikTok"),

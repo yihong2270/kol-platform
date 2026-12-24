@@ -13,6 +13,7 @@ from odoo import _, fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
+from ..models.reference import LANGUAGES
 from ..models.selfserve import ACCEPTED
 from ..services import connect, dates, makes, messaging, notes
 from ..services.roster_csv import ints
@@ -28,7 +29,6 @@ ALLOWED_TYPES = ("image/png", "image/jpeg", "image/webp", "image/heic", "video/m
 IC_PATTERN = re.compile(r"^\d{6}-?\d{2}-?\d{4}$")
 VISIBLE_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed", "paid")
 OPEN_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed")
-LANGUAGES = (("en_US", "EN"), ("ms_MY", "BM"), ("zh_CN", "中文"))
 MALAYSIAN_BANKS = (
     "Maybank", "CIMB Bank", "Public Bank", "RHB Bank", "Hong Leong Bank", "AmBank", "Bank Islam", "Bank Rakyat",
     "Bank Simpanan Nasional (BSN)", "Bank Muamalat", "Affin Bank", "Alliance Bank", "OCBC Bank", "UOB Bank",

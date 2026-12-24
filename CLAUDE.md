@@ -10,7 +10,7 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | --- | --- |
 | `controllers/brand.py` | `/brand`: landing, sign-up, brief, plan, payment, Stripe webhook |
 | `controllers/portal.py` | `/my/kol`: creator portal (offers, posts, insights, money, profile). English, Malay, Chinese |
-| `controllers/join.py`, `models/join.py` | `/join`: creators sign themselves up and wait for staff to say yes. Also briefs that wait until a creator fits |
+| `controllers/join.py`, `models/join.py` | `/creator`: the front page for creators. `/join`: creators sign themselves up and wait for staff to say yes. Also briefs that wait until a creator fits |
 | `controllers/practice.py`, `models/practice.py` | `/app/practice`: staff run a campaign start to finish with sample creators, no keys, no money, no email |
 | `controllers/app.py` | `/app`: staff app (home, campaigns, creators, review, payouts, settings, search) |
 | `controllers/workspace.py`, `models/workspace.py`, `services/sheet_reader.py` | `/brand/creators`: a company uploads its own creator list, tracks it, invites people, and runs campaigns with them (`/brand/own/new`, `kol.campaign.is_own`) |
@@ -42,7 +42,8 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `services/` | Claude, Stripe, platform numbers, WhatsApp, roster import, config keys. `links.py` reads any link a phone shares. `usage.py` counts paid calls. `checks.py` tries every connected service for Settings, Connections |
 | `services/mix.py`, `services/words.py` | Which creators bring the most for a budget (plans, replacements and the public estimate all use it). What a brief is about when Claude can't say, and which drawing stands for a product |
 | `views/mail_views.xml`, `data/mail_templates.xml` | Every email: one look, then the words; and who gets which |
-| `views/landing_templates.xml`, `static/src/portal/landing.scss`, `static/src/portal/landing.js` | The front page. The first half of the styles is the page standing still, the second half (`body.is-film`) is the same page as a film that runs with the scroll |
+| `views/{landing,creators}_templates.xml`, `static/src/portal/{landing,creators}.scss` | The two front pages, `/brand` on lime and `/creator` on coral, with a switch between them. The first half of the styles is the page standing still, the second half (`body.is-film`) is the same page as a film that runs with the scroll. What both have is in `landing.scss` |
+| `static/src/portal/film.js`, `landing.js`, `creators.js` | The film: the engine, and what happens in each of the two |
 | `views/door_templates.xml`, `static/src/portal/auth.scss` | `door_shell`: the one frame around signing in, signing up, `/join`, invitations and passwords. A picture on a coloured half, the form on white |
 | `static/src/portal/*.scss` | All styling. `portal.scss` holds the design tokens and rules. Read its header first |
 | `static/src/portal/{app,brand,portal}.js` | Small helpers for each part. The landing page redraws its plan card here |
@@ -87,7 +88,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 
 - Ink `#1A1918`, lime `#C8F250`, coral `#FF6A4D`, paper `#F3F2EE`, white. No other colours, gradients or shadows. Inside the app coral means late or needs a person.
 - Fun but professional, never a cartoon. The fun comes from lime, big plain type, flat drawings and things you can move.
-- **A drawing instead of a paragraph.** Each part of the front page is a few words and one picture. If a picture needs explaining, change the picture.
+- **A drawing instead of a paragraph.** Each part of a front page is a few words and one picture. If a picture needs explaining, change the picture.
 - Every campaign has its own drawing, picked from its product by `picture()` in `services/words.py` (`campaign._picture()`), and it's the same one on the brand's, the creator's and the team's pages and in the report. New kinds of products get a new one in `design/art/posts.py`.
 - The colour of a door says whose it is: lime for brands, coral for creators, ink for the team.
 - The logo is the word InstaKOL and nothing else. No cat, no icon next to it.
@@ -95,23 +96,23 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 - Time and money are drawn as bars: flat, square-ish (6px corners), each with its own label ("1 of 3 posted"). No outlines, stripes, diamonds or legends.
 - Plain short sentences, sentence case, buttons that say what happens. No exclamation marks.
 
-**Nine, the mascot,** shows up when something happens to a person, once on a page (twice on the front page), and says nothing. The poses come from the "Catcha Group mascot" boards:
+**Nine, the mascot,** shows up when something happens to a person, once on a page (twice on a front page), and says nothing. The poses come from the "Catcha Group mascot" boards:
 
 | He | Where |
 | --- | --- |
-| watches (`nine_watching`) | the front page: on the pile, and on the top step at the end. The doors, while a plan is made. His eyes follow what you type and close for a password (`brand.js`) |
-| pounces | the front page's last call (in the film he leaps onto the steps), a brand's campaign when the offers are out and when it's finished |
+| watches (`nine_watching`) | the front pages: on the pile, and on the top step at the end. The doors, while a plan is made. His eyes follow what you type and close for a password (`brand.js`) |
+| pounces | the front pages' last call (in the film he leaps onto the steps), a brand's campaign when the offers are out and when it's finished |
 | sleeps (`nine-loaf`) | an empty list, nothing to do, slow down |
 | wears a plaster (`nine-oops`) | error pages |
 | looks on, 44px | next to words the AI wrote on a plan |
 
 Never in the logo, in an email, in the client report, in a table, or on a page where someone is working through something.
 
-**The film.** Only the front page moves like this: everywhere else motion answers something a person did, and is over in a blink.
+**The film.** Only the two front pages move like this: everywhere else motion answers something a person did, and is over in a blink.
 
-- The scroll is the clock. `landing.js` has an `Act` for each part: `act.move(element, "translate", [when, value, easing], ...)`, with `when` in screens of scrolling. No scroll is ever taken over, slowed down or snapped.
+- The scroll is the clock. `landing.js` and `creators.js` have an `Act` for each part (`film.js`): `act.move(element, "translate", [when, value, easing], ...)`, with `when` in screens of scrolling. No scroll is ever taken over, slowed down or snapped.
 - What stands where is in the styles, what moves is in the script. Take the script away and every word, picture and button is still there: that's also what people see who ask for less motion, who print, or whose window is lower than 480 px.
-- One thing happens at a time, and it says something about the product: the post you typed becomes the campaign, the budget lights up who it buys, the days fill, the views count up to the estimate above.
+- One thing happens at a time, and it says something about the product: the post you typed becomes the campaign, the budget lights up who it buys, the days fill, the views count up to the estimate above. For creators: offers fly to her, some get a yes, three posts go up, the days come off the calendar until it's pay day, and the payments add up to the price she typed.
 - Words lie over what flies past, and are still long enough to read. The button "Get my plan" is never more than a flick away.
 - Only `translate`, `scale`, `rotate`, `clip-path` and `opacity` move. Keep a frame under 1 ms of script.
 
@@ -126,7 +127,7 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 5. Taking something away is there but quiet (`is-quiet`), never red. Coral is for late, or for something that needs a person.
 6. A button that only works once something is ticked or changed appears then (`data-ia-ticked`, `data-ia-changed`, `data-kp-changed`).
 7. On a phone a table becomes short rows (`is-short`): what it is on the left, its numbers on the right. A date that needs its name in front gets `is-said`, and cells with nothing in them go (`is-nil`).
-8. The front page stays under 170 words, a door under 40, joining under 190 for all its steps ("The look" in the smoke test). Don't raise a limit: take something out.
+8. Each front page stays under 170 words, a door under 40, joining under 190 for all its steps ("The look" in the smoke test). Don't raise a limit: take something out.
 9. A line of help only where people get it wrong without it. What the heading or the button already says isn't said again.
 10. One line for each creator, however many stages they do. The stages are columns, or open under the line. A column nobody has anything in isn't there.
 11. A list shows what needs someone first, then a dozen or so, then "Show all".
@@ -141,6 +142,8 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - Write an account's name with `account._shown()`, not `handle`: the handle of a XiaoHongShu account can be a long number.
 - Browsers keep `/static` files for a week. In a template always add `?v=#{static_v}` to a logo, picture or script address (see `models/static_version.py`), or people keep seeing the old one.
 - Bump `THEME_VERSION` in `models/setup.py` after changing the logo or `data/mail_templates.xml`, so the live site reloads them.
+- The language of a page is decided in one place, `_kol_lang` in `models/guard.py`: pages for brands and the team (`ENGLISH`) are in English whatever a phone says, creators get what they chose or the language of their phone. New pages for brands go under one of those addresses. Odoo's own way, a language in the address (`/ms/brand`), is switched off in `_match`.
+- Chinese has no spaces, so a heading breaks in the middle of a word. Its translation says where a line may end with U+200B; the styles forbid every other place (`word-break: keep-all`), and `film.js` splits headings there.
 - Everyone is on Malaysian time: `TIMEZONE` in `models/reference.py`, put on every request in `models/guard.py`. Use `context_today()`, never `Date.today()`, or it is yesterday until 8 in the morning.
 - Style names are shared by every page: search all the `.scss` files before using one again. `.ia-more` once hid a button on another page.
 - Records found by a public page keep the visitor's language and rights: `with_user` or `sudo()` before sending email or writing notes.
@@ -162,7 +165,6 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - People in lime clothes vanish on lime: `person-hafiz-coral.svg` and `person-jason-coral.svg` are for lime ground.
 - Something with `visibility: hidden` can't get the cursor, and screen readers skip it. The film only makes the first screen see-through once it's covered, so its form stays within reach.
 - In the film a poster's own style needs `&.is-pick` and so on next to it, or the one for the page that stands still wins.
-
 - No model method may be called `_name`: it replaces the model's name and the whole registry fails.
 - Nobody can switch off the login they're using, not even with `sudo()`: `_leave()` runs as `with_user(SUPERUSER_ID)`. A person with a closed login is only found with `active_test=False`, and only archived with `active_test=True`.
 - `data-ia-confirm` and other `data-` words aren't translated. In a page that has languages, put them in a `<t t-set>` body and use `t-att-data-ia-confirm`.

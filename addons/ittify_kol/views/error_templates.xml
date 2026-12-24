@@ -2,7 +2,7 @@
 <odoo>
     <!-- Something broke or isn't there: what happened, and one way out. Details show only in debug mode. -->
     <template id="oops" name="Error page">&lt;!DOCTYPE html&gt;
-<html lang="en">
+<html t-att-lang="(env.lang or 'en_US').replace('_', '-')">
     <head>
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1"/>

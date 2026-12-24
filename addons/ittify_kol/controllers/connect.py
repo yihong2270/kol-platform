@@ -10,7 +10,7 @@ from odoo.http import request
 from ..models.guard import address
 from ..services import connect, notes, turnstile
 from .brand import EMAIL, PLATFORM_NAMES
-from .join import LANGUAGES
+from .join import in_language
 from .portal import KolPortal
 
 ACCOUNTS = "/my/kol/me#accounts"
@@ -79,9 +79,7 @@ class Invitation(http.Controller):
         env = request.env
         log = env["kol.security.event"].sudo()
         log._limit("invitations opened", 60, 3600)
-        active = dict((code, label) for code, label in LANGUAGES if env["res.lang"].sudo().search_count([("code", "=", code), ("active", "=", True)]))
-        lang = lang if lang in active else (env.lang if env.lang in active and not env.user._is_public() else "en_US")
-        request.update_context(lang=lang)
+        active, lang = in_language(lang)
         env = request.env
         link = env["kol.brand.creator"].sudo().search([("token", "=", token)], limit=1) if len(token) >= 20 else None
         values = {"page_class": "is-join", "languages": active.items(), "current_lang": lang, "token": token, "errors": [], "form": post, "link": link,

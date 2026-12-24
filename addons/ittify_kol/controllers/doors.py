@@ -12,6 +12,7 @@ import werkzeug.exceptions
 from odoo import _, http
 from odoo.exceptions import AccessDenied, UserError
 from odoo.http import request
+from odoo.tools.translate import LazyTranslate
 
 from odoo.addons.web.controllers.session import Session
 
@@ -21,12 +22,13 @@ from ..services.roster_csv import ints
 from .excel import _Book
 from .home import InstaKolHome, home_for
 
+_lt = LazyTranslate(__name__)
 DOORS = {
-    "brand": {"path": "/brand/login", "title": "Brand sign-in",
+    "brand": {"path": "/brand/login", "title": "Brand sign-in", "wrong": "That email and password don't match a brand account.",
               "new": ("New to InstaKOL?", "/brand", "See what your budget buys")},
-    "creator": {"path": "/creator/login", "title": "Creator sign-in",
-                "new": ("Not on InstaKOL yet?", "/join", "Join as a creator")},
-    "team": {"path": "/team/login", "title": "Team sign-in", "new": None},
+    "creator": {"path": "/creator/login", "title": _lt("Creator sign-in"), "wrong": _lt("That email and password don't match a creator account."),
+                "new": (_lt("Not on InstaKOL yet?"), "/join", _lt("Join as a creator"))},
+    "team": {"path": "/team/login", "title": "Team sign-in", "wrong": "That email and password don't match a team account.", "new": None},
 }
 
 
@@ -90,7 +92,7 @@ class Doors(InstaKolHome):
                 # Same words as a wrong password, so this page never tells anyone which accounts exist.
                 log._hit("doorfail", visitor(), 3, 900)
                 log._note("wrong_door", f"Tried the {door} page", login)
-                error = _("That email and password don't match a %s account.", door)
+                error = str(DOORS[door]["wrong"])
             else:
                 try:
                     done = request.session.authenticate(request.db, {"login": login, "password": post.get("password") or "", "type": "password"})
@@ -100,7 +102,7 @@ class Doors(InstaKolHome):
                 except AccessDenied as exc:
                     log._hit("doorfail", visitor(), 3, 900)
                     locked = exc.args and exc.args != AccessDenied().args
-                    error = exc.args[0] if locked else _("That email and password don't match a %s account.", door)
+                    error = exc.args[0] if locked else str(DOORS[door]["wrong"])
             worried = worried or log._seen("doorfail", visitor(), 900) >= 3
         return request.render("ittify_kol.door", {
             "door": DOORS[door], "kind": door, "error": error, "login": login, "redirect": inside(redirect), "again": again,

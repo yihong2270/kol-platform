@@ -151,15 +151,28 @@ def main():
 
     print("The look")
     visitor = Person(base, args.db)
-    page = visitor.get("/brand")
+    page, theirs = visitor.get("/brand"), visitor.get("/creator")
     styles = [visitor.get(html.unescape(link)).text for link in re.findall(r'<link[^>]+href="([^"]+\.css[^"]*)"', page.text)]
-    check("the stylesheet is whole", styles and all("css error" not in s.lower() for s in styles) and any(".kb-tab" in s and ".ia-loaf" in s for s in styles), f"{len(styles)} sheets")
-    pictures = set(re.findall(r'/ittify_kol/static/img/art/[a-z0-9-]+\.svg', page.text))
-    check("its pictures are there", len(pictures) > 8 and all(visitor.get(p).status_code == 200 for p in pictures), f"{len(pictures)} pictures")
-    calm("the landing page", page, words=170)
-    film = [visitor.get(html.unescape(src)) for src in re.findall(r'<script[^>]+src="([^"]+landing\.js[^"]*)"', page.text)]
-    check("its film is there, and only there", len(film) == 1 and film[0].status_code == 200 and "data-lp-film" in page.text and "landing.js" not in visitor.get("/brand/signup").text)
-    late = [path for who, path in ((visitor, "/brand"), (visitor, "/join"), (visitor, "/brand/signup"), (kol, "/my/kol"), (staff, "/app"))
+    check("the stylesheet is whole", styles and all("css error" not in s.lower() for s in styles) and any(".kb-tab" in s and ".ia-loaf" in s and ".lm-pick" in s for s in styles), f"{len(styles)} sheets")
+    for name, front, own in (("the brands' front page", page, "landing"), ("the creators' front page", theirs, "creators")):
+        pictures = set(re.findall(r'/ittify_kol/static/img/art/[a-z0-9-]+\.svg', front.text))
+        check(f"{name}: its pictures are there", len(pictures) > 8 and all(visitor.get(p).status_code == 200 for p in pictures), f"{len(pictures)} pictures")
+        calm(name, front, words=170)
+        film = [visitor.get(html.unescape(src)) for src in re.findall(rf'<script[^>]+src="([^"]+(?:film|{own})\.js[^"]*)"', front.text)]
+        check(f"{name}: its film is there", len(film) == 2 and all(f.status_code == 200 for f in film) and "data-lp-film" in front.text)
+        who = re.search(r'<nav class="lp-who".*?</nav>', front.text, re.S)
+        check(f"{name}: brand or creator, one press apart", who and 'href="/brand"' in who.group(0) and 'href="/creator"' in who.group(0) and who.group(0).count("aria-current") == 1)
+    check("and nowhere else", not any(f in visitor.get("/brand/signup").text + visitor.get("/join").text for f in ("film.js", "landing.js", "creators.js")))
+    check("creators read theirs in three languages", "Tawaran cari anda." in visitor.get("/creator?lang=ms_MY").text and "想接就接。" in visitor.get("/creator?lang=zh_CN").text and "Offers come to you." in theirs.text)
+    phone = {code: Person(base, args.db).get("/creator", headers={"Accept-Language": f"{code},en;q=0.8"}).text for code in ("ms-MY", "zh-TW", "fr-FR")}
+    check("and in the language of their phone", "Tawaran cari anda." in phone["ms-MY"] and "想接就接。" in phone["zh-TW"] and "Offers come to you." in phone["fr-FR"])
+    malay = {path: [html.unescape(re.sub(r"<[^>]+>", " ", Person(base, args.db).get(path, headers={"Accept-Language": code}).text.partition("<body")[2])).split() for code in ("en", "ms-MY")]
+             for path in ("/brand", "/brand/signup", "/brand/login", "/team/login", "/brand/terms", "/brand/nothing-here")}
+    check("brands and the team read English, whatever their phone says", all(a == b for a, b in malay.values()), [path for path, (a, b) in malay.items() if a != b])
+    form = Person(base, args.db).get("/join?handle=%40mei.eats&price=1500").text
+    check("a name and a price typed there go along to the form", 'value="tiktok.com/@mei.eats"' in form and 'value="1,500"' in form)
+    check("a creator who is signed in goes to her jobs", kol.get("/creator").url.endswith("/my/kol"), kol.get("/creator").url)
+    late = [path for who, path in ((visitor, "/brand"), (visitor, "/creator"), (visitor, "/join"), (visitor, "/brand/signup"), (kol, "/my/kol"), (staff, "/app"))
             for tag in re.findall(r'<script[^>]+src="/ittify_kol/[^>]*>', who.get(path).text.partition("</head>")[2] or "<script src=\"/ittify_kol/no head\">")]
     check("nothing is drawn before the scripts that change it", not late and 'blocking="render"' in page.text, late)
     fonts = set(re.findall(r'url\("?(/ittify_kol/static/fonts/[^")]+)', "".join(styles)))
@@ -191,7 +204,7 @@ def main():
     print("What people agree to")
     for path, words in (("/brand/terms", "Terms for brands"), ("/creator/terms", "Terms for creators"), ("/creator/terms?lang=ms_MY", "Terma untuk pencipta"), ("/creator/terms?lang=zh_CN", "创作者条款"),
                         ("/privacy", "Privacy notice"), ("/privacy?lang=ms_MY", "Notis privasi"), ("/privacy?lang=zh_CN", "隐私声明")):
-        check(path, words in visitor.get(path).text and "noindex" not in visitor.get(path).headers.get("X-Robots-Tag", ""))
+        check(path, words in Person(base, args.db).get(path).text and "noindex" not in visitor.get(path).headers.get("X-Robots-Tag", ""))
 
     print("Load creators")
     csv = ("name,email,phone,ig,niche,languages,rate,instagram_followers,instagram_views\n"

@@ -37,10 +37,12 @@ def priya(top=WHITE, ring=LIME, live=False):
                    + part("eyes", eyes()) + cheeks(DEEP) + laugh() + f'<g fill="{ring}"><circle cx="58" cy="116" r="7.5"/><circle cx="142" cy="116" r="7.5"/></g>'))
 
 
-def mei(top=PAPER, stripe=INK):
-    return (f'<path d="M44 102 C38 44 68 16 100 16 C132 16 162 44 156 102 C156 128 153 144 146 154 H54 C47 144 44 128 44 102Z" fill="{INK}"/>' + body(top)
-            + f'<g fill="none" stroke="{stripe}" stroke-width="7"><path d="M22 212 Q100 186 178 212"/><path d="M12 234 Q100 206 188 234"/></g>' + neck(FAIR) + head(FAIR)
-            + f'<path d="M58 92 C54 52 74 32 100 32 C126 32 146 52 142 92 C128 80 114 77 100 77 C86 77 72 80 58 92Z" fill="{INK}"/>' + eyes(dy=3) + cheeks(FAIR) + smile())
+def mei(top=PAPER, stripe=INK, live=False):
+    """`live`: like priya()."""
+    part = lambda name, inner: f'<g class="s-{name}">{inner}</g>' if live else inner
+    return (part("hair", f'<path d="M44 102 C38 44 68 16 100 16 C132 16 162 44 156 102 C156 128 153 144 146 154 H54 C47 144 44 128 44 102Z" fill="{INK}"/>') + body(top)
+            + f'<g fill="none" stroke="{stripe}" stroke-width="7"><path d="M22 212 Q100 186 178 212"/><path d="M12 234 Q100 206 188 234"/></g>' + neck(FAIR)
+            + part("head", head(FAIR) + f'<path d="M58 92 C54 52 74 32 100 32 C126 32 146 52 142 92 C128 80 114 77 100 77 C86 77 72 80 58 92Z" fill="{INK}"/>' + part("eyes", eyes(dy=3)) + cheeks(FAIR) + smile()))
 
 
 def hafiz(top=INK, cap=LIME):

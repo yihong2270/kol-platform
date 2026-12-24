@@ -3,6 +3,13 @@
     <!-- The landing page. One thing to do: a product, a budget, Get my plan. Everything else is a picture with a few words.
          The pile next to the form is what the budget buys: the big post holds up the visitor's own product, one small post for every other creator.
          Under it the page is a film with the scroll as its clock (landing.js). Without scripts, or for people who ask for less motion, the same parts stand still as posters. -->
+    <!-- A brand or a creator: two front pages, one press apart. Creators have theirs in three languages, so these words are translated too. -->
+    <template id="landing_who" name="Front pages: who are you">
+        <nav class="lp-who" aria-label="Who are you?"><a href="/brand" t-att-aria-current="'page' if who == 'brand' else None">I'm a brand</a><a href="/creator" t-att-aria-current="'page' if who == 'creator' else None">I'm a creator</a></nav>
+    </template>
+    <!-- Browsers that can, turn one into the other: the new colour comes in from the side that was pressed (landing.scss). -->
+    <template id="landing_turn" name="Front pages: from one to the other"><style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style></template>
+
     <template id="landing_pile" name="Brand channel: what a budget buys">
         <t t-set="art" t-value="'/ittify_kol/static/img/art/'"/>
         <div t-attf-class="lp-pile #{offer['size']}" data-lp="pile" t-att-data-art="art" t-att-data-v="static_v">
@@ -22,7 +29,8 @@
             <t t-set="art" t-value="'/ittify_kol/static/img/art/'"/>
             <t t-set="page_hero"><div class="lp-film" data-lp-film="1">
                 <section class="lp-hero"><div class="kb-wide lp-top">
-                    <form action="/brand/start" method="get" class="lp-ask" data-lp-ask="1">
+                    <div class="lp-ask"><t t-call="ittify_kol.landing_who"><t t-set="who" t-value="'brand'"/></t>
+                    <form action="/brand/start" method="get" data-lp-ask="1">
                         <script type="application/json" t-out="stage_json"/>
                         <h1 class="lp-line">
                             <label for="ask-product"><span>I have a product,</span></label>
@@ -31,7 +39,7 @@
                         </h1>
                         <div class="lp-slide" t-attf-style="--p: #{at}"><input type="range" min="0" max="1000" t-att-value="int(at * 1000)" aria-label="Budget"/></div>
                         <div class="lp-go"><button class="kp-btn">Get my plan</button><p>Free to see.</p></div>
-                    </form>
+                    </form></div>
                     <t t-call="ittify_kol.landing_pile"/>
                 </div></section>
 

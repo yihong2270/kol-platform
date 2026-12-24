@@ -102,6 +102,25 @@ def holding():
     return f'<path d="M0 0H200V356H0Z" fill="{CORAL}"/>' + star(live=False)
 
 
+def maker(live=True):
+    """A creator with her clapperboard. The page writes her name and her price on it, and shuts it (`.s-clap`). As wide and as high as star(), with the same edges."""
+    finger = lambda x, y, w: f'<rect x="{x}" y="{y}" width="{w}" height="12.5" rx="6.2" fill="{FAIR}"/>'
+    hand = "".join(finger(9 + d, 266 + i * 13.5, 27 - d) + finger(164, 266 + i * 13.5, 27 - d) for i, d in enumerate((2, 0, 1, 4)))
+    stripes = lambda y, high, lean: f'<path d="M22 {y} H178 V{y + high} H22Z" fill="{WHITE}"/><g fill="{INK}">' + "".join(
+        f'<path d="M{x} {y} H{min(178, x + 19)} L{max(22, min(178, x + 19 + lean))} {y + high} H{max(22, x + lean)}Z"/>' for x in range(22, 178, 39)) + '</g>'
+    sleeve = lambda side: (f'<path d="M{100 - side * 126} 480 C{100 - side * 124} 380 {100 - side * 120} 312 {100 - side * 108} 270 C{100 - side * 100} 240 {100 - side * 86} 227 {100 - side * 60} 224 H100 V480Z" fill="{PAPER}"/>' if live else
+                           f'<path d="M{100 - side * 100} 262 C{100 - side * 98} 236 {100 - side * 86} 226 {100 - side * 60} 224 H100 V356 H{100 - side * 100}Z" fill="{PAPER}"/>')
+    bands = "".join(f'<path d="M{100 - side * a} {y} Q{100 - side * (a - 30)} {y - 10} {100 - side * (a - 62)} {y + 2}" fill="none" stroke="{INK}" stroke-width="7.4"/>' for side in (1, -1) for a, y in (((107, 268), (115, 298), (120, 328)) if live else ((102, 268), (104, 298), (106, 328))))
+    return ('<g transform="translate(-6 26) scale(1.06)">' + PEOPLE["mei"](top=PAPER, live=live) + '</g>' + sleeve(1) + sleeve(-1) + bands
+            + f'<path d="M22 246 H178 V336 Q178 340 174 340 H26 Q22 340 22 336Z" fill="{INK}"/><path d="M34 311 H166" stroke="{WHITE}" stroke-width="1.6" opacity=".35"/>' + stripes(234, 13, 9)
+            + f'<g class="s-clap">{stripes(219, 13, -9)}<circle cx="29" cy="232" r="3.4" fill="{LIME}"/></g>{hand}')
+
+
+def filming():
+    """The same creator as a post."""
+    return f'<path d="M0 0H200V356H0Z" fill="{LIME}"/>' + maker(live=False)
+
+
 def box():
     """What a brand brings: a parcel with the product coming out of it. 200 by 240, on the page's own colour."""
     return (f'<path d="M84 8 H116 V36 H84Z" fill="{INK}"/><path d="M76 30 H124 V48 H76Z" fill="{INK}"/><path d="M62 66 Q62 48 80 48 H120 Q138 48 138 66 V190 H62Z" fill="{CORAL}"/><path d="M62 76 H138 V122 H62Z" fill="{INK}"/>'

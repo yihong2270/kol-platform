@@ -187,6 +187,9 @@ class KolSetup(models.AbstractModel):
             modules = env["ir.module.module"].search([("state", "=", "installed")])
             modules._update_translations(missing)
             _logger.info("InstaKOL setup: languages activated: %s", ", ".join(missing))
+        # Brands read English (models/guard.py). Some signed up on a phone in Malay before their pages knew that, and their emails would come half in Malay.
+        env["res.users"].with_context(active_test=False).search([
+            ("partner_id.commercial_partner_id.is_brand", "=", True), ("partner_id.is_kol", "=", False), ("partner_id.lang", "!=", "en_US")]).partner_id.write({"lang": "en_US"})
         return bool(missing)
 
     @api.model

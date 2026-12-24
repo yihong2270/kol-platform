@@ -17,7 +17,8 @@
         <script t-if="turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>
         <!-- They change what is on the page (one step of a form, the film on the front page), so nothing is drawn before they ran: or it would all jump. -->
         <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
-        <script t-if="page_class == 'is-land'" defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/landing.js?v=#{static_v}"/>
+        <t t-if="page_class == 'is-land'"><t t-call="ittify_kol.landing_turn"/><script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/film.js?v=#{static_v}"/>
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/landing.js?v=#{static_v}"/></t>
         <script t-if="brand or practice" defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
         <script t-if="page_class == 'is-calendar'" defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/calendar.js?v=#{static_v}"/>
     </head>
@@ -35,7 +36,7 @@
                 <t t-elif="practice"><a href="/app/practice">Back to the staff app</a></t>
                 <t t-else="">
                     <a t-if="page_class == 'is-join'" href="/brand" class="is-wide">For brands</a>
-                    <a t-if="page_class != 'is-join'" href="/join" class="is-wide">For creators</a>
+                    <a t-if="page_class not in ('is-join', 'is-land')" href="/creator" class="is-wide">For creators</a>
                     <a href="/brand/login">Sign in</a>
                 </t>
             </nav>
@@ -56,8 +57,8 @@
             <span>InstaKOL, by <t t-out="contact['legal']"/>. Malaysia.</span>
             <t t-call="ittify_kol.reach_us"/>
             <a href="/brand/terms">Terms</a>
-            <a href="/privacy">Privacy</a>
-            <a t-if="not brand" href="/join">Join as a creator</a><a href="/directory/all" rel="nofollow" tabindex="-1" aria-hidden="true" class="kb-trap">Directory</a>
+            <a href="/privacy?lang=en_US">Privacy</a>
+            <a t-if="not brand" href="/creator">For creators</a><a href="/directory/all" rel="nofollow" tabindex="-1" aria-hidden="true" class="kb-trap">Directory</a>
         </div></footer>
         <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}},{"not":{"href_matches":"/*/talk/*"}}]},"eagerness":"moderate"}]}</script>
     </body>
@@ -102,7 +103,7 @@
                 <div class="kp-field"><label for="b-name">Your name</label><input id="b-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
                 <div class="kp-field"><label for="b-email">Work email</label><input id="b-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
                 <div class="kp-field"><label for="b-pass">Password (10 characters or more)</label><input id="b-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
-                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a href="/brand/terms" target="_blank">terms</a> and the <a href="/privacy" target="_blank">privacy notice</a>.</span></label>
+                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a href="/brand/terms" target="_blank">terms</a> and the <a href="/privacy?lang=en_US" target="_blank">privacy notice</a>.</span></label>
                 <t t-call="ittify_kol.human_check"/>
                 <button class="btn-primary" type="submit">Create account</button>
                 <p class="ka-hint ka-new">Have one already? <a href="/brand/login">Sign in</a></p>

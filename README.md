@@ -9,7 +9,7 @@ One custom Odoo module (`addons/ittify_kol`) holds everything. Working on it wit
 | Who | Address | Signs in at | What they do there |
 | --- | --- | --- | --- |
 | Brands | `/brand` | `/brand/login` | Buy a campaign: product, budget, plan, pay, posts, report. Or bring their own creators: upload the list, track, invite, run campaigns together |
-| Creators | `/join`, `/my/kol` | `/creator/login` | Join, verify their accounts, find deals, answer offers, add posts, send insights, see payments. English, Malay, Chinese |
+| Creators | `/creator`, `/join`, `/my/kol` | `/creator/login` | Join, verify their accounts, find deals, answer offers, add posts, send insights, see payments. English, Malay, Chinese |
 | Staff | `/app` | `/team/login` | Schedule board, campaigns, creators, tracking, finding talent, review desk, payouts, the year's numbers, security, settings |
 
 The three sign-in pages never open for each other's accounts. Odoo's own back office stays at `/odoo`, for administrators only.
@@ -85,7 +85,7 @@ Clients who brief the team directly go through the same system from **New campai
 
 ## How creators get in
 
-They sign up at `/join`, or through a company's invitation, with their profile links, usual views and price, in English, Malay or Chinese, and get a login at once. They wait under **New creators to check** until staff say yes. Then brands can book them and they get an email. Staff can also add creators one by one, from profile links, or from a CSV.
+`/creator` is their front page: they type their name and price and see what a job looks like. They sign up at `/join`, or through a company's invitation, with their profile links, usual views and price, in English, Malay or Chinese, and get a login at once. They wait under **New creators to check** until staff say yes. Then brands can book them and they get an email. Staff can also add creators one by one, from profile links, or from a CSV.
 
 ## Try it without keys or creators
 

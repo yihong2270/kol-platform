@@ -25,7 +25,7 @@ from odoo.http import request
 
 from ..services import usage
 from ..services.roster_csv import MOST
-from .reference import TIMEZONE
+from .reference import LANGUAGES, TIMEZONE
 
 _logger = logging.getLogger(__name__)
 
@@ -33,8 +33,9 @@ TEAM_MAX, TEAM_IDLE = 12 * 3600, 2 * 3600
 OPEN = ("/brand", "/join", "/creator", "/team", "/login", "/account", "/web/login", "/web/reset_password", "/web/signup", "/web/assets/",
         "/web/session/logout", "/report/", "/shortlist/", "/instakol/", "/kolab/", "/ittify/", "/robots.txt", "/.well-known/",
         "/web/health", "/directory", "/web/image/res.company/", "/favicon.ico", "/oauth", "/mcp", "/privacy", "/terms")
-FOUND = ("/brand", "/join", "/brand/terms", "/creator/terms", "/privacy")  # what search engines may keep
+FOUND = ("/brand", "/creator", "/join", "/brand/terms", "/creator/terms", "/privacy")  # what search engines may keep
 ALSO = {"creator": ("/my/kol",), "brand": (), "none": (), "team": ("/app", "/my/kol/booking/", "/web/content/", "/web/image/")}
+ENGLISH = ("/brand", "/app", "/team", "/report", "/shortlist")  # pages with one language
 CLOSED = ("/web/database", "/xmlrpc", "/jsonrpc", "/web/session/authenticate", "/web/session/get_lang_list", "/web/become")
 TEAM_ONLY = ("/app", "/odoo", "/team", "/scoped_app", "/websocket", "/web/dataset", "/web/action", "/web/webclient")
 WEBHOOK = "/brand/stripe/webhook"
@@ -308,13 +309,44 @@ class IrHttp(models.AbstractModel):
         result = super()._pre_dispatch(rule, args)
         if not request.env.context.get("tz"):  # visitors and new customers: without this their today is yesterday until 8 in the morning
             request.update_context(tz=TIMEZONE)
+        lang = cls._kol_lang(request.httprequest.path)
+        if lang and request.env.lang != lang:
+            request.update_context(lang=lang)
         return result
 
     @classmethod
+    def _kol_lang(cls, path):
+        """The language of a page, or nothing for somebody who is signed in and has their own. Pages for brands and the team are in English, whatever a phone says: half a page in Malay is
+        worse than none. Creators read what they chose at the top of a page, and before that the language of their phone."""
+        if starts(path, ENGLISH):
+            return "en_US"
+        if request.session.uid:
+            return None
+        active = {code for code, _name in request.env["res.lang"].sudo().get_installed()}
+        ours, kept = [code for code, _label in LANGUAGES if code in active], request.session.get("kol_lang")
+        spoken = [code for wanted, _quality in request.httprequest.accept_languages for code in ours if code[:2] == wanted[:2].lower()]  # the one they like best comes first
+        return kept if kept in ours else spoken[0] if spoken else "en_US"
+
+    @classmethod
+    def _kol_speaks(cls, path):
+        langs = request.env["res.lang"].sudo()
+        return langs._get_data(code=cls._kol_lang(path) or request.env.context.get("lang")) or langs._get_data(code="en_US")
+
+    @classmethod
     def _match(cls, path_info):
-        """Whoever sends a form after their login ran out signs in and is sent back to the form's own address, which isn't a page. Show the page it was on."""
+        """Two things Odoo does with an address and we don't want.
+        It puts a language into it (/ms/brand) for everybody whose phone isn't in English. Our pages have one address each, and `_kol_lang` knows their language.
+        And whoever sends a form after their login ran out signs in and is sent back to the form's own address, which isn't a page. They get the page it was on."""
+        first = not hasattr(request, "is_frontend")
+        if first:
+            said = re.match(r"/(?:en|en_US|ms|ms_MY|zh|zh_CN)(?=/|$)", path_info)
+            if said and request.httprequest.method == "GET":  # an address from before
+                werkzeug.exceptions.abort(request.redirect_query(path_info[said.end():] or "/", request.httprequest.args, code=301))
+            request.lang, request.is_frontend, request.is_frontend_multilang = cls._kol_speaks(path_info), False, False
         try:
             rule, args = super()._match(path_info)
+            if first:
+                request.is_frontend = rule.endpoint.routing.get("website", False)
             if any(isinstance(v, int) and v > MOST for v in args.values()):  # no record has a number the database can't hold
                 raise werkzeug.exceptions.NotFound()
             return rule, args
@@ -332,10 +364,7 @@ class IrHttp(models.AbstractModel):
         blocked = isinstance(exception, werkzeug.exceptions.Forbidden) and not request.session.uid
         if request.dispatcher.routing_type == "http" and not blocked and path != WEBHOOK and not starts(path, (*APPS, "/odoo", "/web", "/scoped_app", "/queue_job")):
             request.cr.rollback()  # whatever failed may have left the transaction unusable, and the page needs one
-            if not getattr(request, "is_frontend", False):
-                near = request.env["ir.http"].get_nearest_lang
-                code = near(request.cookies.get("frontend_lang")) or near(request.env.context.get("lang")) or cls._get_default_lang().code
-                request.lang, request.is_frontend, request.is_frontend_multilang = request.env["res.lang"]._get_data(code=code), True, False
+            request.lang, request.is_frontend, request.is_frontend_multilang = cls._kol_speaks(path), True, False
             if isinstance(exception, werkzeug.exceptions.RequestEntityTooLarge):  # Odoo would read the form again for its page, and fail again
                 page = request.env["ir.ui.view"]._render_template("ittify_kol.oops", {"oops_title": _("That’s too big"), "oops_text": _("Go back and send fewer or smaller files.")})
                 response = request.make_response(page, status=413, headers=[("Content-Type", "text/html; charset=utf-8"), ("Connection", "close")])

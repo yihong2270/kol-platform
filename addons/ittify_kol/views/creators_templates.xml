@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The front page for creators, /creator. English, Malay and Chinese: update i18n/*.po after changing words here.
+     It is the sister of the brands' page (landing_templates.xml): the same frame, on coral. The sentence is about them: what they're called and what they charge, and both are on the
+     clapperboard she holds. Under it runs a film (film.js, creators.js): offers come in, some get a yes, posts go up, and the pay day comes. Without scripts the parts stand still. -->
+<odoo>
+    <template id="creator_shell" name="Creators' front page: shell">&lt;!DOCTYPE html&gt;
+<html t-att-lang="(current_lang or 'en_US').replace('_', '-')">
+    <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width, initial-scale=1"/>
+        <meta name="theme-color" content="#FF6A4D"/>
+        <meta name="description" t-att-content="page_about"/>
+        <title><t t-out="page_title"/> | InstaKOL</title>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
+        <link rel="apple-touch-icon" t-attf-href="/ittify_kol/static/img/apple-touch-icon.png?v=#{static_v}"/>
+        <link t-foreach="languages" t-as="l" rel="alternate" t-att-hreflang="l[0].split('_')[0]" t-attf-href="#{request.httprequest.url_root}creator?lang=#{l[0]}"/>
+        <t t-call="ittify_kol.share_card"/>
+        <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+        <t t-call="ittify_kol.landing_turn"/>
+        <!-- They change what is on the page, so nothing is drawn before they ran. -->
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/film.js?v=#{static_v}"/>
+        <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/creators.js?v=#{static_v}"/>
+    </head>
+    <body class="kp kb is-land is-maker">
+        <t t-call="ittify_kol.creator_top"/>
+        <main id="main"><t t-out="0"/></main>
+        <t t-call="ittify_kol.creator_foot"/>
+        <script type="speculationrules">{"prefetch":[{"where":{"or":[{"href_matches":"/brand"},{"href_matches":"/join*"},{"href_matches":"/creator*"}]},"eagerness":"moderate"}]}</script>
+    </body>
+</html>
+    </template>
+
+    <template id="creator_top" name="Creators' front page: header">
+        <a class="kp-skip" href="#main">Skip to content</a>
+        <header class="kb-top"><div class="kb-wide">
+            <a class="kb-logo" t-attf-href="/creator?lang=#{current_lang}" aria-label="InstaKOL home"><img t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/><img class="is-light" t-attf-src="/ittify_kol/static/img/logo_light.svg?v=#{static_v}" alt=""/></a>
+            <nav class="kb-nav" aria-label="Main">
+                <span class="lm-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="/creator?lang=#{language[0]}" t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/></span>
+                <a href="/creator/login">Sign in</a>
+            </nav>
+            <button class="kp-btn lp-again" type="submit" form="ask">Join</button>
+        </div></header>
+    </template>
+
+    <template id="creator_foot" name="Creators' front page: footer">
+        <footer class="kb-foot"><div class="kb-wide">
+            <span>InstaKOL, by <t t-out="contact['legal']"/>. Malaysia.</span>
+            <t t-call="ittify_kol.reach_us"/>
+            <a t-attf-href="/creator/terms?lang=#{current_lang}">Terms</a>
+            <a t-attf-href="/privacy?lang=#{current_lang}">Privacy</a>
+            <a href="/brand">For brands</a><a href="/directory/all" rel="nofollow" tabindex="-1" aria-hidden="true" class="kb-trap">Directory</a>
+        </div></footer>
+    </template>
+
+    <!-- One offer: the picture of a post, what it is for, and the price they set. In the film they fly in, and at the end they come back as payments. -->
+    <template id="creator_bell" name="Creators' front page: an offer that comes in">
+        <div class="lm-bell"><img t-attf-src="#{art}post-#{n}.svg?v=#{static_v}" alt="" width="90" height="160"/><span t-out="0"/><strong><t t-out="symbol"/> <span data-lp="price" t-out="'{:,.0f}'.format(price)"/></strong></div>
+    </template>
+    <template id="creator_pick" name="Creators' front page: an offer to answer">
+        <div t-attf-class="lm-pick is-#{say}"><img t-attf-src="#{art}post-#{n}.svg?v=#{static_v}" alt="" width="90" height="160"/><p><t t-out="0"/></p><strong><t t-out="symbol"/> <span data-lp="price" t-out="'{:,.0f}'.format(price)"/></strong>
+            <i t-if="say == 'yes'">Yes</i><i t-elif="say == 'no'">No</i></div>
+    </template>
+    <!-- A post in somebody's feed: a person on a coloured ground, or one of the drawn posts. -->
+    <template id="creator_feed" name="Creators' front page: a phone with a feed">
+        <div t-attf-class="lm-cell is-#{at}"><div class="lm-glass"><div class="lm-feed"><figure t-foreach="feed" t-as="p" t-attf-class="is-#{p[2]}">
+            <img t-if="p[2] == 'art'" t-attf-src="#{art}post-#{p[1]}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
+            <t t-else=""><img class="lm-who" t-attf-src="#{art}person-#{p[0]}.svg?v=#{static_v}" alt="" width="200" height="240" loading="lazy"/><img class="lm-with" t-attf-src="#{art}post-#{p[1]}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/></t>
+            <b><img t-attf-src="#{art}heart-coral.svg?v=#{static_v}" alt="" width="26" height="24"/><t t-out="p[3]"/></b></figure></div></div></div>
+    </template>
+
+    <template id="creator_landing" name="Creators' front page">
+        <t t-call="ittify_kol.creator_shell">
+            <t t-set="page_title">Get paid to post</t>
+            <t t-set="page_about">Join InstaKOL as a creator in Malaysia. Set your price, get offers from brands and get paid.</t>
+            <t t-set="card_title">Get paid to post</t><t t-set="card_text">You set the price. Offers come to your phone.</t><t t-set="card_img" t-value="'share_join.png'"/>
+            <t t-set="art" t-value="'/ittify_kol/static/img/art/'"/>
+            <div class="lp-film" data-lp-film="1">
+                <section class="lp-hero"><div class="kb-wide lp-top">
+                    <div class="lp-ask"><t t-call="ittify_kol.landing_who"><t t-set="who" t-value="'creator'"/></t>
+                    <form id="ask" action="/join" method="get" data-lp-price="1" t-att-data-low="low" t-att-data-high="high" t-att-data-symbol="symbol">
+                        <input type="hidden" name="lang" t-att-value="current_lang"/>
+                        <h1 class="lp-line">
+                            <label for="ask-handle"><span>I post as</span></label>
+                            <input id="ask-handle" name="handle" type="text" maxlength="80" placeholder="@yourname" autocomplete="off" autocapitalize="none" spellcheck="false" t-att-value="handle"/>
+                            <span><label for="ask-price"><span>for</span></label> <span class="lp-money"><t t-out="symbol"/> <input id="ask-price" name="price" type="text" inputmode="numeric" autocomplete="off" t-att-value="'{:,.0f}'.format(price)" t-att-style="'--n: %s' % (len('%d' % price) + (.46 if price &gt;= 1000 else 0))"/> <span class="lm-each">a post</span></span></span>
+                        </h1>
+                        <div class="lp-slide" t-attf-style="--p: #{at}"><input type="range" min="0" max="1000" t-att-value="int(at * 1000)" aria-label="Your price for a post"/></div>
+                        <div class="lp-go"><button class="kp-btn">Join</button><p>It's free.</p></div>
+                    </form></div>
+                    <div class="lp-pile" data-lp="pile">
+                        <div class="lp-big"><div class="lp-card"><t t-call="ittify_kol.art_maker"/><b class="lm-slate" aria-hidden="true"><span data-lp="name" t-out="handle or '@yourname'"/><small><t t-out="symbol"/> <span data-lp="price" t-out="'{:,.0f}'.format(price)"/></small></b></div><t t-call="ittify_kol.nine_watching"/></div>
+                        <div class="lp-side">
+                            <p class="lp-buys" aria-live="polite"><small>3 posts pay</small> <span><b><t t-out="symbol"/> <span data-lp="sum" t-out="'{:,.0f}'.format(price * 3)"/></b></span></p>
+                            <div class="lp-small lm-three" aria-hidden="true"><span t-foreach="(2, 12, 11)" t-as="n" t-attf-style="--i:#{n_index + 1}"><img t-attf-src="#{art}post-#{n}.svg?v=#{static_v}" alt="" width="90" height="160"/><b><t t-out="symbol"/> <span data-lp="price" t-out="'{:,.0f}'.format(price)"/></b></span></div>
+                        </div>
+                    </div>
+                </div></section>
+
+                <section class="lp-posters" aria-label="How it works">
+                    <!-- One take: her post grows until it fills the screen, offers fly to her, the clapper shuts, and there they are to say yes or no to. -->
+                    <div class="lp-act lp-take"><div class="lp-set">
+                        <div class="lp-cam">
+                            <article class="lp-poster is-offers"><div class="lp-say"><h2>Offers come to you.</h2><p>No pitching, no chasing.</p></div>
+                                <div class="lp-card lp-star" aria-hidden="true"><t t-call="ittify_kol.art_maker"/><b class="lm-slate"><span data-lp="name" t-out="handle or '@yourname'"/><small><t t-out="symbol"/> <span data-lp="price" t-out="'{:,.0f}'.format(price)"/></small></b></div>
+                                <div class="lm-bells" aria-hidden="true">
+                                    <t t-call="ittify_kol.creator_bell"><t t-set="n" t-value="2"/>Vitamin C serum</t>
+                                    <t t-call="ittify_kol.creator_bell"><t t-set="n" t-value="12"/>Running shoes</t>
+                                    <t t-call="ittify_kol.creator_bell"><t t-set="n" t-value="9"/>Cup noodles</t>
+                                    <t t-call="ittify_kol.creator_bell"><t t-set="n" t-value="11"/>Matte lipstick</t>
+                                    <t t-call="ittify_kol.creator_bell"><t t-set="n" t-value="6"/>Milk tea</t>
+                                </div></article>
+                        </div>
+                        <article class="lp-poster is-choose"><div class="lp-say"><h2><span>Say yes.</span> <span>Or no.</span></h2><p>You have <t t-out="hours"/> hours to decide.</p></div>
+                            <div class="lm-tray" aria-hidden="true"><i/><i/><i/></div>
+                            <div class="lm-deck" aria-hidden="true">
+                                <t t-call="ittify_kol.creator_pick"><t t-set="n" t-value="2"/><t t-set="say" t-value="'yes'"/>Vitamin C serum</t>
+                                <t t-call="ittify_kol.creator_pick"><t t-set="n" t-value="9"/><t t-set="say" t-value="'no'"/>Cup noodles</t>
+                                <t t-call="ittify_kol.creator_pick"><t t-set="n" t-value="12"/><t t-set="say" t-value="'yes'"/>Running shoes</t>
+                                <t t-call="ittify_kol.creator_pick"><t t-set="n" t-value="11"/><t t-set="say" t-value="'yes'"/>Matte lipstick</t>
+                                <t t-call="ittify_kol.creator_pick"><t t-set="n" t-value="6"/><t t-set="say" t-value="''"/>Milk tea</t>
+                            </div>
+                            <img class="lm-paw" t-attf-src="#{art}paw.svg?v=#{static_v}" alt="" width="300" height="150" loading="lazy"/></article>
+                        <div class="lm-clap" aria-hidden="true"><i/><i/></div>
+                    </div></div>
+                    <div class="lp-act is-over" style="--len: 2.55"><div class="lp-set">
+                        <article class="lp-poster is-feed"><div class="lp-say"><h2>Post it your way.</h2><p>Your words, your style.</p></div>
+                            <div class="lm-cells" aria-hidden="true">
+                                <t t-call="ittify_kol.creator_feed"><t t-set="at" t-value="'left'"/><t t-set="feed" t-value="[('', 1, 'art', '3.1K'), ('hafiz-coral', 9, 'lime', '8.4K'), ('', 5, 'art', '12K')]"/></t>
+                                <t t-call="ittify_kol.creator_feed"><t t-set="at" t-value="'mid'"/><t t-set="feed" t-value="[('aisyah', 2, 'coral', '5.2K'), ('', 12, 'art', '19K'), ('mei', 11, 'lime', '48K')]"/></t>
+                                <t t-call="ittify_kol.creator_feed"><t t-set="at" t-value="'right'"/><t t-set="feed" t-value="[('priya', 7, 'paper', '6.7K'), ('', 3, 'art', '21K'), ('jason', 8, 'ink', '15K')]"/></t>
+                            </div>
+                            <div class="lp-loved" aria-hidden="true"><img t-foreach="range(12)" t-as="h" t-attf-src="#{art}heart-#{('white', 'lime', 'white')[h % 3]}.svg?v=#{static_v}" alt="" width="26" height="24" loading="lazy"/></div></article>
+                    </div></div>
+                    <div class="lp-act is-over" style="--len: 2.4"><div class="lp-set">
+                        <article class="lp-poster is-pay"><div class="lp-say"><h2><t t-if="pay_days">Paid on a fixed day.</t><t t-else="">Paid within 30 days.</t></h2><p><t t-if="pay_days">On the <t t-out="pay_days"/>. You know which before you say yes.</t><t t-else="">You know the day before you say yes.</t></p></div>
+                            <p class="lp-total" aria-hidden="true"><b><t t-out="symbol"/> <span data-lp="count" t-out="'{:,.0f}'.format(price * 3)"/></b></p>
+                            <div class="lm-days" aria-hidden="true"><i t-foreach="range(last_day - 4, last_day + 1)" t-as="d" t-out="d"/></div>
+                            <div class="lm-bells" aria-hidden="true">
+                                <t t-call="ittify_kol.creator_bell"><t t-set="n" t-value="2"/>Paid</t>
+                                <t t-call="ittify_kol.creator_bell"><t t-set="n" t-value="12"/>Paid</t>
+                                <t t-call="ittify_kol.creator_bell"><t t-set="n" t-value="11"/>Paid</t>
+                            </div></article>
+                    </div></div>
+                </section>
+            </div>
+
+            <div class="kb-main kb-wide">
+                <section class="lp-own lm-deal">
+                    <div class="lp-say"><h2 class="lp-h">It's all in the offer.</h2><p class="lp-under">What to make, when to post, what you get.</p></div>
+                    <div class="lp-list" aria-hidden="true"><div class="lm-paper"><p>Will you take this job?</p>
+                        <dl><div class="is-big"><dt>You get</dt><dd><t t-out="symbol"/> <span data-lp="price" t-out="'{:,.0f}'.format(price)"/></dd></div>
+                            <div><dt>You make</dt><dd>1 TikTok video</dd></div>
+                            <div><dt>You post</dt><dd><t t-out="first"/> to <t t-out="last"/></dd></div>
+                            <div><dt>Pay day</dt><dd t-out="paid"/></div>
+                            <div><dt>Answer by</dt><dd t-out="answer"/></div></dl>
+                        <span><b>Accept the job</b><b>Decline</b></span></div></div>
+                </section>
+                <section class="lp-faq" aria-label="Questions">
+                    <details name="faq"><summary>What does it cost?</summary><p>Nothing. The price you set is what you're paid.</p></details>
+                    <details name="faq"><summary>Do I need a lot of followers?</summary><p>No. Brands look at how many people see your posts.</p></details>
+                    <details name="faq"><summary>Who pays me?</summary><p>InstaKOL does, by bank transfer. You never have to chase a brand.</p></details>
+                    <details name="faq"><summary>What do I send in?</summary><p>The link to your post, and a screenshot of its insights a few days later.</p></details>
+                </section>
+            </div>
+
+            <section class="lp-end"><div class="lp-set"><div class="kb-wide"><h2><span>Your posts.</span> <span>Your price.</span></h2><button class="kp-btn" type="submit" form="ask">Join</button><img class="lp-leap" t-attf-src="#{art}nine-pounce.svg?v=#{static_v}" alt="" width="516" height="372" loading="lazy"/>
+                <div class="lp-stairs" aria-hidden="true"><div t-foreach="((11,), (12, 7), (2, 8, 10))" t-as="step"><img t-foreach="step" t-as="n" t-attf-src="#{art}post-#{n}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><t t-if="step_last" t-call="ittify_kol.nine_watching"/></div></div></div></div></section>
+            <div class="lp-sign" aria-hidden="true"><div class="kb-wide"><img t-attf-src="/ittify_kol/static/img/logo_light.svg?v=#{static_v}" alt="" loading="lazy"/></div></div>
+        </t>
+    </template>
+</odoo>

@@ -271,6 +271,11 @@ msgid ". If somebody can't, or doesn't answer, nothing changes."
 msgstr ". Jika ada yang tidak boleh, atau tidak menjawab, tiada apa yang berubah."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_foot
+msgid ". Malaysia."
+msgstr ". Malaysia."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid ". No answer by then counts as yes."
 msgstr ". Tiada jawapan selepas itu dikira setuju."
@@ -326,6 +331,11 @@ msgid ". You can print it or save it."
 msgstr ". Anda boleh mencetak atau menyimpannya."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid ". You know which before you say yes."
+msgstr ". Anda tahu yang mana sebelum berkata ya."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid ". Your fee stays the same."
 msgstr ". Bayaran anda tetap sama."
@@ -368,7 +378,7 @@ msgstr "1 Story"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/models/stages.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.brand_own_new
+#: code:addons/ittify_kol/models/stages.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.brand_own_new model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
 msgid "1 TikTok video"
 msgstr "1 video TikTok"
 
@@ -440,6 +450,11 @@ msgid "<b>You go to them.</b>"
 msgstr "<b>Anda pergi ke tempat mereka.</b>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "<small>3 posts pay</small>"
+msgstr "<small>3 siaran, anda dapat</small>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "<small>For products brands send you. A brand sees it only after you accept its job.</small>"
 msgstr "<small>Untuk produk yang dihantar jenama. Jenama hanya melihatnya selepas anda menerima kerjanya.</small>"
@@ -490,9 +505,19 @@ msgid "<span class=\"kp-drop-main\">Choose screenshots</span>"
 msgstr "<span class=\"kp-drop-main\">Pilih tangkapan skrin</span>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "<span class=\"lm-each\">a post</span>"
+msgstr "<span class=\"lm-each\">satu siaran</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.join_body
 msgid "<span class=\"st-next\">Next</span><span class=\"st-last\">Join</span>"
 msgstr "<span class=\"st-next\">Seterusnya</span><span class=\"st-last\">Sertai</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "<span><b>Accept the job</b><b>Decline</b></span>"
+msgstr "<span><b>Terima kerja ini</b><b>Tolak</b></span>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.join_offer
@@ -515,6 +540,11 @@ msgid "<span>Home</span>"
 msgstr "<span>Utama</span>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "<span>I post as</span>"
+msgstr "<span>Saya</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.account
 msgid "<span>Let it make changes too, not only look</span>"
 msgstr "<span>Benarkan ia membuat perubahan juga, bukan sekadar melihat</span>"
@@ -530,9 +560,24 @@ msgid "<span>Profile</span>"
 msgstr "<span>Profil</span>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "<span>Say yes.</span> <span>Or no.</span>"
+msgstr "<span>Kata ya.</span> <span>Atau tidak.</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "<span>Your posts.</span> <span>Your price.</span>"
+msgstr "<span>Siaran anda.</span> <span>Harga anda.</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "<span>followers</span>"
 msgstr "<span>pengikut</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "<span>for</span>"
+msgstr "<span>caj</span>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
@@ -572,6 +617,11 @@ msgstr "@%s telah disambungkan dan disahkan."
 #: code:addons/ittify_kol/controllers/connect.py:0
 msgid "@%s is verified. You can take the code out of your bio."
 msgstr "@%s telah disahkan. Anda boleh keluarkan kod daripada bio."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "@yourname"
+msgstr "@namaanda"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
@@ -802,7 +852,7 @@ msgid "Answer"
 msgstr "Jawab"
 
 #. module: ittify_kol
-#: model:ir.model.fields,field_description:ittify_kol.field_kol_booking__offer_deadline model:ir.model.fields,field_description:ittify_kol.field_kol_draft__answer_by model_terms:ir.ui.view,arch_db:ittify_kol.brand_drafts model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_booking__offer_deadline model:ir.model.fields,field_description:ittify_kol.field_kol_draft__answer_by model_terms:ir.ui.view,arch_db:ittify_kol.brand_drafts model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Answer by"
 msgstr "Jawab sebelum"
 
@@ -874,6 +924,11 @@ msgstr "Automotif"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.account model_terms:ir.ui.view,arch_db:ittify_kol.brand_new model_terms:ir.ui.view,arch_db:ittify_kol.brand_own_new model_terms:ir.ui.view,arch_db:ittify_kol.join_body
 msgid "Back"
 msgstr "Kembali"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.frontend_header_instakol model_terms:ir.ui.view,arch_db:ittify_kol.oops_500
+msgid "Back to InstaKOL"
+msgstr "Kembali ke InstaKOL"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot
@@ -1092,9 +1147,20 @@ msgid "Copy this key now. It isn't shown again:"
 msgstr "Salin kunci ini sekarang. Ia tidak akan ditunjukkan lagi:"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/doors.py:0
+msgid "Creator sign-in"
+msgstr "Log masuk pencipta"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "Creators: your name, email, phone, profile links, prices, posts and results, drafts, IC number, bank account, and a delivery address when a brand sends you something."
 msgstr "Pencipta: nama, e-mel, telefon, pautan profil, harga, siaran dan hasil, draf, nombor IC, akaun bank, dan alamat penghantaran apabila jenama menghantar sesuatu kepada anda."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Cup noodles"
+msgstr "Mi cawan"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move
@@ -1172,6 +1238,11 @@ msgstr "Putuskan"
 #: code:addons/ittify_kol/controllers/connect.py:0
 msgid "Disconnected. We no longer read @%s with your sign-in."
 msgstr "Diputuskan. Kami tidak lagi membaca @%s melalui log masuk anda."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Do I need a lot of followers?"
+msgstr "Perlukah saya ramai pengikut?"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_link
@@ -1345,7 +1416,7 @@ msgstr "Makanan"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/agreements.py:0
+#: code:addons/ittify_kol/controllers/agreements.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.creator_foot
 msgid "For brands"
 msgstr "Untuk jenama"
 
@@ -1401,7 +1472,7 @@ msgid "Get new backup codes"
 msgstr "Dapatkan kod sandaran baharu"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.invited model_terms:ir.ui.view,arch_db:ittify_kol.join_page
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.invited model_terms:ir.ui.view,arch_db:ittify_kol.join_page
 msgid "Get paid to post"
 msgstr "Dibayar untuk menyiar"
 
@@ -1431,6 +1502,11 @@ msgstr "Diberikan pada"
 #: code:addons/ittify_kol/models/guard.py:0
 msgid "Go back and send fewer or smaller files."
 msgstr "Kembali dan hantar fail yang lebih sedikit atau lebih kecil."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.oops_400
+msgid "Go back, reload the page and try again."
+msgstr "Kembali, muat semula halaman dan cuba lagi."
 
 #. module: ittify_kol
 #. odoo-python
@@ -1470,6 +1546,11 @@ msgid "Home and living"
 msgstr "Rumah dan kehidupan"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "How it works"
+msgstr "Cara ia berfungsi"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "How long"
 msgstr "Berapa lama"
@@ -1498,6 +1579,16 @@ msgstr "Saya tidak dapat buat kerja ini lagi"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_ad
 msgid "I said yes to it"
 msgstr "Saya sudah setuju"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.landing_who
+msgid "I'm a brand"
+msgstr "Saya jenama"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.landing_who
+msgid "I'm a creator"
+msgstr "Saya pencipta"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel model_terms:ir.ui.view,arch_db:ittify_kol.portal_parcel
@@ -1588,7 +1679,12 @@ msgid "Insights needed"
 msgstr "Insights diperlukan"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "InstaKOL does, by bank transfer. You never have to chase a brand."
+msgstr "InstaKOL, melalui pindahan bank. Anda tidak perlu mengejar jenama untuk bayaran."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
 msgid "InstaKOL home"
 msgstr "Laman utama InstaKOL"
 
@@ -1596,6 +1692,11 @@ msgstr "Laman utama InstaKOL"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_brand model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "InstaKOL is run by"
 msgstr "InstaKOL dikendalikan oleh"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_foot
+msgid "InstaKOL, by"
+msgstr "InstaKOL, oleh"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.invited
@@ -1644,9 +1745,19 @@ msgid "It wasn't me"
 msgstr "Bukan saya"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "It's all in the offer."
+msgstr "Semuanya ada dalam tawaran."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "It's already up"
 msgstr "Ia sudah disiarkan"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "It's free."
+msgstr "Percuma."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
@@ -1677,12 +1788,17 @@ msgid "Its time is over. Without a link by then, what's missing isn't paid."
 msgstr "Tempohnya sudah tamat. Tanpa pautan sebelum itu, yang tiada tidak dibayar."
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_brand_colleague
+#: model_terms:ir.ui.view,arch_db:ittify_kol.oops_500 model_terms:ir.ui.view,arch_db:ittify_kol.oops_http_error
+msgid "It’s on our side. Try again in a minute."
+msgstr "Masalah ini di pihak kami. Cuba lagi sebentar nanti."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.mail_brand_colleague
 msgid "Join"
 msgstr "Sertai"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.join_page
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.join_page
 msgid "Join InstaKOL as a creator in Malaysia. Set your price, get offers from brands and get paid."
 msgstr "Sertai InstaKOL sebagai pencipta di Malaysia. Tetapkan harga, terima tawaran daripada jenama dan dibayar."
 
@@ -1690,6 +1806,12 @@ msgstr "Sertai InstaKOL sebagai pencipta di Malaysia. Tetapkan harga, terima taw
 #: model_terms:ir.ui.view,arch_db:ittify_kol.invited_body
 msgid "Join and connect"
 msgstr "Sertai dan sambung"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/doors.py:0
+msgid "Join as a creator"
+msgstr "Sertai sebagai pencipta"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_brand_invite
@@ -1703,7 +1825,7 @@ msgstr "Kekalkan akaun saya"
 
 #. module: ittify_kol
 #. odoo-javascript
-#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model:ir.model.fields,field_description:ittify_kol.field_kol_brand_creator__language model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome model_terms:ir.ui.view,arch_db:ittify_kol.terms_page model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_search
+#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model:ir.model.fields,field_description:ittify_kol.field_kol_brand_creator__language model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome model_terms:ir.ui.view,arch_db:ittify_kol.terms_page model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_search
 msgid "Language"
 msgstr "Bahasa"
 
@@ -1771,7 +1893,7 @@ msgid "MB."
 msgstr "MB."
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
 msgid "Main"
 msgstr "Utama"
 
@@ -1821,6 +1943,11 @@ msgid "Mark the post as a paid partnership in the app. It has to be clear that i
 msgstr "Tandakan siaran sebagai kerjasama berbayar dalam aplikasi. Mesti jelas bahawa ia ditaja."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Matte lipstick"
+msgstr "Gincu matte"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.talk_link
 msgid "Message"
 msgstr "Tulis kepada"
@@ -1829,6 +1956,11 @@ msgstr "Tulis kepada"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Messages with"
 msgstr "Mesej dengan"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Milk tea"
+msgstr "Teh susu"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home model_terms:ir.ui.view,arch_db:ittify_kol.portal_money model_terms:ir.ui.view,arch_db:ittify_kol.view_kol_campaign_form
@@ -1930,6 +2062,11 @@ msgid "New password again"
 msgstr "Kata laluan baharu sekali lagi"
 
 #. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__move_ok__no model_terms:ir.ui.view,arch_db:ittify_kol.app_connect model_terms:ir.ui.view,arch_db:ittify_kol.creator_pick
+msgid "No"
+msgstr "Tidak"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
 msgid "No campaigns yet. We'll email you when a brand books you."
 msgstr "Belum ada kempen. Kami akan e-mel anda apabila ada jenama menempah anda."
@@ -1957,9 +2094,19 @@ msgid "No open deals for your platforms right now."
 msgstr "Tiada tawaran terbuka untuk platform anda sekarang."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "No pitching, no chasing."
+msgstr "Tak perlu melobi, tak perlu mengejar."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "No, I can't"
 msgstr "Tidak boleh"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "No. Brands look at how many people see your posts."
+msgstr "Tidak. Jenama melihat berapa ramai orang yang menonton siaran anda."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.two_step
@@ -1975,6 +2122,12 @@ msgstr "Tidak semua siaran diterima"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
 msgid "Not now"
 msgstr "Bukan sekarang"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/doors.py:0
+msgid "Not on InstaKOL yet?"
+msgstr "Belum menyertai InstaKOL?"
 
 #. module: ittify_kol
 #: model:ir.model.fields.selection,name:ittify_kol.selection__kol_pitch__state__passed
@@ -2014,6 +2167,11 @@ msgid "Nothing written yet."
 msgstr "Belum ada mesej."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Nothing. The price you set is what you're paid."
+msgstr "Tiada bayaran. Harga yang anda tetapkan ialah jumlah yang anda terima."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns
 msgid "Now"
 msgstr "Sekarang"
@@ -2035,6 +2193,11 @@ msgid "Offer: please answer"
 msgstr "Tawaran: sila jawab"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Offers come to you."
+msgstr "Tawaran cari anda."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_security model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
 msgid "On"
 msgstr "Pada"
@@ -2048,6 +2211,11 @@ msgstr "Dalam penghantaran sejak"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "On our team, only campaign managers can open IC numbers and bank accounts, and every time is logged. Our finance team gets a list to pay from."
 msgstr "Dalam pasukan kami, hanya pengurus kempen boleh membuka nombor IC dan akaun bank, dan setiap kali direkodkan. Pasukan kewangan kami menerima senarai untuk membuat bayaran."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "On the"
+msgstr "Pada tarikh"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
@@ -2209,9 +2377,14 @@ msgstr "Halaman tidak dijumpai"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/models/numbers.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__state__paid model:ir.model.fields.selection,name:ittify_kol.selection__kol_campaign__payment_state__paid model:ir.model.fields.selection,name:ittify_kol.selection__kol_payment__state__paid model:ir.model.fields.selection,name:ittify_kol.selection__kol_payout__state__paid model_terms:ir.ui.view,arch_db:ittify_kol.app_brand model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.app_payouts model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_company model_terms:ir.ui.view,arch_db:ittify_kol.brand_receipt model_terms:ir.ui.view,arch_db:ittify_kol.portal_money model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
+#: code:addons/ittify_kol/models/numbers.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__state__paid model:ir.model.fields.selection,name:ittify_kol.selection__kol_campaign__payment_state__paid model:ir.model.fields.selection,name:ittify_kol.selection__kol_payment__state__paid model:ir.model.fields.selection,name:ittify_kol.selection__kol_payout__state__paid model_terms:ir.ui.view,arch_db:ittify_kol.app_brand model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.app_payouts model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_company model_terms:ir.ui.view,arch_db:ittify_kol.brand_receipt model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.portal_money model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
 msgid "Paid"
 msgstr "Dibayar"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Paid on a fixed day."
+msgstr "Dibayar pada hari tetap."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
@@ -2222,6 +2395,11 @@ msgstr "Dibayar selepas insights anda diluluskan."
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
 msgid "Paid straight to you by the brand"
 msgstr "Dibayar terus oleh jenama"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Paid within 30 days."
+msgstr "Dibayar dalam 30 hari."
 
 #. module: ittify_kol
 #: model:kol.niche,name:ittify_kol.niche_parenting
@@ -2282,7 +2460,7 @@ msgid "Paste the whole code."
 msgstr "Tampal kod penuh."
 
 #. module: ittify_kol
-#: model:ir.model.fields,field_description:ittify_kol.field_kol_payout__pay_on model_terms:ir.ui.view,arch_db:ittify_kol.app_payouts model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_payout__pay_on model_terms:ir.ui.view,arch_db:ittify_kol.app_payouts model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Pay day"
 msgstr "Hari bayaran"
 
@@ -2414,6 +2592,11 @@ msgid "Post it once they've said yes, by"
 msgstr "Siarkan selepas mereka setuju, sebelum"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Post it your way."
+msgstr "Ikut gaya anda."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
 msgid "Post link needed"
 msgstr "Pautan siaran diperlukan"
@@ -2470,7 +2653,7 @@ msgstr "Cetak atau simpan sebagai PDF"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/agreements.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+#: code:addons/ittify_kol/controllers/agreements.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.creator_foot model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "Privacy"
 msgstr "Privasi"
 
@@ -2504,6 +2687,11 @@ msgstr "Letakkan kod ini di mana-mana dalam bio anda:"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.two_step
 msgid "QR code for your authenticator app"
 msgstr "Kod QR untuk aplikasi pengesah anda"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.brand_landing model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Questions"
+msgstr "Soalan"
 
 #. module: ittify_kol
 #. odoo-python
@@ -2543,6 +2731,11 @@ msgstr "Buang pautan ini"
 #: code:addons/ittify_kol/controllers/workspace.py:0 code:addons/ittify_kol/models/dashboard.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.terms_brand model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "Results"
 msgstr "Hasil"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Running shoes"
+msgstr "Kasut larian"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_settings model_terms:ir.ui.view,arch_db:ittify_kol.brand_calendar model_terms:ir.ui.view,arch_db:ittify_kol.brand_company model_terms:ir.ui.view,arch_db:ittify_kol.brand_creator model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
@@ -2845,7 +3038,7 @@ msgid "Show that your accounts are yours"
 msgstr "Tunjukkan akaun ini milik anda"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.auth_side model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.door model_terms:ir.ui.view,arch_db:ittify_kol.door_choose model_terms:ir.ui.view,arch_db:ittify_kol.door_email model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.login_instakol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.auth_side model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.door model_terms:ir.ui.view,arch_db:ittify_kol.door_choose model_terms:ir.ui.view,arch_db:ittify_kol.door_email model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.login_instakol
 msgid "Sign in"
 msgstr "Log masuk"
 
@@ -2886,7 +3079,7 @@ msgid "Six-digit code"
 msgstr "Kod enam digit"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_chrome model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
 msgid "Skip to content"
 msgstr "Terus ke kandungan"
 
@@ -3004,7 +3197,7 @@ msgid "Tell us your name."
 msgstr "Beritahu nama anda."
 
 #. module: ittify_kol
-#: model:ir.model.fields,field_description:ittify_kol.field_kol_agreement__terms_ids model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.terms_page
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_agreement__terms_ids model_terms:ir.ui.view,arch_db:ittify_kol.creator_foot model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.terms_page
 msgid "Terms"
 msgstr "Terma"
 
@@ -3064,6 +3257,12 @@ msgstr "Kod itu tidak sepadan. Tunggu kod seterusnya dan cuba lagi."
 #: model_terms:ir.ui.view,arch_db:ittify_kol.oops_400
 msgid "That didn’t go through"
 msgstr "Itu tidak berjaya"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/doors.py:0
+msgid "That email and password don't match a creator account."
+msgstr "E-mel dan kata laluan itu tidak sepadan dengan mana-mana akaun pencipta."
 
 #. module: ittify_kol
 #. odoo-python
@@ -3218,6 +3417,16 @@ msgstr "Tarikh kekal seperti asal"
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "The job is handed back. Thanks for telling us early."
 msgstr "Kerja ini dipulangkan. Terima kasih kerana memberitahu awal."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.oops_404
+msgid "The link may be missing a piece."
+msgstr "Pautan ini mungkin tidak lengkap."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "The link to your post, and a screenshot of its insights a few days later."
+msgstr "Pautan siaran anda, dan tangkapan skrin insights beberapa hari kemudian."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_seen
@@ -3654,6 +3863,16 @@ msgid "Views a post"
 msgstr "Tontonan setiap siaran"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Vitamin C serum"
+msgstr "Serum vitamin C"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.too_fast
+msgid "Wait a few minutes, then try again."
+msgstr "Tunggu beberapa minit, kemudian cuba lagi."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
 msgid "Waiting for your post"
 msgstr "Menunggu siaran anda"
@@ -3831,9 +4050,19 @@ msgid "What InstaKOL does with information about you, and what you can ask."
 msgstr "Apa yang InstaKOL buat dengan maklumat tentang anda, dan apa yang boleh anda minta."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "What do I send in?"
+msgstr "Apa yang perlu saya hantar?"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "What do you post about?"
 msgstr "Apakah topik siaran anda?"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "What does it cost?"
+msgstr "Berapakah kosnya?"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -3854,6 +4083,11 @@ msgstr "Untuk apa?"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "What it's for"
 msgstr "Untuk apa"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "What to make, when to post, what you get."
+msgstr "Apa yang dibuat, bila disiarkan, berapa anda dapat."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -3932,9 +4166,19 @@ msgid "Which part would you do?"
 msgstr "Bahagian mana yang anda mahu buat?"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.landing_who
+msgid "Who are you?"
+msgstr "Siapakah anda?"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Who pays"
 msgstr "Siapa bayar"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Who pays me?"
+msgstr "Siapa yang membayar saya?"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -3957,7 +4201,7 @@ msgid "Will you do one more stage?"
 msgstr "Mahu buat satu peringkat lagi?"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Will you take this job?"
 msgstr "Anda mahu ambil kerja ini?"
 
@@ -4024,6 +4268,11 @@ msgid "XiaoHongShu"
 msgstr "XiaoHongShu"
 
 #. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__move_ok__yes model_terms:ir.ui.view,arch_db:ittify_kol.creator_pick
+msgid "Yes"
+msgstr "Ya"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Yes, I'll do it"
 msgstr "Ya, saya akan buat"
@@ -4069,7 +4318,7 @@ msgid "You don't have to give us any of it. But without an email there is no log
 msgstr "Anda tidak wajib memberikannya. Tetapi tanpa e-mel tiada log masuk, dan tanpa nombor IC serta akaun bank kami tidak dapat membayar anda."
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "You get"
 msgstr "Anda dapat"
 
@@ -4115,17 +4364,27 @@ msgid "You got it on"
 msgstr "Anda menerimanya pada"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "You have"
+msgstr "Anda ada"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
 msgid "You have a job offer"
 msgstr "Anda ada tawaran kerja"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "You know the day before you say yes."
+msgstr "Anda tahu tarikhnya sebelum berkata ya."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "You make"
 msgstr "Anda buat"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "You post"
 msgstr "Anda siarkan"
 
@@ -4135,7 +4394,7 @@ msgid "You set the price."
 msgstr "Anda yang tetapkan harga."
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.join_page
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.join_page
 msgid "You set the price. Offers come to your phone."
 msgstr "Anda yang tetapkan harga. Tawaran masuk ke telefon anda."
 
@@ -4312,6 +4571,11 @@ msgid "Your login"
 msgstr "Log masuk anda"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.oops_403
+msgid "Your login doesn’t reach this far."
+msgstr "Log masuk anda tiada akses ke sini."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.talk_thread
 msgid "Your message"
 msgstr "Mesej anda"
@@ -4353,6 +4617,11 @@ msgid "Your posts"
 msgstr "Siaran anda"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Your price for a post"
+msgstr "Harga anda untuk satu siaran"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "Your price for all of it"
 msgstr "Harga anda untuk semuanya"
@@ -4371,6 +4640,11 @@ msgstr "Profil, mesej dan fail anda telah dipadam. Rekod bayaran dan perjanjian 
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "Your usual price:"
 msgstr "Harga biasa anda:"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Your words, your style."
+msgstr "Kata-kata sendiri, cara sendiri."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -4551,6 +4825,11 @@ msgstr "telah menghentikan"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled
 msgid "has taken"
 msgstr "telah mengeluarkan"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "hours to decide."
+msgstr "jam untuk memilih."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -4802,7 +5081,7 @@ msgstr "perkara untuk anda."
 
 #. module: ittify_kol
 #. odoo-javascript
-#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model_terms:ir.ui.view,arch_db:ittify_kol.account_story model_terms:ir.ui.view,arch_db:ittify_kol.app_brand model_terms:ir.ui.view,arch_db:ittify_kol.app_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.app_payout_run model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_home model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.brand_receipt model_terms:ir.ui.view,arch_db:ittify_kol.brand_stages model_terms:ir.ui.view,arch_db:ittify_kol.deal_work model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deals
+#: code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model_terms:ir.ui.view,arch_db:ittify_kol.account_story model_terms:ir.ui.view,arch_db:ittify_kol.app_brand model_terms:ir.ui.view,arch_db:ittify_kol.app_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.app_payout_run model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_home model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.brand_receipt model_terms:ir.ui.view,arch_db:ittify_kol.brand_stages model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing model_terms:ir.ui.view,arch_db:ittify_kol.deal_work model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deals
 msgid "to"
 msgstr "hingga"
 
