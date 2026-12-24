@@ -27,10 +27,11 @@
         <t t-else=""><p style="margin: 0 0 12px;"><strong t-out="object._brand()"/> would like to work with you<t t-if="campaign.teaser">: <strong t-out="campaign.teaser"/></t>.</p><p style="margin: 0 0 12px;">You see who it is, and the whole brief, right after your yes. If it isn't for you, you have a day to hand it back.</p></t>
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 6px 0 14px; font-size: 16px;">
             <t t-if="len(jobs) == 1"><tr><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">You make</td><td><strong t-out="object._you_make()"/></td></tr>
-            <tr><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">You post</td><td><t t-out="object._day(object._from())"/><t t-if="object._by() != object._from()"> to <t t-out="object._day(object._by())"/></t></td></tr></t>
+            <tr><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;"><t t-if="object._is_clip()">You send it</t><t t-elif="object.stage_id.make == 'live'">You go live</t><t t-else="">You post</t></td><td><t t-out="object._day(object._from())"/><t t-if="object._by() != object._from()"> to <t t-out="object._day(object._by())"/></t></td></tr></t>
             <tr t-else="" t-foreach="jobs" t-as="job"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;"><t t-if="known" t-out="job.stage_id.name"/><t t-else="">Part <t t-out="job_index + 1"/></t></td><td><strong t-out="job._you_make()"/><br/><t t-out="job._day(job._from())"/><t t-if="job._by() != job._from()"> to <t t-out="job._day(job._by())"/></t></td></tr>
             <tr t-if="campaign.touchy_ids"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Good to know</td><td t-out="', '.join(campaign.touchy_ids.mapped('name'))"/></tr>
-            <tr t-if="any(job.stage_id.draft for job in jobs)"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">First</td><td>They see your draft before you post</td></tr>
+            <tr t-if="any(job.stage_id.draft and not job._is_clip() for job in jobs)"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">First</td><td>They see your draft before you post</td></tr>
+            <t t-set="sale" t-value="object._sale()"/><tr t-if="sale"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Commission</td><td><t t-out="'%g' % sale['percent']"/>% of what you sell with your own code, on top</td></tr>
             <tr t-if="campaign.quiet_days"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Other brands</td><td>No competitors until <t t-out="campaign.quiet_days"/> days after your last post</td></tr>
             <t t-set="goal" t-value="sum(job._promise() for job in jobs)"/><tr t-if="goal"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Views</td><td>At least <t t-out="'{:,}'.format(goal)"/>. With fewer, the fee goes down with them, never under <t t-out="'%g' % campaign.views_floor"/>%</td></tr>
             <tr t-if="campaign.delivery != 'none'"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">The product</td><td><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them<t t-if="campaign.visit_area">: <t t-out="campaign.visit_area"/></t></t></td></tr>
@@ -69,25 +70,40 @@
     </template>
 
     <template id="mail_kol_draft_due" name="Email: KOL: time to make a draft">
-        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="ctx.get('late')">Your draft is late</t><t t-else="">Time to make your draft</t></t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label">Send my draft</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
-        <p style="margin: 0 0 12px;"><strong t-out="object._brand()"/> would like to see your post for <strong t-out="object._job_name()"/> before it goes up: <t t-out="object._you_make()"/>.</p>
-        <p style="margin: 0 0 12px;"><t t-if="ctx.get('late')">It was due <t t-out="object._day(ctx['due'])"/>. Send it today, so there's still time for them to look.</t><t t-else="">Send it by <strong t-out="object._day(ctx['due'])"/>. They have three days to say yes or ask for one change.</t></p><t t-call="ittify_kol.mail_first_time"/></t>
+        <t t-call="ittify_kol.mail_frame"><t t-set="film" t-value="object._is_clip()"/><t t-set="title"><t t-if="film and ctx.get('late')">Your video is late</t><t t-elif="film">Time to film</t><t t-elif="ctx.get('late')">Your draft is late</t><t t-else="">Time to make your draft</t></t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label"><t t-if="film">Send my video</t><t t-else="">Send my draft</t></t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p t-if="film" style="margin: 0 0 12px;"><strong t-out="object._brand()"/> is waiting for your video for <strong t-out="object._job_name()"/>. They post it themselves, so nothing goes up on your account.</p>
+        <p t-else="" style="margin: 0 0 12px;"><strong t-out="object._brand()"/> would like to see your post for <strong t-out="object._job_name()"/> before it goes up: <t t-out="object._you_make()"/>.</p>
+        <p style="margin: 0 0 12px;"><t t-if="film and ctx.get('late')">Send it today. Without it the job closes and isn't paid.</t><t t-elif="ctx.get('late')">It was due <t t-out="object._day(ctx['due'])"/>. Send it today, so there's still time for them to look.</t><t t-else="">Send it by <strong t-out="object._day(ctx['due'])"/>. They have three days to say yes or ask for one change.</t></p><t t-call="ittify_kol.mail_first_time"/></t>
     </template>
 
     <template id="mail_kol_draft_answer" name="Email: KOL: the brand answered the draft">
-        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="ctx.get('yes')">Your draft is fine</t><t t-else="">One change, please</t></t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label"><t t-if="ctx.get('yes')">See the dates</t><t t-else="">Open the job</t></t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <t t-call="ittify_kol.mail_frame"><t t-set="film" t-value="object._is_clip()"/><t t-set="title"><t t-if="film and ctx.get('yes')">They took your video</t><t t-elif="ctx.get('yes')">Your draft is fine</t><t t-else="">One change, please</t></t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label"><t t-if="ctx.get('yes') and not film">See the dates</t><t t-else="">Open the job</t></t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <t t-if="ctx.get('yes')"><p style="margin: 0 0 12px;"><strong t-out="object._job_name()"/></p>
-        <p style="margin: 0 0 12px;"><t t-if="object._by() == object._from()">Post it on <strong t-out="object._day(object._from())"/></t><t t-else="">Post it between <strong t-out="object._day(object._from())"/> and <strong t-out="object._day(object._by())"/></t>, then paste the link in your portal.</p></t>
+        <p t-if="film" style="margin: 0 0 12px;">That was all of it: you don't post anything.<t t-if="not object.is_own and object.payment_due_date"> We pay you on <strong t-out="object._day(object._paid_on())"/>.</t></p>
+        <p t-else="" style="margin: 0 0 12px;"><t t-if="object._by() == object._from()">Post it on <strong t-out="object._day(object._from())"/></t><t t-else="">Post it between <strong t-out="object._day(object._from())"/> and <strong t-out="object._day(object._by())"/></t>, then paste the link in your portal.</p></t>
         <t t-else=""><p style="margin: 0 0 12px;"><strong t-out="object._brand()"/> looked at your draft for <strong t-out="object._job_name()"/> and asks:</p>
         <p style="margin: 0 0 12px; padding: 12px 16px; background: #F3F2EE; white-space: pre-line;" t-out="ctx.get('said') or ''"/>
-        <p style="margin: 0 0 12px;">Make the change, send it again if you like, and post it by <strong t-out="object._day(object._by())"/>. That was their one round of changes.</p></t></t>
+        <p t-if="film" style="margin: 0 0 12px;">Make the change and send it again within a week. That was their one round of changes.</p>
+        <p t-else="" style="margin: 0 0 12px;">Make the change, send it again if you like, and post it by <strong t-out="object._day(object._by())"/>. That was their one round of changes.</p></t></t>
+    </template>
+
+    <template id="mail_kol_code" name="Email: KOL: a code to sell with">
+        <t t-set="sale" t-value="object._sale() or {}"/><t t-call="ittify_kol.mail_frame"><t t-set="title">Your code: <t t-out="object.sales_code"/></t><t t-set="link" t-value="'/my/kol/booking/%s#sales' % object.id"/><t t-set="label">Open the job</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object._brand()"/> made a code of your own for <strong t-out="object.campaign_id.name"/>. Say it in your post and put it in the caption.</p>
+        <p style="margin: 0 0 12px;">You get <strong><t t-out="'%g' % sale.get('percent', 0)"/>%</strong> of what is sold with it until <t t-out="object._day(sale.get('until'))"/>, on top of your fee.</p></t>
+    </template>
+
+    <template id="mail_kol_sold" name="Email: KOL: commission on its way">
+        <t t-set="seller" t-value="object.campaign_id._sellers().filtered(lambda b: b.partner_id == object.partner_id)[:1]"/><t t-call="ittify_kol.mail_frame"><t t-set="title">RM <t t-out="'{:,.2f}'.format(object.agreed_fee)"/> for what you sold</t><t t-set="link" t-value="'/my/kol/money'"/><t t-set="label">See my money</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">People bought for RM <t t-out="'{:,.2f}'.format(seller.sold)"/> with your code <strong t-out="seller.sales_code"/> for <strong t-out="object.campaign_id.name"/>. Your commission is on its way.</p>
+        <p t-if="object.payment_due_date" style="margin: 0 0 12px;">We pay it on <strong t-out="object._day(object._paid_on())"/>.</p></t>
     </template>
 
     <template id="mail_kol_open" name="Email: KOL: time to post">
-        <t t-call="ittify_kol.mail_frame"><t t-set="title">Time to post</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label">Add my post link</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="object.stage_id.make == 'live'">Time to go live</t><t t-else="">Time to post</t></t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label">Add my post link</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;"><strong t-out="object._job_name()"/>: <t t-out="object._you_make()"/>, <t t-if="object._by() == object._from()">today</t><t t-else="">any day until <strong t-out="object._day(object._by())"/></t>.</p>
         <p t-if="object.stage_id.words" style="margin: 0 0 12px; padding: 12px 16px; background: #F3F2EE; white-space: pre-line;" t-out="object.stage_id.words"/>
-        <p style="margin: 0 0 12px;">Mark it as a paid partnership, then paste the link in your portal.</p><t t-call="ittify_kol.mail_first_time"/></t>
+        <p style="margin: 0 0 12px;"><t t-if="object.stage_id.make == 'live'">Mark it as a paid partnership, and paste the link in your portal while you're live.</t><t t-else="">Mark it as a paid partnership, then paste the link in your portal.</t></p><t t-call="ittify_kol.mail_first_time"/></t>
     </template>
 
     <template id="mail_post_reminder" name="Email: KOL: post link reminder">
@@ -159,15 +175,15 @@
     </template>
 
     <template id="mail_kol_missed" name="Email: KOL: a job closed without a post">
-        <t t-call="ittify_kol.mail_frame"><t t-set="title">We didn't get your post</t><t t-set="link" t-value="'/my/kol'"/><t t-set="label">Open InstaKOL</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
-        <p style="margin: 0 0 12px;">The time for <strong t-out="object._job_name()"/> is over and there was no post link from you, so it's closed and won't be paid.</p>
-        <p style="margin: 0 0 12px;">Did you post after all? Reply to this email with the link.</p></t>
+        <t t-call="ittify_kol.mail_frame"><t t-set="film" t-value="object._is_clip()"/><t t-set="title"><t t-if="film">We didn't get your video</t><t t-else="">We didn't get your post</t></t><t t-set="link" t-value="'/my/kol'"/><t t-set="label">Open InstaKOL</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">The time for <strong t-out="object._job_name()"/> is over and there was no <t t-if="film">video</t><t t-else="">post link</t> from you, so it's closed and won't be paid.</p>
+        <p t-if="not film" style="margin: 0 0 12px;">Did you post after all? Reply to this email with the link.</p></t>
     </template>
 
     <template id="mail_kol_parcel" name="Email: KOL: the product is on its way">
         <t t-call="ittify_kol.mail_frame"><t t-set="title">The product is on its way</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#product'"/><t t-set="label">I've got it</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;"><strong t-out="object._brand()"/> has sent you the product for <strong t-out="object.campaign_id.name"/><t t-if="object.ship_with or object.ship_ref">, with <t t-out="object.ship_with or 'a courier'"/> <strong t-out="object.ship_ref or ''"/></t>.</p>
-        <p style="margin: 0 0 12px;">Tell us when it arrives, then <t t-if="object.stage_id.draft">make your draft.</t><t t-else="">post by <t t-out="object._day(object._by())"/>.</t></p></t>
+        <p style="margin: 0 0 12px;">Tell us when it arrives, then <t t-if="object._is_clip()">film your video.</t><t t-elif="object.stage_id.draft">make your draft.</t><t t-else="">post by <t t-out="object._day(object._by())"/>.</t></p></t>
     </template>
 
     <template id="mail_kol_deals" name="Email: KOL: new deals">

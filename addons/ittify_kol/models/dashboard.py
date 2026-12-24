@@ -99,7 +99,7 @@ class KolDashboard(models.AbstractModel):
 
     def _board_labels(self, campaign):
         """What each bar says: counts of creators, so the board can be read without opening anything."""
-        bookings = campaign.booking_ids
+        bookings = campaign.booking_ids.filtered(lambda b: not b.is_sales)
         booked = bookings.filtered(lambda b: b.state in ("approved", "posted", "insights_due", "insights_ok", "billed", "paid"))
         total = len(booked)  # one for each stage a creator does, so a bar fills up as the campaign goes on
         posted = len(booked.filtered(lambda b: b.post_ids or b.handed_on))

@@ -67,9 +67,10 @@ class KolPortal(CustomerPortal):
         partner = request.env.user.partner_id
         return partner if partner.sudo().is_kol else None
 
-    def _kol_bookings(self, partner, states=VISIBLE_STATES):
+    def _kol_bookings(self, partner, states=VISIBLE_STATES, sales=False):
+        """Their jobs. `sales`: with commission, which is money and nothing to do."""
         return request.env["kol.booking"].sudo().search(
-            [("partner_id", "=", partner.id), ("state", "in", states)], order="create_date desc")
+            [("partner_id", "=", partner.id), ("state", "in", states)] + ([] if sales else [("is_sales", "=", False)]), order="create_date desc")
 
     def _kol_booking(self, booking_id):
         partner = self._kol_partner()
@@ -283,7 +284,7 @@ class KolPortal(CustomerPortal):
         if not partner:
             return request.redirect("/my")
         partner = partner.sudo()
-        bookings = self._kol_bookings(partner)
+        bookings = self._kol_bookings(partner, sales=True)
         direct = bookings.filtered(lambda b: b.is_own and b.state != "offered")
         bookings = bookings.filtered(lambda b: not b.is_own and b.state != "offered")
         paid = bookings.filtered(lambda b: b.state == "paid")
@@ -410,6 +411,9 @@ class KolPortal(CustomerPortal):
         booking = self._kol_booking(booking_id)
         if not booking:
             return request.redirect("/my/kol")
+        if booking.is_sales:  # there's nothing on it but money: the job it came from says more
+            job = booking.campaign_id._sellers().filtered(lambda b: b.partner_id == booking.partner_id)[:1]
+            return request.redirect(f"/my/kol/booking/{job.id}#sales" if job else "/my/kol/money")
         partner = booking.partner_id
         env = request.env
         jobs = booking._mine().filtered(lambda b: b.state in VISIBLE_STATES)
@@ -417,7 +421,7 @@ class KolPortal(CustomerPortal):
         return self._kol_render("ittify_kol.portal_booking", "campaigns", {
             "partner": partner,
             "booking": booking, "offer": offer, "jobs": jobs - offer, "gone": booking._mine() - jobs if booking.stage_id else booking.browse(), "parcel": booking._parcel_booking(), "next_job": (jobs - offer)._next_job() if jobs - offer else booking,
-            "campaign": booking.campaign_id, "looks_left": partner.sudo()._kol_looks() < LOOKS, "talk": booking._talk("creator"), "questions": booking.campaign_id._questions_for(partner), "case": booking._case(), "may_report": booking._may_report("creator"), "agreements": booking.campaign_id.agreement_ids.filtered(lambda a: a.partner_id == partner and a.kind in ("yes", "dates")).sorted("id"),
+            "campaign": booking.campaign_id, "looks_left": partner.sudo()._kol_looks() < LOOKS, "talk": booking._talk("creator"), "questions": booking.campaign_id._questions_for(partner), "sale": booking._sale(), "case": booking._case(), "may_report": booking._may_report("creator"), "agreements": booking.campaign_id.agreement_ids.filtered(lambda a: a.partner_id == partner and a.kind in ("yes", "dates")).sorted("id"),
             "bank": partner.bank_ids[:1],
             "bank_tail": (partner.bank_ids[:1].acc_number or "")[-4:],
             "platforms": dict(env["kol.post"]._fields["platform"]._description_selection(env)),

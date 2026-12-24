@@ -95,6 +95,11 @@
         <field name="description">They signed up themselves. Say hello and see if they need help</field>
         <field name="key">new_brands</field><field name="section">1_sell</field><field name="sequence">0</field>
     </record>
+    <record id="queue_sales_open" model="kol.queue">
+        <field name="name">Commission to settle</field>
+        <field name="description">The codes stopped counting two weeks ago, and the brand hasn't typed what was sold or paid for it</field>
+        <field name="key">sales_open</field><field name="section">3_close</field><field name="sequence">1</field>
+    </record>
     <record id="queue_refunds_failed" model="kol.queue">
         <field name="name">Refunds turned down</field>
         <field name="description">Stripe said no to paying a brand back. Open the campaign to see why</field>

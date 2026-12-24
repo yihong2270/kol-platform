@@ -21,6 +21,7 @@ from ..models.drafts import CLIP_DAYS
 from ..models.guard import address
 from ..models.layout import between
 from ..models.life import DELIVERY
+from ..models.sales import RATES
 from ..models.selfserve import ACCEPTED
 from ..services import config, links, makes, stripe, turnstile, words
 from ..services.roster_csv import as_date, ints, number
@@ -357,7 +358,7 @@ class BrandChannel(http.Controller):
         delivery = post.get("delivery") if post.get("delivery") in dict(DELIVERY) else "none"
         days, make = 7 if delivery == "ship" else 3, edit._plain().make if edit else makes.ONCE.get(self._drawn(post))
         if make in ("live", "clip"):  # these questions aren't asked for it
-            post = {**post, "ads": "", "pay_by": "post", "stay": ""}
+            post = {**post, "ads": "", "pay_by": "post", "stay": "", "sales": "" if make == "clip" else post.get("sales")}
         if edit and not edit._plain():  # its dates are on the calendar
             start, end = edit.start_date, edit.end_date
         if not product:
@@ -442,7 +443,7 @@ class BrandChannel(http.Controller):
         """A campaign's brief, the way the form has it."""
         stage = campaign._plain()
         return {
-            "ads": str(campaign.ad_days or ""), "stay": str(campaign.stay_days or 30), "quiet": str(campaign.quiet_days or ""), "pay_by": campaign.pay_by, "house": str(campaign.house_id.id or ""), "after": stage.after_days or "", "draft": "1" if stage.draft else "", "length": stage.length or "", "hours": stage.length or "", "film": stage.length or "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
+            "ads": str(campaign.ad_days or ""), "stay": str(campaign.stay_days or 30), "quiet": str(campaign.quiet_days or ""), "sales": f"{campaign.sales_percent:g}" if campaign.sales_percent else "", "pay_by": campaign.pay_by, "house": str(campaign.house_id.id or ""), "after": stage.after_days or "", "draft": "1" if stage.draft else "", "length": stage.length or "", "hours": stage.length or "", "film": stage.length or "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
             "budget": f"{campaign.budget:.0f}", "start_date": fields.Date.to_string(campaign.start_date), "end_date": fields.Date.to_string(campaign.end_date),
             "location": campaign.target_location or "", "avoid": campaign.avoid_brands or "", "casting": "ask" if campaign.ask_only else "mix" if campaign.open_deal else "only", "teaser": campaign.teaser or "", "hide_brand": "1" if campaign.hide_brand else "",
             "visit_area": campaign.visit_area or "", "must_do": campaign.must_do or "",
@@ -495,7 +496,7 @@ class BrandChannel(http.Controller):
         return {"ad_prices": [(d, 0 if own else p) for d, p in Campaign._ad_prices()], "quiet_prices": [(d, 0 if own else p) for d, p in Campaign._quiet_prices()], "stays": ((30, _("30 days")), (90, _("90 days")), (365, _("A year"))),
                 "prices_by": [] if own else [(key, name, _("Each creator promises %(share)s%% of their usual views. What is missing comes off the price, down to %(floor)s%%.", share=f"{config.get_float(request.env, 'views_share', 80.0):g}",
                                                            floor=f"{config.get_float(request.env, 'views_floor', 60.0):g}") if key == "views" else "") for key, name in Campaign._fields["pay_by"].selection],
-                "lengths": [(key, makes.LENGTHS[key]) for key in makes.LONG["any"]], "hours": [(key, makes.LENGTHS[key]) for key in makes.LONG["live"]], "kept": ""}
+                "lengths": [(key, makes.LENGTHS[key]) for key in makes.LONG["any"]], "hours": [(key, makes.LENGTHS[key]) for key in makes.LONG["live"]], "kept": "", "sales_rates": () if own else RATES}
 
     @staticmethod
     def _shape_cards(own=False):
@@ -677,7 +678,7 @@ class BrandChannel(http.Controller):
         return self._render("ittify_kol.brand_campaign", {
             "groups": [g for g in groups if g["creators"] or g["missing"]] if len(campaign.group_ids) > 1 else [], "board": campaign._board(live=not draft), "one": campaign._one_stage(),
             "unseen_makes": [name for make, name in (("story", _("Stories")), ("live", _("LIVEs"))) if campaign.booking_ids.filtered(lambda b, m=make: b.stage_id.make == m and b.state == "shortlisted")], "only_clips": campaign._only_clips(),
-            "late": [(s.name, day) for s, day in campaign._too_soon()] if draft else [], "drafts": self._drafts(campaign), "clips": self._clips(campaign), "stage_rows": [] if draft else self._stage_rows(campaign), "plan_rows": self._plan_rows(campaign) if draft else [],
+            "late": [(s.name, day) for s, day in campaign._too_soon()] if draft else [], "drafts": self._drafts(campaign), "clips": self._clips(campaign), "sales": None if draft else self._sales(campaign), "stage_rows": [] if draft else self._stage_rows(campaign), "plan_rows": self._plan_rows(campaign) if draft else [],
             "extra": {"stages": extra, "creators": len(campaign.booking_ids.filtered(lambda b: b.stage_id in extra).partner_id), "total": sum(campaign.booking_ids.filtered(lambda b: b.stage_id in extra).mapped("client_price"))} if extra else None,
             "may_add": campaign._may_add(), "bought": bought,
             "campaign": campaign, "creators": plan, "declined": [c for c in creators if c["state"] == "declined"],

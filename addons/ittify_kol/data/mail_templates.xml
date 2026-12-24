@@ -38,6 +38,24 @@
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html"><t t-call="ittify_kol.mail_post_reminder"/></field>
         </record>
+        <record id="mail_template_kol_code" model="mail.template">
+            <field name="name">KOL: a code to sell with</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">Your code for {{ object.campaign_id.name }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_code"/></field>
+        </record>
+        <record id="mail_template_kol_sold" model="mail.template">
+            <field name="name">KOL: commission on its way</field>
+            <field name="model_id" ref="model_kol_booking"/>
+            <field name="subject">Your commission for {{ object.campaign_id.name }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_sold"/></field>
+        </record>
         <record id="mail_template_kol_ad_code" model="mail.template">
             <field name="name">KOL: the code to run a post as an ad</field>
             <field name="model_id" ref="model_kol_booking"/>

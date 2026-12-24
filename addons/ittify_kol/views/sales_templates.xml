@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Commission on what creators sell: the codes, what was sold with them, and what is still to pay. The brand never reads what a creator gets of it. -->
+<odoo>
+    <template id="brand_sales_due" name="Sales: codes to give, or sales to type">
+        <section t-if="sales and (sales['missing'] or sales['due'])" id="sales" class="kc-drafts ks">
+            <t t-if="sales['missing']"><h2 class="kb-h">Give <t t-if="sales['missing'] == 1">1 creator</t><t t-else=""><t t-out="sales['missing']"/> creators</t> a code</h2>
+                <p class="kb-sub">Make these codes in your shop first. Once you save them here, each creator gets theirs.</p></t>
+            <t t-else=""><h2 class="kb-h">What did they sell?</h2><p class="kb-sub">The codes stopped counting on <t t-out="day(sales['until'], 'd MMMM')"/>. Type what was sold with each one.</p></t>
+            <t t-call="ittify_kol.brand_sales_form"/></section>
+    </template>
+    <template id="brand_sales_fold" name="Sales: what was sold so far">
+        <details t-if="sales and not (sales['missing'] or sales['due'])" id="sales" class="kb-fold ks"><summary>What they sold<small><t t-if="sales['total']"><t t-out="money(sales['total'], 0 if sales['total'] == int(sales['total']) else 2)"/><t t-if="sales['owed']">, <t t-out="money(sales['owed'], 2)"/> commission to pay</t><t t-else="">, commission paid</t></t><t t-elif="campaign.sales_none">Nothing</t><t t-else="">Type it whenever you like, until <t t-out="day(sales['until'], 'd MMM')"/> at least</t></small></summary>
+            <t t-call="ittify_kol.brand_sales_form"/></details>
+    </template>
+    <template id="brand_sales_form" name="Sales: codes and what was sold">
+        <form method="post" t-attf-action="/brand/c/#{campaign.id}/sales" class="ks-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <ul><li t-foreach="sales['rows']" t-as="r"><strong t-out="r['name']"/>
+                <t t-if="r['new'] or sales['missing']"><label class="kp-field"><small>Code</small><input type="text" t-attf-name="code_#{r['id']}" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" t-att-value="r['code']" t-att-readonly="'readonly' if r['sold'] or not sales['open'] else None"/></label></t>
+                <t t-else=""><span class="ks-code" t-out="r['code']"/><label class="kp-field"><small>Sold so far (<t t-out="symbol"/>)</small><input type="text" inputmode="decimal" autocomplete="off" t-attf-name="sold_#{r['id']}" t-att-value="('{:,.2f}'.format(r['sold']).replace('.00', '')) if r['sold'] else ''" placeholder="0" t-att-readonly="None if sales['open'] else 'readonly'"/></label></t></li></ul>
+            <p t-if="sales['open']" class="ks-do"><t t-if="sales['missing']"><button class="kp-btn kp-btn-hot" name="action" value="codes">Save the codes</button></t>
+                <t t-else=""><button t-if="sales['owed']" t-attf-class="kp-btn#{' kp-btn-hot' if sales['due'] else ''}" name="action" value="pay" t-att-disabled="None if stripe_on else 'disabled'">Save and pay the commission</button><button t-attf-class="kp-btn#{' kp-btn-quiet' if sales['owed'] else ' kp-btn-hot' if sales['due'] else ''}" name="action" value="sold">Save</button>
+                    <button t-if="sales['due'] and not sales['total']" class="ia-text is-quiet" name="action" value="none">Nothing was sold</button></t></p>
+            <p class="kp-hint">You pay <t t-out="'%g' % campaign.sales_percent"/>% of what is sold with their codes until <t t-out="day(sales['until'], 'd MMMM')"/><t t-if="sales['owed']">: <b t-out="money(sales['owed'], 2)"/> now</t>.</p></form>
+    </template>
+
+    <!-- The same for the creator: their code, what they get, and what the brand says was sold. -->
+    <template id="portal_sale" name="KOL portal: a code and what was sold with it">
+        <section t-if="sale and jobs" id="sales" class="kp-block"><h2 class="kp-h">Your code</h2>
+            <div class="kp-insight ks-mine"><t t-if="sale['code']"><p class="ks-big" t-out="sale['code']"/>
+                    <p>You get <b><t t-out="'%g' % sale['percent']"/>%</b> of what is sold with it until <t t-out="day(sale['until'], 'd MMM')"/>, on top of your fee.</p>
+                    <dl t-if="sale['sold']" class="kp-pay-lines"><div><dt>Sold so far</dt><dd t-out="money(sale['sold'])"/></div><div><dt>For you</dt><dd t-out="money(sale['theirs'])"/></div></dl>
+                    <p t-if="sale['sold']" class="kp-hint"><t t-out="who"/> types this. It goes to your next pay day once they've paid it. Doesn't look right? Report it below.</p></t>
+                <p t-else="">On top of your fee you get <b><t t-out="'%g' % sale['percent']"/>%</b> of what is sold with your own code. <t t-out="who"/> gives you the code here.</p></div></section>
+    </template>
+</odoo>

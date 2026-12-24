@@ -515,3 +515,6 @@ body textarea { field-sizing: content; max-height: 70vh; }
 .kw-stages { margin-top: 26px; } .kw-team { display: flex; gap: 22px; margin-top: 18px; } .kw-link { margin: 14px 0 0; a { font-weight: 600; } }
 .kw-from { max-width: 720px; margin: 22px 0 4px; form { display: grid; justify-items: start; gap: 12px; } textarea { width: 100%; } .kp-btn { width: auto; } }
 .kw-reading { display: grid; justify-items: center; gap: 18px; padding: 90px 0 120px; text-align: center; .nine { width: 170px; height: auto; } h1 { font: 700 34px/1.1 $display; letter-spacing: -.024em; } }
+
+// A creator's own code for a brand's shop.
+.ks-mine { p { margin-top: 8px; } .ks-big { margin: 0; font: 700 34px/1.1 $display; letter-spacing: -.02em; overflow-wrap: anywhere; } dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 0; } dt { font-size: 14px; color: $muted; } dd { margin: 2px 0 0; font: 700 22px/1.2 $display; font-variant-numeric: tabular-nums; } }

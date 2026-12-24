@@ -192,7 +192,7 @@ class KolBookingStage(models.Model):
     def _packs(self):
         """These bookings, those of one creator on one campaign together: they are offered, answered and handed back as one."""
         packs = {}
-        for booking in self:
+        for booking in self.filtered(lambda b: not b.is_sales):  # commission is money, not a job
             key = (booking.campaign_id.id, booking.partner_id.id) if booking.stage_id else booking.id
             packs[key] = packs.get(key, self.browse()) | booking
         return [pack._by_date() for pack in packs.values()]

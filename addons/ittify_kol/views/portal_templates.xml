@@ -227,8 +227,9 @@
                     <div class="is-big"><dt>You get</dt><dd t-out="money(sum(offer.mapped('proposed_rate')))"/></div>
                     <t t-if="len(offer) == 1">
                         <div><dt>You make</dt><dd><t t-out="first._you_make()"/><p t-if="first.stage_id.length" t-out="first.stage_id._how_long()"/></dd></div>
-                        <div><dt>You post</dt><dd><t t-out="day(first._from())"/><t t-if="first._from() != first._by()"> to <t t-out="day(first._by())"/></t></dd></div>
-                        <div t-if="first.stage_id.draft"><dt>Draft by</dt><dd><t t-out="day(first._draft_due())"/><p>They'd like to see it first</p></dd></div>
+                        <div t-if="first._is_clip()"><dt>Send it by</dt><dd><t t-out="day(first._draft_due())"/><p>They post it, not you. They can ask for one change</p></dd></div>
+                        <div t-else=""><dt><t t-if="first.stage_id.make == 'live'">You go live</t><t t-else="">You post</t></dt><dd><t t-out="day(first._from())"/><t t-if="first._from() != first._by()"> to <t t-out="day(first._by())"/></t></dd></div>
+                        <div t-if="first.stage_id.draft and not first._is_clip()"><dt>Draft by</dt><dd><t t-out="day(first._draft_due())"/><p>They'd like to see it first</p></dd></div>
                     </t>
                 </dl>
                 <ol t-if="len(offer) &gt; 1" class="kp-parts"><li t-foreach="offer" t-as="job"><b><t t-if="known" t-out="job.stage_id.name"/><t t-else="">Part <t t-out="job_index + 1"/></t></b><span><t t-out="job._you_make()"/><t t-if="job.stage_id.length"> (<t t-out="job.stage_id._how_long()"/>)</t>, <t t-if="job._from() == job._by()"><t t-out="day(job._from(), 'd MMM')"/></t><t t-else=""><t t-out="day(job._from(), 'd MMM')"/> to <t t-out="day(job._by(), 'd MMM')"/></t><t t-if="job.stage_id.draft">. Draft by <t t-out="day(job._draft_due(), 'd MMM')"/></t></span><em t-out="money(job.proposed_rate)"/></li></ol>
@@ -241,6 +242,7 @@
                     <div t-if="offer.filtered(lambda b: b.stage_id.make not in ('story', 'live', 'clip'))"><dt>It stays up</dt><dd><t t-out="campaign.stay_days or 30"/> days</dd></div>
                     <div t-if="campaign.quiet_days"><dt>No competitors</dt><dd>Until <t t-out="campaign.quiet_days"/> days after your last post<p t-if="sum(b._quiet_part() for b in offer)"><t t-out="money(sum(b._quiet_part() for b in offer))"/> of your fee is for that</p></dd></div>
                     <div t-if="offer.filtered(lambda b: b._for_ads())"><dt>As an ad</dt><dd><t t-out="campaign.ad_days"/> days<p>They may run your post as an ad. You give them a code once it's up<t t-if="sum(offer.mapped('ad_fee'))">, and <t t-out="money(sum(offer.mapped('ad_fee')))"/> of your fee is for that</t></p></dd></div>
+                    <div t-if="sale"><dt>Commission</dt><dd><t t-out="'%g' % sale['percent']"/>% of what you sell<p>On top of your fee. You get a code of your own for their shop</p></dd></div>
                     <div t-if="first.offer_deadline"><dt>Answer by</dt><dd><t t-out="day(first.offer_deadline)"/><p t-if="not first.is_own">After that it goes to another creator</p></dd></div>
                     <div t-if="not known"><dt>Who it's for</dt><dd>You see it right after your yes<p t-if="looks_left">The brand, the product and the whole brief. If it isn't for you, you have a day to hand it back.</p><p t-else="">The brand, the product and the whole brief. You've handed a few back lately, so this time it counts.</p></dd></div>
                 </dl>
@@ -283,7 +285,7 @@
             <details t-if="jobs.filtered(lambda b: b.state in ('approved', 'posted', 'insights_due'))" class="kp-help kp-read" t-att-open="'open' if not jobs.post_ids else None">
                 <summary>The brief</summary>
                 <t t-call="ittify_kol.portal_brief"/>
-                <p class="kp-hint">Mark the post as a paid partnership in the app. It has to be clear that it's sponsored.</p>
+                <p t-if="jobs.filtered(lambda b: not b._is_clip())" class="kp-hint">Mark the post as a paid partnership in the app. It has to be clear that it's sponsored.</p>
             </details>
 
             <t t-if="len(jobs) &gt; 1">
@@ -297,7 +299,9 @@
                 <li class="is-done">
                     <h2>Booked</h2>
                     <p t-if="job.stage_id.length"><t t-out="job._you_make()"/>, <t t-out="job.stage_id._how_long()"/>.</p>
-                    <p t-if="job.stage_id"><t t-if="job._from() == job._by()">Post it on <b t-out="day(job._from())"/>.</t><t t-else="">Post it between <b t-out="day(job._from())"/> and <b t-out="day(job._by())"/>.</t></p>
+                    <p t-if="job._is_clip()">Send your video by <b t-out="day(job._draft_due())"/>.</p>
+                    <p t-elif="job.stage_id.make == 'live'">Go live between <b t-out="day(job._from())"/> and <b t-out="day(job._by())"/>.</p>
+                    <p t-elif="job.stage_id"><t t-if="job._from() == job._by()">Post it on <b t-out="day(job._from())"/>.</t><t t-else="">Post it between <b t-out="day(job._from())"/> and <b t-out="day(job._by())"/>.</t></p>
                     <p t-else="">The brand confirmed you<t t-if="campaign.start_date">. The campaign starts <t t-out="day(campaign.start_date)"/></t><t t-if="campaign.end_date"> and ends <t t-out="day(campaign.end_date)"/></t>.</p>
                     <div t-if="job.stage_id.words" class="kp-words"><small>What to say</small><span class="kp-lines" t-out="job.stage_id.words"/></div>
                     <t t-call="ittify_kol.portal_script_link"/>
@@ -305,6 +309,7 @@
                 </li>
                 <t t-call="ittify_kol.portal_job"><t t-set="alone" t-value="True"/></t>
             </ol>
+            <t t-call="ittify_kol.portal_sale"/>
             <p t-if="gone and jobs" class="kp-hint">No longer part of this job: <t t-out="', '.join(gone.mapped('stage_id.name'))"/>.</p>
             <details t-if="jobs.filtered(lambda b: b.state == 'approved' and not b.post_ids) and not practice" class="kp-decline kp-handback">
                 <summary><t t-if="jobs.post_ids">I can't do the rest of this job</t><t t-else="">I can't do this job any more</t></summary>
@@ -770,7 +775,7 @@
             <a class="kp-back" href="/my/kol/deals">Deals</a>
             <div class="kp-hi"><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{campaign._picture_for(partner)}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/><div><h1 class="kp-title" t-out="page_title"/><p t-if="who != page_title" class="kp-sub" t-out="who"/></div></div>
             <dl class="kp-facts">
-                <div><dt>Post between</dt><dd><t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/></dd></div>
+                <t t-set="kinds" t-value="set(campaign.stage_ids.filtered(lambda s: not s.removed_on).mapped('make'))"/><div><dt><t t-if="kinds == {'clip'}">Film between</t><t t-elif="kinds == {'live'}">Go live between</t><t t-else="">Post between</t></dt><dd><t t-out="day(campaign.start_date)"/> and <t t-out="day(campaign.end_date)"/><p t-if="'clip' in kinds">The brand posts the video itself, for up to a year</p></dd></div>
                 <div t-if="not staged"><dt>Platforms</dt><dd t-out="', '.join(campaign.platform_ids.mapped('name')) or '-'"/></div>
                 <div t-if="account and not staged"><dt>Your account</dt><dd><t t-out="platforms.get(account.platform)"/> <t t-out="account._shown('@', '')"/></dd></div>
                 <div t-if="staged and len(parts) == 1"><dt>What you'd make</dt><dd><t t-call="ittify_kol.deal_work"><t t-set="part" t-value="parts[0]"/></t></dd></div>
@@ -778,6 +783,7 @@
                 <div t-if="campaign.pay_by == 'views'"><dt>Views</dt><dd>You promise <t t-out="'%g' % campaign.views_share"/>% of what you usually get. With fewer, your fee goes down with them, never under <t t-out="'%g' % campaign.views_floor"/>%</dd></div>
                 <div t-if="campaign.quiet_days"><dt>No competitors</dt><dd>Until <t t-out="campaign.quiet_days"/> days after your last post. Count that in your price.</dd></div>
                 <div t-if="campaign.ad_days"><dt>As an ad</dt><dd>They may run your post as an ad for <t t-out="campaign.ad_days"/> days. Count that in your price.</dd></div>
+                <div t-if="campaign._sells() and kinds != {'clip'}"><dt>Commission</dt><dd><t t-out="'%g' % campaign.sales_share"/>% of what you sell with your own code, on top of your price.</dd></div>
                 <div t-if="campaign.touchy_ids"><dt>Good to know</dt><dd t-out="', '.join(campaign.touchy_ids.mapped('name'))"/></div>
                 <div t-if="not known and campaign.delivery != 'none'"><dt>The product</dt><dd><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them<t t-if="campaign.visit_area">: <t t-out="campaign.visit_area"/></t></t></dd></div>
                 <div t-if="not known"><dt>Who it's for</dt><dd>You see the brand and its brief once they pick you and you say yes</dd></div>

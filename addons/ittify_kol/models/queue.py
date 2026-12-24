@@ -48,6 +48,7 @@ QUEUES = {
                   "Campaigns to report to client", "list,kanban,form", {}),
     "to_verify": ("kol.account", lambda env, today: [("verify_asked", "=", True)], "Accounts to verify by hand", "list,form", {}),
     "new_brands": ("res.partner", lambda env, today: [("is_brand", "=", True), ("is_company", "=", True), ("kol_brand_seen", "=", False)], "New brands", "list,form", {}),
+    "sales_open": ("kol.campaign", lambda env, today: [("id", "in", env["kol.campaign"].sudo()._sales_over(15).ids)], "Commission to settle", "list,form", {}),
     "refunds_failed": ("kol.campaign", lambda env, today: [("refund_ids.state", "=", "failed")], "Refunds Stripe turned down", "list,form", {}),
     "odd_posts": ("kol.post", lambda env, today: [("odd", "!=", False), ("odd_ok", "=", False), ("booking_id.state", "in", ("posted", "insights_due", "insights_ok", "billed"))],
                   "Posts to check", "list,form", {}),

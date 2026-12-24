@@ -168,6 +168,10 @@ class KolBookingAgreements(models.Model):
             rows.append([_("As an ad"), _("%(brand)s may run these posts as ads for %(days)s days, counted from the day the creator gives the code. Stories and LIVEs aren't included.", brand=brand, days=campaign.ad_days), False])
             if sum(self.mapped("ad_fee")):
                 rows.append([_("Part of the fee for that"), money(sum(self.mapped("ad_fee"))), True])
+        sale = first._sale()
+        if sale:
+            rows.append([_("Commission"), _("On top of the fee, %(share)s%% of what is sold with the creator's own code, for sales until %(day)s. %(brand)s types what was sold. It's paid on a fixed pay day after %(brand)s has paid it.",
+                                            share=f"{sale['percent']:g}", day=self._long_day(sale["until"]), brand=brand), True])
         if campaign.delivery == "ship":
             rows.append([_("The product"), _("%s sends it to the creator.", brand) + (f"\n{campaign.delivery_note}" if campaign.delivery_note else ""), False])
         elif campaign.delivery == "visit":
@@ -282,6 +286,8 @@ class KolCampaignAgreements(models.Model):
             rows.append(["No competitors", f"The creators don't promote another brand of the same kind until {campaign.quiet_days} days after their last post."])
         if campaign.ad_days and stages.filtered(lambda s: s.make not in makes.NO_ADS):
             rows.append(["As ads", f"The posts may run as ads for {campaign.ad_days} days, counted from the day each creator gives the code. Stories and LIVEs aren't included."])
+        if campaign._sells():
+            rows.append(["Commission", f"On top of the price, {campaign.sales_percent:g}% of what is sold with the creators' codes until {campaign._sales_until()}{', service tax included' if campaign.tax_percent else ''}. The brand gives each creator a code, types what was sold and pays it on the campaign's page."])
         rows += [[label, text] for label, text in (("In every post", campaign.must_do), ("To avoid", campaign.must_not), ("The product", dict(DELIVERY).get(campaign.delivery) if campaign.delivery != "none" else ""), ("The brief", campaign.brief)) if text]
         user = self.env["res.users"].sudo().browse(pressed.get("user") or 0).exists()
         self.env["kol.agreement"].with_context(lang="en_US")._sign(
@@ -303,6 +309,6 @@ class KolPaymentAgreements(models.Model):
     def _confirm(self):
         before = self.sudo().state
         done = super()._confirm()
-        if done and before == "open" and self.sudo().state == "paid":
+        if done and before == "open" and self.sudo().state == "paid" and self.kind == "stage":
             self.sudo().campaign_id._write_order(self.sudo().amount, self.sudo().note or "")
         return done

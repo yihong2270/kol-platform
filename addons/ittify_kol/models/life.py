@@ -223,6 +223,6 @@ class ResPartnerLife(models.Model):
     def _kol_record(self):
         """How reliable someone has been here: {done, missed, withdrew, looked}."""
         self.ensure_one()
-        jobs = self.sudo().kol_booking_ids
+        jobs = self.sudo().kol_booking_ids.filtered(lambda b: not b.is_sales)
         return {"done": len(jobs.filtered(lambda b: b.state in ("insights_ok", "billed", "paid"))), "missed": len(jobs.filtered(lambda b: b.ended_how == "missed")),
                 "withdrew": len(jobs.filtered(lambda b: b.ended_how == "withdrew").campaign_id), "looked": len(jobs.filtered(lambda b: b.ended_how == "looked").campaign_id)}

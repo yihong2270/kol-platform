@@ -14,6 +14,7 @@
             <li>You can cancel by yourself and get everything back until the first creator accepts. After that, write to us: jobs that haven't been posted can still be stopped.</li>
             <li>If a creator doesn't post by <t t-out="grace"/> days after the last day of a stage, their share for it goes back to you. If only some of the posts came, you pay for those.</li>
             <li>A stage that hasn't started can move by up to a week if everyone booked for it agrees. Taking it out refunds it, unless someone already made a draft. Adding a stage is a new payment.</li>
+            <li>If you choose a commission, you also pay that share of what is sold with the creators' codes until 30 days after the last day to post. You give each creator a code, type what was really sold, and pay it on the campaign's page.</li>
             <li>Refunds go to the card or bank you paid with. Banks can take a few working days.</li>
             <li>If you buy for a client, you agree to this for them too.</li>
         </ul>
@@ -24,6 +25,7 @@
             <li>Posts stay up for at least the days in your brief. When one comes down before that, we ask the creator to put it back, and don't pay them until somebody has looked at it.</li>
             <li>If you asked for no competitors, creators keep to it until the day your brief says. We can't see everything they post, so tell us when you do.</li>
             <li>Posts stay on the creator's account. You may only run one as an ad when you asked for it in your brief, for as long as it says there, from the day the creator gives you the code. If a creator's account can't do it, you get that part of the price back.</li>
+            <li>Videos you buy to post yourself are made for you. You may use them on your own accounts and website and in your ads for one year from the day you have each one. The creator doesn't post them.</li>
             <li>You are responsible for the claims in your brief. We may refuse a product that is illegal or that a platform doesn't allow.</li>
         </ul>
         <h2>Creators' details</h2>
@@ -80,12 +82,13 @@
             <li>If the brand wants a draft, it can ask for one change. No answer within three days counts as yes.</li>
             <li>Leave the post up for as long as the offer says, and for as long as the brand may run it as an ad. If it comes down, put it back or give us its new link: your payment waits until it's there.</li>
             <li>When the offer asks for no competitors, don't promote another brand of the same kind until the day it says.</li>
+            <li>When the offer says the brand posts the video itself, you send the video and don't post it. The brand may use it on its own accounts and website and in its ads for one year. Everything in it, the music too, has to be yours to give.</li>
             <li>Never buy followers, views or likes. Posts with bought numbers aren't paid.</li>
         </ul>
         <h2>As an ad</h2>
         <ul>
             <li>A brand may only run your post as an ad when the offer says so, for the days it says, counted from the day you give the code.</li>
-            <li>It may not use your face, voice or post anywhere else without asking you.</li>
+            <li>It may not use your face, voice or post anywhere else without asking you. Only a video you made for the brand to post itself is different: see Your posts.</li>
         </ul>
         <h2>Results</h2>
         <ul>
@@ -97,6 +100,7 @@
             <li>Your fee is fixed when you say yes. We pay it to a bank account in your own name within 30 days of your results being approved, or 60 when the offer says so<t t-if="pay_days">, on a pay day: day <t t-out="' / '.join(str(d) for d in pay_days)"/> of the month.</t><t t-else="">.</t></li>
             <li>Without a post by <t t-out="grace"/> days after the last day, that part isn't paid. If only some of the posts came, you're paid for those.</li>
             <li>When the offer promises views and your post has fewer on its day, it gets a second week. What is still missing comes off your fee, never more than the offer says.</li>
+            <li>When the offer has a commission, you get your share of what is sold with your own code until 30 days after the last day to post. The brand types what was sold, you see it, and we pay you on the next pay day after the brand has paid.</li>
             <li>What you earn is income: declare it for your tax. We may issue a self-billed e-invoice for it.</li>
             <li>A company that invited you to its own campaign pays you itself. InstaKOL isn't part of that payment.</li>
         </ul>
@@ -120,7 +124,7 @@
         <h2>What we keep</h2>
         <ul>
             <li>Brands: your name, company, email, phone, tax number, briefs, campaigns and payments. Stripe handles your card. We never see or store its number.</li>
-            <li>Creators: your name, email, phone, profile links, prices, posts and results, drafts, scripts you write here, what you never promote, contracts you tell us about, IC number, bank account, and a delivery address when a brand sends you something.</li>
+            <li>Creators: your name, email, phone, profile links, prices, posts and results, drafts and videos you send here, a code a brand gives you and what was sold with it, scripts you write here, what you never promote, contracts you tell us about, IC number, bank account, and a delivery address when a brand sends you something.</li>
             <li>Everybody: messages and questions you send here, problems you report and the pictures with them, what you agreed to, and when and from which address you signed in.</li>
             <li>Public profiles: name, followers and numbers of posts that anyone can see on TikTok, Instagram, YouTube, Facebook and XiaoHongShu, also of people who haven't joined, when a company tracks them or we look for creators. Also an email address, phone number or link you put there for people to reach you.</li>
         </ul>
@@ -148,7 +152,7 @@
         <p>We don't sell information about you.</p>
         <h2>How long we keep it</h2>
         <ul>
-            <li>Drafts: a month after the stage they were for. Delivery addresses: six weeks after the campaign.</li>
+            <li>Drafts: a month after the stage they were for. Videos a brand posts itself: 90 days after it has them. Delivery addresses: six weeks after the campaign.</li>
             <li>How to reach somebody who hasn't joined: a year after we last wrote, or until they say no.</li>
             <li>When and from where you signed in: six months.</li>
             <li>Payments and what you agreed to: seven years, for the tax authorities.</li>

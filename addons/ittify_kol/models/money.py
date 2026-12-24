@@ -267,7 +267,7 @@ class KolCampaignPayment(models.Model):
         if late:
             raise UserError(_("%s starts too soon now for creators to answer. Take it out and add it again with later dates.", late[0]))
         total, names = round(sum(plan.mapped("client_price")), 2), ", ".join(stages.mapped("name"))[:80]
-        for payment in campaign.payment_ids.filtered(lambda p: p.state == "open"):
+        for payment in campaign.payment_ids.filtered(lambda p: p.state == "open" and p.kind == "stage"):
             page = stripe.get_checkout(self.env, payment.session_id)
             if page.get("status") == "open" and page.get("url") and page.get("amount_total") == int(round(total * 100)):
                 return page["url"]
@@ -314,9 +314,9 @@ class KolCampaignPayment(models.Model):
 
         def fees(bookings):
             return sum(b.agreed_fee if b.fee_locked else b.proposed_rate for b in bookings)
-        rows = [{"on": p.paid_at, "what": p.note or "", "paid": p.amount, "back": back.get(p.intent, 0.0), "fees": fees(counted.filtered(lambda b, p=p: b.stage_id.payment_id == p)), "intent": p.intent or ""} for p in later]
+        rows = [{"on": p.paid_at, "what": p.note or "", "paid": p.amount, "back": back.get(p.intent, 0.0), "fees": fees(counted.filtered(lambda b, p=p: (b.sale_payment_id or b.stage_id.payment_id) == p)), "intent": p.intent or ""} for p in later]
         first = {"on": campaign.paid_at, "what": "", "paid": round(campaign.amount_paid - sum(r["paid"] for r in rows), 2), "back": round(campaign.amount_refunded - sum(r["back"] for r in rows), 2),
-                 "fees": fees(counted.filtered(lambda b: b.stage_id.payment_id not in later)), "intent": campaign.stripe_payment_intent or ""}
+                 "fees": fees(counted.filtered(lambda b: (b.sale_payment_id or b.stage_id.payment_id) not in later)), "intent": campaign.stripe_payment_intent or ""}
         return [first] + rows
 
     def _refund_free_money(self, note):

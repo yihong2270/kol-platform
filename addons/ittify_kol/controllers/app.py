@@ -35,7 +35,7 @@ QUEUE_LINKS = {
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
     "cases": "/app/cases", "questions": "/app/campaigns?stage=all&kind=ask", "applications": "/app/creators?flag=applied", "wished": "/app/creators?flag=wished", "followups": "/app/creators?flag=followups", "no_creators": "/app/campaigns?stage=draft&kind=self",
     "new_brands": "/app/brands?show=new", "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
-    "refunds_failed": "/app/campaigns?stage=all&kind=refund", "talks": "/app/campaigns?stage=all&kind=talk", "storage": "/app/settings#storage",
+    "sales_open": "/app/campaigns?stage=all&kind=sales", "refunds_failed": "/app/campaigns?stage=all&kind=refund", "talks": "/app/campaigns?stage=all&kind=talk", "storage": "/app/settings#storage",
 }
 BOOKING_LABELS = {
     "shortlisted": "Shortlisted", "proposed": "With client", "offered": "Offer sent", "declined": "Declined",
@@ -237,6 +237,8 @@ class StaffApp(http.Controller):
             base += request.env["kol.campaign"]._team_questions()
         if kind == "talk":
             base += Campaign._team_talks()
+        if kind == "sales":
+            base.append(("id", "in", Campaign.sudo()._sales_over(15).ids))
         if kind == "refund":
             base.append(("refund_ids.state", "=", "failed"))
         counts = {state: count for state, count in Campaign._read_group(base, ["state"], ["__count"])}
@@ -320,7 +322,7 @@ class StaffApp(http.Controller):
             "c": campaign, "bookings": bookings, "packs": packs, "live": live, "steps": steps, "status": self._status, "staged": staged and not campaign._one_stage(), "one": campaign._one_stage(),
             "board": campaign._board(live=campaign.state != "draft"), "drafts": campaign.booking_ids.draft_ids.sorted("id", reverse=True), "draft_names": dict(request.env["kol.draft"]._fields["state"].selection),
             "post_numbers": [(label, field) for label, field in ((_("Views"), "views"), (_("Likes"), "likes"), (_("Comments"), "comments"), (_("Shares"), "shares"), (_("Saves"), "saves"), (_("Reach"), "reach")) if any(campaign.post_ids.mapped(field))],
-            "agreements": campaign.agreement_ids, "extra": campaign._extra(), "payments": campaign.sudo().payment_ids.filtered(lambda p: p.state == "paid"),
+            "agreements": campaign.agreement_ids, "sales": campaign._picks(), "sales_paid": campaign.sudo().booking_ids.filtered("is_sales"), "extra": campaign._extra(), "payments": campaign.sudo().payment_ids.filtered(lambda p: p.state == "paid"),
             "pitches": campaign.pitch_ids.filtered(lambda p: p.state != "withdrawn"), "b_markup": request.env["kol.booking"]._with_markup,
             "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection), "ship_names": dict(SHIP), "deliveries": DELIVERY,
             "ended_names": dict(request.env["kol.booking"]._fields["ended_how"].selection),
@@ -873,7 +875,7 @@ class StaffApp(http.Controller):
             "invites": {u.id: u.partner_id._get_signup_url_for_action(url="/app")[u.partner_id.id]
                         for u in team if not u.login_date and u.partner_id.signup_type},
             "manager_group": MANAGER, "admin_group": ADMIN, "whatsapp_on": messaging.on(env),
-            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "look_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "quiet_extra", "views_share", "views_floor", "service_tax", "reach_daily")},
+            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "look_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "quiet_extra", "sales_kept", "views_share", "views_floor", "service_tax", "reach_daily")},
             "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup"), "disk": env["kol.setup"].sudo()._storage()})
 
@@ -923,7 +925,7 @@ class StaffApp(http.Controller):
 
         def act():
             if action == "rules":
-                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("look_hours", 0, 72), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300), ("quiet_extra", 0, 300), ("views_share", 10, 100), ("views_floor", 0, 100), ("reach_daily", 0, 500)):
+                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("look_hours", 0, 72), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300), ("quiet_extra", 0, 300), ("sales_kept", 0, 90), ("views_share", 10, 100), ("views_floor", 0, 100), ("reach_daily", 0, 500)):
                     value = roster_csv.number(post.get(key))
                     if not low <= value <= high:
                         raise UserError(_("%(key)s must be between %(low)s and %(high)s.", key=key.replace("_", " "), low=low, high=high))

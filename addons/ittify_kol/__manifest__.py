@@ -52,6 +52,7 @@
         "views/reach_templates.xml",
         "views/case_templates.xml",
         "views/writer_templates.xml",
+        "views/sales_templates.xml",
         "views/app_templates.xml",
         "views/login_templates.xml",
         "views/door_templates.xml",

@@ -146,8 +146,8 @@ class ResPartnerLeaving(models.Model):
             sheets = [
                 ("Accounts", ["Platform", "Name", "Link", "Followers", "Usual views", "Your prices"], [
                     [platforms.get(a.platform), a._shown(), a.profile_url, a.followers, a.median_views, ", ".join(f"{r.content_format}: {r.price:,.0f}" for r in partner.kol_rate_ids if r.platform == a.platform)] for a in partner.kol_account_ids]),
-                ("Jobs", ["Campaign", "For", "What", "From", "To", "Status", "Fee", "Paid on"], [
-                    [b._title(), b._brand(), b.deliverables, str(b._from() or ""), str(b._by() or ""), states.get(b.state, b.state), b.agreed_fee or b.proposed_rate, str(b.paid_on or "")] for b in jobs]),
+                ("Jobs", ["Campaign", "For", "What", "From", "To", "Status", "Fee", "Paid on", "Your code", "Sold with it"], [
+                    [b._title(), b._brand(), b.deliverables, str(b._from() or ""), str(b._by() or ""), states.get(b.state, b.state), b.agreed_fee or b.proposed_rate, str(b.paid_on or ""), b.sales_code or "", b.sold or ""] for b in jobs]),
                 ("Your scripts", ["Campaign", "Script"], [[s.campaign_id.name, s.text] for s in self.env["kol.script"].sudo().search([("partner_id", "=", partner.id), ("state", "=", "ready")])]),
                 ("Posts", ["Campaign", "Link", "Posted on", "Views", "Likes", "Comments", "Reach"], [[p.campaign_id.name, p.url, str(p.posted_on or ""), p.views, p.likes, p.comments, p.reach] for p in jobs.post_ids]),
             ]
@@ -215,7 +215,7 @@ class ResPartnerLeaving(models.Model):
         self.env["kol.question"].sudo().search([("partner_id", "=", self.id)]).unlink()
         self.env["kol.case"].sudo().search([("partner_id", "=", self.id)])._forget_words()
         self.env["kol.script"].sudo().search([("partner_id", "=", self.id)]).unlink()
-        bookings.write({"ship_to": False, "ship_with": False, "ship_ref": False, "match_reason": False, "match_concerns": False, "decline_reason": False})
+        bookings.write({"ship_to": False, "ship_with": False, "ship_ref": False, "sales_code": False, "match_reason": False, "match_concerns": False, "decline_reason": False})
         for model, records in (("kol.booking", bookings), ("kol.submission", bookings.submission_ids), ("kol.account", self.kol_account_ids)):
             self.env["mail.message"].sudo().search([("model", "=", model), ("res_id", "in", records.ids)]).unlink()
         bookings.activity_ids.unlink()

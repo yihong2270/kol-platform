@@ -117,7 +117,7 @@ class KolCampaign(models.Model):
     def _compute_progress(self):
         done_states = ("insights_ok", "billed", "paid")
         for campaign in self:
-            bookings = campaign._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined", "shortlisted", "proposed", "offered"))
+            bookings = campaign._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined", "shortlisted", "proposed", "offered") and not b.is_sales)
             done = bookings.filtered(lambda b: b.state in done_states)
             campaign.insights_progress = 100.0 * len(done) / len(bookings) if bookings else 0.0
             campaign.review_count = self.env["kol.submission"].search_count(

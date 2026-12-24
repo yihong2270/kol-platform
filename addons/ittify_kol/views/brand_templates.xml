@@ -272,12 +272,14 @@
     <!-- What else is part of the deal: how long posts stay up, views, and competitors. -->
     <template id="brief_deal" name="Brief: the rest of the deal">
         <t t-set="by" t-value="form.get('pay_by') or 'post'"/><t t-set="stay" t-value="str(form.get('stay') or 30)"/><t t-set="quiet" t-value="str(form.get('quiet') or '')"/>
-        <details class="kb-fold" t-att-open="'open' if by == 'views' or stay != '30' or quiet else None"><summary>The deal<small><t t-if="kept">Competitors</t><t t-else=""><span class="kb-if-post">Posts stay up 30 days<t t-if="prices_by">, at a fixed price</t></span><span class="kb-if-live">Competitors</span><span class="kb-if-clip">Competitors</span></t></small></summary>
+        <details class="kb-fold" t-att-open="'open' if by == 'views' or stay != '30' or quiet or form.get('sales') else None"><summary>The deal<small><t t-if="kept">Competitors</t><t t-else=""><span class="kb-if-post">Posts stay up 30 days<t t-if="prices_by">, at a fixed price</t></span><span class="kb-if-live">Competitors</span><span class="kb-if-clip">Competitors</span></t></small></summary>
             <fieldset t-if="prices_by and not kept" class="kb-if-post"><legend>What do you pay for?</legend>
                 <label t-foreach="prices_by" t-as="p" class="kb-radio"><input type="radio" name="pay_by" t-att-value="p[0]" t-att-checked="by == p[0] or None"/><span><t t-out="p[1]"/><small t-if="p[2]" t-out="p[2]"/></span></label></fieldset>
             <fieldset t-if="not kept" class="kb-if-post"><legend>How long do posts stay up?</legend><div class="ia-chips"><label t-foreach="stays" t-as="s"><input type="radio" name="stay" t-att-value="s[0]" t-att-checked="stay == str(s[0]) or None"/><span t-out="s[1]"/></label></div></fieldset>
             <fieldset><legend>No posts for your competitors after it?</legend><div class="ia-chips"><label><input type="radio" name="quiet" value="" t-att-checked="None if quiet else 'checked'"/><span>Not needed</span></label>
-                <label t-foreach="quiet_prices" t-as="q"><input type="radio" name="quiet" t-att-value="q[0]" t-att-checked="quiet == str(q[0]) or None"/><span><t t-out="q[0]"/> days<t t-if="q[1]">, +<t t-out="'%g' % q[1]"/>%</t></span></label></div></fieldset></details>
+                <label t-foreach="quiet_prices" t-as="q"><input type="radio" name="quiet" t-att-value="q[0]" t-att-checked="quiet == str(q[0]) or None"/><span><t t-out="q[0]"/> days<t t-if="q[1]">, +<t t-out="'%g' % q[1]"/>%</t></span></label></div></fieldset>
+            <t t-set="sells" t-value="str(form.get('sales') or '')"/><fieldset t-if="sales_rates and kept != 'clip'" class="kb-not-clip"><legend>Commission on what they sell?</legend><div class="ia-chips"><label><input type="radio" name="sales" value="" t-att-checked="None if sells else 'checked'"/><span>No</span></label>
+                <label t-foreach="sales_rates" t-as="s"><input type="radio" name="sales" t-att-value="s" t-att-checked="sells == str(s) or None"/><span><t t-out="s"/>%</span></label></div><small>On top of the price. Each creator gets a code for your shop, and you type what was sold.</small></fieldset></details>
     </template>
 
     <template id="brief_ads" name="Brief: running posts as ads">
@@ -383,6 +385,7 @@
             <div t-if="'clip' in kinds"><dt>The videos</dt><dd>Yours to post on your accounts, your website and in ads, for a year from the day you have them</dd></div>
             <div t-if="kinds - {'live', 'clip', 'story'} or campaign.quiet_days"><dt>The deal</dt><dd>Posts stay up for <t t-out="campaign.stay_days or 30"/> days<t t-if="campaign.pay_by == 'views'">. You pay by views, never under <t t-out="'%g' % campaign.views_floor"/>% of the price</t><t t-if="campaign.quiet_days">. No posts for competitors until <t t-out="campaign.quiet_days"/> days after the last one</t></dd></div>
             <div t-if="campaign.ad_days"><dt>As ads</dt><dd>You may run the posts as ads for <t t-out="campaign.ad_days"/> days, Stories and LIVEs not included</dd></div>
+            <div t-if="campaign._sells()"><dt>Commission</dt><dd>You pay <t t-out="'%g' % campaign.sales_percent"/>% of what is sold with the creators' codes until <t t-out="day(campaign._sales_until(), 'd MMM y')"/>, on top of the price</dd></div>
             <div t-if="campaign.delivery != 'none'"><dt>The product</dt><dd class="is-lines"><t t-out="delivery"/>. <t t-out="campaign.delivery_note or ''"/></dd></div>
             <div t-if="campaign.platform_ids"><dt>Where</dt><dd><t t-out="', '.join(campaign.platform_ids.mapped('name'))"/><t t-if="campaign.language_ids">, in <t t-out="' or '.join(campaign.language_ids.mapped('name'))"/></t></dd></div>
             <div t-if="campaign.niche_ids and not campaign.is_own"><dt>Creators</dt><dd>Who post about <t t-out="' or '.join(n.lower() for n in campaign.niche_ids.mapped('name'))"/><t t-if="campaign.target_location">, near <t t-out="campaign.target_location"/></t></dd></div>
@@ -455,7 +458,7 @@
 
             <!-- after payment -->
             <t t-else="">
-                <t t-set="waiting" t-value="[d for d in drafts if d['open']]"/><t t-set="needs_you" t-value="waiting or parcels or extra"/>
+                <t t-set="waiting" t-value="[d for d in drafts if d['open']]"/><t t-set="needs_you" t-value="waiting or parcels or extra or sales and (sales['missing'] or sales['due'])"/>
                 <t t-set="over" t-value="campaign.state in ('reporting', 'done') and not campaign.cancelled_on"/><t t-set="out" t-value="campaign.state == 'approved' and not campaign.cancelled_on"/>
                 <section t-if="(over or out) and not needs_you" class="kb-win"><div>
                     <t t-if="over"><h2><t t-if="campaign.total_views"><t t-out="compact(campaign.total_views)"/> views</t><t t-elif="only_clips and clips"><t t-out="len(clips)"/> <t t-out="'video' if len(clips) == 1 else 'videos'"/> to post</t><t t-else="">Your campaign is finished</t></h2><p class="kb-win-do"><a t-if="report" class="kp-btn" t-att-href="report" target="_blank">Open the report</a> <a t-if="not practice" class="kp-btn kp-btn-quiet" t-attf-href="/brand/new?like=#{campaign.id}">Run it again</a></p></t>
@@ -467,6 +470,7 @@
                 <t t-call="ittify_kol.brand_drafts"/>
                 <t t-call="ittify_kol.brand_clips"/>
                 <t t-call="ittify_kol.brand_parcels"/>
+                <t t-call="ittify_kol.brand_sales_due"/>
                 <t t-call="ittify_kol.brand_talks"/>
                 <t t-call="ittify_kol.brand_extra"/>
                 <div class="kb-now"><dl class="kb-figures">
@@ -477,6 +481,7 @@
                 </dl><a t-if="report and not (over and not needs_you)" t-attf-class="kp-btn #{'kp-btn-quiet' if needs_you else 'kp-btn-hot'}" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a></div>
                 <t t-call="ittify_kol.brand_ads"/>
                 <t t-call="ittify_kol.brand_stages"/>
+                <t t-call="ittify_kol.brand_sales_fold"/>
                 <t t-call="ittify_kol.brand_drafts_done"/>
                 <t t-if="creators"><div class="kb-mine-head"><h2 class="kb-h">Your creators</h2><a t-if="not practice and any(c['talk'] and (c['talk']['open'] or c['talk']['any']) for c in creators)" class="ia-text" t-attf-href="/brand/c/#{campaign.id}/talk">Write to everyone</a></div>
                 <t t-call="ittify_kol.brand_creator_rows"/>

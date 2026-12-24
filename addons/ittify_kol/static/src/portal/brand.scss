@@ -271,3 +271,9 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 .kb .ws-receipt .ws-of td { padding: 5px 0; border: 0; color: $muted; font-size: 15px; }
 @media (max-width: 760px) { .kb .ws-receipt .ia-table { display: table; width: 100%; tbody { display: table-row-group; } tr { display: table-row; } td { display: table-cell; padding: 10px 0; border-bottom: 1px solid $line; vertical-align: top; } td.n { text-align: right; white-space: nowrap; padding-left: 14px; } .ws-total td { border-top: 1.5px solid $ink; border-bottom: 0; } .ws-of td { padding: 4px 0; border: 0; } } }  // two columns fit on a phone too
 .kb .kb-win-do { display: flex; flex-wrap: wrap; gap: 10px; .kp-btn { width: auto; margin: 0; } } .kb .kb-win .kb-win-do { margin-top: 18px; }
+
+// Commission: a code for each creator, then what was sold with it.
+.kb .ks-form { display: block; margin: 12px 0 0; > ul { list-style: none; margin: 0; padding: 0; border-top: 1.5px solid $ink; } li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 6px 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid $line; > :last-child { grid-column: 3; } } strong { font: 700 19px/1.3 $display; letter-spacing: -.01em; }
+    .kp-field { margin: 0; display: grid; gap: 5px; small { font-size: 14px; color: $muted; } input { width: 100%; } } .ks-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-top: 20px; } .kp-hint { margin-top: 12px; }
+    @media (max-width: 640px) { li { grid-template-columns: minmax(0, 1fr) auto; .kp-field { grid-column: 1 / -1 !important; } } } }
+.ks-code { justify-self: start; padding: 5px 11px; border-radius: 6px; background: $lime-soft; font-weight: 600; letter-spacing: .02em; }

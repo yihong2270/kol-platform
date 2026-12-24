@@ -59,7 +59,7 @@
                 <h2>Creators</h2>
                 <div class="kr-table" tabindex="0" role="region" aria-label="Creators">
                     <table>
-                        <thead><tr><th>Creator</th><th class="kr-wide">Account</th><th class="n kr-wide">Followers</th><th class="n kr-wide">Posts</th><th class="n">Views</th><th class="n kr-wide">Engagements</th><th class="n kr-wide">Rate</th></tr></thead>
+                        <thead><tr><th>Creator</th><th class="kr-wide">Account</th><th class="n kr-wide">Followers</th><th class="n kr-wide">Posts</th><th class="n">Views</th><th class="n kr-wide">Engagements</th><th class="n kr-wide">Rate</th><th t-if="with_sales" class="n">Sold</th></tr></thead>
                         <tbody>
                             <tr t-foreach="creators" t-as="creator">
                                 <td><b t-out="creator['name']"/><small t-foreach="creator['accounts']" t-as="account" class="kr-thin"><t t-out="account['platform']"/><t t-if="account['handle']"> @<t t-out="account['handle']"/></t></small><small t-if="creator['followers']" class="kr-thin"><t t-out="creator['followers']"/> followers</small></td>
@@ -69,6 +69,7 @@
                                 <td class="n"><b t-out="creator['views']"/><small t-if="str(creator['posts']) != '1'" class="kr-thin"><t t-out="creator['posts']"/> posts</small><small class="kr-thin"><t t-out="creator['engagements']"/> engagements</small></td>
                                 <td class="n kr-wide" t-out="creator['engagements']"/>
                                 <td class="n kr-wide" t-out="creator['rate']"/>
+                                <td t-if="with_sales" class="n" t-out="creator['sold']"/>
                             </tr>
                         </tbody>
                     </table>
@@ -96,7 +97,7 @@
             <p t-if="more" class="kr-dates">and <t t-out="more"/> more.</p>
 
             <footer class="kr-foot">
-                <p>Public counts, last read on <t t-out="updated"/>. Reach and Story numbers come from each creator's own insights, checked by <t t-out="company.name"/>.</p>
+                <p>Public counts, last read on <t t-out="updated"/>. Reach, and the numbers of Stories and LIVEs, come from each creator's own insights, checked by <t t-out="company.name"/>.</p>
                 <p t-if="stages">Stages are compared at the same age.</p>
                 <p>Prepared by <t t-if="campaign.user_id and not campaign.is_self_serve and campaign.user_id.id &gt; 2"><t t-out="campaign.user_id.name"/>, </t><t t-out="company.name"/>. Reference <t t-out="campaign.code"/>.</p>
             </footer>

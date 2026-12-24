@@ -77,7 +77,7 @@ class KolClientReport(http.Controller):
     def _stages(campaign, bookings, rate):
         """Every stage next to the others. Their posts are all measured the same number of days after they went up, so a stage that ran first
         doesn't look better only because it has been up for longer."""
-        found = campaign.stage_ids.filtered(lambda s: s.sold and not s.removed_on).sorted(lambda s: (s.start_date, s.id))
+        found = campaign.stage_ids.filtered(lambda s: s.sold and not s.removed_on and s.make != "clip").sorted(lambda s: (s.start_date, s.id))  # a video the brand posts itself has no numbers here
         if len(found) < 2:
             return []
         rows = []
@@ -135,7 +135,10 @@ class KolClientReport(http.Controller):
                 "posts": len(pack.post_ids), "views": compact(creator_views) if creator_views else "0",
                 "engagements": compact(creator_eng) if creator_eng else "0", "rate": rate(creator_eng, creator_views),
             })
-        stages = self._stages(campaign, bookings, rate)
+        stages, sold = self._stages(campaign, bookings, rate), campaign._picks()
+        by_name = {r["name"]: r["sold"] for r in sold}
+        for creator in creators:
+            creator["sold"] = money(by_name[creator["name"]]) if by_name.get(creator["name"]) else "-"
         numbers = [(label, f) for label, f in (("Likes", "likes"), ("Comments", "comments"), ("Shares", "shares"), ("Saves", "saves")) if any(posts.mapped(f))]  # a column with nothing in it is left out
         last = max(posts.filtered("last_tracked").mapped("last_tracked"), default=False)
         cost, paid_for = campaign.total_client, campaign._counted().post_ids  # a company's own creators on a campaign it bought cost it something else
@@ -153,9 +156,10 @@ class KolClientReport(http.Controller):
                 ("Reach", compact(reach), "accounts, from creators' insights") if reach else None,
                 ("Engagements", compact(engagements), "likes, comments, shares, saves"),
                 ("Engagement rate", rate(engagements, views), "for each view"),
+                ("Sold", money(sum(by_name.values())), "with the creators' codes") if any(by_name.values()) else None,
                 ("Cost per view", money(cost / cost_views, 3), money(cost) + " in all") if campaign.report_show_cost and cost and cost_views else None,
             ) if f],
-            "platforms": platforms, "creators": [c for c in creators if c["posts"]],
+            "platforms": platforms, "creators": [c for c in creators if c["posts"]], "with_sales": any(by_name.values()),
             "posts": [{
                 "url": p.url, "creator": p.partner_id.name, "platform": labels.get(p.platform), "code": p.platform,
                 "format": p._kind(), "stage": p.booking_id.stage_id.name or "",
