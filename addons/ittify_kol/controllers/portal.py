@@ -18,6 +18,7 @@ from ..models.reference import LANGUAGES, TIMEZONE
 from ..models.selfserve import ACCEPTED
 from ..services import connect, dates, makes, messaging, notes
 from ..services.roster_csv import as_date, ints
+from ..services.words import GAP
 from odoo.tools import format_date, format_datetime
 
 from odoo.addons.portal.controllers.portal import CustomerPortal
@@ -498,7 +499,10 @@ class KolPortal(CustomerPortal):
             draft = booking._send_draft(link, words, files)
         except UserError as exc:
             return request.redirect(back + "?error=" + quote(exc.args[0]) + f"#s{booking.id}")
-        return request.redirect(back + "?message=" + quote(_("Sent. Post it on the dates below.") if draft.state == "shown" else _("Sent. We tell you as soon as they answer.")) + f"#s{booking.id}")
+        said = _("Sent. Post it on the dates below.") if draft.state == "shown" else _("Sent. We tell you as soon as they answer.")
+        if GAP in (draft.words or "") and GAP not in (words or ""):
+            said += " " + _("A phone number, email or price was taken out.")
+        return request.redirect(back + "?message=" + quote(said) + f"#s{booking.id}")
 
     @http.route("/my/kol/booking/<int:booking_id>/ads", type="http", auth="user", methods=["POST"])
     def kol_ads(self, booking_id, action="", post_id="", code="", reason="", **kw):

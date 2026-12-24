@@ -290,6 +290,7 @@
                 <div t-if="parcel.ship_state" id="product" class="kp-insight"><t t-call="ittify_kol.portal_parcel"/></div>
                 <details t-foreach="jobs" t-as="job" t-attf-id="s#{job.id}" class="kp-stage" t-att-open="'open' if job == next_job else None"><summary><span><strong t-out="job.stage_id.name"/><small><t t-out="job._you_make()"/>, <t t-out="day(job._from(), 'd MMM')"/><t t-if="job._by() != job._from()"> to <t t-out="day(job._by(), 'd MMM')"/></t></small><small class="kp-row-stage"><t t-call="ittify_kol.portal_stage_label"><t t-set="booking" t-value="job"/></t></small></span><span class="kp-amount" t-out="money(job.agreed_fee)"/></summary>
                     <div t-if="job.stage_id.words and job.state in ('approved', 'posted')" class="kp-words"><small>What to say</small><span class="kp-lines" t-out="job.stage_id.words"/></div>
+                    <t t-call="ittify_kol.portal_script_link"/>
                     <ol class="kp-steps"><t t-call="ittify_kol.portal_job"><t t-set="alone" t-value="False"/></t></ol></details>
             </t>
             <ol t-elif="jobs" class="kp-steps" t-attf-id="s#{jobs.id}"><t t-set="job" t-value="jobs"/>
@@ -299,6 +300,7 @@
                     <p t-if="job.stage_id"><t t-if="job._from() == job._by()">Post it on <b t-out="day(job._from())"/>.</t><t t-else="">Post it between <b t-out="day(job._from())"/> and <b t-out="day(job._by())"/>.</t></p>
                     <p t-else="">The brand confirmed you<t t-if="campaign.start_date">. The campaign starts <t t-out="day(campaign.start_date)"/></t><t t-if="campaign.end_date"> and ends <t t-out="day(campaign.end_date)"/></t>.</p>
                     <div t-if="job.stage_id.words" class="kp-words"><small>What to say</small><span class="kp-lines" t-out="job.stage_id.words"/></div>
+                    <t t-call="ittify_kol.portal_script_link"/>
                     <div t-if="parcel.ship_state" id="product" class="kp-insight"><t t-call="ittify_kol.portal_parcel"/></div>
                 </li>
                 <t t-call="ittify_kol.portal_job"><t t-set="alone" t-value="True"/></t>

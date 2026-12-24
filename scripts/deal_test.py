@@ -164,7 +164,7 @@ from odoo.addons.ittify_kol.models.talk import GAP, tidy  # noqa: E402
 
 for words in ("call me 012-345 6789", "0123456789", "+60 12 345 6789 ok?", "wa.me/60123456789", "https://t.me/aina", "aina.k@gmail.com", "aina (at) gmail (dot) com", "office 03-1234 5678", "0 1 2 3 4 5 6 7 8 9", "+65 9123 4567"):
     check(f"taken out: {words}", GAP in tidy(words)[0] and not any(c.isdigit() for c in tidy(words)[0]), tidy(words))
-for words in ("Post it on 01-01-2027 at 10:30", "https://www.tiktok.com/@aina/video/7301234567890123456", "RM10 off with code AINA10", "It got 1,000,000 views", "Tracking 630012345678", "@lumi.my and #ad please", "Level 3, 12 Jalan Bukit, 50450 KL"):
+for words in ("Post it on 01-01-2027 at 10:30", "https://www.tiktok.com/@aina/video/7301234567890123456", "RM10 off with code AINA10", "It got 1,000,000 views", "Tracking 630012345678", "@lumi.my and #ad please", "Please tag @lumi.my in the caption", "Level 3, 12 Jalan Bukit, 50450 KL"):
     check(f"left alone: {words}", tidy(words, {1250.0})[0] == words, tidy(words, {1250.0}))
 check("a fee is not for the brand to read", GAP in tidy("They pay me RM 1,250 for this", {1250.0})[0] and GAP in tidy("my fee is 1250", {1250.0})[0] and GAP in tidy("about RM1.2k lah", {1250.0})[0], tidy("my fee is 1250", {1250.0}))
 login(one.partner_id, "one")
@@ -175,7 +175,8 @@ check("the number is gone, the rest is there", said.tidied and "next to your fac
 check("the creator gets one email", mails("kol_message") == 1)
 one._say("brand", "And thank you!")
 check("not one for every line", mails("kol_message") == 0)
-check("how much is new, and for whom", one._talk("creator")["new"] == 2 and one._talk("brand")["new"] == 0 and one._talk("team")["new"] == 2, one._talk("creator"))
+check("how much is new, and for whom", one._talk("creator")["new"] == 2 and one._talk("brand")["new"] == 0, one._talk("creator"))
+check("the team can read it, and isn't asked to", one._talk("team")["any"] and one._talk("team")["new"] == 0, one._talk("team"))
 one._read_talk("creator")
 answer = one._say("creator", f"Sure. I get RM {one.agreed_fee:,.0f} for it, right?")
 check("a creator can't tell the brand the fee by accident", f"{one.agreed_fee:,.0f}" not in answer.text and GAP in answer.text, answer.text)
@@ -218,6 +219,8 @@ check("the creator reads it in theirs, and it stays unread", any(c["unread"] == 
 stranger = login(people[4] if people[4] != mate.partner_id else people[3], "stranger")
 refused("not into somebody else's", lambda: env["kol.mcp"].with_user(stranger)._call("send_message", {"conversation_id": mate.id, "text": "Hi"}, True))
 made = tool(farah, "make_plan", product="Serum", description="A serum for people with dull skin, sold in pharmacies all over Malaysia.", budget=9000, platforms=["tiktok"], start_date=str(today + timedelta(days=12)), end_date=str(today + timedelta(days=30)), run_as_ads_days=30)
+refused("a brief with an email address in it", lambda: env["kol.mcp"].with_user(farah)._call("make_plan", {
+    "product": "Serum", "description": "A serum for people with dull skin. Write to farah@lumi.my for samples.", "budget": 9000, "platforms": ["tiktok"], "start_date": str(today + timedelta(days=12)), "end_date": str(today + timedelta(days=30))}, True))
 check("a plan can ask for ads", Campaign.browse(made["campaign_id"]).ad_days == 30)
 
 print("Closing an account")

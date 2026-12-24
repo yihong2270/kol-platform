@@ -90,7 +90,7 @@
                 const y = line[i] * 50 + 10, wide = (s.to - s.from + 1) * W, inside = fits(s), sub = made(s), both = wide > 40 + (s.name.length + sub.length) * 7.5, tail = (s.after + s.send) * W;
                 lane.append(
                     el("button", { type: "button", class: `kc-bar${pick === s.id ? " is-on" : ""}${wide < 44 ? " is-thin" : ""}`, "data-s": s.id, style: `left:${at(s.from)};width:${at(s.to - s.from + 1)};top:${y}px`,
-                        "aria-label": `${s.name}, ${span(s.from, s.to)}, ${sub}. Arrow keys move it, Shift and an arrow key stretches it, up and down change who does it, Delete takes it out`, "aria-pressed": String(pick === s.id) },
+                        "aria-label": `${s.name}, ${sub}, ${span(s.from, s.to)}. Arrow keys move it, Shift and an arrow key stretches it, up and down change who does it, Delete takes it out`, "aria-pressed": String(pick === s.id) },
                     el("i", { class: "kc-grip is-a", "data-h": "a" }), inside ? el("b", { text: s.name }) : null, both ? el("span", { text: sub }) : null, el("i", { class: "kc-grip is-b", "data-h": "b" })),
                     el("div", { class: "kc-tail", "data-s": s.id, style: `left:${at(s.to + 1)};width:${at(s.after + s.send)};top:${y}px`, title: `Results asked ${many(s.after, "day")} after each post, ${many(s.send, "day")} to send them` },
                         tail > 158 ? `Results after ${many(s.after, "day")}` : tail > 76 ? "Results" : "", el("i", { class: "kc-grip is-b", "data-h": "t" })));

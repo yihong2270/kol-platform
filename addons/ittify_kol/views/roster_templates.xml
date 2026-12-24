@@ -58,7 +58,7 @@
                 <table class="ia-table is-short is-people"><thead><tr><th>Creator</th><th class="n">Followers</th><th class="n">Views a post</th><th class="n">Engagement</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody><tr t-foreach="rows" t-as="r"><t t-set="a" t-value="(r['accounts'] or [{}])[0]"/>
                     <td><a t-if="r['own']" t-attf-href="/brand/creators/#{r['link'].id}"><strong t-out="r['name']"/></a><strong t-else="" t-out="r['name']"/><t t-call="ittify_kol.list_accounts"/></td>
                     <td t-attf-class="n#{'' if a.get('followers') else ' is-nil'}" data-label="followers" t-out="a.get('followers') or '-'"/><td t-attf-class="n#{'' if a.get('views') else ' is-nil'}" data-label="views" t-out="a.get('views') or '-'"/><td class="n is-extra" t-out="a.get('er') or '-'"/>
-                    <td class="ia-acts"><button class="is-quiet" name="do" t-attf-value="off:#{r['partner'].id}" t-attf-aria-label="Take #{r['name']} off this list">Take off</button></td></tr></tbody></table></form>
+                    <td class="ia-acts"><button class="is-quiet" name="do" t-attf-value="off:#{r['partner'].id}" t-attf-aria-label="Take off #{r['name']}">Take off</button></td></tr></tbody></table></form>
             <section class="kb-more"><t t-call="ittify_kol.list_does"><t t-set="alike" t-value="True"/></t></section>
         </t>
     </template>
@@ -95,7 +95,7 @@
         <t t-call="ittify_kol.app_shell">
             <h1 class="ia-title">Creators</h1><t t-call="ittify_kol.app_creator_tabs"><t t-set="sub">lists</t></t>
             <table t-if="lists" class="ia-table is-short"><thead><tr><th>List</th><th class="n">Creators</th></tr></thead><tbody><tr t-foreach="lists" t-as="l"><td><a t-attf-href="/app/lists/#{l[0].id}"><strong t-out="l[0].name"/></a><small t-if="l[2]">Has a link</small></td><td class="n" t-att-data-label="'creator' if l[1] == 1 else 'creators'" t-out="l[1]"/></tr></tbody></table>
-            <div t-else="" class="ia-empty"><h3>No lists yet</h3><p>Tick creators on the roster and put them on a list, for a client or for next time.</p><a class="kp-btn" href="/app/creators">Open the roster</a></div>
+            <div t-else="" class="ia-empty"><h2>No lists yet</h2><p>Tick creators on the roster and put them on a list, for a client or for next time.</p><a class="kp-btn" href="/app/creators">Open the roster</a></div>
         </t>
     </template>
 
@@ -108,7 +108,7 @@
                 <table class="ia-table is-short is-people"><thead><tr><th>Creator</th><th class="n">Followers</th><th class="n">Views a post</th><th class="n">Engagement</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody><tr t-foreach="rows" t-as="r"><t t-set="a" t-value="(r['accounts'] or [{}])[0]"/>
                     <td><a t-attf-href="/app/k/#{r['partner'].id}"><strong t-out="r['name']"/></a><t t-call="ittify_kol.list_accounts"/></td><td t-attf-class="n#{'' if a.get('followers') else ' is-nil'}" data-label="followers" t-out="a.get('followers') or '-'"/><td t-attf-class="n#{'' if a.get('views') else ' is-nil'}" data-label="views" t-out="a.get('views') or '-'"/><td class="n is-extra" t-out="a.get('er') or '-'"/>
                     <td class="ia-acts"><button class="is-quiet" name="do" t-attf-value="off:#{r['partner'].id}">Take off</button></td></tr></tbody></table></form>
-            <div t-else="" class="ia-empty"><h3>Nobody on it</h3><a class="kp-btn" href="/app/creators">Open the roster</a></div>
+            <div t-else="" class="ia-empty"><h2>Nobody on it</h2><a class="kp-btn" href="/app/creators">Open the roster</a></div>
             <section class="kb-more"><t t-call="ittify_kol.list_does"><t t-set="alike" t-value="False"/></t></section>
         </t>
     </template>

@@ -8,30 +8,46 @@
         <h2>Buying a campaign</h2>
         <ul>
             <li>The plan shows each creator's price and the total. That total is what you pay<t t-if="tax">, service tax included</t>.</li>
-            <li>Views in a plan are estimates from each creator's usual views. They are not a promise.</li>
-            <li>After you pay, each creator has <t t-out="offer_hours"/> hours to accept.</li>
+            <li>Views in a plan are estimates from each creator's usual views. They are only a promise when you choose to pay by views: then the part of the price for views that are still missing after a second week comes back to you, down to the lowest price your plan shows.</li>
+            <li>After you pay, each creator has <t t-out="offer_hours"/> hours to accept. They don't read who you are before that, unless you choose to show it.<t t-if="look_hours"> Then they have <t t-out="look_hours"/> hours to hand the job back.</t></li>
             <li>If a creator says no or doesn't answer, we offer their share to the next best creator who fits. What we can't place is refunded.</li>
             <li>You can cancel by yourself and get everything back until the first creator accepts. After that, write to us: jobs that haven't been posted can still be stopped.</li>
             <li>If a creator doesn't post by <t t-out="grace"/> days after the last day of a stage, their share for it goes back to you. If only some of the posts came, you pay for those.</li>
             <li>A stage that hasn't started can move by up to a week if everyone booked for it agrees. Taking it out refunds it, unless someone already made a draft. Adding a stage is a new payment.</li>
             <li>Refunds go to the card or bank you paid with. Banks can take a few working days.</li>
+            <li>If you buy for a client, you agree to this for them too.</li>
         </ul>
         <h2>The posts</h2>
         <ul>
             <li>If you ask to see drafts, you have three days to say yes or ask for one change. No answer counts as yes.</li>
-            <li>Creators follow your brief in their own style and mark the post as a paid partnership.</li>
+            <li>Creators follow your brief in their own style and mark the post as a paid partnership. A script you give them is something to start from. It isn't part of what they agreed to.</li>
+            <li>Posts stay up for at least the days in your brief. When one comes down before that, we ask the creator to put it back, and don't pay them until somebody has looked at it.</li>
+            <li>If you asked for no competitors, creators keep to it until the day your brief says. We can't see everything they post, so tell us when you do.</li>
             <li>Posts stay on the creator's account. You may only run one as an ad when you asked for it in your brief, for as long as it says there, from the day the creator gives you the code. If a creator's account can't do it, you get that part of the price back.</li>
             <li>You are responsible for the claims in your brief. We may refuse a product that is illegal or that a platform doesn't allow.</li>
         </ul>
         <h2>Creators' details</h2>
         <ul>
             <li>If creators need the product, you send it. You see their address and phone number only after they accept, for sending it and nothing else.</li>
-            <li>Talk to creators in InstaKOL. Phone numbers, emails and prices are taken out of messages, so nobody has to settle anything outside.</li>
+            <li>Talk to creators in InstaKOL. Phone numbers, emails and prices are taken out of messages and notes, so nobody has to settle anything outside.</li>
+            <li>What creators ask before they say yes reaches you without their name. Everybody who is deciding about the same job reads your answer.</li>
+            <li>When you ask for somebody by name, we ask them. They decide for themselves.</li>
         </ul>
         <h2>Results</h2>
         <ul>
             <li>We read public numbers from the platforms and ask creators for the private ones on the day you chose, counted from each post.</li>
             <li>We pay the creators, stage by stage, after their results are checked.</li>
+        </ul>
+        <h2>When something goes wrong</h2>
+        <ul>
+            <li>Say it on the campaign, up to 60 days after it ends. The creator has three days to give their side. Then we decide, with the agreement, the drafts, the posts and your messages in front of us, and tell you both why.</li>
+            <li>Until then the creator isn't paid for that part. What we decide they don't get goes back to you.</li>
+            <li>None of this takes away a right the law gives you.</li>
+        </ul>
+        <h2>Your people and your lists</h2>
+        <ul>
+            <li>People you add to your company see everything, or only the brands you choose for them. Take somebody off when they leave.</li>
+            <li>Whoever has the link to a list you share sees names, public profiles and public numbers, never fees or contacts. You can switch the link off.</li>
         </ul>
         <h2>Your own creators</h2>
         <ul>
@@ -47,8 +63,11 @@
         <p>InstaKOL is run by <t t-out="contact['legal']"/><t t-if="contact['reg']"> (<t t-out="contact['reg']"/>)</t> in Malaysia. This is what we agree on when you take a job here.</p>
         <h2>Taking a job</h2>
         <ul>
-            <li>An offer says what to make, when, and what you get. You can always say no.</li>
+            <li>An offer says what to make, when, what you get and what kind of brand it is. You can ask first, and you can always say no.</li>
             <li>Your yes makes it an agreement. Your copy is on the job's page.</li>
+            <li>Who it's for shows after your yes, unless the brand shows it before.<t t-if="look_hours"> Then you have <t t-out="look_hours"/> hours to hand it back without it counting against you, three times in 90 days.</t></li>
+            <li>Keep what you read about a job to yourself until your post is up, also when you hand it back.</li>
+            <li>Say in your profile what you never promote and which brands you're under contract with. Only take jobs you're free to take.</li>
             <li>You are 18 or older, and the accounts you add are yours.</li>
             <li>Can't do it after all? Hand it back on the job's page as early as you can.</li>
             <li>If the brand stops the campaign before you've posted, the job ends and nothing is owed. What you have posted is still paid.</li>
@@ -59,7 +78,8 @@
             <li>Mark it as a paid partnership in the app. It has to be clear that it's sponsored.</li>
             <li>Only say what's true. Claims about health, money or results have to come from the brief.</li>
             <li>If the brand wants a draft, it can ask for one change. No answer within three days counts as yes.</li>
-            <li>Leave the post up until its results are approved, and for as long as the brand may run it as an ad.</li>
+            <li>Leave the post up for as long as the offer says, and for as long as the brand may run it as an ad. If it comes down, put it back or give us its new link: your payment waits until it's there.</li>
+            <li>When the offer asks for no competitors, don't promote another brand of the same kind until the day it says.</li>
             <li>Never buy followers, views or likes. Posts with bought numbers aren't paid.</li>
         </ul>
         <h2>As an ad</h2>
@@ -76,12 +96,20 @@
         <ul>
             <li>Your fee is fixed when you say yes. We pay it to a bank account in your own name within 30 days of your results being approved, or 60 when the offer says so<t t-if="pay_days">, on a pay day: day <t t-out="' / '.join(str(d) for d in pay_days)"/> of the month.</t><t t-else="">.</t></li>
             <li>Without a post by <t t-out="grace"/> days after the last day, that part isn't paid. If only some of the posts came, you're paid for those.</li>
+            <li>When the offer promises views and your post has fewer on its day, it gets a second week. What is still missing comes off your fee, never more than the offer says.</li>
             <li>What you earn is income: declare it for your tax. We may issue a self-billed e-invoice for it.</li>
             <li>A company that invited you to its own campaign pays you itself. InstaKOL isn't part of that payment.</li>
         </ul>
+        <h2>When something goes wrong</h2>
+        <ul>
+            <li>Say it on the job's page, up to 60 days after the campaign ends. The other side has three days to give theirs. Then we decide, with everything that was agreed and written in front of us, and tell you both why.</li>
+            <li>Until then the payment for that part waits.</li>
+            <li>None of this takes away a right the law gives you.</li>
+        </ul>
         <h2>Fair play</h2>
         <ul>
-            <li>Talk to the brand in InstaKOL, so there's a record if something goes wrong. Phone numbers, emails and prices are taken out of messages.</li>
+            <li>Talk to the brand in InstaKOL, so there's a record if something goes wrong. Phone numbers, emails and prices are taken out of messages and notes.</li>
+            <li>Some questions are answered by InstaKOL itself, from the job's own record. If that ever differs from your agreement, the agreement counts.</li>
             <li>We may close an account that isn't real, or that keeps missing jobs.</li>
         </ul>
     </template>
@@ -92,14 +120,16 @@
         <h2>What we keep</h2>
         <ul>
             <li>Brands: your name, company, email, phone, tax number, briefs, campaigns and payments. Stripe handles your card. We never see or store its number.</li>
-            <li>Creators: your name, email, phone, profile links, prices, posts and results, drafts, IC number, bank account, and a delivery address when a brand sends you something.</li>
-            <li>Everybody: messages you send here, what you agreed to, and when and from which address you signed in.</li>
-            <li>Public profiles: name, followers and numbers of posts that anyone can see on TikTok, Instagram, YouTube, Facebook and XiaoHongShu, also of people who haven't joined, when a company tracks them or we look for creators.</li>
+            <li>Creators: your name, email, phone, profile links, prices, posts and results, drafts, scripts you write here, what you never promote, contracts you tell us about, IC number, bank account, and a delivery address when a brand sends you something.</li>
+            <li>Everybody: messages and questions you send here, problems you report and the pictures with them, what you agreed to, and when and from which address you signed in.</li>
+            <li>Public profiles: name, followers and numbers of posts that anyone can see on TikTok, Instagram, YouTube, Facebook and XiaoHongShu, also of people who haven't joined, when a company tracks them or we look for creators. Also an email address, phone number or link you put there for people to reach you.</li>
         </ul>
         <p>Most of it comes from you. Some comes from public profiles, or from a company that has you on its list.</p>
         <h2>What it's for</h2>
         <ul>
             <li>To match creators and brands, run campaigns, measure posts and send you messages about them.</li>
+            <li>To ask creators who aren't here yet whether they want to join: one email and one reminder, or a message from somebody on our team. Each one says how to never hear from us again.</li>
+            <li>To answer questions about a job, and to decide when a brand and a creator disagree.</li>
             <li>To pay creators, take payments from brands, and keep the books the law asks for.</li>
             <li>To keep accounts safe and stop misuse.</li>
         </ul>
@@ -107,15 +137,19 @@
         <h2>Who sees it</h2>
         <ul>
             <li>A brand sees a creator's name, public profile and results once the creator accepts, and an address and phone number when it sends something. Never an IC number, bank account or fee.</li>
-            <li>A creator sees a brand's name, product and brief. Never its contact details or what it paid.</li>
+            <li>A creator sees a brand's name, product and brief once they say yes. Never its contact details or what it paid.</li>
+            <li>When you report a problem, the other side reads it and sees your pictures. What a creator tells us about their own payment stays with us.</li>
+            <li>A brand that asks for a creator by name hears whether they want to. Nothing else, and never their contacts.</li>
+            <li>Whoever has the link to a list of creators sees their names, public profiles and public numbers.</li>
             <li>On our team, only campaign managers can open IC numbers and bank accounts, and every time is logged. Our finance team gets a list to pay from.</li>
-            <li>Services that work for us, each only for its own part: Railway (hosting, Singapore), Stripe (payments), Anthropic's Claude (reads briefs, uploaded lists and screenshots), Brevo (email), Meta (WhatsApp messages), TikHub (public numbers) and Cloudflare (protection). They may keep it outside Malaysia.</li>
+            <li>Services that work for us, each only for its own part: Railway (hosting, Singapore), Stripe (payments), Anthropic's Claude (reads briefs, uploaded lists, screenshots and questions, and writes scripts), Brevo (email), Meta (WhatsApp messages), TikHub (public numbers) and Cloudflare (protection). They may keep it outside Malaysia.</li>
             <li>Authorities, when the law says we must.</li>
         </ul>
         <p>We don't sell information about you.</p>
-        <h2>How long</h2>
+        <h2>How long we keep it</h2>
         <ul>
             <li>Drafts: a month after the stage they were for. Delivery addresses: six weeks after the campaign.</li>
+            <li>How to reach somebody who hasn't joined: a year after we last wrote, or until they say no.</li>
             <li>When and from where you signed in: six months.</li>
             <li>Payments and what you agreed to: seven years, for the tax authorities.</li>
             <li>Everything else: until you close your account.</li>
@@ -125,7 +159,7 @@
         <h2>What you can ask</h2>
         <ul>
             <li>See, correct or get a copy of what we keep, stop messages you don't need, or close your account and have your details deleted. Most of it you can do by yourself under Password and security.</li>
-            <li>If a company tracks your public profile and you don't want that, tell us and we stop.</li>
+            <li>If a company tracks your public profile, or we wrote to you, and you don't want that, tell us and we stop.</li>
             <li>Write to <t t-if="contact['email']" t-out="contact['email']"/><t t-else="">us</t><t t-if="contact['address']">, <t t-out="contact['address']"/></t>. We answer within 21 days.</li>
         </ul>
         <p>This notice is in English, Malay and Chinese. If they differ, the English one counts.</p>

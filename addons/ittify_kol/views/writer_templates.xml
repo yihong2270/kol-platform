@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Scripts creators can start from, for the brand, the team and each creator, and a brief that starts from a link (controllers/writer.py). -->
+<odoo>
+    <template id="script_parts" name="Script: what happens when">
+        <dl class="kw-parts"><div t-foreach="one._parts()" t-as="p"><dt t-out="p[0]"/><dd class="kp-lines" t-out="p[1]"/></div></dl>
+    </template>
+
+    <!-- the brand's and the team's page -->
+    <template id="script_list" name="Scripts: write, change and give one">
+        <nav t-if="len(script_stages) &gt; 1" class="ia-tabs kw-stages" aria-label="Stages"><a t-foreach="script_stages" t-as="st" t-attf-href="#{scripts_at}?s=#{st.id}" t-att-aria-current="'page' if st == script_stage else None" t-out="st.name"/></nav>
+        <p t-if="script_stage" class="kp-hint">Each creator makes <t t-out="script_stage._says()"/><t t-if="script_stage.length">, <t t-out="script_stage._how_long()"/></t>.</p>
+        <section t-foreach="scripts" t-as="one" class="kw-one" t-attf-id="w#{one.id}">
+            <h2><t t-if="one.title" t-out="one.title"/><t t-else="">Idea <t t-out="one_index + 1"/></t> <small t-out="dict(script_langs)[one.lang]"/><span t-if="one.given" class="kp-chip is-ok">Creators have this one</span></h2>
+            <p t-if="one.state == 'writing'" class="kp-hint" role="status">Being written. This page looks again by itself.</p>
+            <t t-else=""><t t-call="ittify_kol.script_parts"/>
+                <form method="post" t-att-action="scripts_at" class="kw-do"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="s" t-att-value="script_stage.id or ''"/>
+                    <button t-if="not one.given" class="kp-btn kp-btn-quiet" name="do" t-attf-value="give:#{one.id}">Give it to creators</button><button t-else="" class="ia-text" name="do" t-attf-value="keep:#{one.id}">Take it back</button>
+                    <button type="button" class="ia-text" t-attf-data-ia-copy="wt-#{one.id}">Copy</button>
+                    <button class="ia-text is-quiet" name="do" t-attf-value="drop:#{one.id}" data-ia-confirm="Delete this script?">Delete</button></form>
+                <details class="kb-fold"><summary>Change it</summary><form method="post" t-att-action="scripts_at"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="s" t-att-value="script_stage.id or ''"/>
+                    <textarea t-attf-id="wt-#{one.id}" name="text" rows="14" required="required" t-att-maxlength="script_longest" aria-label="The script"><t t-out="one.text or ''"/></textarea><button class="kp-btn" name="do" t-attf-value="save:#{one.id}">Save</button></form></details></t></section>
+        <form t-if="not refresh and len(scripts) &lt; script_most" id="new" method="post" t-att-action="scripts_at" class="kw-new"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="s" t-att-value="script_stage.id or ''"/>
+            <h2><t t-if="scripts">Another one</t><t t-else="">Write one</t></h2>
+            <div class="kp-pair"><div class="kp-field"><label for="kw-idea">Your own idea (optional)</label><input id="kw-idea" name="idea" type="text" maxlength="200" placeholder="A morning before work"/></div>
+                <div class="kp-field"><label for="kw-lang">Language</label><select id="kw-lang" name="lang"><option t-foreach="script_langs" t-as="l" t-att-value="l[0]" t-att-selected="l[0] == script_lang or None" t-out="l[1]"/></select></div></div>
+            <button class="kp-btn kp-btn-hot" name="do" value="write">Write it</button></form>
+    </template>
+
+    <template id="brand_scripts" name="Brand channel: scripts">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Scripts</t><t t-set="tab" t-value="'home'"/>
+            <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/>
+            <h1 class="kb-title">Scripts</h1>
+            <p class="kb-sub">Something for creators to start from. They say it in their own words.</p>
+            <t t-call="ittify_kol.script_list"/>
+        </t>
+    </template>
+
+    <template id="app_scripts" name="Staff app: scripts">
+        <t t-call="ittify_kol.app_shell">
+            <div class="ia-head"><div><a class="kp-back" t-attf-href="/app/c/#{c.id}" t-out="c.name"/><h1 class="ia-title">Scripts</h1><p class="ia-sub">Something for creators to start from. They say it in their own words.</p></div></div>
+            <t t-call="ittify_kol.script_list"/>
+        </t>
+    </template>
+
+    <!-- a creator's page: what the brand gave them, and their own -->
+    <template id="portal_script" name="KOL portal: scripts">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Script</t>
+            <a class="kp-back" t-attf-href="/my/kol/booking/#{booking.id}" t-out="booking._title()"/>
+            <h1 class="kp-title">Script</h1>
+            <p class="kp-hint"><t t-if="booking.stage_id"><t t-out="booking.stage_id.name"/>: </t><t t-out="booking._you_make()"/><t t-if="booking.stage_id.length">, <t t-out="booking.stage_id._how_long()"/></t></p>
+            <section t-foreach="given" t-as="one" class="kw-one">
+                <h2>From <t t-out="booking._brand()"/></h2><p class="kp-hint">Make it yours. You don't have to follow it.</p>
+                <t t-call="ittify_kol.script_parts"/>
+            </section>
+            <div id="mine" t-att-data-kx-soon="'1' if any(s.state == 'writing' for s in scripts) else None">
+                <section t-foreach="scripts" t-as="one" class="kw-one" t-attf-id="w#{one.id}">
+                    <h2><t t-if="one.title" t-out="one.title"/><t t-else="">Your idea <t t-out="one_index + 1"/></t></h2>
+                    <p t-if="one.state == 'writing'" class="kp-hint" role="status">Being written. It takes a few seconds.</p>
+                    <t t-else=""><t t-call="ittify_kol.script_parts"/>
+                        <details class="kp-decline"><summary>Change it</summary>
+                            <form method="post" t-att-action="scripts_at" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                                <textarea t-attf-id="wt-#{one.id}" name="text" rows="14" required="required" t-att-maxlength="script_longest" aria-label="Your script"><t t-out="one.text or ''"/></textarea><button class="kp-btn" name="do" t-attf-value="save:#{one.id}">Save</button></form></details>
+                        <form method="post" t-att-action="scripts_at" class="kw-do"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                            <t t-set="copied">Copied</t><button type="button" hidden="hidden" class="kw-text" t-attf-data-kx-copy="wt-#{one.id}" t-att-data-kx-done="copied">Copy</button><button class="kw-text is-quiet" name="do" t-attf-value="drop:#{one.id}">Delete</button></form></t></section>
+            </div>
+            <form t-if="len(scripts) &lt; script_most" id="new" method="post" t-att-action="scripts_at" class="kp-form kw-new"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <h2><t t-if="scripts">Another one</t><t t-else="">Write your own</t></h2>
+                <p t-if="not scripts" class="kp-hint">Made from the brief. Nobody else sees it.</p>
+                <div class="kp-field"><label for="kw-idea">Your idea (optional)</label><input id="kw-idea" name="idea" type="text" maxlength="200" placeholder="A morning before work"/></div>
+                <div class="kp-field"><label for="kw-lang">Language</label><select id="kw-lang" name="lang"><option value="en_US" t-att-selected="script_lang == 'en_US' or None">English</option><option value="ms_MY" t-att-selected="script_lang == 'ms_MY' or None">Bahasa Melayu</option><option value="zh_CN" t-att-selected="script_lang == 'zh_CN' or None">中文</option></select></div>
+                <button class="kp-btn kp-btn-hot" name="do" value="write">Write it</button></form>
+        </t>
+    </template>
+
+    <!-- the link on a creator's job page -->
+    <template id="portal_script_link" name="KOL portal: to the scripts">
+        <p t-if="job.state == 'approved' and not practice" class="kw-link"><a t-attf-href="/my/kol/booking/#{job.id}/script"><t t-if="campaign._given(job.stage_id)">A script to start from</t><t t-else="">Need a script?</t></a></p>
+    </template>
+
+    <!-- a brief that starts from a link -->
+    <template id="brief_from" name="Brand channel: start a brief from a link">
+        <details class="kb-fold kw-from"><summary>Start from a link<small>Your product's page, an old brief or notes. We fill this in</small></summary>
+            <form method="post" action="/brand/new/from"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <textarea name="text" rows="3" required="required" minlength="5" maxlength="12000" aria-label="A link, an old brief or notes" placeholder="https://"/>
+                <button class="kp-btn kp-btn-quiet">Fill it in</button></form></details>
+    </template>
+
+    <template id="brand_reading" name="Brand channel: reading what was pasted">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Reading it</t><t t-set="tab" t-value="'new'"/>
+            <div class="kw-reading" role="status"><t t-call="ittify_kol.nine_watching"/><h1>Reading it</h1></div>
+        </t>
+    </template>
+</odoo>

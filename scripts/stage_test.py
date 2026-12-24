@@ -29,6 +29,12 @@ check("numbers are kept inside their limits", _clean["stages"][0]["qty"] == 5 an
 check("rubbish is refused, not stored", c._calendar_read("not json")[1] and c._calendar_read([1, 2])[1] and c._calendar_read({"rows": "x", "stages": [None, 5]})[1])
 _clean, wrong = c._calendar_read({"rows": [{"id": "a", "n": 3}], "stages": [{"id": "1", "row": "a", "make": "tiktok", "draft": True, "from": str(today + timedelta(days=5)), "to": str(today + timedelta(days=9))}]})
 check("a draft needs a week more", wrong and "a draft can be made" in wrong[0], wrong)
+told = {"id": "1", "row": "a", "name": "Teaser", "make": "tiktok", "from": str(today + timedelta(days=12)), "to": str(today + timedelta(days=16)), "words": "Questions? Call 012-345 6789"}
+_clean, wrong = c._calendar_read({"rows": [{"id": "a", "n": 3}], "stages": [told]})
+check("what creators read has no phone number in it", len(wrong) == 1 and "012-345 6789" in wrong[0], wrong)
+c.must_do = "People order at +6012-345 6789"
+check("but the one every post needs may stand there", not c._calendar_read({"rows": [{"id": "a", "n": 3}], "stages": [told]})[1])
+c.must_do = False
 
 print("Finding people for every group")
 both = [creator(f"Both {i}", tiktok=(20_000 - i * 1000, 1000), instagram=(15_000, 900)) for i in range(6)]
@@ -100,14 +106,16 @@ for p in (a, b, e):
         post(mine[p][0], day=1, views=2000)
 days(c, 1)
 check("drafts are asked for three days before they're due", mails("kol_draft_due") == 3, (mine[a][1]._draft_due(), today))
-draft_a, draft_b = mine[a][1]._send_draft("https://drive.google.com/file/d/abc", "Caption"), mine[b][1]._send_draft("drive.google.com/xyz")
+draft_a, draft_b = mine[a][1]._send_draft("https://drive.google.com/file/d/abc", "Caption with @lumi.my. Write me at aina@example.com"), mine[b][1]._send_draft("drive.google.com/xyz")
+check("a note with a draft is no way around us", draft_a.words == "Caption with @lumi.my. Write me at •••", draft_a.words)
 refused("a draft needs something in it", mine[e][1]._send_draft)
 check("the brand has three days", draft_a.answer_by == today + timedelta(days=3) and draft_b.link == "https://drive.google.com/xyz")
 MAILS.clear()
 Booking._daytime()
 check("and hears about both in one email", len([m for m in MAILS if m[0] == "brand_note" and "2 drafts" in m[3]]) == 1, MAILS)
 refused("asking for a change means saying which", draft_a._answer, False, "")
-draft_a._answer(False, "Show the box first, please.")
+draft_a._answer(False, "Show the box first, please. Or WhatsApp me: 019-876 5432")
+check("nor is the brand's answer", draft_a.said == "Show the box first, please. Or WhatsApp me: •••", draft_a.said)
 refused("one round of changes, not two", draft_a._answer, False, "And another thing")
 check("after a change was asked they can post", mine[a][1]._may_post() and mine[a][1]._draft_now() == "change")
 again = mine[a][1]._send_draft("https://drive.google.com/file/d/new")
@@ -195,6 +203,7 @@ check("taking a stage out tells its creators and returns its money", mails("kol_
 c3.stage_ids.filtered(lambda s: s.name == "Teaser")._take_out()
 refused("the last one can't be taken out, the campaign has to be cancelled", launch._take_out)
 main = c3.group_ids.filtered(lambda g: g.name == "Main")
+refused("a new stage with a phone number in it", lambda: c3._add_stage({"name": "Follow-up", "words": "Call 03-1234 5678", "make": "reel", "qty": 1, "start_date": today + timedelta(days=35), "end_date": today + timedelta(days=38)}, group=main))
 extra, out = c3._add_stage({"name": "Follow-up", "make": "reel", "qty": 1, "start_date": today + timedelta(days=35), "end_date": today + timedelta(days=38), "after_days": 7, "send_days": 3}, group=main)
 check("a new stage asks the same people, at their price for it", extra.booking_ids.partner_id == main.booking_ids.filtered(lambda z: z.state == "approved").partner_id and set(extra.booking_ids.mapped("proposed_rate")) == {900} and not out)
 check("until it's paid it isn't part of the campaign's money", level(c3) and c3.total_client == sum(launch.booking_ids.mapped("client_price")) and extra.booking_ids.mapped("state") == ["shortlisted"] * 2, (c3.total_client, c3.amount_free))

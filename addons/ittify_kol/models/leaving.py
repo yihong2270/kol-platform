@@ -148,6 +148,7 @@ class ResPartnerLeaving(models.Model):
                     [platforms.get(a.platform), a._shown(), a.profile_url, a.followers, a.median_views, ", ".join(f"{r.content_format}: {r.price:,.0f}" for r in partner.kol_rate_ids if r.platform == a.platform)] for a in partner.kol_account_ids]),
                 ("Jobs", ["Campaign", "For", "What", "From", "To", "Status", "Fee", "Paid on"], [
                     [b._title(), b._brand(), b.deliverables, str(b._from() or ""), str(b._by() or ""), states.get(b.state, b.state), b.agreed_fee or b.proposed_rate, str(b.paid_on or "")] for b in jobs]),
+                ("Your scripts", ["Campaign", "Script"], [[s.campaign_id.name, s.text] for s in self.env["kol.script"].sudo().search([("partner_id", "=", partner.id), ("state", "=", "ready")])]),
                 ("Posts", ["Campaign", "Link", "Posted on", "Views", "Likes", "Comments", "Reach"], [[p.campaign_id.name, p.url, str(p.posted_on or ""), p.views, p.likes, p.comments, p.reach] for p in jobs.post_ids]),
             ]
             thread = self.env["kol.message"].sudo().search([("partner_id", "=", partner.id), ("only", "in", (False, "creator"))])
@@ -159,6 +160,7 @@ class ResPartnerLeaving(models.Model):
             me += [["Company", company.name], ["Registration number", company.vat], ["TIN", company.kol_tin], ["SST number", company.kol_sst], ["Address", company.street], ["Company phone", company.phone], ["Joined", when(partner.create_date)]]
             sheets = [
                 ("Campaigns", ["Number", "Name", "Brief", "From", "To", "Budget", "Paid", "Refunded"], [[c.code, c.name, c.brief, str(c.start_date or ""), str(c.end_date or ""), c.budget, c.amount_paid, c.amount_refunded] for c in campaigns]),
+                ("Your scripts", ["Campaign", "Stage", "Script"], [[s.campaign_id.name, s.stage_id.name, s.text] for s in campaigns.script_ids.filtered(lambda s: not s.partner_id and s.state == "ready")]),
                 ("Your brands", ["Name", "Website", "In every post", "To avoid", "Competitors"], [[h.name, h.website, h.must_do, h.must_not, h.avoid_brands] for h in self.env["kol.house"]._of(company)]),
                 ("Your creators", ["Name", "Email", "Phone", "Fee", "Tags", "Notes"], [[link.name, link.email, link.phone, link.fee, link.tags, link.note] for link in self.env["kol.brand.creator"].sudo().search([("brand_id", "=", company.id)])]),
                 ("Your lists", ["Name", "Creators"], [[r.name, ", ".join(r._here().mapped("name"))] for r in self.env["kol.roster"]._of(company)]),
@@ -212,6 +214,7 @@ class ResPartnerLeaving(models.Model):
         self.env["kol.pitch"].sudo().search([("partner_id", "=", self.id)]).unlink()
         self.env["kol.question"].sudo().search([("partner_id", "=", self.id)]).unlink()
         self.env["kol.case"].sudo().search([("partner_id", "=", self.id)])._forget_words()
+        self.env["kol.script"].sudo().search([("partner_id", "=", self.id)]).unlink()
         bookings.write({"ship_to": False, "ship_with": False, "ship_ref": False, "match_reason": False, "match_concerns": False, "decline_reason": False})
         for model, records in (("kol.booking", bookings), ("kol.submission", bookings.submission_ids), ("kol.account", self.kol_account_ids)):
             self.env["mail.message"].sudo().search([("model", "=", model), ("res_id", "in", records.ids)]).unlink()
@@ -256,6 +259,7 @@ class ResPartnerLeaving(models.Model):
         self.env["kol.message"].sudo().search([("campaign_id", "in", campaigns.ids)]).unlink()
         campaigns.question_ids.unlink()
         campaigns.case_ids._forget_words()
+        campaigns.script_ids.unlink()
         campaigns.write({"report_token": False})
         bought = bool(campaigns.filtered("amount_paid"))
         links = self.env["kol.brand.creator"].sudo().search([("brand_id", "=", self.id)])

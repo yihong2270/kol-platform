@@ -19,6 +19,7 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `services/contacts.py`, `models/reach.py`, `controllers/reach.py`, `views/reach_templates.xml` | Writing to creators who aren't here yet: ways to reach them read from their own profile, `kol.approach` (what was sent), the personal link (`/join/<token>`, `/join/no/<token>`), and creators a brand asks for by name (`kol.wish`) |
 | `models/helper.py`, `services/helper.py`, `models/questions.py` | Answers from the record: what a question is about in three languages (`topics()`), what may be said to a creator (`_knows()`) and to a brand (`_knows_for_brand()`), and questions before a yes (`kol.question`) |
 | `models/cases.py`, `controllers/cases.py`, `views/case_templates.xml` | Problems (`kol.case`): reported, answered, decided by a manager, and what that does to the fee, the price and the refund. Also the page with every conversation, and writing to everyone (`_say_all()`) |
+| `models/writer.py`, `controllers/writer.py`, `services/writer.py`, `services/shop.py`, `services/pasted.py`, `views/writer_templates.xml` | Help with writing: a brief from a link or notes (`kol.paste`; `shop.py` opens public addresses only, `pasted.py` sorts what has a label without Claude), and scripts for a stage (`kol.script`), written by Claude or, without a key, from the outlines in `services/writer.py` |
 | `controllers/houses.py`, `models/clients.py` | `/brand/company/brands`: agencies and companies with several brands (`kol.house`). `campaign._house()` is the name everybody reads, `_through()` the agency behind it. People can be limited to some brands |
 | `controllers/brands.py` | `/app/brands`: the team's view of companies that signed up. Sales file for the books |
 | `controllers/reset.py`, `models/account.py` | Lost passwords, confirming an email address, login warnings, the team's morning email |
@@ -87,7 +88,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 22. A draft is one round, and silence is yes. Its files are for the brand, the creator and staff only, and are deleted after a month.
 23. A refund goes back to the payment the money came from: the first one, or the one that paid for an added stage (`kol.payment`).
 24. An agreement is written once and never changed. The creator's copy has the fee; the brand's is written without it, not hidden when it's shown.
-25. What a brand and a creator write goes through `tidy()` before it's saved: no way to reach each other outside, no fee, no price. A company and its own creators write freely.
+25. What a brand and a creator write goes through `tidy()` before it's saved: no way to reach each other outside, no fee, no price. A brief and what a stage says are refused instead (`words.contact()`), so nothing disappears from them unseen. What stands under "What must be in every post?" is for the public and may have a phone number. A company and its own creators write freely.
 26. Service tax is inside every price a brand sees. Use `_without_tax()` for sales and margin, and `campaign.tax_percent` (kept from the day it was paid), never the setting.
 27. Personal details go through `_leave()` only. Something new that is kept about a person needs a line there, in `_my_copy()` and in the privacy notice.
 28. The terms and the notice describe what the system does. Change them together, in all three languages.
@@ -100,6 +101,8 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 35. The helper says only what `_knows()` and `_knows_for_brand()` say, to whoever asked (`kol.message.only`). A new sentence there is read by one side: no fee for a brand, no price and no name before a yes for a creator.
 36. A question before a yes reaches the brand without a name, a number or a price. Creators read its answer through `_answer_for()` only.
 37. A problem holds the payment of the jobs it's about until it's closed. Only a campaign manager decides, `_cut_to()` takes the same share off the fee and the price, and the refund goes out through `_refund_free_money()`. A creator's problem with their own payment is never shown to the brand (`TO_TEAM`).
+38. A script is a suggestion. It never goes into an agreement, creators read the brand's one after their yes only (`_given()`), and a creator's own is nobody else's.
+39. An address somebody typed is only opened through `services/shop.py` (or `links.expand` for the platforms' short links): it refuses everything that isn't on the public internet, at every hop.
 
 ## Look and voice
 
@@ -198,6 +201,7 @@ Pushing to `main` deploys to Railway. On a local database (never the live one):
 ```bash
 python3 scripts/plan_test.py                             # no Odoo needed
 python3 scripts/reader_test.py                           # the same: what TikTok, Instagram, XiaoHongShu and Claude send
+python3 scripts/brief_test.py                            # the same: old briefs in three languages, sorted without Claude
 odoo -d test -u ittify_kol --stop-after-init
 odoo shell -d test --no-http < scripts/pick_test.py
 odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database
@@ -208,6 +212,7 @@ odoo shell -d test --no-http < scripts/promise_test.py   # the same: lengths, ph
 odoo shell -d test --no-http < scripts/reach_test.py     # the same: writing to creators who aren't here yet, and those a brand asks for by name
 odoo shell -d test --no-http < scripts/roster_test.py    # the same: lists, asking the same creators first, a brand that chooses for itself
 odoo shell -d test --no-http < scripts/case_test.py      # the same: answers from the record, questions before a yes, one message to everyone, problems and their money
+odoo shell -d test --no-http < scripts/writer_test.py    # the same: briefs from a link, scripts, with stand-ins for a shop and Claude
 odoo shell -d test --no-http < scripts/clients_test.py   # the same: agencies, their brands, and people who only see some of them
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...

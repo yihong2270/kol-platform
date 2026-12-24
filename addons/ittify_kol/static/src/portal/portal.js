@@ -87,15 +87,28 @@
         form.addEventListener("submit", () => { button.disabled = true; button.textContent = "…"; });
     });
 
-    // An answer that's being looked up appears by itself.
+    // Copy a script. Without this script the button isn't there: the words can be marked by hand.
+    const copies = () => document.querySelectorAll("[data-kx-copy][hidden]").forEach((button) => {
+        const label = button.textContent;
+        button.hidden = false;
+        button.addEventListener("click", async () => {
+            const field = document.getElementById(button.dataset.kxCopy);
+            try { await navigator.clipboard.writeText(field.value); } catch (_no) { field.closest("details").open = true; field.select(); document.execCommand("copy"); }
+            button.textContent = button.dataset.kxDone;
+            setTimeout(() => { button.textContent = label; }, 1800);
+        });
+    });
+    copies();
+
+    // An answer that's being looked up, or a script that's being written, appears by itself.
     const soon = document.querySelector("[data-kx-soon]");
     if (soon) {
-        let left = 10;
+        let left = 25;
         const look = async () => {
             if (!left--) { return; }
             try {
                 const page = new DOMParser().parseFromString(await (await fetch(location.pathname, { credentials: "same-origin" })).text(), "text/html"), fresh = page.getElementById(soon.id);
-                if (fresh && !fresh.dataset.kxSoon) { document.getElementById(soon.id).replaceWith(fresh); return; }
+                if (fresh && !fresh.dataset.kxSoon) { document.getElementById(soon.id).replaceWith(fresh); copies(); return; }
             } catch (_gone) { /* no connection: the next look may do better */ }
             setTimeout(look, 3000);
         };

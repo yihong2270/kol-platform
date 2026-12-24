@@ -95,6 +95,36 @@ def touchy(text):
 
 
 GAP = "•••"
+# Ways to reach somebody outside InstaKOL.
+CONTACT = [re.compile(found, re.I) for found in (
+    r"[\w.+-]+(?:@|\s@\s|\s?(?:\(at\)|\[at\])\s?)[\w-]+(?:(?:\.|\s\.\s|\s?(?:\(dot\)|\[dot\])\s?)[a-z]{2,})+",  # but "tag @lumi.my" is no email
+    r"(?:https?://)?(?:www\.)?(?:wa\.me|(?:api|chat|web)\.whatsapp\.com|t\.me|telegram\.me|line\.me|m\.me|ig\.me|signal\.me|u\.wechat\.com)(?:/\S*)?",
+    r"(?<!\d)(?:\+?6\s?)?0\s?1\d[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?!\d)",       # 012-345 6789, +6012 345 6789
+    r"(?<!\d)(?:\+?6\s?)?0[3-9][\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)",            # 03-1234 5678
+    r"\+\d{1,3}(?:[\s().-]{0,2}\d){7,12}(?!\d)", r"(?<!\d)\+?60\s?1\d[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?!\d)",
+    r"(?<!\d)0(?:[\s.,-]\d){8,10}(?!\d)",                                      # 0 1 2 3 ...
+)]
+
+
+def contact(text, known=""):
+    """The first way to reach somebody in it, or nothing. One that stands in `known` too (what a brand wants in every post) doesn't count."""
+    return next((found[0] for pattern in CONTACT for found in pattern.finditer(text or "") if not _stands_in(found[0], known)), "")
+
+
+def _stands_in(found, known):
+    if not known:
+        return False
+    digits = re.sub(r"\D", "", found)
+    return re.sub(r"\W", "", digits[-8:] if len(digits) >= 9 else found.lower()) in re.sub(r"\D" if len(digits) >= 9 else r"\W", "", known.lower())
+
+
+def no_contact(text, known=""):
+    """The words without ways to reach somebody outside."""
+    for pattern in CONTACT:
+        text = pattern.sub(lambda found: found[0] if _stands_in(found[0], known) else GAP, text)
+    return text
+
+
 _FIRM = re.compile(r"\b(?:sdn|bhd|berhad|enterprises?|trading|plt|holdings?|group|malaysia|co|ltd|inc|asia|global)\b\.?|\(\s*m\s*\)", re.I)
 _PLAIN = set("""the new and for with your our pack size set free all day one two best mini max pro plus kit box bottle original natural organic premium special edition limited night morning cream lotion
     toner mask masks oil gel foam wash cleanser soap shampoo conditioner balm spray powder lipstick mascara perfume sunscreen sun lip eye face body hair hand foot skin tea coffee milk drink drinks juice water snack

@@ -53,7 +53,7 @@
     <!-- What was said, by whom, and what was decided. The same for both of them. -->
     <template id="case_said" name="Problems: what was said">
         <ol class="kq-case">
-            <li><b><t t-if="case.side == side">You</t><t t-elif="case.side == 'team'">InstaKOL</t><t t-elif="case.side == 'brand'" t-out="case.campaign_id._house()"/><t t-else="" t-out="case.partner_id.name"/></b><small t-out="moment(case.create_date)"/><p class="kq-what"><t t-if="case._part_says()"><t t-out="case._part_says()"/>. </t><t t-out="case._about_says()"/></p><p class="kp-lines" t-out="case.words"/><t t-call="ittify_kol.case_files"><t t-set="shown" t-value="case._files()"/></t></li>
+            <li><b><t t-if="case.side == side">You</t><t t-elif="case.side == 'team'">InstaKOL</t><t t-elif="case.side == 'brand'" t-out="case.campaign_id._house()"/><t t-else="" t-out="case.partner_id.name"/></b><small t-out="moment(case.create_date)"/><p t-if="not titled" class="kq-what"><t t-if="case._part_says()"><t t-out="case._part_says()"/>. </t><t t-out="case._about_says()"/></p><p class="kp-lines" t-out="case.words"/><t t-call="ittify_kol.case_files"><t t-set="shown" t-value="case._files()"/></t></li>
             <li t-if="case.answer"><b><t t-if="case._other() == side">You</t><t t-elif="case._other() == 'brand'" t-out="case.campaign_id._house()"/><t t-else="" t-out="case.partner_id.name"/></b><small t-out="moment(case.answered_at)"/><p class="kp-lines" t-out="case.answer"/><t t-call="ittify_kol.case_files"><t t-set="shown" t-value="case._files(answer=True)"/></t></li>
             <li t-if="case.said" class="is-us"><b>InstaKOL</b><small t-out="moment(case.decided_on)"/><p class="kq-what" t-out="case._verdict_says()"/><p class="kp-lines" t-out="case.said"/></li>
             <li t-if="case.fixed"><b><t t-if="side == 'creator'">You</t><t t-else="" t-out="case.partner_id.name"/></b><p class="kp-lines" t-out="case.fixed"/></li>
@@ -64,12 +64,12 @@
     <template id="case_page" name="Problems: the page for both sides">
         <t t-if="case and (case.state != 'closed' or not may)">
             <p t-if="answers" class="kp-flash kp-flash-warn"><t t-if="case.state == 'fixing'">Put it right by <t t-out="day(case.fix_by, 'EEE d MMM')"/>, then say so here.</t><t t-else="">Say your side by <t t-out="day(case.answer_by, 'EEE d MMM')"/>. After that we decide with what we have.</t></p>
-            <t t-call="ittify_kol.case_said"/>
+            <t t-call="ittify_kol.case_said"><t t-set="titled" t-value="True"/></t>
             <form t-if="answers" method="post" enctype="multipart/form-data" class="kp-form kq-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <div class="kp-field"><label for="cs-words"><t t-if="case.state == 'fixing'">What did you do?</t><t t-else="">What happened, from your side?</t></label><textarea id="cs-words" name="words" rows="5" required="required" maxlength="2000"/></div>
                 <div class="kp-field"><label for="cs-files">Screenshots (optional)</label><input id="cs-files" type="file" name="files" accept="image/*" multiple="multiple"/></div>
                 <div><button class="kp-btn kp-btn-hot" name="do" value="answer">Send</button></div></form>
-            <form t-if="case.side == side and case.state in ('open', 'team')" method="post"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text" name="do" value="settled">It's settled, close this</button></form>
+            <form t-if="case.side == side and case.state in ('open', 'team')" method="post" class="kq-settled"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text" name="do" value="settled">It's settled, close this</button></form>
         </t>
         <t t-else="">
             <form t-if="may" method="post" enctype="multipart/form-data" class="kp-form kq-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
@@ -86,7 +86,8 @@
         <t t-call="ittify_kol.brand_shell">
             <t t-set="page_title">Something's wrong</t><t t-set="tab">home</t>
             <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/>
-            <h1 class="kb-title"><t t-if="case and (case.state != 'closed' or not may)"><t t-out="booking.partner_id.name"/>: <t t-out="case.name"/></t><t t-else="">What's wrong with <t t-out="booking.partner_id.name"/>?</t></h1>
+            <t t-if="case and (case.state != 'closed' or not may)"><h1 class="kb-title" t-out="case._about_says()"/><p class="kb-sub"><t t-out="booking.partner_id.name"/><t t-if="case._part_says()">, <t t-out="case._part_says()"/></t>, <t t-out="case.name"/></p></t>
+            <h1 t-else="" class="kb-title">What went wrong with <t t-out="booking.partner_id.name"/>'s job?</h1>
             <t t-call="ittify_kol.case_page"/>
         </t>
     </template>
@@ -94,7 +95,8 @@
         <t t-call="ittify_kol.portal_shell">
             <t t-set="page_title">Something's wrong</t>
             <a class="kp-back" t-attf-href="/my/kol/booking/#{booking.id}" t-out="booking._title()"/>
-            <h1 class="kp-title"><t t-if="case and (case.state != 'closed' or not may)" t-out="case.name"/><t t-else="">What's wrong?</t></h1>
+            <t t-if="case and (case.state != 'closed' or not may)"><h1 class="kp-title" t-out="case._about_says()"/><p class="kp-sub"><t t-if="case._part_says()"><t t-out="case._part_says()"/>, </t><t t-out="case.name"/></p></t>
+            <h1 t-else="" class="kp-title">What's wrong?</h1>
             <t t-call="ittify_kol.case_page"/>
         </t>
     </template>
@@ -112,7 +114,7 @@
             <table t-if="cases" class="ia-table is-short"><thead><tr><th>Problem</th><th>Between</th><th>Status</th></tr></thead><tbody><tr t-foreach="cases" t-as="k">
                 <td><a t-attf-href="/app/cases/#{k.id}"><strong t-out="k._about_says()"/></a><small><t t-out="k.name"/>, <t t-out="day(k.create_date, 'd MMM')"/></small></td><td data-label=""><t t-out="k.campaign_id._house()"/> and <t t-out="k.partner_id.name"/><small t-out="k.campaign_id.name"/></td>
                 <td data-label="Status"><span t-attf-class="kp-chip#{' is-late' if k.state == 'team' else ' is-ok' if k.state == 'closed' else ''}"><t t-if="k.state == 'team'">To decide</t><t t-elif="k.state == 'closed'" t-out="verdicts.get(k.verdict)"/><t t-else="" t-out="states[k.state]"/></span></td></tr></tbody></table>
-            <div t-else="" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h3>No problems</h3><p t-if="show != 'closed'">When a brand or a creator reports one, it shows up here.</p></div></div>
+            <div t-else="" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h2>No problems</h2><p t-if="show != 'closed'">When a brand or a creator reports one, it shows up here.</p></div></div>
         </t>
     </template>
 
@@ -148,7 +150,7 @@
     <template id="app_report" name="Staff app: report a problem for a client">
         <t t-call="ittify_kol.app_shell">
             <a class="kp-back" t-attf-href="/app/c/#{c.id}" t-out="c.name"/>
-            <h1 class="ia-title">What's wrong with <t t-out="booking.partner_id.name"/>?</h1>
+            <h1 class="ia-title">What went wrong with <t t-out="booking.partner_id.name"/>'s job?</h1>
             <form t-if="may" method="post" enctype="multipart/form-data" class="kp-form kq-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                 <fieldset><legend>What is it about?</legend><label t-foreach="reasons" t-as="r" class="kb-radio"><input type="radio" name="about" t-att-value="r[0]" required="required"/><span t-out="r[1]"/></label></fieldset>
                 <div t-if="len(parts) &gt; 1" class="kp-field"><label for="cs-part">Which part of the job?</label><select id="cs-part" name="part"><option value="">All of it</option><option t-foreach="parts" t-as="b" t-att-value="b.id" t-out="b.stage_id.name"/></select></div>

@@ -8,6 +8,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from ..services import links, makes, notes
+from .talk import tidy
 
 KEEP_DAYS = 30  # the files go a month after the stage; what was said about them stays
 STATES = [("sent", "With the brand"), ("yes", "The brand said yes"), ("silent", "No answer, so yes"), ("change", "One change asked for"), ("shown", "Changed")]
@@ -35,6 +36,8 @@ class KolDraft(models.Model):
         """The brand's answer. One change can be asked for, once."""
         self.ensure_one()
         draft, said = self.sudo(), (said or "").strip()[:1000]
+        if said and draft.campaign_id.is_self_serve and not draft.booking_id.is_own:
+            said = tidy(said, {v for v in draft.booking_id._mine().mapped("client_price") if v}, draft.campaign_id.must_do or "")[0]
         if draft.state != "sent" or draft.booking_id.state != "approved":
             raise UserError(_("This draft was answered already."))
         if not yes and len(said) < 5:
@@ -121,8 +124,11 @@ class KolBookingDrafts(models.Model):
         if now == "sent":
             booking.draft_ids.filtered(lambda d: d.state == "sent").unlink()
         by = max(today, min(today + timedelta(days=makes.LOOK), booking._by() - timedelta(days=1)))
+        words = (words or "").strip()[:2000]
+        if words and booking.campaign_id.is_self_serve and not booking.is_own:
+            words = tidy(words, {v for v in booking._mine().mapped("agreed_fee") if v}, booking.campaign_id.must_do or "")[0]
         draft = booking.env["kol.draft"].create({
-            "booking_id": booking.id, "link": links.web(link) or False, "words": (words or "").strip()[:2000] or False, "state": "shown" if now == "change" else "sent", "answer_by": by})
+            "booking_id": booking.id, "link": links.web(link) or False, "words": words or False, "state": "shown" if now == "change" else "sent", "answer_by": by})
         if files:
             draft.file_ids = [(6, 0, booking.env["ir.attachment"].create([
                 {"name": name, "raw": data, "mimetype": mimetype, "res_model": "kol.draft", "res_id": draft.id} for name, mimetype, data in files]).ids)]

@@ -8,6 +8,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from ..services import config, makes, mix, notes
+from ..services.words import contact
 from .money import PAID
 
 A_WEEK = timedelta(days=7)
@@ -185,6 +186,9 @@ class KolCampaignAdding(models.Model):
         campaign = self.sudo()
         if not campaign._may_add():
             raise UserError(_("Nothing can be added to this campaign any more."))
+        reach = "" if campaign.is_own or group and group.is_own else contact(f"{values['name']}\n{values.get('words') or ''}", campaign.must_do or "")
+        if reach:
+            raise UserError(_("Creators read what to say in %(stage)s, so leave %(what)s out of it.", stage=values["name"], what=reach))
         campaign._close_extra_page()
         if not group:
             group = self.env["kol.group"].sudo().create({"campaign_id": campaign.id, "sequence": 50 + len(campaign.group_ids), "is_own": campaign.is_own, **newcomers["group"]})

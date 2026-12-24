@@ -178,7 +178,7 @@
 
     <template id="mail_kol_reach" name="Email: KOL: would you like to join?">
         <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="ctx.get('brand')"><t t-out="ctx['brand']"/> asked for you</t><t t-else="">Paid campaigns, at your price</t></t><t t-set="link" t-value="ctx.get('link') or '/join'"/><t t-set="label">Join in three minutes</t>
-            <t t-set="why">We found this address <t t-out="ctx.get('where') or 'on your profile'"/>. <t t-if="ctx.get('again')">This was our only reminder.</t><t t-else="">We'll remind you once at most.</t> <a t-att-href="ctx.get('no') or '/join'" style="color: #67625B;">Don't write to me again</a></t>
+            <t t-set="why">We found this address <t t-out="ctx.get('where')"/>. <t t-if="ctx.get('again')">This was our only reminder.</t><t t-else="">We'll remind you once at most.</t> <a t-att-href="ctx.get('no') or '/join'" style="color: #67625B;">Don't write to me again</a></t>
         <p t-if="ctx.get('again')" style="margin: 0 0 12px;">Just one reminder, in case the first email got lost.</p>
         <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split('|')[0].strip()"/>, I'm <t t-out="(ctx.get('me') or '').split(' ')[0]"/> from InstaKOL in Kuala Lumpur. Brands in Malaysia book creators through us<t t-if="ctx.get('brand')">, and one of them asked for you by name</t>.</p>
         <p style="margin: 0 0 12px;">You set your price. You see every job before you say yes. You're paid by bank transfer on fixed days. It costs nothing.</p></t>

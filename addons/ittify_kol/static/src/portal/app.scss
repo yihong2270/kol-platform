@@ -87,7 +87,7 @@ body.ia { padding-bottom: calc(#{$nav-h} + env(safe-area-inset-bottom, 0px)); fo
 
 .ia-empty {
     margin-top: 20px; padding: 34px 30px; background: $paper; border-radius: 14px;
-    > img { display: block; margin-bottom: 14px; } h3 { font: 700 28px/1.05 $display; letter-spacing: -0.028em; } p { margin-top: 8px; color: $muted; max-width: 56ch; } .kp-btn { margin-top: 20px; }
+    > img { display: block; margin-bottom: 14px; } h2, h3 { font: 700 28px/1.05 $display; letter-spacing: -0.028em; } p { margin-top: 8px; color: $muted; max-width: 56ch; } .kp-btn { margin-top: 20px; }
 }
 
 // ------------------------------------------------------------ schedule board
@@ -203,7 +203,7 @@ input.ia-num { width: 130px !important; }
 .ia-sheet .is-pack:not(:has(.ia-open input:checked)) { .is-part { display: none; } .is-sum td { border-bottom-color: $line; padding-bottom: 12px; } }
 .ia-sheet .is-part td { background: #FAF9F6; }
 // Nothing here: Nine is asleep.
-.ia-loaf { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 30px; margin-top: 26px; img { width: 190px; height: auto; } h3 { font: 700 26px/1.1 $display; letter-spacing: -.022em; } p { margin-top: 6px; color: $muted; } }
+.ia-loaf { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 30px; margin-top: 26px; img { width: 190px; height: auto; } h2, h3 { font: 700 26px/1.1 $display; letter-spacing: -.022em; } p { margin-top: 6px; color: $muted; } }
 .ia-stuck { margin-top: 34px; .ia-table { margin-top: 6px; } }
 .ia-fit b { font: 700 21px/1 $display; }
 .ia-soon { color: $warn; font-weight: 600; }

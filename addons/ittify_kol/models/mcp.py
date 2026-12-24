@@ -198,6 +198,9 @@ BRAND_TOOLS = [
       "shape": SHAPE, "results_after_days": AFTER, "draft_first": DRAFT, "run_as_ads_days": ADS, "stay_up_days": STAY, "no_competitors_days": QUIET, "for_brand": text("For an agency, or a company with several brands: the name of the brand it's for")}, ["name", "brief", "start_date", "end_date", "creator_ids"], True),
     ("add_post", "Add a post link", "Adds a creator's post to one of the company's own campaigns so its numbers are tracked.",
      {"campaign_id": whole("From list_campaigns"), "creator_id": whole("From list_creators"), "url": text("Full link to the post"), "stage": text("The stage it belongs to, when the campaign has several")}, ["campaign_id", "creator_id", "url"], True),
+    ("save_script", "Give creators a script", "Something for creators to start from in one stage, read by those who said yes, next to the brief. Paragraphs with an empty line between them, each with its moment on the first line, like 0 to 3 s. "
+     "Only say what the brief says. Phone numbers, emails and prices are taken out. A new one takes the place of the one before in the same language.",
+     {"campaign_id": whole("From list_campaigns"), "text": text("The script"), "stage": text("Its name in get_campaign, when there are several"), "language": text("What it's written in", enum=["English", "Malay", "Chinese"]), "title": text("The idea in a few words")}, ["campaign_id", "text"], True),
     *TALK, *TO_ALL,
 ]
 TEAM_TOOLS = [
@@ -376,6 +379,9 @@ class KolMcp(models.AbstractModel):
             raise UserError(_("Start at least %s days from today, and end after that.", days))
         if len(description.strip()) < 30:
             raise UserError(_("Describe the product in a few sentences."))
+        reach = words.contact(f"{product}\n{description}")
+        if reach:
+            raise UserError(_("Creators read the description, so leave %s out of it. What every post needs goes into must_include.", reach))
         teaser = words.nameless(teaser.strip()[:90], [brand.name, for_brand], product)
         if words.GAP in teaser:
             raise UserError(_("The line creators read before their yes can't name your brand, the product or a website."))
@@ -534,6 +540,18 @@ class KolMcp(models.AbstractModel):
         sent, took = campaign.with_env(self.env(su=True))._say_all(side, text, only)
         return {"sent_to_creators": sent, "note": "A phone number, email or price was taken out." if took else None}
 
+    def _brand_save_script(self, campaign_id, text, stage="", language="English", title=""):
+        campaign = self._company_campaign(campaign_id)
+        if campaign.is_practice or campaign.cancelled_on or campaign.state in ("reporting", "done"):
+            raise UserError(_("This campaign is over."))
+        stages = campaign._script_stages()
+        found = stages.filtered(lambda s: s.name.lower() == stage.strip().lower())[:1] if stage else stages if len(stages) < 2 else stages.browse()
+        if stages and not found:
+            raise UserError(_("Say which stage it's for: %s.", ", ".join(stages.mapped("name"))))
+        self.env["kol.security.event"].sudo()._limit("scripts", 25, 86400, f"script{self.env.uid}")
+        script = campaign._own_script(found, {"Malay": "ms_MY", "Chinese": "zh_CN"}.get(language, "en_US"), text, title)
+        return {"saved": script.text, "stage": found.name or None, "page": self._url(f"/brand/c/{campaign.id}/scripts" + (f"?s={found.id}" if found else ""))}
+
     @staticmethod
     def _to_answer(campaign):
         return [{"question_id": q.id, "asked": q.text} for q in campaign._open_questions()] or None
@@ -677,7 +695,7 @@ class KolMcp(models.AbstractModel):
         rows = self.env["kol.booking"].sudo().search([("partner_id", "=", self._me().id), ("state", "in", ("offered", "approved", "posted", "insights_due", "insights_ok", "billed"))], order="id desc")
         return {"note": "Until the creator says yes to an offer, it doesn't say who the brand is.", "jobs": [{**({"offer_id": b.id, "questions": self._asked_about(b.campaign_id)} if b.state == "offered" else {}), "campaign": b._job_name() if b._known() else b._title(), "brand": b._brand(), "good_to_know": b.campaign_id.touchy_ids.mapped("name") or None, "status": {"offered": "waiting for your answer", "approved": {"none": "send a draft first", "sent": "the brand is looking at your draft", "change": "one change asked, then post it"}.get(b._draft_now(), "post it"), "posted": "posted",
                                      "insights_due": "send your insights"}.get(b.state, "payment on the way"),
-                          "you_make": b._you_make(), "length": b.stage_id._how_long() or None, "stays_up_days": b.campaign_id.stay_days or 30, "no_competitors_days_after": b.campaign_id.quiet_days or None, "views_promised": b._promise() or None, "fee_rm": b.agreed_fee or b.proposed_rate, "brief": (b.campaign_id.brief or "")[:1500] if b._known() else None, "say": (b.stage_id.words or None) if b._known() else None, "post_from": self._day(b._from()), "post_by": self._day(b._by()),
+                          "you_make": b._you_make(), "length": b.stage_id._how_long() or None, "stays_up_days": b.campaign_id.stay_days or 30, "no_competitors_days_after": b.campaign_id.quiet_days or None, "views_promised": b._promise() or None, "fee_rm": b.agreed_fee or b.proposed_rate, "brief": (b.campaign_id.brief or "")[:1500] if b._known() else None, "say": (b.stage_id.words or None) if b._known() else None, "script_to_start_from": b.campaign_id._given(b.stage_id)[:1].text or None if b.state in ACCEPTED else None, "post_from": self._day(b._from()), "post_by": self._day(b._by()),
                           "draft_by": self._day(b._draft_due()) if b._draft_now() == "none" else None, "may_run_as_an_ad_days": b.campaign_id.ad_days if b._for_ads() else None,
                           "ad_code_needed": bool(b.post_ids.filtered(lambda p: p._wants_code())), "pay_day": self._day(b._paid_on()) if not b.is_own else None, "page": self._url(f"/my/kol/booking/{b.id}")} for b in rows]}
 

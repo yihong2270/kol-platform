@@ -34,8 +34,9 @@ check("only creators it knows go on", mine.partner_ids == ali | bea | gus and fr
 again, fresh = Roster._put(brand, "skin people", ali | bea)
 check("the same name is the same list", again == mine and fresh == 0)
 refused("a list needs a name", Roster._put, brand, "  ", ali)
+Roster._of().filtered(lambda r: r.name == "Skin people").unlink()  # from the last time this ran
 team, fresh = Roster._put(None, "Skin people", ali | cik | dee)
-check("the team's is another one, with anybody", team != mine and team.partner_ids == ali | cik | dee and team not in Roster._of(brand) and mine not in Roster._of())
+check("the team's is another one, with anybody", team != mine and team.partner_ids == ali | cik | dee and team not in Roster._of(brand) and mine not in Roster._of(), team.partner_ids.mapped("name"))
 
 print("Copying, renaming and sharing")
 twin = mine._twin()

@@ -148,6 +148,9 @@
             <a t-if="edit" class="kp-back" t-attf-href="/brand/c/#{edit.id}" t-out="edit.name"/>
             <h1 class="kb-title"><t t-if="edit">Change the brief</t><t t-else="">New campaign</t></h1>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
+            <p t-if="form.get('pasted') == 'ready'" class="kp-flash" role="status">Filled in. Check it, then go on.</p>
+            <p t-elif="form.get('pasted')" class="kp-flash kp-flash-bad" role="alert">We couldn't read that page. Copy what it says and paste that instead.</p>
+            <t t-if="may_paste" t-call="ittify_kol.brief_from"/>
             <form class="kb-two kb-brief" method="post" t-att-action="'/brand/c/%s/edit' % edit.id if edit else '/brand/new'" data-kb-ask="1" data-kb-wait="1" t-att-data-st="None if errors else 'edit' if edit else '1'">
                 <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="form.get('like')" type="hidden" name="like" t-att-value="form.get('like')"/>
                 <div>
@@ -408,7 +411,7 @@
                         <table class="kb-tab is-plan is-asked"><thead><tr><th>Creator</th><th class="is-num">Followers</th><th class="is-num">Usual views</th><th class="is-num">Engagement</th><th class="is-num">Price</th><th class="is-x"><span class="kp-sr">Yes or no</span></th></tr></thead>
                             <tbody><tr t-foreach="asked" t-as="p"><td class="kb-who"><span class="kb-letter" t-out="p_index + 1"/><div><strong><t t-if="p['name']" t-out="p['name']"/><t t-else=""><span t-attf-class="kp-plat is-#{p['code']}" t-out="p['platform']"/></t><span t-if="p['verified']" class="ws-true" title="The creator proved this account is theirs">Verified</span></strong><small><t t-if="p['name']"><span t-attf-class="kp-plat is-#{p['code']}" t-out="p['platform']"/>. You asked for them. </t><t t-if="p['part']">For <t t-out="p['part']"/>. </t><t t-out="p['location'] or p['tags']"/><t t-if="p['done']">. <t t-out="p['done']"/> <t t-out="'job' if p['done'] == 1 else 'jobs'"/> done here<t t-if="p['missed']">, <t t-out="p['missed']"/> missed</t></t></small><p t-if="p['note']" class="kb-why" t-out="p['note']"/></div></td>
                                 <td t-attf-class="is-num #{'' if p['followers'] else 'is-nil'}" data-label="followers" t-out="p['followers'] or '-'"/><td t-attf-class="is-num #{'' if p['views'] else 'is-nil'}" data-label="views" t-out="p['views'] or '-'"/><td t-attf-class="is-num #{'' if p['er'] else 'is-nil'}" data-label="engagement" t-out="p['er'] or '-'"/>
-                                <td class="is-num kb-cost"><b t-out="money(p['price'])"/></td><td class="is-x"><form method="post" t-attf-action="/brand/c/#{campaign.id}/pick/#{p['id']}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn kp-btn-quiet" t-attf-aria-label="Add creator #{p_index + 1} to the plan">Add</button><button class="ia-text is-quiet" t-attf-formaction="/brand/c/#{campaign.id}/pass/#{p['id']}" t-attf-aria-label="Not creator #{p_index + 1}">No</button></form></td></tr></tbody></table></section>
+                                <td class="is-num kb-cost"><b t-out="money(p['price'])"/></td><td class="is-x"><form method="post" t-attf-action="/brand/c/#{campaign.id}/pick/#{p['id']}"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn kp-btn-quiet" t-attf-aria-label="Add creator #{p_index + 1} to the plan">Add</button><button class="ia-text is-quiet" t-attf-formaction="/brand/c/#{campaign.id}/pass/#{p['id']}" t-attf-aria-label="No to creator #{p_index + 1}">No</button></form></td></tr></tbody></table></section>
                 </div>
                 <aside id="pay" class="kb-buy" t-if="bought">
                     <h2 t-out="money(total)"/>
@@ -428,6 +431,7 @@
                 </aside>
                 <div class="kb-more">
                     <t t-call="ittify_kol.brand_wish"/>
+                    <a t-if="campaign.stage_ids and campaign.state in ('draft', 'approved', 'running') and not campaign.cancelled_on" class="kb-fold is-link" t-attf-href="/brand/c/#{campaign.id}/scripts"><span>Scripts<small>Something for creators to start from</small></span></a>
                     <details class="kb-fold" id="change" t-att-open="'open' if too_soon and not late or not creators and not campaign.ask_only else None"><summary>Change the budget<t t-if="one or not campaign.group_ids"> or the dates</t><small><t t-out="money(campaign.budget)"/><t t-if="one or not campaign.group_ids">, <t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM')"/></t></small></summary>
                         <form method="post" t-attf-action="/brand/c/#{campaign.id}/refill" class="kb-refill" data-kb-wait="1">
                             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
@@ -476,7 +480,8 @@
                 <p t-if="said_no" class="kp-hint"><t t-out="said_no"/> <t t-out="'creator' if said_no == 1 else 'creators'"/> couldn't take it. Their share went to a replacement or back to you.</p>
                 <p t-if="missed" class="kp-hint"><t t-out="len(missed)"/> <t t-out="'creator' if len(missed) == 1 else 'creators'"/> didn't post in time. Their share went back to you.</p>
                 <p t-if="settled" class="kp-hint">After a problem you got the money for <t t-out="len(settled)"/> <t t-out="'creator' if len(settled) == 1 else 'creators'"/> back.</p>
-                <section t-if="not practice" class="kb-more"><details class="kb-fold"><summary>Your brief</summary><t t-call="ittify_kol.brief_view"/></details>
+                <section t-if="not practice" class="kb-more"><a t-if="campaign.stage_ids and campaign.state in ('draft', 'approved', 'running') and not campaign.cancelled_on" class="kb-fold is-link" t-attf-href="/brand/c/#{campaign.id}/scripts"><span>Scripts<small>Something for creators to start from</small></span></a>
+                    <details class="kb-fold"><summary>Your brief</summary><t t-call="ittify_kol.brief_view"/></details>
                     <details t-if="report" class="kb-fold"><summary>What the report says<small><t t-if="campaign.is_own">Your own words on top</t><t t-elif="campaign.report_show_cost">With what it cost</t><t t-else="">Without what it cost</t></small></summary>
                         <form method="post" t-attf-action="/brand/c/#{campaign.id}/report-choices" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                             <label t-if="not campaign.is_own" class="kp-check"><input type="checkbox" name="cost" value="1" t-att-checked="campaign.report_show_cost or None"/><span>Show what the campaign cost</span></label>

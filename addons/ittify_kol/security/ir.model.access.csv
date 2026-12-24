@@ -57,3 +57,5 @@ access_kol_approach_staff,kol.approach staff,model_kol_approach,group_kol_staff,
 access_kol_wish_staff,kol.wish staff,model_kol_wish,group_kol_staff,1,0,0,0
 access_kol_question_staff,kol.question staff,model_kol_question,group_kol_staff,1,0,0,0
 access_kol_case_staff,kol.case staff,model_kol_case,group_kol_staff,1,0,0,0
+access_kol_script_staff,kol.script staff,model_kol_script,group_kol_staff,1,0,0,0
+access_kol_paste_staff,kol.paste staff,model_kol_paste,group_kol_staff,1,0,0,0

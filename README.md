@@ -55,7 +55,7 @@ Creators prove an account is theirs in **Profile**, one of three ways: sign in w
 
 The server address is `https://<your domain>/mcp`. In Claude: **Settings > Connectors > Add custom connector**, paste the address, sign in to InstaKOL, say yes. It works for all three kinds of login and shows each one what its own pages show:
 
-- **Brands:** campaigns with every stage, estimates, draft plans (one post each, one of the ready-made calendars, or groups and stages of their own), their creators and numbers, adding creators and posts, starting a campaign with their own creators, codes to run posts as ads, messages, one message to everyone, answering creators' questions, and what is open as a problem.
+- **Brands:** campaigns with every stage, estimates, draft plans (one post each, one of the ready-made calendars, or groups and stages of their own), their creators and numbers, adding creators and posts, starting a campaign with their own creators, codes to run posts as ads, messages, one message to everyone, answering creators' questions, giving creators a script, and what is open as a problem.
 - **Team:** what needs attention, campaigns, the roster, new talent, adding prospects, messages, questions and problems.
 - **Creators:** offers with their pay days, open deals, their numbers, messages, asking something before a yes.
 
@@ -63,7 +63,7 @@ Nothing can be paid, refunded or approved through it, and IC and bank details ar
 
 ## How a campaign bought online runs
 
-1. **Brief,** in three short steps. The product, who it's for and whether creators need to have it. Where they post, the dates, and whether everyone posts once or in stages. Then what matters most and the language, both optional. Rules for the posts, running them as ads, topics, places and competitors are folded away for the few who need them. The budget (from RM 1,000, set in Settings) stays in view with what it buys. The brand can change or delete all of it until it pays.
+1. **Brief,** in three short steps. It can start from a link to the product, an old brief or notes: InstaKOL reads it and fills in the form for the brand to check. Labels like "Must:", "Bajet:" or "平台：" are enough for it, in English, Malay or Chinese; with a Claude key it also reads what has none. The product, who it's for and whether creators need to have it. Where they post, the dates, and whether everyone posts once or in stages. Then what matters most and the language, both optional. Rules for the posts, running them as ads, topics, places and competitors are folded away for the few who need them. The budget (from RM 1,000, set in Settings) stays in view with what it buys. The brand can change or delete all of it until it pays.
 2. **Calendar.** "In stages" opens the calendar (below), drawn as a launch. One press turns it into the same people again and again, waves of different people, a sale day, or an empty one.
 3. **Plan.** The brand can say what the creators should post about. Otherwise Claude reads the brief and picks niches and languages, and without Claude the words in the brief decide. The roster is scored against it. Every group is filled with the mix of creators, up to 12 in all, that should bring the most for the money: views, or reactions when the brand wants people talking. Whoever is in a group can do every stage in it. The plan spends the whole budget unless the last ringgit would bring next to nothing, and someone outside the niche has to be about three times the value to get in. Only roster creators with an email, known numbers and a price for a full post can be picked. A Story price is never used for a post, and someone without a Story price is planned at 30% of their other Instagram price. The brand can remove people, change the budget or dates, or start over. The estimate on the landing page is worked out the same way, for an ordinary niche, so it matches what a brand then gets.
 4. **Pay.** Once, for all stages. Stripe Checkout, card or FPX. Confirmed on return, by Stripe's signed webhook, and by an hourly look for payments we weren't told about. A payment page always matches the plan: changing the plan closes the page, and only what was paid for gets an offer. What was bought is written down as an order with the payment.
@@ -84,9 +84,9 @@ A brand chooses who picks: InstaKOL (creators can ask too), only InstaKOL, or th
 | --- | --- | --- |
 | Open, or an offer | "A vitamin C serum for dull skin", the kind of brand, what to make, the days, the pay, the area of a visit, and anything not everybody promotes (alcohol, loans, ...) | A number, the platform, the numbers of the account, the jobs done here, why they'd fit, and the price. No name |
 | They said yes | The brand, the product, the whole brief. A day to hand it back without it counting, three times in 90 days | Their name and links |
-| Handed back | Nothing new. Keeping quiet is in the agreement | "Handed back", and who is asked next |
+| Handed back | Nothing more. Keeping quiet until the post is up is in the terms | "Handed back", and who is asked next |
 
-The brand, the product, links and hashtags are taken out of everything before the yes: the page, the email, WhatsApp and connected apps. A competitor who signs up as a creator learns nothing, and nobody can take a brief to someone cheaper. A brand that wants to be seen can switch it off. Creators say in their profile what they never promote and which kind of brand they're under contract with until when. Those jobs never reach them.
+The brand, the product, links and hashtags are taken out of everything before the yes: the page, the email, WhatsApp and connected apps. A competitor who signs up as a creator learns that a serum is coming, not whose, and nobody can take a brief to someone cheaper. A brand that wants to be seen can switch it off. Creators say in their profile what they never promote and which kind of brand they're under contract with until when. Those jobs never reach them.
 
 ### What a price is for
 
@@ -100,6 +100,10 @@ The rest of the deal is one fold in the brief, with answers most brands never to
 
 The percentages are in **Settings > Selling rules**. A campaign keeps those of the day it was made.
 
+### Scripts
+
+For each stage a brand can have a script written: what to show in the first three seconds, what comes next, how it ends, and the caption, for a video of any length, Stories, photos or a XiaoHongShu note, in English, Malay or Chinese. It gives one to its creators, who read it next to the brief once they've said yes. It's a start, not a rule, and isn't part of what they agreed to. Creators can have their own written, which nobody else sees. With a Claude key scripts are made from the brief; without one InstaKOL gives an outline for that kind of post and product. Everything can be changed by hand. Contacts and prices are taken out of what creators read.
+
 ### Agreements
 
 Every yes is kept in the words people saw: a creator's yes to a job or to other dates, a brand's order when it pays, and the terms and privacy notice each person signed up with. An agreement has the posts, dates, fee, pay day, draft rules and ad rights, who said yes, when and from where, and a fingerprint that shows if a letter was changed later. The creator's copy has the fee. The brand's copy never does. Both sides and the team can open and print it. For a creator the team booked by phone, InstaKOL asks for their own yes in the portal.
@@ -108,7 +112,7 @@ Every yes is kept in the words people saw: a creator's yes to a job or to other 
 
 ### Messages
 
-A brand and a creator can write to each other from the creator's yes until a month after the campaign. Phone numbers, emails, links to other chat apps and amounts close to the fee or the price are taken out, because neither side may learn the other's. Whoever hasn't read a message after five minutes gets an email (creators WhatsApp too). The team can read every talk, and is the other side itself on campaigns it runs for a client.
+A brand and a creator can write to each other from the creator's yes until a month after the campaign. Phone numbers, emails, links to other chat apps and amounts close to the fee or the price are taken out, because neither side may learn the other's. The same goes for notes on drafts, and a brief or a stage with a phone number in it isn't taken. A number people order at stays when the brand put it under what every post needs. Whoever hasn't read a message after five minutes gets an email (creators WhatsApp too). The team can read every talk, and is the other side itself on campaigns it runs for a client.
 
 **One message to everyone** goes to all creators of a campaign, or of one stage. Each answers in their own conversation, and all of them are on one page.
 
@@ -281,12 +285,14 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/plan_test.py`: plans against every possible plan (300 cases: never under 95% of the best one, 100% on average), a roster of 4,000, and briefs in English, Malay and Chinese without Claude.
 - `scripts/pick_test.py`: who a plan picks and at what price: Story prices, two accounts, XiaoHongShu, someone who asks for less than usual.
 - `scripts/reader_test.py`: the right numbers out of answers laid out like the real ones from TikTok, Instagram, XiaoHongShu and Claude: a creator's own totals next to a post's, hidden likes, a post that was taken down, no credit left, long scroll captures, an answer that was cut off.
+- `scripts/brief_test.py`: old briefs in three languages, with labels, lists, tables or none: every part in its own field, and never a budget or a phone number in what creators read.
 - `scripts/stage_test.py`: campaigns with stages, day by day from the first drawing to the last payment: every group filled inside the budget, one offer for all of it, drafts, results on each post's own day, a stage moved, taken out or added after paying, replacements, no-shows, cancelling halfway, a company's own creators, and the same through a connected app.
 - `scripts/open_test.py`: what a creator reads before and after a yes in every place, handing a job back in time and too late, who isn't asked, asking for a job, being picked, turned down or the replacement.
 - `scripts/promise_test.py`: photo posts, Shorts and lengths, prices with and without competitors, views promised, counted, counted again and paid by, and posts that come down, come back or move.
 - `scripts/reach_test.py`: what a bio says about reaching somebody, one email and one reminder, "never again", and creators a brand asks for by name.
 - `scripts/roster_test.py`: who may be on a list, copying and sharing it, asking the same creators first, a brand that chooses for itself, and lists when somebody leaves.
 - `scripts/case_test.py`: what a question is about in three languages, answers from the record and who sees them, questions before a yes, one message to everyone, and problems from the report to the decision, with the fee, the price and the refund, payment runs that wait, and what stays when somebody leaves.
+- `scripts/writer_test.py`: which addresses are never opened, reading a product's page, briefs from a link and from notes, an outline for every kind of post and length in three languages, scripts with a stand-in for Claude, who reads which one, and what is taken out of them.
 - `scripts/clients_test.py`: brands of one company and their rules, whose name each side reads, people who only see some brands, competitors inside one agency, and who hears what.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.

@@ -23,6 +23,7 @@ body.kb { padding: 0; background: #fff; min-height: 100vh; display: flex; flex-d
 .kb-main { padding-top: 44px; padding-bottom: 88px; }
 .kb .kb-foot { background: $ink; > div { display: flex; flex-wrap: wrap; gap: 8px 28px; padding-top: 28px; padding-bottom: 34px; font-size: 14px; color: $quiet-dark; } span { margin-right: auto; } a { color: $quiet-dark; text-decoration: none; &:hover { color: $lime; } } }
 .kb .kb-title { font: 700 clamp(36px, 5vw, 60px)/1 $display; letter-spacing: -0.028em; overflow-wrap: anywhere; }
+.kb .kb-title + .kp-flash { margin-top: 20px; }
 .kb .kb-sub { margin-top: 12px; color: $muted; font-size: 17px; }
 .kb .kb-h { font: 700 25px/1.15 $display; letter-spacing: -0.025em; margin-top: 38px; }
 .kb-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
@@ -76,6 +77,8 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
     }
     &[open] { padding-bottom: 22px; > summary { small { display: none; } &::after { transform: translateY(5px) rotate(225deg); } } }
     > *:not(summary) + * { margin-top: 20px; }
+    &.is-link { display: block; position: relative; padding: 15px 34px 15px 0; color: $ink; font-weight: 600; text-decoration: none; small { display: block; font-size: 14.5px; font-weight: 400; color: $muted; }
+        &::after { content: ""; position: absolute; right: 8px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-right: 2px solid $ink; border-top: 2px solid $ink; transform: rotate(45deg); } &:hover { text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 3px; text-underline-offset: 4px; small { text-decoration: none; } } }
 }
 .kb-radio { display: flex; gap: 11px; align-items: flex-start; padding: 6px 0; font-weight: 400 !important; input { flex: none; width: 20px; height: 20px; accent-color: $ink; margin: 2px 0 0; } small { display: block; margin-top: 1px; font-size: 14px; color: $muted; } }
 .kb .ia-chips label { font-weight: 500; span { padding: 10px 16px; font-size: 15px; } }

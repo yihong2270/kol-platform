@@ -9,6 +9,7 @@ from odoo.tools import format_date
 
 from ..services import config, dates, makes
 from ..services.roster_csv import as_date, number
+from ..services.words import contact
 from .selfserve import ACCEPTED
 from .stages import SIZES
 
@@ -231,6 +232,9 @@ class KolCampaignLayout(models.Model):
                                why=_("a draft can be made and answered") if draft else _("the parcel can arrive") if self.delivery == "ship" else _("creators have time to answer")))
             if end > today + timedelta(days=400):
                 wrong.append(_("%s ends more than a year from now.", name))
+            reach = "" if any(r["own"] for r in rows if r["id"] == s["row"]) else contact(f"{name}\n{s['words']}", self.must_do or "")
+            if reach:
+                wrong.append(_("Creators read what to say in %(stage)s, so leave %(what)s out of it.", stage=name, what=reach))
             stages.append({"id": s["id"], "row": s["row"], "name": name, "make": make, "qty": min(s["qty"], makes.MOST_POSTS), "from": start, "to": end,
                            "after": min(s["after"], makes.MAKES[make][4]), "send": min(s["send"], 7), "draft": draft, "words": s["words"], "long": s["long"] if s["long"] in makes.LONG[make] else ""})
         if not stages:

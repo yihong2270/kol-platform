@@ -359,6 +359,9 @@ class BrandChannel(http.Controller):
             errors.append(_("Tell us what the product is."))
         if len(text) < 30:
             errors.append(_("Describe the product and who it's for in a few sentences."))
+        reach = words.contact(f"{product}\n{text}")
+        if reach:
+            errors.append(_("Creators read the description, so leave %s out of it. What every post needs goes under Rules for their posts.", reach))
         if budget < minimum:
             errors.append(_("The minimum budget is %s.", f"{env.company.currency_id.symbol} {minimum:,.0f}"))
         if edit and not edit._plain():
@@ -452,7 +455,16 @@ class BrandChannel(http.Controller):
             "niches": env["kol.niche"].sudo().search([]), "picked_niches": picked[2], "objectives": env["kol.campaign"]._fields["objective"].selection, "deliveries": DELIVERY, "earliest": fields.Date.to_string(today + timedelta(days=3)),
             "picked_platforms": picked[0], "picked_languages": picked[1], "estimate": env["kol.campaign"].sudo()._brand_estimate(self._before_ads(budget, form.get("ads"), form.get("quiet"))), "budget": budget,
             **self._deal_choices(), "touchy": env["kol.touchy"].sudo().search([]), "picked_touchy": touchy, "casting": form.get("casting") or "mix",
-            "castings": (("mix", _("InstaKOL picks, and creators can ask too")), ("only", _("InstaKOL picks")), ("ask", _("I pick, from creators who ask"))), "hiding": "1" if form.get("hide_brand") or not (source or errors) else ""})
+            "castings": (("mix", _("InstaKOL picks, and creators can ask too")), ("only", _("InstaKOL picks")), ("ask", _("I pick, from creators who ask"))), "hiding": "1" if form.get("hide_brand") or not (source or errors) else "", "may_paste": not (campaign or like or errors or alike or form.get("pasted") == "ready")})
+
+    def _pasted_page(self, post, paste):
+        """The form, filled in from what they pasted. It's theirs to check."""
+        said, asks = {k: v for k, v in paste._form().items() if v}, self._house_choices()
+        named = said.pop("brand", "")
+        if named and asks["ask_house"]:
+            known = asks["houses"].filtered(lambda h: h.name.lower() == named.lower())[:1]
+            said.update({"house": str(known.id)} if known else {"house_new": named} if asks["new_house"] else {})
+        return self._brief_page([], {**post, **said, "pasted": paste.state}, alike=paste._ticks())
 
     def _house_choices(self):
         """What the question "which brand" needs. Only a company with several brands, or an agency, is asked."""
@@ -510,6 +522,11 @@ class BrandChannel(http.Controller):
                 campaign.action_brand_plan()
                 return request.redirect(f"/brand/c/{campaign.id}")
         else:
+            paste = env["kol.paste"].sudo().search([("id", "in", ints([post.get("from")])), ("user_id", "=", env.uid)], limit=1) if post.get("from") else None
+            if paste and paste._waits():
+                return self._render("ittify_kol.brand_reading", {"refresh": "2"})
+            if paste:
+                return self._pasted_page(post, paste)
             like = self._like(post)
             if like and like.is_own:
                 return request.redirect(f"/brand/own/new?like={like.id}")

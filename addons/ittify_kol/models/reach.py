@@ -107,7 +107,7 @@ class ResPartnerReach(models.Model):
         accounts = partner.kol_account_ids.sorted("followers", reverse=True)
         for account in accounts:
             for way in json.loads(account.contacts or "[]"):
-                add(way, _("on their %s", names.get(account.platform)))
+                add({**way, "platform": account.platform}, _("on their %s", names.get(account.platform)))
         for account in accounts:
             add({"how": account.platform, "value": account._shown("@"), "url": contacts.inbox(account.platform, account.handle, account.profile_url or "")}, _("their inbox there"))
         order = [how for how, _label in HOWS]
@@ -193,11 +193,17 @@ class ResPartnerReach(models.Model):
         template = self.env.ref("ittify_kol.mail_template_kol_reach", raise_if_not_found=False)
         if not template:
             return
-        where = next((w["where"] for w in self._ways() if w["how"] == "email" and w["value"] == approach.to), "")
+        where = self.with_context(lang=approach.lang)._reach_found(approach.to)
         no = self._reach_url(no=True)
         wish = approach.campaign_id.with_context(lang=approach.lang)
         template.sudo().with_context(lang=approach.lang, reach_lang=approach.lang, again=again, me=approach.user_id.name, link=self._reach_url(), no=no, where=where, brand=wish._brand_for(self) if wish else "").send_mail(
             self.id, force_send=False, email_values={"email_to": approach.to, "recipient_ids": [], "headers": json.dumps({"List-Unsubscribe": f"<{no}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"})})
+
+    def _reach_found(self, address):
+        """Where an address comes from, for the email that goes to it."""
+        self.ensure_one()
+        platform = next((w.get("platform") for w in self._ways() if w["how"] == "email" and w["value"] == address), "")
+        return _("on your %s", dict(PLATFORMS).get(platform)) if platform else _("while looking for creators in Malaysia")
 
     def _reach_stop(self):
         """They don't want to hear from us. What we have goes, unless a company they work with put them on its own list: that is between the two of them."""

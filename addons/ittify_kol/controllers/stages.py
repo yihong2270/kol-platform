@@ -18,6 +18,7 @@ from ..models.layout import between
 from ..models.stages import SIZES
 from ..services import config, dates, makes, stripe
 from ..services.roster_csv import as_date, ints, number
+from ..services.words import GAP
 from .brand import BrandChannel, _brand, _logger
 from .portal import compact
 
@@ -251,7 +252,8 @@ class BrandStages(BrandChannel):
         except UserError as exc:
             return self._here(campaign, error=exc.args[0], anchor="drafts")
         who = draft.partner_id.name
-        return self._here(campaign, _("%s can post it.", who) if answer == "yes" else _("%s has your change.", who), anchor="drafts")
+        took = " " + _("A phone number, email or price was taken out.") if GAP in (draft.said or "") and GAP not in (said or "") else ""
+        return self._here(campaign, (_("%s can post it.", who) if answer == "yes" else _("%s has your change.", who)) + took, anchor="drafts")
 
     @http.route(["/brand/draft/<int:draft_id>/<int:n>", "/my/kol/draft/<int:draft_id>/<int:n>", "/app/draft/<int:draft_id>/<int:n>"], type="http", auth="user", sitemap=False)
     def draft_file(self, draft_id, n, **kw):

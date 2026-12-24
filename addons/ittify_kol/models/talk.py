@@ -10,29 +10,21 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
+from ..services import words
+from ..services.words import GAP
 from .selfserve import ACCEPTED
 
 SIDES = [("brand", "The brand"), ("creator", "The creator"), ("team", "InstaKOL"), ("helper", "InstaKOL, by itself")]
 STAYS = 30  # days after the campaign that they can still write
 LONGEST = 2000
-GAP = "•••"
-CONTACT = [re.compile(words, re.I) for words in (
-    r"[\w.+-]+\s?(?:@|\(at\)|\[at\])\s?[\w-]+(?:\s?(?:\.|\(dot\)|\[dot\])\s?[a-z]{2,})+",
-    r"(?:https?://)?(?:www\.)?(?:wa\.me|(?:api|chat|web)\.whatsapp\.com|t\.me|telegram\.me|line\.me|m\.me|ig\.me|signal\.me|u\.wechat\.com)(?:/\S*)?",
-    r"(?<!\d)(?:\+?6\s?)?0\s?1\d[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?!\d)",       # 012-345 6789, +6012 345 6789
-    r"(?<!\d)(?:\+?6\s?)?0[3-9][\s.-]?\d{3,4}[\s.-]?\d{4}(?!\d)",            # 03-1234 5678
-    r"\+\d{1,3}(?:[\s().-]{0,2}\d){7,12}(?!\d)", r"(?<!\d)\+?60\s?1\d[\s.-]?\d{3,4}[\s.-]?\d{3,4}(?!\d)",
-    r"(?<!\d)0(?:[\s.,-]\d){8,10}(?!\d)",                                      # 0 1 2 3 ...
-)]
 MONEY = re.compile(r"((?:RM|MYR|US\$|S\$|USD|SGD|\$)\s*)?(\d{1,3}(?:[, ]\d{3})+(?:\.\d{1,2})?|\d+(?:\.\d+)?)(\s?k\b)?(\s*(?:ringgit|rm\b|myr\b|usd\b|sgd\b|令吉|块|元))?", re.I)
 PAY = re.compile(r"\b(?:fees?|pay|pays|paid|payment|rates?|price|charged?|cost|offer(?:ed)?|get|got|earn|budget|bayar\w*|dibayar|upah|harga|kos|caj|dapat|gaji)\b|[费付价钱酬收给]", re.I)
 
 
-def tidy(text, sums=()):
-    """(the words, whether something was taken out): ways to reach each other outside, and any amount that comes close to one of `sums`."""
-    out = text
-    for pattern in CONTACT:
-        out = pattern.sub(GAP, out)
+def tidy(text, sums=(), known=""):
+    """(the words, whether something was taken out): ways to reach each other outside, and any amount that comes close to one of `sums`. `known`: what the brand wants in every post, so a number
+    people order at can be written about."""
+    out = words.no_contact(text, known)
 
     def amount(found):
         before, digits, thousand, after = found.groups()
@@ -99,7 +91,8 @@ class KolBookingTalk(models.Model):
         going = self._mine().filtered(lambda b: b.state in ACCEPTED) and not campaign.is_practice and not campaign.cancelled_on and creator.sudo().user_ids
         until = campaign.end_date and campaign.end_date + timedelta(days=STAYS)
         brand = campaign._house() if campaign.is_self_serve else "InstaKOL"
-        return {"open": bool(going and (not until or fields.Date.context_today(self) <= until)), "any": bool(thread), "thread": thread, "new": len(thread.filtered(lambda m: m.side != side and not m[f"seen_{side}"])),
+        return {"open": bool(going and (not until or fields.Date.context_today(self) <= until)), "any": bool(thread), "thread": thread,
+                "new": 0 if side == "team" and campaign.is_self_serve else len(thread.filtered(lambda m: m.side not in (side, "helper") and not m[f"seen_{side}"])),
                 "last": thread.filtered(lambda m: m.side != "helper")[-1:], "who": brand if side == "creator" else creator.name, "id": self.id}
 
     def _read_talk(self, side):
@@ -118,7 +111,7 @@ class KolBookingTalk(models.Model):
         if side != "team" and not self.is_own:
             field = "client_price" if side == "brand" else "agreed_fee"
             sums = {v for v in jobs.mapped(field) + [sum(jobs.mapped(field))] if v}
-            text, tidied = tidy(text, sums)
+            text, tidied = tidy(text, sums, self.campaign_id.must_do or "")
         message = self.env["kol.message"].sudo().create({
             "campaign_id": self.campaign_id.id, "partner_id": self.partner_id.id, "side": side, "user_id": self.env.user.id, "text": text, "tidied": tidied, "shout": shout, f"seen_{side}": fields.Datetime.now()})
         message.with_delay(priority=6, eta=300, description=f"Tell the other side about a message on {self.campaign_id.code}")._tell()

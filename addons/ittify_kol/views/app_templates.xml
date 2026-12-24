@@ -200,7 +200,7 @@
                     <td data-label="Margin" t-attf-class="n#{'' if c.margin and not c.is_own else ' is-nil'}"><t t-if="c.is_own">-</t><t t-else=""><t t-out="money(c.margin)"/> <small class="ia-in" t-if="c.total_client"><t t-out="round(c.margin_percent)"/>%</small></t></td>
                 </tr></tbody>
             </table></div>
-            <div class="ia-empty" t-else=""><h3>No campaigns here</h3>
+            <div class="ia-empty" t-else=""><h2>No campaigns here</h2>
                 <p>Campaigns bought online arrive by themselves.</p></div>
         </t>
     </template>
@@ -367,6 +367,7 @@
                         <span class="ia-quiet">Change a fee and the client price follows with your usual markup. Type a price to override it.</span></div>
                 </form>
                 <div t-else="" class="ia-empty"><h3>No creators yet</h3><p>Rank the roster against the brief to see who fits and why.</p></div>
+                <p t-if="not c.is_own and not c.is_practice and c.state != 'done'" class="kw-team"><a t-if="live and not c.is_self_serve" class="ia-text" t-attf-href="/app/c/#{c.id}/talk">Write to everyone</a><a class="ia-text" t-attf-href="/app/c/#{c.id}/scripts">Scripts</a></p>
             </section>
 
             <!-- posts -->
@@ -538,8 +539,8 @@
                     <t t-if="not campaign"><t t-call="ittify_kol.list_put"><t t-set="key">k</t></t><button class="kp-btn kp-btn-quiet" formaction="/app/lists">Put on a list</button></t></div>
             </form>
             <div t-else="" class="ia-empty">
-                <t t-if="roster_total"><h3>No creators match</h3><a class="kp-btn kp-btn-quiet" t-attf-href="/app/creators#{'?filtered=1&amp;campaign=%s' % campaign.id if campaign else ''}">Clear filters</a></t>
-                <t t-else=""><h3>Your roster is empty</h3><p>Load your sheet once, and brands can buy.</p><a class="kp-btn" href="/app/creators/add">Add creators</a></t>
+                <t t-if="roster_total"><h2>No creators match</h2><a class="kp-btn kp-btn-quiet" t-attf-href="/app/creators#{'?filtered=1&amp;campaign=%s' % campaign.id if campaign else ''}">Clear filters</a></t>
+                <t t-else=""><h2>Your roster is empty</h2><p>Load your sheet once, and brands can buy.</p><a class="kp-btn" href="/app/creators/add">Add creators</a></t>
             </div>
         </t>
     </template>
@@ -688,7 +689,7 @@
                 </form>
                 <nav class="ia-pile" aria-label="Waiting" t-if="len(waiting) &gt; 1"><h2 class="ia-h">Waiting</h2><a t-foreach="waiting" t-as="w" t-attf-href="/app/review/#{w.id}" t-att-aria-current="'true' if w == s else None"><strong t-out="w.partner_id.name"/><small><t t-out="w.booking_id._job_name()"/>, <t t-out="day(w.create_date)"/></small></a></nav>
             </div>
-            <div t-else="" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h3>Nothing to review</h3><p>Only doubtful screenshots land here.</p></div></div>
+            <div t-else="" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h2>Nothing to review</h2><p>Only doubtful screenshots land here.</p></div></div>
         </t>
     </template>
 
@@ -716,15 +717,15 @@
                                 <td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}" t-out="b._job_name()"/></td><td class="n" t-out="money(b.agreed_fee, 2)"/><td data-label="Pay day" class="is-said" t-out="day(b.payment_due_date)"/></tr></tbody></table></div>
                         <p class="ia-quiet"><a href="/app/queue/details_missing">Ask for their details</a></p></details>
                 </form>
-                <div t-else="" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h3>Nothing to pay</h3><p>A payment appears here when a creator's insights are approved.</p></div></div>
+                <div t-else="" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h2>Nothing to pay</h2><p>A payment appears here when a creator's insights are approved.</p></div></div>
             </t>
             <t t-elif="show == 'runs'">
                 <div class="ia-scroll" t-if="runs"><table class="ia-table"><thead><tr><th>Run</th><th>Status</th><th class="n">Payments</th><th class="n">Total</th><th>Prepared by</th><th>Approved by</th></tr></thead><tbody><tr t-foreach="runs" t-as="r"><td><a t-attf-href="/app/payouts/#{r.id}"><strong t-out="r.name"/></a><small t-out="day(r.create_date)"/></td><td data-label="Status"><span t-attf-class="kp-chip #{'is-soon' if r.state == 'ready' else 'is-ok' if r.state == 'approved' else ''}" t-out="run_states[r.state]"/></td><td class="n" data-label="Payments" t-out="r.count"/><td class="n" data-label="Total" t-out="money(r.total, 2)"/><td data-label="Prepared by" t-out="r.made_by.name"/><td data-label="Approved by" t-out="r.approved_by.name or '-'"/></tr></tbody></table></div>
-                <div t-else="" class="ia-empty"><h3>No runs yet</h3><p>Tick payments under To pay and make one.</p></div>
+                <div t-else="" class="ia-empty"><h2>No runs yet</h2><p>Tick payments under To pay and make one.</p></div>
             </t>
             <t t-else="">
                 <div class="ia-scroll" t-if="paid"><table class="ia-table"><thead><tr><th>Creator</th><th>Campaign</th><th class="n">Amount</th><th>Paid on</th><th>Reference</th></tr></thead><tbody><tr t-foreach="paid" t-as="b"><td><a t-attf-href="/app/k/#{b.partner_id.id}"><strong t-out="b.partner_id.name"/></a></td><td data-label="Campaign"><a t-attf-href="/app/c/#{b.campaign_id.id}" t-out="b._job_name()"/></td><td data-label="Amount" class="n" t-out="money(b.agreed_fee, 2)"/><td data-label="Paid on" t-out="day(b.paid_on)"/><td data-label="Reference" class="ia-mono" t-out="b._payout_ref() or '-'"/></tr></tbody></table></div>
-                <div t-else="" class="ia-empty"><h3>No payments yet</h3><p>Payments you mark as paid are kept here.</p></div>
+                <div t-else="" class="ia-empty"><h2>No payments yet</h2><p>Payments you mark as paid are kept here.</p></div>
             </t>
             <section class="ia-block"><h2 class="ia-h2">For the books</h2>
                 <form method="get" action="/app/payouts/sales.xlsx" class="ia-inline"><select name="month" aria-label="Month"><option t-foreach="months" t-as="m" t-att-value="m[0]" t-out="m[1]"/></select><button class="kp-btn kp-btn-quiet">Download sales</button></form></section>
@@ -873,7 +874,7 @@
                     <t t-set="nums" t-value="[x[1:] for x in [('followers', 'Followers', compact(a.followers) if a.followers else ''), ('growth', '30 days', '%+.1f' % a.growth_30d + '%' if a.growth_30d else ''), ('views', 'Views', compact(a.median_views) if a.median_views else ''), ('likes', 'Likes', compact(a.avg_likes) if a.avg_likes else ''), ('comments', 'Comments', compact(a.avg_comments) if a.avg_comments else ''), ('shares', 'Shares', compact(a.avg_shares) if a.avg_shares else ''), ('saves', 'Saves', compact(a.avg_saves) if a.avg_saves else ''), ('engagement', 'Engagement', '%.1f' % a.engagement_rate + '%' if a.engagement_rate else ''), ('last', 'Last post', day(a.last_post_at) or '')] if x[0] in known]"/>
                     <td t-foreach="nums" t-as="x" t-attf-class="n#{'' if x[1] else ' is-nil'}#{' is-main' if x_first else ''}" t-att-data-label="x[0]" t-out="x[1] or '-'"/></tr></tbody></table></div>
             <p class="ia-quiet" t-if="accounts">Usual numbers for one post.<t t-if="total &gt; len(accounts)"> The first <t t-out="len(accounts)"/> of <t t-out="total"/>. <a t-att-href="more">Show more</a></t></p>
-            <div t-else="" class="ia-empty"><h3>Nothing here</h3><p>Accounts show up once creators have a profile link.</p></div>
+            <div t-else="" class="ia-empty"><h2>Nothing here</h2><p>Accounts show up once creators have a profile link.</p></div>
         </t>
     </template>
 
@@ -882,7 +883,7 @@
             <h1 class="ia-title">Creators</h1>
             <t t-call="ittify_kol.app_creator_tabs"><t t-set="sub">find</t></t>
             <p t-if="campaign" class="ia-lede">For <b t-out="campaign.name"/>.</p>
-            <div t-if="not any(ready.values())" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h3>Searching isn't connected yet</h3><p>TikHub finds people on TikTok, Instagram and XiaoHongShu.<t t-if="is_admin"> <a href="/app/settings">Add its key</a></t></p></div></div>
+            <div t-if="not any(ready.values())" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h2>Searching isn't connected yet</h2><p>TikHub finds people on TikTok, Instagram and XiaoHongShu.<t t-if="is_admin"> <a href="/app/settings">Add its key</a></t></p></div></div>
             <form t-else="" method="get" class="ia-filters tk-find">
                 <input t-if="campaign" type="hidden" name="campaign" t-att-value="campaign.id"/>
                 <div class="ia-chips"><label t-foreach="[p for p in names.items() if ready[p[0]] or p[0] == platform]" t-as="p"><input type="radio" name="platform" t-att-value="p[0]" t-att-checked="p[0] == platform or None"/><span t-out="p[1]"/></label></div>
@@ -900,7 +901,7 @@
                     <td class="ia-acts"><a t-if="r[1]" t-attf-href="/app/k/#{r[1][:1].id}">On file</a></td></tr></tbody></table>
                 <div class="ia-stickybar"><button class="kp-btn kp-btn-hot">Keep as prospects</button><span>Next you write to them: the words and their own link are ready on their page.</span></div>
             </form>
-            <div t-elif="words and not error" class="ia-empty"><h3>Nobody found</h3><p>Try fewer or simpler words, or another platform.</p></div>
+            <div t-elif="words and not error" class="ia-empty"><h2>Nobody found</h2><p>Try fewer or simpler words, or another platform.</p></div>
         </t>
     </template>
 </odoo>
