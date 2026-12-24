@@ -15,9 +15,10 @@ from odoo.http import request
 
 from odoo.addons.web.controllers.session import Session
 
-from ..models.guard import address, visitor
+from ..models.guard import FOUND, address, visitor
 from ..services import turnstile
 from ..services.roster_csv import ints
+from .excel import _Book
 from .home import InstaKolHome, home_for
 
 DOORS = {
@@ -58,7 +59,7 @@ class Doors(InstaKolHome):
         go = inside(redirect) if shared(redirect) else ""
         if request.session.uid:
             return request.redirect(go or home_for(request.session.uid))
-        return request.render("ittify_kol.door_choose", {"carry": f"?{urlencode({'redirect': go})}" if go else ""})
+        return request.render("ittify_kol.door_choose", {"closed": bool(kw.get("closed")), "carry": f"?{urlencode({'redirect': go})}" if go else ""})
 
     @http.route()
     def web_login(self, redirect=None, **kw):
@@ -183,6 +184,20 @@ class Doors(InstaKolHome):
                         user.sudo().write({"totp_secret": False, "kol_backup_codes": False})
                         log._note("two_step", "Switched off", user.login)
                         done = _("Two-step sign-in is off.")
+                    elif action == "copy":
+                        log._limit("downloads", 10, 3600, f"user{user.id}")
+                        log._note("export", "A copy of their own data", user.login)
+                        return self._my_copy(user)
+                    elif action == "close" and not user._is_internal():
+                        log._note("password", "Account closed" if not user.partner_id._open_ends() else "Asked to close the account", user.login)
+                        if user.partner_id._ask_to_leave():
+                            request.env.flush_all()
+                            request.session.logout(keep_db=True)
+                            return request.redirect("/login?" + urlencode({"closed": 1}))
+                        done = _("We'll close it by itself once %s is settled.", ", ".join(user.partner_id._open_ends()))
+                    elif action == "stay":
+                        user.partner_id.sudo().kol_closing = False
+                        done = _("Your account stays open.")
                     elif action == "codes" and user.totp_enabled:
                         codes = user._kol_new_backup_codes()
                         log._note("two_step", "New backup codes", user.login)
@@ -194,9 +209,21 @@ class Doors(InstaKolHome):
                     error = exc.args[0]
         seen = log.search([("who", "=", user.login), ("kind", "in", ("sign_in", "sign_in_failed", "locked", "password", "two_step"))], limit=8)
         return request.render("ittify_kol.account", {
-            "user": user, "door": user._kol_door(), "error": error, "done": done, "home": home_for(user.id), "seen": seen,
+            "user": user, "door": user._kol_door(), "error": error, "done": done, "home": home_for(user.id), "seen": seen, "waits": [] if user._is_internal() else user.partner_id._open_ends(), "tried": action,
             "mcp_url": request.httprequest.url_root + "mcp", "grants": request.env["kol.mcp.grant"].sudo().search([("user_id", "=", user.id)]),
             "new_key": request.session.pop("kol_new_key", "")})
+
+    @staticmethod
+    def _my_copy(user):
+        """An Excel file with everything we keep about this person."""
+        x = _Book()
+        for title, heads, rows in user.partner_id._my_copy(user):
+            sheet = x.book.add_worksheet(title)
+            x.table(sheet, 0, [(head, 34 if len(heads) < 3 else 22) for head in heads])
+            for i, row in enumerate(rows, 1):
+                for col, value in enumerate(row):
+                    sheet.write(i, col, "" if value is None or value is False else value, x.cell)
+        return x.response("InstaKOL, my data.xlsx")
 
     @http.route("/account/apps", type="http", auth="user", methods=["POST"], sitemap=False)
     def apps(self, action="", name="", password="", write="", **kw):
@@ -242,7 +269,7 @@ class Doors(InstaKolHome):
 
     @http.route("/robots.txt", type="http", auth="none", sitemap=False)
     def robots(self, **kw):
-        open_pages = "".join(f"Allow: {p}$\n" for p in ("/brand", "/join", "/brand/terms"))
+        open_pages = "".join(f"Allow: {p}$\n" for p in FOUND)
         return request.make_response("User-agent: *\n" + open_pages + "Disallow: /\n", [("Content-Type", "text/plain")])
 
 

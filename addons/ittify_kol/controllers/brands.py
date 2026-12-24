@@ -63,7 +63,7 @@ class Brands(StaffApp):
         return self._render("ittify_kol.app_brand", "brands", brand.name, {
             "row": self._brand_rows(brand)[0], "b": brand, "people": people, "whatsapp": f"https://wa.me/{phone}" if phone else "",
             "campaigns": env["kol.campaign"].search([("client_id.commercial_partner_id", "=", brand.id)], order="id desc", limit=60),
-            "link": request.session.pop("kol_new_link", None)})
+            "waits": [] if brand.kol_closed_on else brand._open_ends(), "agreements": env["kol.agreement"].search([("partner_id.commercial_partner_id", "=", brand.id)], limit=60), "link": request.session.pop("kol_new_link", None)})
 
     @http.route("/app/brands/<int:brand_id>/do", type="http", auth="user", methods=["POST"])
     @guard()
@@ -80,6 +80,12 @@ class Brands(StaffApp):
             if verb == "note":
                 brand.write({"kol_brand_note": note.strip()[:4000] or False, "kol_brand_seen": True})
                 return _("Note saved.")
+            if verb == "forget":
+                if not request.env.user.has_group(MANAGER):
+                    raise UserError(_("Only a campaign manager can do that."))
+                request.env["kol.security.event"].sudo()._note("private", f"Closed the account of {brand.name}", request.env.user.login)
+                brand.sudo()._leave()
+                return _("Closed. What the law asks for stays, the rest is deleted.")
             if verb == "link":
                 user = request.env["res.users"].sudo().search([("partner_id.commercial_partner_id", "=", brand.id), ("share", "=", True), ("id", "in", ints([target]))])
                 return self._new_password_link(user)
@@ -104,17 +110,18 @@ class Brands(StaffApp):
         env["kol.security.event"].sudo()._note("export", f"Sales {first:%Y-%m}: {len(rows)} payments", env.user.login)
         x = _Book()
         sheet = x.book.add_worksheet(f"{first:%Y-%m}")
-        x.table(sheet, 0, [("Paid on", 13), ("Campaign", 14), ("Name", 28), ("Company", 28), ("Registration or TIN", 20), ("Address", 34), ("Email", 26), ("Paid (RM)", 13), ("Refunded (RM)", 13),
-                           ("Kept (RM)", 13), ("Creator fees (RM)", 15), ("Margin (RM)", 13), ("Stripe payment", 30), ("Status", 14)])
+        x.table(sheet, 0, [("Paid on", 13), ("Campaign", 14), ("Name", 28), ("Company", 28), ("Registration number", 20), ("TIN", 18), ("SST number", 18), ("Address", 34), ("Email", 26), ("Phone", 16), ("Paid (RM)", 13), ("Refunded (RM)", 13),
+                           ("Kept (RM)", 13), ("Service tax in it (RM)", 15), ("Sales (RM)", 13), ("Creator fees (RM)", 15), ("Margin (RM)", 13), ("Stripe payment", 30), ("Status", 14)])
         for n, (c, p) in enumerate(rows, 1):
             brand, kept = c.client_id.commercial_partner_id, p["paid"] - p["back"]
-            values = [(pytz.utc.localize(p["on"]).astimezone(zone).date(), x.date), (c.code, x.cell), (f"{c.name}: {p['what']}" if p["what"] else c.name, x.cell), (brand.name, x.cell), (brand.vat or "", x.text), (brand.street or "", x.cell), (c.client_id.email or brand.email or "", x.cell),
-                      (p["paid"], x.money), (p["back"], x.money), (kept, x.money), (p["fees"], x.money), (kept - p["fees"], x.money),
+            sales = round(c._without_tax(kept), 2)
+            values = [(pytz.utc.localize(p["on"]).astimezone(zone).date(), x.date), (c.code, x.cell), (f"{c.name}: {p['what']}" if p["what"] else c.name, x.cell), (brand.name, x.cell), (brand.vat or "", x.text), (brand.kol_tin or "", x.text), (brand.kol_sst or "", x.text), (brand.street or "", x.cell), (c.client_id.email or brand.email or "", x.cell), (brand.phone or c.client_id.phone or "", x.text),
+                      (p["paid"], x.money), (p["back"], x.money), (kept, x.money), (kept - sales, x.money), (sales, x.money), (p["fees"], x.money), (sales - p["fees"], x.money),
                       (p["intent"], x.text), (dict(c._fields["state"].selection).get(c.state), x.cell)]
             for col, (value, look) in enumerate(values):
                 sheet.write(n, col, value, look)
         if rows:
-            for col in range(7, 12):
-                letter = "ABCDEFGHIJKLMN"[col]
+            for col in range(10, 17):
+                letter = "ABCDEFGHIJKLMNOPQRS"[col]
                 sheet.write_formula(len(rows) + 1, col, f"=SUM({letter}2:{letter}{len(rows) + 1})", x.total)
         return x.response(f"InstaKOL sales {first:%Y-%m}.xlsx")

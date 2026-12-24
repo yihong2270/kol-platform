@@ -61,6 +61,7 @@ class KolSetup(models.AbstractModel):
         self._setup_words()
         self._setup_security()
         self.env["kol.campaign"]._give_stages()
+        self.env["kol.booking"]._new_pay_days()
         # Logins come from an invite or the brand sign-up page, never from Odoo's own open sign-up form.
         self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2b")
         return True

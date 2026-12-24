@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What people agree to, in plain words: brands, creators, and what happens with everybody's information. English, Malay and Chinese (i18n/): the law asks for the
+     privacy notice in Malay and English. A lawyer should read these before the first payment. Whoever agrees keeps the version of that day (kol.terms). -->
+<odoo>
+    <template id="terms_brand" name="Terms for brands">
+        <h1 class="kb-title">Terms for brands</h1>
+        <p>InstaKOL is run by <t t-out="contact['legal']"/><t t-if="contact['reg']"> (<t t-out="contact['reg']"/>)</t> in Malaysia. This is what you agree to when you buy a campaign.</p>
+        <h2>Buying a campaign</h2>
+        <ul>
+            <li>The plan shows each creator's price and the total. That total is what you pay<t t-if="tax">, service tax included</t>.</li>
+            <li>Views in a plan are estimates from each creator's usual views. They are not a promise.</li>
+            <li>After you pay, each creator has <t t-out="offer_hours"/> hours to accept.</li>
+            <li>If a creator says no or doesn't answer, we offer their share to the next best creator who fits. What we can't place is refunded.</li>
+            <li>You can cancel by yourself and get everything back until the first creator accepts. After that, write to us: jobs that haven't been posted can still be stopped.</li>
+            <li>If a creator doesn't post by <t t-out="grace"/> days after the last day of a stage, their share for it goes back to you. If only some of the posts came, you pay for those.</li>
+            <li>A stage that hasn't started can move by up to a week if everyone booked for it agrees. Taking it out refunds it, unless someone already made a draft. Adding a stage is a new payment.</li>
+            <li>Refunds go to the card or bank you paid with. Banks can take a few working days.</li>
+        </ul>
+        <h2>The posts</h2>
+        <ul>
+            <li>If you ask to see drafts, you have three days to say yes or ask for one change. No answer counts as yes.</li>
+            <li>Creators follow your brief in their own style and mark the post as a paid partnership.</li>
+            <li>Posts stay on the creator's account. You may only run one as an ad when you asked for it in your brief, for as long as it says there, from the day the creator gives you the code. If a creator's account can't do it, you get that part of the price back.</li>
+            <li>You are responsible for the claims in your brief. We may refuse a product that is illegal or that a platform doesn't allow.</li>
+        </ul>
+        <h2>Creators' details</h2>
+        <ul>
+            <li>If creators need the product, you send it. You see their address and phone number only after they accept, for sending it and nothing else.</li>
+            <li>Talk to creators in InstaKOL. Phone numbers, emails and prices are taken out of messages, so nobody has to settle anything outside.</li>
+        </ul>
+        <h2>Results</h2>
+        <ul>
+            <li>We read public numbers from the platforms and ask creators for the private ones on the day you chose, counted from each post.</li>
+            <li>We pay the creators, stage by stage, after their results are checked.</li>
+        </ul>
+        <h2>Your own creators</h2>
+        <ul>
+            <li>When you upload a list, we keep the public profile links and follow their public numbers. The file itself is deleted once you've checked it.</li>
+            <li>Names, fees, contacts, tags and notes you give us stay with your company. We don't show them to other companies or use them to price anything.</li>
+            <li>We write to someone on your list only when you press invite. Upload people you have a real working reason to keep.</li>
+            <li>In campaigns with your own creators you agree the fee and pay them yourself. InstaKOL isn't part of that payment.</li>
+        </ul>
+    </template>
+
+    <template id="terms_creator" name="Terms for creators">
+        <h1 class="kb-title">Terms for creators</h1>
+        <p>InstaKOL is run by <t t-out="contact['legal']"/><t t-if="contact['reg']"> (<t t-out="contact['reg']"/>)</t> in Malaysia. This is what we agree on when you take a job here.</p>
+        <h2>Taking a job</h2>
+        <ul>
+            <li>An offer says what to make, when, and what you get. You can always say no.</li>
+            <li>Your yes makes it an agreement. Your copy is on the job's page.</li>
+            <li>You are 18 or older, and the accounts you add are yours.</li>
+            <li>Can't do it after all? Hand it back on the job's page as early as you can.</li>
+            <li>If the brand stops the campaign before you've posted, the job ends and nothing is owed. What you have posted is still paid.</li>
+        </ul>
+        <h2>Your posts</h2>
+        <ul>
+            <li>Make the post yourself, in your own style, and follow the brief.</li>
+            <li>Mark it as a paid partnership in the app. It has to be clear that it's sponsored.</li>
+            <li>Only say what's true. Claims about health, money or results have to come from the brief.</li>
+            <li>If the brand wants a draft, it can ask for one change. No answer within three days counts as yes.</li>
+            <li>Leave the post up until its results are approved, and for as long as the brand may run it as an ad.</li>
+            <li>Never buy followers, views or likes. Posts with bought numbers aren't paid.</li>
+        </ul>
+        <h2>As an ad</h2>
+        <ul>
+            <li>A brand may only run your post as an ad when the offer says so, for the days it says, counted from the day you give the code.</li>
+            <li>It may not use your face, voice or post anywhere else without asking you.</li>
+        </ul>
+        <h2>Results</h2>
+        <ul>
+            <li>On the day the job says, you send a screenshot of the post's insights. It has to be real and complete.</li>
+            <li>We compare it with the public numbers. If something doesn't fit, a person on our team looks at it.</li>
+        </ul>
+        <h2>Getting paid</h2>
+        <ul>
+            <li>Your fee is fixed when you say yes. We pay it to a bank account in your own name within 30 days of your results being approved, or 60 when the offer says so<t t-if="pay_days">, on a pay day: day <t t-out="' / '.join(str(d) for d in pay_days)"/> of the month.</t><t t-else="">.</t></li>
+            <li>Without a post by <t t-out="grace"/> days after the last day, that part isn't paid. If only some of the posts came, you're paid for those.</li>
+            <li>What you earn is income: declare it for your tax. We may issue a self-billed e-invoice for it.</li>
+            <li>A company that invited you to its own campaign pays you itself. InstaKOL isn't part of that payment.</li>
+        </ul>
+        <h2>Fair play</h2>
+        <ul>
+            <li>Talk to the brand in InstaKOL, so there's a record if something goes wrong. Phone numbers, emails and prices are taken out of messages.</li>
+            <li>We may close an account that isn't real, or that keeps missing jobs.</li>
+        </ul>
+    </template>
+
+    <template id="terms_privacy" name="Privacy notice">
+        <h1 class="kb-title">Privacy notice</h1>
+        <p>This is what <t t-out="contact['legal']"/><t t-if="contact['reg']"> (<t t-out="contact['reg']"/>)</t>, who runs InstaKOL, does with information about you, under Malaysia's Personal Data Protection Act 2010.</p>
+        <h2>What we keep</h2>
+        <ul>
+            <li>Brands: your name, company, email, phone, tax number, briefs, campaigns and payments. Stripe handles your card. We never see or store its number.</li>
+            <li>Creators: your name, email, phone, profile links, prices, posts and results, drafts, IC number, bank account, and a delivery address when a brand sends you something.</li>
+            <li>Everybody: messages you send here, what you agreed to, and when and from which address you signed in.</li>
+            <li>Public profiles: name, followers and numbers of posts that anyone can see on TikTok, Instagram, YouTube, Facebook and XiaoHongShu, also of people who haven't joined, when a company tracks them or we look for creators.</li>
+        </ul>
+        <p>Most of it comes from you. Some comes from public profiles, or from a company that has you on its list.</p>
+        <h2>What it's for</h2>
+        <ul>
+            <li>To match creators and brands, run campaigns, measure posts and send you messages about them.</li>
+            <li>To pay creators, take payments from brands, and keep the books the law asks for.</li>
+            <li>To keep accounts safe and stop misuse.</li>
+        </ul>
+        <p>You don't have to give us any of it. But without an email there is no login, and without an IC number and bank account we can't pay you.</p>
+        <h2>Who sees it</h2>
+        <ul>
+            <li>A brand sees a creator's name, public profile and results once the creator accepts, and an address and phone number when it sends something. Never an IC number, bank account or fee.</li>
+            <li>A creator sees a brand's name, product and brief. Never its contact details or what it paid.</li>
+            <li>On our team, only campaign managers can open IC numbers and bank accounts, and every time is logged. Our finance team gets a list to pay from.</li>
+            <li>Services that work for us, each only for its own part: Railway (hosting, Singapore), Stripe (payments), Anthropic's Claude (reads briefs, uploaded lists and screenshots), Brevo (email), Meta (WhatsApp messages), TikHub (public numbers) and Cloudflare (protection). They may keep it outside Malaysia.</li>
+            <li>Authorities, when the law says we must.</li>
+        </ul>
+        <p>We don't sell information about you.</p>
+        <h2>How long</h2>
+        <ul>
+            <li>Drafts: a month after the stage they were for. Delivery addresses: six weeks after the campaign.</li>
+            <li>When and from where you signed in: six months.</li>
+            <li>Payments and what you agreed to: seven years, for the tax authorities.</li>
+            <li>Everything else: until you close your account.</li>
+        </ul>
+        <h2>If you sign in with TikTok, Instagram or YouTube</h2>
+        <p>We read your profile and the numbers of your posts, and nothing else. We never post. Disconnect at any time in your profile, and we delete the key.</p>
+        <h2>What you can ask</h2>
+        <ul>
+            <li>See, correct or get a copy of what we keep, stop messages you don't need, or close your account and have your details deleted. Most of it you can do by yourself under Password and security.</li>
+            <li>If a company tracks your public profile and you don't want that, tell us and we stop.</li>
+            <li>Write to <t t-if="contact['email']" t-out="contact['email']"/><t t-else="">us</t><t t-if="contact['address']">, <t t-out="contact['address']"/></t>. We answer within 21 days.</li>
+        </ul>
+        <p>This notice is in English, Malay and Chinese. If they differ, the English one counts.</p>
+    </template>
+
+    <template id="terms_page" name="Terms: the page around them">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title" t-value="title"/><t t-set="page_class" t-value="'is-plain'"/><t t-set="page_about" t-value="about"/>
+            <div class="kb-docs"><nav aria-label="Terms"><a t-foreach="docs" t-as="d" t-att-href="d[1]" t-att-aria-current="'page' if d[0] == kind else None" t-out="d[2]"/></nav>
+                <div class="kj-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="?lang=#{language[0]}" t-att-aria-current="'true' if language[0] == page_lang else None" t-out="language[1]"/></div></div>
+            <article class="kb-read"><p t-if="old" class="kp-flash kp-flash-warn">This is the version of <t t-out="old"/>. <a t-att-href="now">See the one of today</a></p><t t-out="body"/></article>
+        </t>
+    </template>
+
+    <!-- ============================================================ agreements -->
+    <template id="agreement_rows" name="Agreement: its lines">
+        <dl class="kx-rows"><div t-foreach="rows" t-as="row"><dt t-out="row[0]"/><dd class="kp-lines" t-out="row[1]"/></div></dl>
+    </template>
+
+    <template id="portal_agreement" name="KOL portal: an agreement">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Your agreement</t>
+            <a class="kp-back" t-att-href="back" t-out="a.title"/>
+            <h1 class="kp-title">Your agreement</h1>
+            <p class="kp-sub"><t t-out="a.name"/>, <t t-out="day(a.signed_at, 'd MMM y')"/></p>
+            <t t-call="ittify_kol.agreement_rows"><t t-set="rows" t-value="a.rows"/></t>
+            <p class="kp-hint">Agreed by <t t-out="a.who"/> on <t t-out="when"/><t t-if="a.terms_ids">, with the <t t-foreach="a.terms_ids" t-as="t"><a t-attf-href="/terms/#{t.id}" target="_blank">terms for creators</a></t> of that day</t>.</p>
+            <p class="kx-do"><button type="button" class="kp-btn kp-btn-quiet" data-print="1" hidden="hidden">Print or save as PDF</button></p>
+        </t>
+    </template>
+
+    <template id="brand_agreement" name="Brand channel: an agreement">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Agreement</t><t t-set="tab">home</t>
+            <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/>
+            <h1 class="kb-title"><t t-if="a.kind == 'order'">What you agreed to</t><t t-else="">What <t t-out="a.partner_id.name"/> agreed to</t></h1>
+            <p class="kb-sub"><t t-out="a.name"/>, <t t-out="when"/></p>
+            <t t-call="ittify_kol.agreement_rows"/>
+            <p class="kp-hint"><t t-if="a.kind == 'order'">Agreed by <t t-out="a.who"/></t><t t-else="">Agreed by <t t-out="a.partner_id.name"/> in InstaKOL</t><t t-if="a.kind == 'order' and a.terms_ids">, with the <t t-foreach="a.terms_ids" t-as="t"><a t-attf-href="/terms/#{t.id}" target="_blank" t-out="{'brand': 'terms', 'privacy': 'privacy notice'}.get(t.kind)"/><t t-if="not t_last"> and </t></t> of that day</t>.</p>
+            <p class="kx-do"><button type="button" class="kp-btn kp-btn-quiet" data-print="1" hidden="hidden">Print or save as PDF</button></p>
+        </t>
+    </template>
+
+    <template id="brand_agreements" name="Brand channel: the agreements of a campaign">
+        <details t-if="agreements" class="kb-fold"><summary>Agreements<small>What you and each creator said yes to</small></summary>
+            <ul class="kx-list"><li t-foreach="agreements" t-as="a"><a t-attf-href="/brand/c/#{campaign.id}/agreement/#{a.id}"><t t-if="a.kind == 'order'">Your order</t><t t-else="" t-out="a.partner_id.name"/></a><small><t t-if="a.kind == 'dates'">New dates, </t><t t-out="day(a.signed_at, 'd MMM y')"/></small></li></ul></details>
+    </template>
+
+    <template id="app_agreements" name="Staff app: a list of agreements">
+        <ul class="kx-list"><li t-foreach="agreements" t-as="a"><span><a t-attf-href="/app/agreement/#{a.id}"><t t-if="c" t-out="a.partner_id.name"/><t t-else="" t-out="a.title"/></a> <small t-out="{'join': 'signed up', 'yes': 'said yes', 'dates': 'new dates', 'order': 'paid'}.get(a.kind)"/></span><small t-out="day(a.signed_at)"/></li></ul>
+    </template>
+
+    <template id="app_agreement" name="Staff app: an agreement">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" t-att-href="back" t-out="a.title"/>
+            <h1 class="ia-title" t-out="a.name"/>
+            <p class="ia-sub"><t t-out="a.partner_id.name"/>: <t t-out="kinds.get(a.kind).lower()"/></p>
+            <t t-call="ittify_kol.agreement_rows"><t t-set="rows" t-value="a.english or a.rows"/></t>
+            <p class="ia-quiet">Agreed by <t t-out="a.who"/> on <t t-out="when"/><t t-if="a.ip">, from <t t-out="a.ip"/></t>.<t t-if="a.terms_ids"> With the <t t-foreach="a.terms_ids" t-as="t"><a t-attf-href="/terms/#{t.id}" target="_blank" t-out="docs.get(t.kind).lower()"/><t t-if="not t_last"> and </t></t> of that day.</t></p>
+            <p class="ia-quiet">Fingerprint: <span class="kx-print" t-out="a.digest"/></p>
+            <details t-if="a.english" class="kb-fold ia-plus"><summary>As they saw it<small t-out="a.lang"/></summary><t t-call="ittify_kol.agreement_rows"><t t-set="rows" t-value="a.rows"/></t></details>
+        </t>
+    </template>
+</odoo>

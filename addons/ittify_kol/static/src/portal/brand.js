@@ -26,10 +26,10 @@
                 line(`The smallest budget is ${split.dataset.symbol} ${minimum.toLocaleString("en-MY")}.`);
                 return;
             }
-            const codes = Array.from(form.querySelectorAll("[name=platform]:checked")).map((c) => c.dataset.code).join(",");
+            const codes = Array.from(form.querySelectorAll("[name=platform]:checked")).map((c) => c.dataset.code).join(","), ads = form.querySelector("[name=ads]:checked");
             let data;
             try {
-                data = await (await fetch(`/brand/estimate?budget=${value}&platforms=${codes}`)).json();
+                data = await (await fetch(`/brand/estimate?budget=${value}&platforms=${codes}&ads=${ads ? ads.value : ""}`)).json();
             } catch { return; }
             if (ticket !== last) { return; }
             split.hidden = !data.open && !codes;
@@ -54,7 +54,7 @@
 
         budget.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(refresh, 220); });
         budget.addEventListener("blur", () => { if (amount()) { budget.value = amount().toLocaleString("en-MY", { maximumFractionDigits: 0 }); } });
-        form.addEventListener("change", (ev) => { if (ev.target.name === "platform") { refresh(); } });
+        form.addEventListener("change", (ev) => { if (ev.target.name === "platform" || ev.target.name === "ads") { refresh(); } });
     });
 
     // Building a plan takes a while: say what is happening.
@@ -201,6 +201,9 @@
         form.classList.add("is-stepping");
         show(from);
     });
+
+    // Printing needs a script, so its button only shows with one.
+    document.querySelectorAll("[data-print]").forEach((button) => { button.hidden = false; button.addEventListener("click", () => print()); });
 
     // The last day can't be before the first.
     const start = document.getElementById("n-start"), end = document.getElementById("n-end");

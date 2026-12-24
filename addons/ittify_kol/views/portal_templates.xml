@@ -20,7 +20,7 @@
             <p t-if="flash_error" class="kp-flash kp-flash-bad" role="alert" t-out="flash_error"/>
             <t t-out="0"/>
         </main>
-        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/my/kol*"},{"not":{"href_matches":"/my/kol/lang/*"}},{"not":{"href_matches":"/my/kol/connect/*"}}]},"eagerness":"moderate"}]}</script>
+        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/my/kol*"},{"not":{"href_matches":"/my/kol/lang/*"}},{"not":{"href_matches":"/my/kol/connect/*"}},{"not":{"href_matches":"/*/talk"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/portal.js?v=#{static_v}"/>
     </body>
 </html>
@@ -79,6 +79,7 @@
         <t t-elif="booking.state == 'approved' and booking._draft_now() in ('none', 'change')">Draft needed</t>
         <t t-elif="booking.state == 'approved' and booking.stage_id and not booking.stage_id._begun()">Post from <t t-out="day(booking._from(), 'd MMM')"/></t>
         <t t-elif="booking.state == 'approved'">Waiting for your post</t>
+        <t t-elif="booking.state == 'posted' and booking.post_ids.filtered(lambda p: p._wants_code())">Ad code needed</t>
         <t t-elif="booking.state == 'posted'">Posted</t>
         <t t-elif="booking.state == 'insights_due' and not booking.post_ids">Post link needed</t>
         <t t-elif="booking.state == 'insights_due'">Insights needed</t>
@@ -139,7 +140,8 @@
                     <a t-foreach="todos[1:]" t-as="todo" class="kp-row" t-att-href="todo['url']">
                         <span class="kp-row-main">
                             <strong t-out="todo['title']"/>
-                            <small t-if="todo['booking']" t-out="todo['booking'].campaign_id.name"/>
+                            <small t-if="todo.get('pay')"><t t-out="todo['booking'].campaign_id.client_id.commercial_partner_id.name"/>, <t t-out="money(todo['pay'])"/></small>
+                            <small t-elif="todo['booking']" t-out="todo['booking'].campaign_id.name"/>
                         </span>
                         <span class="kp-row-side">
                             <span t-if="todo['kind'] in ('insights', 'draft', 'post') and todo['due']"
@@ -211,6 +213,8 @@
                 <span class="kp-deal-fee" t-out="money(sum(jobs.mapped('agreed_fee')))"/>
                 <span class="kp-deal-for" t-if="len(jobs) == 1 and jobs.deliverables">for <t t-out="jobs._you_make()"/></span><span class="kp-deal-for" t-elif="len(jobs) &gt; 1">for <t t-out="len(jobs)"/> stages</span>
             </div>
+            <p t-if="jobs and not practice and (talk['open'] or talk['any'])" class="kx-said"><a t-attf-class="kx-to #{'is-new' if talk['new'] else ''}" t-attf-href="/my/kol/booking/#{booking.id}/talk#last"><t t-if="talk['new']">New message from <t t-out="talk['who']"/></t><t t-elif="talk['any']">Messages with <t t-out="talk['who']"/></t><t t-else="">Message <t t-out="talk['who']"/></t></a></p>
+            <p t-if="agreements" class="kx-said">Your agreement: <t t-foreach="agreements" t-as="a"><a t-attf-href="/my/kol/agreement/#{a.id}"><t t-out="day(a.signed_at, 'd MMM')"/><t t-if="a.kind == 'dates'"> (new dates)</t></a><t t-if="not a_last">, </t></t></p>
 
             <section t-if="offer" id="offer" class="kp-next is-soon">
                 <t t-set="first" t-value="offer[0]"/>
@@ -226,7 +230,8 @@
                 <ol t-if="len(offer) &gt; 1" class="kp-parts"><li t-foreach="offer" t-as="job"><b t-out="job.stage_id.name"/><span><t t-out="job._you_make()"/>, <t t-if="job._from() == job._by()"><t t-out="day(job._from(), 'd MMM')"/></t><t t-else=""><t t-out="day(job._from(), 'd MMM')"/> to <t t-out="day(job._by(), 'd MMM')"/></t><t t-if="job.stage_id.draft">. Draft by <t t-out="day(job._draft_due(), 'd MMM')"/></t></span><em t-out="money(job.proposed_rate)"/></li></ol>
                 <dl class="kp-facts">
                     <div t-if="first.is_own"><dt>Who pays</dt><dd><t t-out="who"/><p>Directly, not through InstaKOL</p></dd></div>
-                    <div t-elif="first.payment_due_date"><dt>In your bank by</dt><dd><t t-out="day(first.payment_due_date)"/><p t-if="len(offer) == 1">Once your results are approved</p><p t-else="">For the first part, and by <t t-out="day(max(offer.mapped('payment_due_date')))"/> for the last. Each once its results are approved</p></dd></div>
+                    <div t-elif="first.payment_due_date"><dt>Pay day</dt><dd><t t-out="day(first.payment_due_date)"/><p t-if="len(offer) == 1">Once your results are approved</p><p t-else="">For the first part, and <t t-out="day(max(offer.mapped('payment_due_date')))"/> for the last. Each once its results are approved</p></dd></div>
+                    <div t-if="offer.filtered(lambda b: b._for_ads())"><dt>As an ad</dt><dd><t t-out="campaign.ad_days"/> days<p>They may run your post as an ad. You give them a code once it's up<t t-if="sum(offer.mapped('ad_fee'))">, and <t t-out="money(sum(offer.mapped('ad_fee')))"/> of your fee is for that</t></p></dd></div>
                     <div t-if="first.offer_deadline"><dt>Answer by</dt><dd><t t-out="day(first.offer_deadline)"/><p t-if="not first.is_own">After that it goes to another creator</p></dd></div>
                 </dl>
                 <div class="kp-next-note"><t t-call="ittify_kol.portal_brief"/><t t-foreach="offer.filtered(lambda b: b.stage_id.words)" t-as="job"><p><b t-out="job.stage_id.name"/></p><p class="kp-lines" t-out="job.stage_id.words"/></t></div>
@@ -236,12 +241,26 @@
                         <textarea id="kp-ship" name="ship_to" rows="3" maxlength="600" autocomplete="street-address" placeholder="Name, street, postcode, city, state"><t t-out="partner.kol_ship_to or ''"/></textarea>
                         <small>Only <t t-out="who"/> sees this, and only if you accept.</small></div>
                     <button class="kp-btn kp-btn-hot" type="submit" name="answer" value="accept"><t t-if="len(offer) == 1 and jobs">Accept it</t><t t-elif="len(offer) == 1">Accept the job</t><t t-else="">Accept all <t t-out="len(offer)"/> stages</t></button>
+                    <p class="kx-terms">Your yes makes it an agreement, with the <a href="/creator/terms" target="_blank">terms for creators</a>.</p>
                     <details class="kp-decline">
                         <summary>Decline</summary>
                         <input name="reason" placeholder="Optional: why not (dates, fit, fee)" maxlength="200"/>
                         <button class="kp-btn kp-btn-quiet" type="submit" name="answer" value="decline">Decline this offer</button>
                     </details>
                 </form>
+            </section>
+
+            <t t-set="unsaid" t-value="jobs.filtered(lambda b: b.yes_wanted and b.state in ('approved', 'posted', 'insights_due'))"/>
+            <section t-if="unsaid and not offer" id="yes" class="kp-next is-soon"><t t-set="one" t-value="unsaid[0]"/>
+                <h2>Is this what we agreed?</h2>
+                <dl class="kp-facts">
+                    <div class="is-big"><dt>You get</dt><dd t-out="money(sum(unsaid.mapped('agreed_fee')))"/></div>
+                    <div t-foreach="unsaid" t-as="job"><dt><t t-if="len(unsaid) &gt; 1 and job.stage_id" t-out="job.stage_id.name"/><t t-else="">You make</t></dt><dd t-out="job._you_make()"/></div>
+                    <div t-if="one._from()"><dt>You post</dt><dd><t t-out="day(min(unsaid.mapped(lambda b: b._from())))"/> to <t t-out="day(max(unsaid.mapped(lambda b: b._by())))"/></dd></div>
+                    <div t-if="one.payment_due_date"><dt>Pay day</dt><dd><t t-out="day(one.payment_due_date)"/><p>Once your results are approved</p></dd></div>
+                </dl>
+                <form method="post" t-attf-action="/my/kol/booking/#{one.id}/confirm" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn kp-btn-hot" type="submit">Yes, I'll do it</button>
+                    <p class="kx-terms">Your yes makes it an agreement, with the <a href="/creator/terms" target="_blank">terms for creators</a>.</p></form>
             </section>
 
             <section t-foreach="jobs.filtered(lambda b: b.move_ok == 'ask' and b.stage_id.move_to)" t-as="job" class="kp-next is-soon"><t t-set="s" t-value="job.stage_id"/>
@@ -344,6 +363,18 @@
             <p t-if="last_day" class="kp-late">The campaign is over. Add your link by <t t-out="day(last_day)"/>, or the job closes without payment.</p>
         </li>
 
+        <t t-set="to_run" t-value="job.post_ids.filtered(lambda p: p._ad_makes() or p.ad_code)"/><t t-set="no_code" t-value="to_run.filtered(lambda p: p._wants_code())"/>
+        <li t-if="job._for_ads() or to_run" t-attf-id="ads#{job.id}" t-att-class="'is-now' if no_code else 'is-done' if to_run and not job._missing() else ''">
+            <h2>Ad code</h2>
+            <p t-if="job._for_ads() and not to_run"><t t-out="who"/> may run your post as an ad for <t t-out="campaign.ad_days"/> days. Once it's up, you give them a code for it here.</p>
+            <t t-foreach="to_run" t-as="post" t-call="ittify_kol.portal_ad"/>
+            <details t-if="no_code" class="kp-decline"><summary>My account can't do this</summary>
+                <form class="kp-form" method="post" t-attf-action="/my/kol/booking/#{job.id}/ads"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <p t-if="job.ad_fee" class="kp-hint">Then <t t-out="money(job.ad_fee * len(no_code) / max(job.posts_expected, 1))"/> comes off your fee, because that part was for the ad.</p>
+                    <input name="reason" type="text" required="required" maxlength="200" placeholder="What does the app say?" aria-label="What does the app say?"/>
+                    <button class="kp-btn kp-btn-quiet" name="action" value="cant">It can't run as an ad</button></form></details>
+        </li>
+
         <li t-att-id="'insights' if alone else None" t-att-class="'is-done' if step &gt; 2 else ('is-now' if step == 2 and job.state == 'insights_due' else '')">
             <h2>Insights</h2>
             <t t-if="job.stage_id">
@@ -429,10 +460,10 @@
                 <b t-out="money(job.agreed_fee)"/> paid<t t-if="job.paid_on"> on <t t-out="day(job.paid_on)"/></t>.<t t-if="job.payout_id"> Reference <t t-out="job.sudo()._payout_ref()"/>.</t>
             </p>
             <p t-elif="job.state in ('insights_ok', 'billed')">
-                <b t-out="money(job.agreed_fee)"/> will reach your account by <b t-out="day(job.payment_due_date)"/>.
+                We pay you <b t-out="money(job.agreed_fee)"/> on <b t-out="day(job._paid_on())"/>.
             </p>
             <p t-elif="job.payment_due_date">
-                <t t-out="money(job.agreed_fee)"/>, paid by <t t-out="day(job.payment_due_date)"/> once your insights are approved.
+                <t t-out="money(job.agreed_fee)"/> on <t t-out="day(job._paid_on())"/>, once your insights are approved.
             </p>
             <p t-else="">
                 <t t-out="money(job.agreed_fee)"/>, paid within <t t-out="campaign.payment_term_days"/> days of the campaign ending, once your insights are approved.
@@ -460,6 +491,21 @@
             <p class="kp-hint" data-kp-link-hint=""><t t-if="job.stage_id.make == 'story'">Do it while the Story is still up: tap the three dots, then Copy link.</t><t t-else="">Use the Share button on the post, then Copy link.</t></p>
             <button class="kp-btn" type="submit">Save link</button>
         </form>
+    </template>
+
+    <!-- The code a brand needs to run one post as an ad, and where the app keeps it. -->
+    <template id="portal_ad" name="KOL portal: the code for an ad">
+        <div class="kp-insight"><h3 t-if="len(to_run) &gt; 1"><span t-attf-class="kp-plat is-#{post.platform}" t-out="platforms.get(post.platform)"/> <t t-out="post._kind()"/>, <t t-out="day(post.posted_on, 'd MMM')"/></h3>
+            <p t-if="post.ad_code">Given on <t t-out="day(post.ad_on, 'd MMM')"/>. <t t-out="who"/> may run it until <t t-out="day(post.ad_until, 'd MMM')"/>.</p>
+            <t t-else=""><p><t t-out="who"/> may run it as an ad for <t t-out="campaign.ad_days"/> days, and needs a code from the app.</p>
+                <ol t-if="post.platform == 'tiktok'" class="kp-how"><li>Open the video in TikTok and tap the three dots.</li><li>Tap Ad settings and switch on Ad authorization.</li><li>Generate a code for <t t-out="campaign.ad_days"/> days and copy it.</li></ol>
+                <ol t-elif="post.platform == 'instagram'" class="kp-how"><li>Open the post in Instagram and tap the three dots.</li><li>Tap Partnership label &amp; ads.</li><li>Switch on Get partnership ad code and copy the code.</li></ol>
+                <ol t-elif="post.platform == 'facebook'" class="kp-how"><li>Open the post in the Facebook app and tap the three dots.</li><li>Switch on Get partnership ad code and copy the code.</li></ol>
+                <ol t-elif="post.platform == 'youtube'" class="kp-how"><li>They send a request for your video from Google Ads, and YouTube emails you.</li><li>Open it and say yes in YouTube Studio.</li></ol>
+                <ol t-else="" class="kp-how"><li>Make a cooperation code (合作码) for this note in XiaoHongShu.</li><li>Copy it.</li></ol>
+                <form class="kp-form kp-linkform" method="post" t-attf-action="/my/kol/booking/#{job.id}/ads"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="post_id" t-att-value="post.id"/>
+                    <t t-if="post.platform != 'youtube'"><label t-attf-for="kp-ad-#{post.id}">Paste the code</label><input t-attf-id="kp-ad-#{post.id}" name="code" type="text" required="required" maxlength="600" autocomplete="off" autocapitalize="none" spellcheck="false"/></t>
+                    <button class="kp-btn" name="action" value="code"><t t-if="post.platform == 'youtube'">I said yes to it</t><t t-else="">Give them the code</t></button></form></t></div>
     </template>
 
     <template id="portal_draft" name="KOL portal: send a draft">
@@ -504,8 +550,7 @@
                     <a t-foreach="pending" t-as="booking" class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}#payment">
                         <span class="kp-row-main">
                             <strong t-out="booking._job_name()"/>
-                            <small t-if="booking.state in ('insights_ok', 'billed') and booking.payment_due_date">By <t t-out="day(booking.payment_due_date)"/></small>
-                            <small t-elif="booking.stage_id">By <t t-out="day(booking.payment_due_date)"/></small>
+                            <small t-if="booking.payment_due_date and (booking.stage_id or booking.state in ('insights_ok', 'billed'))">On <t t-out="day(booking._paid_on())"/></small>
                             <small t-elif="booking.state == 'insights_due'">After your insights are approved</small>
                             <small t-else="">After the campaign ends</small>
                         </span>
@@ -638,13 +683,15 @@
                     </div>
                     <label class="kp-check">
                         <input type="checkbox" name="consent" value="1" required="required"/>
-                        <span>I agree that InstaKOL may keep these details to pay me and for tax records, under Malaysia's Personal Data Protection Act.</span>
+                        <span>I agree that InstaKOL may keep these details to pay me and for tax records, as in the <a href="/privacy" target="_blank">privacy notice</a>.</span>
                     </label>
                     <button class="kp-btn" type="submit">Save payment details</button>
                 </form></details>
             </div>
 
-            <p class="kp-out"><a href="/account">Password and security</a> <a href="/web/session/logout?redirect=/creator/login">Sign out</a></p>
+            <form t-if="whatsapp_on" method="post" action="/my/kol/whatsapp" class="kp-block"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <p class="kp-hint"><t t-if="partner.kol_whatsapp">You get your jobs on WhatsApp too.</t><t t-else="">WhatsApp messages are off.</t> <button class="kp-textbtn"><t t-if="partner.kol_whatsapp">Stop these messages</t><t t-else="">Turn them on</t></button></p></form>
+            <p class="kp-out"><a href="/account">Password and security</a> <a href="/creator/terms">Terms</a> <a href="/privacy">Privacy</a> <a href="/web/session/logout?redirect=/creator/login">Sign out</a></p>
         </t>
     </template>
 
@@ -690,6 +737,7 @@
                 <div t-if="not staged"><dt>Platforms</dt><dd t-out="', '.join(campaign.platform_ids.mapped('name')) or '-'"/></div>
                 <div t-if="account and not staged"><dt>Your account</dt><dd><t t-out="platforms.get(account.platform)"/> <t t-out="account._shown('@', '')"/></dd></div>
                 <div t-if="staged and len(parts) == 1"><dt>What you'd make</dt><dd><t t-call="ittify_kol.deal_work"><t t-set="part" t-value="parts[0]"/></t></dd></div>
+                <div t-if="campaign.ad_days"><dt>As an ad</dt><dd>They may run your post as an ad for <t t-out="campaign.ad_days"/> days. Count that in your price.</dd></div>
                 <div t-if="campaign.product_url"><dt>Product page</dt><dd><a t-att-href="campaign.product_url if (campaign.product_url or '').startswith('http') else None" target="_blank" rel="noopener noreferrer nofollow">Open it</a></dd></div>
             </dl>
             <p class="kp-brief" t-out="campaign.brief or ''"/>

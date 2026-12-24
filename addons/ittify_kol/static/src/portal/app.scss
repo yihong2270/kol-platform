@@ -207,6 +207,7 @@ input.ia-num { width: 130px !important; }
 .ia-fit b { font: 700 21px/1 $display; }
 .ia-soon { color: $warn; font-weight: 600; }
 .ia .ia-table .ia-group th { padding: 16px 0 10px; text-align: left; font: 600 15px/1.35 $text; color: $bad; border-bottom: 1px solid $line; }  // one reason for the rows below it
+.ia .ia-table .ia-group.is-day th { color: $ink; small { margin-left: 10px; font-weight: 400; color: $muted; } }  // or the day they're paid on
 .ia .ia-found { color: $muted; margin: 20px 0 4px; }
 .ia-stickybar {
     position: sticky; bottom: calc(#{$nav-h} + 10px + env(safe-area-inset-bottom, 0px)); z-index: 5; margin-top: 18px; padding: 10px 14px; background: $ink; color: #fff; border-radius: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-size: 14px;
@@ -390,3 +391,9 @@ input.ia-num { width: 130px !important; }
 .tk-find-row { display: flex; flex-wrap: wrap; gap: 8px; input:first-child { flex: 1 1 280px; } input[name="minimum"] { flex: 0 1 210px; } }
 .ia .tk-ideas { font-size: 14px; color: $muted; a { margin-left: 12px; color: $ink; font-weight: 500; text-underline-offset: 3px; } } .tk-bio { color: $muted; font-size: 14px; max-width: 46ch; }
 @media (max-width: 760px) { .tk-table .tk-spark { display: none; } .tk-table tr { display: grid; grid-template-columns: repeat(3, 1fr); td:first-child { grid-column: 1 / -1; } td[data-label] { grid-template-columns: 1fr; gap: 0; } } }
+
+// The numbers of a year: a bar for each month with its own amount on it, and how far brands got.
+.ia .ix-bars { list-style: none; margin: 30px 0 14px; padding: 0; li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; align-items: center; padding: 5px 0; } span { color: $muted; font-size: 15px; } div { display: flex; align-items: center; gap: 2px; min-height: 26px; }
+    i { display: block; height: 26px; border-radius: 6px; min-width: 3px; &.is-fees { background: $ink; } &.is-margin { background: $lime; } } b { margin-left: 12px; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; } small { margin-left: 10px; font-weight: 400; color: $muted; }
+    div { padding-right: 190px; } @media (max-width: 640px) { div { flex-wrap: wrap; padding-right: 0; } b { flex: 1 0 100%; margin: 2px 0 6px; } li { align-items: start; } } }
+.ia .ix-steps { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 0; padding: 0; li { flex: 1 1 140px; padding: 16px 18px; border-radius: 6px; background: $paper; } b { display: block; font: 700 34px/1.1 $display; letter-spacing: -.02em; } span { color: $muted; } li:nth-child(3) { background: $lime; span { color: $ink; } } }

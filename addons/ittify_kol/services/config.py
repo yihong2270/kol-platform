@@ -36,9 +36,7 @@ DEFAULTS = {
     "instagram_api": "https://graph.instagram.com",
     "google_authorize_url": "https://accounts.google.com/o/oauth2/v2/auth", "google_token_url": "https://oauth2.googleapis.com/token",
     "tikhub_monthly_request_cap": "25000",
-    "whatsapp_graph_version": "v25.0",
-    "whatsapp_reminder_template": "insights_reminder",
-    "whatsapp_template_language": "en",
+    "whatsapp_graph_version": "v25.0", "whatsapp_api": "https://graph.facebook.com",
     "screenshot_match_tolerance": "0.10",
     "default_markup": "30",
     # Self-serve brand channel
@@ -46,6 +44,9 @@ DEFAULTS = {
     "min_budget": "1000",
     "offer_hours": "48",
     "post_grace_days": "3",
+    "pay_days": "14, 28",  # of every month; 31 is the last day
+    "ad_extra": "20",  # %, for each 30 days a brand may run a post as an ad
+    "service_tax": "0",  # %, once the company is registered. It is inside the prices brands see
     "max_creators": "12",
     "brand_track_limit": "300",
     "contact_legal": "iMedia Asia",

@@ -44,7 +44,7 @@
                     <div class="kp-field"><label for="j-phone">WhatsApp number</label><input id="j-phone" name="phone" type="tel" required="required" autocomplete="tel" t-att-value="form.get('phone')"/></div>
                 </div>
                 <div class="kp-field"><label for="j-pass">Password (10 characters or more)</label><input id="j-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
-                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to offer me campaigns, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a t-attf-href="/creator/terms?lang=#{current_lang}" target="_blank">terms</a> and the <a t-attf-href="/privacy?lang=#{current_lang}" target="_blank">privacy notice</a>, and to get offers by email and WhatsApp.</span></label>
                 <t t-call="ittify_kol.human_check"/>
             </section>
             <div class="ws-do"><button class="kp-btn kp-btn-hot" type="submit"><span class="st-next">Next</span><span class="st-last">Join</span></button><button type="button" class="ia-text st-back">Back</button></div>
@@ -85,7 +85,7 @@
                     <div class="kp-field"><label for="i-phone">WhatsApp number</label><input id="i-phone" name="phone" type="tel" required="required" autocomplete="tel" t-att-value="form.get('phone')"/></div>
                 </div>
                 <div class="kp-field"><label for="i-pass">Password (10 characters or more)</label><input id="i-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
-                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree that InstaKOL may keep these details to run campaigns with me, as in the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a t-attf-href="/creator/terms?lang=#{current_lang}" target="_blank">terms</a> and the <a t-attf-href="/privacy?lang=#{current_lang}" target="_blank">privacy notice</a>, and to get offers by email and WhatsApp.</span></label>
                 <t t-call="ittify_kol.human_check"/>
                 <div><button class="kp-btn kp-btn-hot" type="submit">Join and connect</button></div>
                 <p class="kp-hint">Have a login already? <a t-att-href="login_url">Sign in and accept</a></p>

@@ -32,6 +32,7 @@
     <template id="door_choose" name="Doors: which one">
         <t t-call="ittify_kol.door_shell">
             <t t-set="page_title">Sign in</t><t t-set="side_title">Sign in</t><t t-set="form_class" t-value="'is-long'"/>
+            <p t-if="closed" class="alert alert-success" role="status">Your account is closed and your details are deleted. Thank you for working with us.</p>
             <nav class="ka-doors" aria-label="Sign in">
                 <a t-attf-href="/brand/login#{carry}" class="is-brand"><img t-attf-src="/ittify_kol/static/img/art/box.svg?v=#{static_v}" alt="" width="200" height="240"/><strong>I'm a brand</strong></a>
                 <a t-attf-href="/creator/login#{carry}" class="is-creator"><img t-attf-src="/ittify_kol/static/img/art/person-mei.svg?v=#{static_v}" alt="" width="200" height="240"/><strong>I'm a creator</strong></a>
@@ -166,6 +167,15 @@
                         <button class="btn-primary" name="action" value="key">Make a key</button></form></details></details>
             <details t-if="seen" class="kb-fold"><summary>Lately on this account<small>When someone signed in, and from where</small></summary>
                 <ul class="ka-seen"><li t-foreach="seen" t-as="e"><span t-out="dict(e._fields['kind'].selection).get(e.kind)"/><small><t t-out="e.at" t-options="{'widget': 'datetime', 'tz_name': 'Asia/Kuala_Lumpur', 'format': 'd MMM, HH:mm'}"/>, <t t-out="e.ip"/></small></li></ul></details>
+            <details t-if="kind != 'team'" id="leave" class="kb-fold" t-att-open="'open' if user.partner_id.sudo().kol_closing or (error and tried in ('copy', 'close', 'stay')) else None"><summary>Your information<small>Get a copy, or close your account</small></summary>
+                <p t-if="user.partner_id.sudo().kol_closing" class="alert alert-success" role="status">Your account closes by itself once this is settled: <t t-out="', '.join(waits)"/>.</p>
+                <p class="ka-hint">What we keep and why is in the <a href="/privacy" target="_blank">privacy notice</a>.</p>
+                <form method="post" action="/account#leave"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <div class="mb-3"><label for="a-p4">Your password</label><input id="a-p4" name="password" type="password" autocomplete="current-password" required="required"/></div>
+                    <button class="btn-primary" name="action" value="copy">Download a copy</button>
+                    <button t-if="user.partner_id.sudo().kol_closing" class="btn-link" name="action" value="stay">Keep my account</button>
+                    <t t-set="sure">Close your account? Your profile, messages and files are deleted for good. Payments and agreements stay for seven years, for the tax authorities.</t>
+                    <button t-if="not user.partner_id.sudo().kol_closing" class="btn-link" name="action" value="close" t-att-data-ia-confirm="sure">Close my account</button></form></details>
         </t>
     </template>
 

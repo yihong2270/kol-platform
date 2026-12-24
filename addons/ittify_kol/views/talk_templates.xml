@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Messages between a brand and a creator. The same conversation on three pages: what you wrote is lime and on the right. -->
+<odoo>
+    <template id="talk_thread" name="Messages: the conversation">
+        <p t-if="earlier" class="kx-earlier"><a t-attf-href="#{here}?all=1">Show <t t-out="earlier"/> earlier</a></p>
+        <ol id="talk" class="kx-talk" t-att-data-last="lines[-1:].id" t-att-data-kx-talk="here" aria-live="polite">
+            <li t-foreach="lines" t-as="m" t-att-class="'is-mine' if m.side == mine else 'is-team' if m.side == 'team' else None" t-att-id="'last' if m_last else None"><p t-out="m.text"/><small><t t-if="m.side != mine"><t t-out="m._whose()"/>, </t><t t-out="moment(m.create_date)"/></small></li>
+            <li t-if="not lines" class="is-none">Nothing written yet.</li>
+        </ol>
+        <p t-if="took" class="kp-hint"><t t-out="gap"/> is something we took out: a phone number, an email or a price.</p>
+        <form t-if="talk['open']" id="write" class="kx-write" method="post" t-att-action="here"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+            <textarea name="text" rows="3" required="required" t-att-maxlength="longest" aria-label="Your message" t-attf-placeholder="Write to #{talk['who']}"/>
+            <div><button class="kp-btn kp-btn-hot" type="submit">Send</button><small t-if="bare and mine != 'team'">Phone numbers, emails and prices are taken out.</small></div></form>
+        <p t-else="" class="kp-hint">This conversation is closed.</p>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/talk.js?v=#{static_v}"/>
+    </template>
+
+    <!-- a link to it, with how much is new: next to a creator's name, or on the creator's job -->
+    <template id="talk_link" name="Messages: the link to them">
+        <a t-if="talk and (talk['open'] or talk['any'])" t-attf-class="kx-to #{'is-new' if talk['new'] else ''}" t-attf-href="#{talk_url}#last"><t t-if="talk['new'] == 1">1 new message</t><t t-elif="talk['new']"><t t-out="talk['new']"/> new messages</t><t t-elif="talk['any']">Messages</t><t t-else="">Message</t></a>
+    </template>
+
+    <!-- who wrote to the brand and waits for an answer: on top of the campaign -->
+    <template id="brand_talks" name="Brand channel: new messages">
+        <section t-if="talks" class="kx-fresh"><a t-foreach="talks" t-as="n" t-attf-href="/brand/c/#{campaign.id}/talk/#{n[0].id}#last"><strong><t t-out="n[0].partner_id.name"/> wrote to you<t t-if="n[1] &gt; 1"> (<t t-out="n[1]"/>)</t></strong><span t-out="n[2].text"/></a></section>
+    </template>
+
+    <template id="brand_talk" name="Brand channel: messages with a creator">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title" t-value="talk['who']"/><t t-set="tab">home</t>
+            <a class="kp-back" t-att-href="talk_back" t-out="campaign.name"/>
+            <h1 class="kb-title" t-out="talk['who']"/>
+            <t t-call="ittify_kol.talk_thread"/>
+        </t>
+    </template>
+
+    <template id="portal_talk" name="KOL portal: messages with a brand">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title" t-value="talk['who']"/>
+            <a class="kp-back" t-att-href="talk_back" t-out="campaign.name"/>
+            <h1 class="kp-title" t-out="talk['who']"/>
+            <t t-call="ittify_kol.talk_thread"/>
+        </t>
+    </template>
+
+    <template id="app_talk" name="Staff app: messages with a creator">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" t-att-href="talk_back" t-out="c.name"/>
+            <h1 class="ia-title" t-out="talk['who']"/>
+            <p class="ia-sub"><t t-if="c.is_self_serve">With <t t-out="c.client_id.commercial_partner_id.name"/>. Both see what you write.</t><t t-else="">They see what you write as InstaKOL.</t></p>
+            <t t-call="ittify_kol.talk_thread"/>
+        </t>
+    </template>
+</odoo>

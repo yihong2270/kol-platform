@@ -378,6 +378,7 @@ a.kp-row:hover { background: $paper; }
     summary { cursor: pointer; color: $muted; font-weight: 600; padding: 8px 0; }
     input { margin: 8px 0; }
 }
+.kp-how { list-style: decimal; margin: 10px 0 14px; padding-left: 22px; li { margin: 5px 0; } }
 .kp-next .kp-decline { summary { color: rgba(#fff, .8); } .kp-btn-quiet { color: #fff; box-shadow: inset 0 0 0 1.5px rgba(#fff, .7); } }
 
 // Accounts and prices on the profile page.
@@ -451,3 +452,24 @@ a.kp-row:hover { background: $paper; }
     .kb .kb-foot > div { row-gap: 0; a:not(.kb-trap), span { padding: 11px 0; } }
     .ia-table input[type="checkbox"], .ws-table input[type="checkbox"], .ia-check input[type="checkbox"] { width: 24px !important; height: 24px !important; }
 }
+
+// What people agree to: the terms, and one line for each thing in an agreement.
+.kb-docs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 24px; margin-bottom: 26px; border-bottom: 1px solid $line;
+    nav { display: flex; flex-wrap: wrap; gap: 4px 22px; } nav a { padding: 10px 0 12px; color: $muted !important; font-weight: 600; text-decoration: none; &:hover { color: $ink !important; } &[aria-current] { color: $ink !important; box-shadow: inset 0 -3px 0 $ink; } }
+    .kj-lang { margin: 0; align-items: center; } }
+.kx-rows { margin: 26px 0 18px; max-width: 760px; border-top: 1.5px solid $ink; > div { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 24px; padding: 13px 0; border-bottom: 1px solid $line; } dt { color: $muted; } dd { margin: 0; overflow-wrap: anywhere; }
+    @media (max-width: 560px) { > div { grid-template-columns: minmax(0, 1fr); } } }
+.kx-list { list-style: none; margin: 0; padding: 0; li { display: flex; justify-content: space-between; gap: 18px; padding: 9px 0; & + li { border-top: 1px solid $line; } } small { color: $muted; } }
+.kx-terms { font-size: 14px; color: rgba(#fff, .72); a { color: #fff !important; } } .kx-do { margin-top: 22px; } .kx-print { overflow-wrap: anywhere; } .kx-said { margin-top: 10px; font-size: 15px; color: $muted; }
+@media print { .kp-back, .kx-do, .kb-docs, .kp-skip { display: none !important; } .kx-rows > div { break-inside: avoid; } }
+
+// Messages: what you wrote is lime and on the right.
+.kx-talk { list-style: none; display: flex; flex-direction: column; gap: 14px; margin: 26px 0 0; padding: 0; max-width: 680px;
+    li { max-width: 82%; align-self: flex-start; scroll-margin: 40vh; p { padding: 11px 15px; border-radius: 6px 14px 14px 14px; background: $surface; border: 1px solid $line; white-space: pre-line; overflow-wrap: anywhere; } small { display: block; margin-top: 4px; font-size: 13.5px; color: $muted; } }
+    .is-mine { align-self: flex-end; p { border-radius: 14px 6px 14px 14px; background: $lime; border-color: $lime; } small { text-align: right; } }
+    .is-team p { background: $ink; border-color: $ink; color: #fff; } .is-none { color: $muted; } }
+.kx-earlier { margin-top: 22px; }
+.kx-write { max-width: 680px; margin-top: 24px; padding-top: 20px; border-top: 1px solid $line; textarea { width: 100%; } > div { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 12px; } small { color: $muted; font-size: 14px; } .kp-btn { width: auto; } }
+.kp .kx-to { font-size: 14.5px; font-weight: 500; white-space: nowrap; color: $muted; text-decoration: underline; text-underline-offset: 3px; small > & { margin-left: 14px; } &:hover { color: $ink; } &.is-new { padding: 2px 9px; border-radius: 6px; background: $lime; color: $ink; font-weight: 600; text-decoration: none; } }
+.kx-fresh { margin-top: 24px; border-top: 1.5px solid $ink; a { display: grid; grid-template-columns: minmax(160px, auto) minmax(0, 1fr); gap: 2px 22px; padding: 14px 0; border-bottom: 1px solid $line; text-decoration: none; color: $ink !important; &:hover strong { text-decoration: underline; } } span { color: $muted; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    @media (max-width: 560px) { a { grid-template-columns: minmax(0, 1fr); } } }

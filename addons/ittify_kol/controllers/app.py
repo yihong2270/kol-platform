@@ -19,6 +19,7 @@ from odoo.tools import format_date
 from ..models.life import DELIVERY, SHIP
 from ..models.queue import QUEUES
 from ..services import checks, config, dates, links, notes, roster_csv, usage
+from ..services import messaging
 from ..services.messaging import normalise_phone
 from .brand import EMAIL, ints
 from .portal import compact
@@ -34,7 +35,7 @@ QUEUE_LINKS = {
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
     "applications": "/app/creators?flag=applied", "no_creators": "/app/campaigns?stage=draft&kind=self",
     "new_brands": "/app/brands?show=new", "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
-    "refunds_failed": "/app/campaigns?stage=all&kind=refund", "storage": "/app/settings#storage",
+    "refunds_failed": "/app/campaigns?stage=all&kind=refund", "talks": "/app/campaigns?stage=all&kind=talk", "storage": "/app/settings#storage",
 }
 BOOKING_LABELS = {
     "shortlisted": "Shortlisted", "proposed": "With client", "offered": "Offer sent", "declined": "Declined",
@@ -232,6 +233,8 @@ class StaffApp(http.Controller):
             base += [("is_own", "=", True)] if kind == "own" else [("is_self_serve", "=", kind == "self"), ("is_own", "=", False)]
         if kind == "held":
             base.append(("money_hold", "!=", False))
+        if kind == "talk":
+            base += Campaign._team_talks()
         if kind == "refund":
             base.append(("refund_ids.state", "=", "failed"))
         counts = {state: count for state, count in Campaign._read_group(base, ["state"], ["__count"])}
@@ -270,7 +273,7 @@ class StaffApp(http.Controller):
                     "target_location": (post.get("target_location") or "").strip(),
                     "avoid_brands": (post.get("avoid_brands") or "").strip(),
                     "target_views": int(roster_csv.number(post.get("target_views"))),
-                    "payment_term_days": "60" if post.get("payment_term_days") == "60" else "30",
+                    "payment_term_days": "60" if post.get("payment_term_days") == "60" else "30", **request.env["kol.campaign"]._ad_choice(post.get("ads")),
                     "platform_ids": [(6, 0, ints(form.getlist("platform")))],
                     "language_ids": [(6, 0, ints(form.getlist("language")))],
                     "niche_ids": [(6, 0, ints(form.getlist("niche")))],
@@ -280,7 +283,7 @@ class StaffApp(http.Controller):
                 return self._go(f"/app/creators?campaign={campaign.id}", message=_("Campaign created. Now pick creators for it."))
         clients = request.env["res.partner"].search([("is_company", "=", True), ("is_kol", "=", False)], limit=300)
         return self._render("ittify_kol.app_campaign_new", "campaigns", _("New campaign"), {
-            "errors": errors, "form": post, "clients": clients, **self._choices(),
+            "errors": errors, "form": post, "clients": clients, "ad_prices": request.env["kol.campaign"]._ad_prices(), **self._choices(),
             "picked": {k: ints(form.getlist(k)) for k in ("platform", "language", "niche")}})
 
     @http.route("/app/c/<int:campaign_id>", type="http", auth="user")
@@ -300,7 +303,7 @@ class StaffApp(http.Controller):
             (_("Last day to post"), end, campaign.state in ("insights", "reporting", "done")),
             (_("Last results in") if staged else _("Insights due"), due, bool(live) and all(b.state in ("insights_ok", "billed", "paid") for b in live)),
             (_("Report to client"), False, campaign.state in ("reporting", "done")),
-            (_("Pay creators by"), max([b.payment_due_date for b in live if b.payment_due_date and not b.is_own] or [False]) or (((due if staged else end) + timedelta(days=int(campaign.payment_term_days or 30))) if end else False),
+            (_("Last pay day"), max([b.payment_due_date for b in live if b.payment_due_date and not b.is_own] or [False]) or (dates.pay_day(due if staged else end, int(campaign.payment_term_days or 30), dates.month_days(config.get(request.env, "pay_days"))) if end else False),
              campaign.state == "done"),
         ]
         messages = request.env["mail.message"].sudo().search(
@@ -308,15 +311,17 @@ class StaffApp(http.Controller):
              "&", ("model", "=", "kol.booking"), ("res_id", "in", campaign.booking_ids.ids),
              ("message_type", "in", ("comment", "notification")), ("body", "!=", "")], order="id desc", limit=25)
         names = {b.id: b.partner_id.name for b in campaign.booking_ids}
+        talks = {pack[:1].partner_id.id: pack[:1]._talk("team") for pack in packs if not pack[:1].is_own and not campaign.is_practice}
         return self._render("ittify_kol.app_campaign", "campaigns", campaign.name, {
+            "talks": {who: t for who, t in talks.items() if t["any"] or t["open"] and not campaign.is_self_serve},
             "c": campaign, "bookings": bookings, "packs": packs, "live": live, "steps": steps, "status": self._status, "staged": staged and not campaign._one_stage(), "one": campaign._one_stage(),
             "board": campaign._board(live=campaign.state != "draft"), "drafts": campaign.booking_ids.draft_ids.sorted("id", reverse=True), "draft_names": dict(request.env["kol.draft"]._fields["state"].selection),
             "post_numbers": [(label, field) for label, field in ((_("Views"), "views"), (_("Likes"), "likes"), (_("Comments"), "comments"), (_("Shares"), "shares"), (_("Saves"), "saves"), (_("Reach"), "reach")) if any(campaign.post_ids.mapped(field))],
-            "extra": campaign._extra(), "payments": campaign.sudo().payment_ids.filtered(lambda p: p.state == "paid"),
+            "agreements": campaign.agreement_ids, "extra": campaign._extra(), "payments": campaign.sudo().payment_ids.filtered(lambda p: p.state == "paid"),
             "pitches": campaign.pitch_ids.filtered(lambda p: p.state != "withdrawn"), "b_markup": request.env["kol.booking"]._with_markup,
             "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection), "ship_names": dict(SHIP), "deliveries": DELIVERY,
             "ended_names": dict(request.env["kol.booking"]._fields["ended_how"].selection),
-            "editable": campaign.state in ("draft", "proposed") and not campaign.is_self_serve,
+            "editable": campaign.state in ("draft", "proposed") and not campaign.is_self_serve, "ad_prices": campaign._ad_prices(),
             "history": [{"when": m.date, "who": names.get(m.res_id, "") if m.model == "kol.booking" else "", "body": m.body}
                         for m in messages],
             **self._choices()})
@@ -335,6 +340,8 @@ class StaffApp(http.Controller):
             return _("Insights late")
         if booking.state == "approved" and booking.stage_id and not booking.post_ids and today > booking._by():
             return _("Post late")
+        if booking.state == "approved" and booking.yes_wanted:
+            return _("Yes to come")
         if now in ("none", "sent", "change"):
             return {"none": _("Draft to come"), "sent": _("Draft with the brand"), "change": _("Making a change")}[now]
         return BOOKING_LABELS.get(booking.state)
@@ -505,6 +512,10 @@ class StaffApp(http.Controller):
                     raise UserError(_("The end date is before the start date."))
                 values.update(start_date=start, end_date=end, budget=roster_csv.number(post.get("budget")),
                               payment_term_days="60" if post.get("payment_term_days") == "60" else "30")
+            wanted = campaign._ad_choice(post.get("ads")) if not campaign.is_self_serve and campaign.state in ("draft", "proposed") else {}
+            if wanted and wanted["ad_days"] != campaign.ad_days:
+                campaign.write({**values, **wanted})
+                return _("Brief saved. New creators come with the price for ads. Check the fees that were on the sheet already.") if campaign.booking_ids else _("Brief saved.")
             campaign.write(values)
             return _("Brief saved.")
         return self._run(f"/app/c/{campaign.id}#{'share' if part == 'report' else 'brief'}", save)
@@ -626,7 +637,7 @@ class StaffApp(http.Controller):
         proved = partner._kol_verified()
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
             "record": partner._kol_record(), "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
-            "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
+            "waits": [] if partner.kol_closed_on or partner.kol_sample else partner._open_ends(), "agreements": request.env["kol.agreement"].search([("partner_id", "=", partner.id)], limit=40), "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
     @http.route("/app/k/<int:partner_id>/save", type="http", auth="user", methods=["POST"])
@@ -704,6 +715,12 @@ class StaffApp(http.Controller):
             if action == "rate_del":
                 partner.kol_rate_ids.filtered(lambda r: r.id == record).sudo().unlink()
                 return _("Rate removed.")
+            if action == "forget":
+                if not request.env.user.has_group(MANAGER):
+                    raise UserError(_("Only a campaign manager can do that."))
+                request.env["kol.security.event"].sudo()._note("private", f"Deleted what we had about {partner.name}", request.env.user.login)
+                partner.sudo()._leave()
+                return _("Deleted. Nobody can put them back on a list.")
             if action == "invite":
                 partner.action_kol_invite_link()
                 return _("Invite link ready. Send it by WhatsApp or copy it.")
@@ -778,10 +795,12 @@ class StaffApp(http.Controller):
         paid = Booking.search([("state", "=", "paid"), ("is_own", "=", False)], order="paid_on desc, id desc", limit=100)
         runs = Run.search([("state", "!=", "cancelled")], limit=60)
         stuck = due.filtered(lambda b: b._payout_block())
+        by_day = sorted((due - stuck).grouped(lambda b: b._paid_on() or fields.Date.context_today(b)).items())
         return self._render("ittify_kol.app_payouts", "payouts", _("Payouts"), {
+            "by_day": [{"day": day, "rows": rows, "total": sum(rows.mapped("agreed_fee"))} for day, rows in by_day],
             "due": due, "ready": due - stuck, "stuck": stuck, "paid": paid, "runs": runs, "open_runs": len(runs.filtered(lambda r: r.state in ("ready", "approved"))), "show": show if show in ("paid", "runs") else "due",
             "months": [(f"{m:%Y-%m}", format_date(request.env, m, date_format="MMMM y")) for m in (fields.Date.context_today(Booking).replace(day=1) - relativedelta(months=i) for i in range(12))],
-            "due_total": sum((due - stuck).mapped("agreed_fee")), "soon": fields.Date.context_today(Booking) + timedelta(days=7), "run_states": dict(Run._fields["state"].selection)})
+            "due_total": sum((due - stuck).mapped("agreed_fee")), "run_states": dict(Run._fields["state"].selection)})
 
     @http.route("/app/payouts/do", type="http", auth="user", methods=["POST"])
     @guard(MANAGER)
@@ -840,10 +859,15 @@ class StaffApp(http.Controller):
             "reading": self._reading() if any(s["on"] for s in services if s["key"] in ("tikhub", "youtube", "meta")) else "", "team": team,
             "invites": {u.id: u.partner_id._get_signup_url_for_action(url="/app")[u.partner_id.id]
                         for u in team if not u.login_date and u.partner_id.signup_type},
-            "manager_group": MANAGER, "admin_group": ADMIN,
-            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "max_creators", "brand_track_limit", "post_grace_days")},
+            "manager_group": MANAGER, "admin_group": ADMIN, "whatsapp_on": messaging.on(env),
+            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "service_tax")},
             "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup"), "disk": env["kol.setup"].sudo()._storage()})
+
+    @http.route("/app/settings/whatsapp", type="http", auth="user")
+    @guard(ADMIN)
+    def whatsapp_texts(self, **kw):
+        return self._render("ittify_kol.app_whatsapp", "settings", _("WhatsApp texts"), {"rows": request.env["kol.booking"].sudo()._whatsapp_texts()})
 
     def _connection(self, service, test):
         """One line of Settings, Connections. A key that is filled in is "Not tested yet" until something really came back."""
@@ -886,20 +910,33 @@ class StaffApp(http.Controller):
 
         def act():
             if action == "rules":
-                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30)):
+                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300)):
                     value = roster_csv.number(post.get(key))
                     if not low <= value <= high:
                         raise UserError(_("%(key)s must be between %(low)s and %(high)s.", key=key.replace("_", " "), low=low, high=high))
                     env["ir.config_parameter"].sudo().set_param(f"ittify_kol.{key}", f"{value:g}" if value < 1e6 else str(int(value)))
+                found = dates.month_days(post.get("pay_days"))
+                if not found or len(found) > 4:
+                    raise UserError(_("Type one to four pay days of the month, like 14, 28. For the last day of every month, type 31."))
+                env["ir.config_parameter"].sudo().set_param("ittify_kol.pay_days", ", ".join(str(day) for day in found))
+                env["kol.booking"].sudo()._new_pay_days()
                 return _("Rules saved.")
             if action == "company":
                 email, params = (post.get("email") or "").strip().lower()[:120], env["ir.config_parameter"].sudo()
                 if email and not EMAIL.match(email):
                     raise UserError(_("That email doesn't look right."))
+                tax = roster_csv.number(post.get("service_tax"))
+                if not 0 <= tax <= 30:
+                    raise UserError(_("Service tax must be between 0 and 30%."))
+                if tax and not (post.get("sst") or "").strip():
+                    raise UserError(_("Add your SST number too: receipts have to show it."))
                 for key, value in {"legal": (post.get("legal") or "").strip()[:120], "reg": (post.get("reg") or "").strip()[:60], "sst": (post.get("sst") or "").strip()[:40],
                                    "address": " ".join((post.get("address") or "").split())[:300], "email": email, "whatsapp": (post.get("whatsapp") or "").strip()[:30]}.items():
                     params.set_param(f"ittify_kol.contact_{key}", value or False)
                 params.set_param("ittify_kol.team_mail", "1" if post.get("team_mail") else "0")
+                if tax != config.get_float(env, "service_tax"):  # what is paid keeps the tax it was paid with
+                    params.set_param("ittify_kol.service_tax", f"{tax:g}")
+                    env["kol.campaign"].sudo().search([("state", "in", ("draft", "proposed"))]).write({"tax_percent": tax})
                 return _("Saved. It shows at the bottom of every page, in the terms and on receipts.")
             if action == "backup":
                 if not env["kol.setup"].sudo()._cron_backup():

@@ -212,7 +212,7 @@ class KolBookingStage(models.Model):
             planned = booking.stage_id._results_by()
             waiting = booking.post_ids.filtered(lambda p: p.asked_on and not p._settled())
             booking.insights_due_date = min(waiting.mapped("due_on")) if waiting else planned
-            booking.payment_due_date = (booking.results_on or max(planned, booking.insights_due_date)) + timedelta(days=int(booking.campaign_id.payment_term_days or 30))
+            booking.payment_due_date = booking._pay_day(booking.results_on or max(planned, booking.insights_due_date))
 
     def _you_make(self):
         self.ensure_one()

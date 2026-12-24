@@ -114,7 +114,7 @@ class BrandChannel(http.Controller):
                 "niches": partner.kol_niche_ids.mapped("name")[:3], "languages": partner.kol_language_ids.mapped("name"),
                 "deliverables": booking.deliverables or "", "price": sum(here.mapped("client_price")),
                 "verified": bool(here.account_id.filtered("verified_by")), "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking), "jobs": jobs, "by_stage": {job["stage_id"]: job for job in jobs},
-                "posts": [p for job in jobs for p in job["posts"]], "ship": self._parcel(booking._parcel_booking()) if revealed else None, "ended": booking.ended_how or "no",
+                "posts": [p for job in jobs for p in job["posts"]], "ship": self._parcel(booking._parcel_booking()) if revealed else None, "ended": booking.ended_how or "no", "talk": booking._talk("brand") if booked else None,
             })
         return rows
 
@@ -214,14 +214,22 @@ class BrandChannel(http.Controller):
         parcels = going.filtered(lambda b: b.ship_state == "to_send").partner_id if campaign.delivery == "ship" else []
         if parcels:
             return (_("1 parcel to send") if len(parcels) == 1 else _("%s parcels to send", len(parcels))), True
+        talks = campaign._talks("brand")
+        if talks:
+            return (_("%s wrote to you", talks[0][0].partner_id.name) if len(talks) == 1 else _("%s creators wrote to you", len(talks))), False
         return (_("Pay for your new stage"), False) if campaign._extra() else None
 
+    @staticmethod
+    def _before_ads(budget, typed):
+        """What is left of a budget for the posts themselves when running them as ads is part of the price."""
+        return budget / (1 + request.env["kol.campaign"].sudo()._ad_choice(typed)["ad_percent"] / 100.0)
+
     @http.route("/brand/estimate", type="http", auth="public", sitemap=False)
-    def brand_estimate(self, budget="", platforms="", **kw):
+    def brand_estimate(self, budget="", platforms="", ads="", **kw):
         """Live estimate under the budget field. Totals only; see _brand_estimate."""
         request.env["kol.security.event"].sudo()._limit("budget estimate", 60, 60)
         codes = [p for p in platforms.split(",") if p in PLATFORM_NAMES]
-        data = request.env["kol.campaign"].sudo()._brand_estimate(min(number(budget), 1_000_000), codes)
+        data = request.env["kol.campaign"].sudo()._brand_estimate(self._before_ads(min(number(budget), 1_000_000), ads), codes)
         data["views_text"] = compact(data["views"])
         return request.make_json_response(data, headers={"Cache-Control": "public, max-age=300"})
 
@@ -230,10 +238,6 @@ class BrandChannel(http.Controller):
         """The landing form lands here: signed-in brands go to the brief, new ones to sign-up, both with it filled in."""
         carry = urlencode({"product": product.strip()[:120], "budget": f"{self._budget(budget):.0f}"})
         return request.redirect(("/brand/new?" if _brand() else "/brand/signup?") + carry)
-
-    @http.route("/brand/terms", type="http", auth="public", sitemap=True)
-    def brand_terms(self, **kw):
-        return self._render("ittify_kol.brand_terms", {"grace": config.get_int(request.env, "post_grace_days", 3)})
 
     @http.route("/brand/signup", type="http", auth="public", website=True, methods=["GET", "POST"], sitemap=False)
     def brand_signup(self, **post):
@@ -275,6 +279,7 @@ class BrandChannel(http.Controller):
                 request.env.cr.commit()
                 request.session.authenticate(request.db, {"login": email, "password": password, "type": "password"})
                 request.env["kol.security.event"].sudo()._note("sign_up", "brand", email)
+                request.env["kol.agreement"].sudo()._joined(Users.search([("login", "=", email)], limit=1), "brand", "privacy")
                 carry = {k: post[k][:120] for k in ("product", "budget") if post.get(k)}
                 if post.get("then") == "creators":
                     return request.redirect("/brand/creators")
@@ -333,7 +338,7 @@ class BrandChannel(http.Controller):
             "budget": min(budget, 1_000_000), "start_date": start, "end_date": end, "platform_ids": [(6, 0, platforms.ids)], "language_ids": [(6, 0, languages.ids)],
             "niche_ids": [(6, 0, niches.ids)], "niches_by": "brand" if niches else False,
             "target_location": (post.get("location") or "").strip()[:80] or False, "avoid_brands": (post.get("avoid") or "").strip()[:200] or False,
-            "open_deal": bool(post.get("open_deal")), **self._brief_extra(post, delivery)}, errors
+            "open_deal": bool(post.get("open_deal")), **self._brief_extra(post, delivery), **env["kol.campaign"].sudo()._ad_choice(post.get("ads"))}, errors
 
     @staticmethod
     def _brief_extra(post, delivery):
@@ -353,7 +358,8 @@ class BrandChannel(http.Controller):
             "shapes": self._shape_cards(), "drawn": self._drawn(form), "plain": not campaign or bool(campaign._plain()),
             "errors": errors, "form": form, "edit": campaign, "platforms": env["kol.platform"].sudo().search([]), "languages": env["kol.language"].sudo().search([]),
             "niches": env["kol.niche"].sudo().search([]), "picked_niches": picked[2], "objectives": env["kol.campaign"]._fields["objective"].selection, "deliveries": DELIVERY, "earliest": fields.Date.to_string(today + timedelta(days=3)),
-            "picked_platforms": picked[0], "picked_languages": picked[1], "estimate": env["kol.campaign"].sudo()._brand_estimate(budget), "budget": budget})
+            "picked_platforms": picked[0], "picked_languages": picked[1], "estimate": env["kol.campaign"].sudo()._brand_estimate(self._before_ads(budget, form.get("ads"))), "budget": budget,
+            "ad_prices": env["kol.campaign"].sudo()._ad_prices()})
 
     @staticmethod
     def _shape_cards():
@@ -397,7 +403,7 @@ class BrandChannel(http.Controller):
         stage = campaign._plain()
         if request.httprequest.method == "GET":
             return self._brief_page([], {
-                "after": stage.after_days or "", "draft": "1" if stage.draft else "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
+                "ads": str(campaign.ad_days or ""), "after": stage.after_days or "", "draft": "1" if stage.draft else "", "product": campaign.product_name or campaign.name, "description": campaign.brief or "", "product_url": campaign.product_url or "", "objective": campaign.objective,
                 "budget": f"{campaign.budget:.0f}", "start_date": fields.Date.to_string(campaign.start_date), "end_date": fields.Date.to_string(campaign.end_date),
                 "location": campaign.target_location or "", "avoid": campaign.avoid_brands or "", "open_deal": "1" if campaign.open_deal else "", "must_do": campaign.must_do or "",
                 "must_not": campaign.must_not or "", "delivery": campaign.delivery, "delivery_note": campaign.delivery_note or ""}, campaign)
@@ -409,6 +415,8 @@ class BrandChannel(http.Controller):
             campaign._close_payment_page()
         except UserError as exc:
             return request.redirect(f"{here}?error={quote(exc.args[0])}")
+        if values["ad_days"] == campaign.ad_days:
+            values.pop("ad_percent")
         # A new brief means new judgements: nothing Claude said about the old one is kept.
         if not stage:  # these come from its calendar
             for key in ("start_date", "end_date", "platform_ids"):
@@ -513,10 +521,23 @@ class BrandChannel(http.Controller):
             "asked": self._asked(campaign) if campaign.state == "draft" else [],
             "too_soon": campaign.state == "draft" and (campaign.start_date < soonest or bool(campaign._too_soon())), "earliest": fields.Date.to_string(soonest),
             "parcels": [c for c in plan if c["ship"] and c["ship"]["state"] == "to_send"], "may_cancel": not campaign.is_practice and campaign._brand_may_cancel(),
-            "delivery": dict(DELIVERY).get(campaign.delivery), "coming_back": sum(campaign.refund_ids.filtered(lambda r: r.state != "sent" and not r.again).mapped("amount")),
+            "talks": campaign._talks("brand"), "ads": self._ads(campaign), "agreements": campaign.agreement_ids.sorted("id"), "delivery": dict(DELIVERY).get(campaign.delivery), "coming_back": sum(campaign.refund_ids.filtered(lambda r: r.state != "sent" and not r.again).mapped("amount")),
             "stage": self._stage(campaign), "stages": BRAND_STAGES, "report": report,
             "objective": dict(campaign._fields["objective"].selection).get(campaign.objective),
         })
+
+    @staticmethod
+    def _ads(campaign):
+        """The posts this brand can run as ads, with their codes. None when it never asked for that."""
+        if not campaign.ad_days or campaign.state in ("draft", "proposed"):
+            return None
+        today, names = fields.Date.context_today(campaign), dict(campaign.post_ids._fields["platform"].selection)
+        posts, given = campaign._all("post_ids").filtered(lambda p: p.booking_id.state in ACCEPTED), campaign._ad_posts()
+        wait, live = posts.filtered(lambda p: p._wants_code()), given.filtered(lambda p: p.ad_until >= today)
+        if not wait and not given:
+            return None
+        return {"wait": len(wait), "over": len(given - live), "on": [code for code in PLATFORM_NAMES if code in (wait | live).mapped("platform")],
+                "live": [{"id": p.id, "name": p.partner_id.name, "url": p.url, "made": f"{names.get(p.platform)} {p._kind()}", "until": p.ad_until, "code": "" if p.platform == "youtube" else p.ad_code} for p in live]}
 
     def _drafts(self, campaign):
         """Drafts for the brand to look at, the ones that wait first."""
@@ -624,6 +645,7 @@ class BrandChannel(http.Controller):
             return request.redirect(f"/brand/c/{campaign_id}?message={quote(_('Payment received. Creators are getting their offers now.'))}")
         try:
             url = campaign._brand_checkout(request.env["ir.config_parameter"].sudo().get_param("web.base.url"))
+            campaign.with_env(request.env)._press_pay()
         except UserError as exc:
             return request.redirect(f"/brand/c/{campaign_id}?error={quote(exc.args[0])}#pay")
         except stripe.StripeError as exc:  # its own words are for us, not for the brand

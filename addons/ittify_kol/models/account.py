@@ -112,3 +112,5 @@ class ResPartnerSeen(models.Model):
 
     kol_brand_seen = fields.Boolean("Someone said hello", copy=False, help="Ticked once a person on the team has been in touch with a brand that signed up by itself.")
     kol_brand_note = fields.Text("About this brand", help="For the team only.")
+    kol_tin = fields.Char("TIN", copy=False, help="Tax identification number. Finance needs it for an e-invoice.")
+    kol_sst = fields.Char("SST number", copy=False)

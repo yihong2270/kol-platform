@@ -165,9 +165,16 @@ def main():
     for who, paths in ((staff, ["/app", "/app/campaigns", "/app/campaigns?stage=all", "/app/campaigns/new", "/app/creators",
                                 "/app/creators/add", "/app/creators?flag=errors", "/app/review", "/app/queue/not_posted",
                                 "/app/queue/insights_overdue", "/app/queue/tracking_errors", "/app/queue/details_missing"]),
-                       (manager, ["/app/payouts", "/app/payouts?show=paid"]), (admin, ["/app/settings"])):
+                       (manager, ["/app/payouts", "/app/payouts?show=paid", "/app/numbers"]), (admin, ["/app/settings", "/app/settings/whatsapp"])):
         for path in paths:
             check(path, who.get(path).status_code == 200)
+    check("the numbers, as Excel", manager.get("/app/numbers.xlsx").content[:2] == b"PK")
+    check("staff see no margins there", staff.get("/app/numbers").url.startswith(f"{base}/app?error") and staff.get("/app/numbers.xlsx").content[:2] != b"PK")
+
+    print("What people agree to")
+    for path, words in (("/brand/terms", "Terms for brands"), ("/creator/terms", "Terms for creators"), ("/creator/terms?lang=ms_MY", "Terma untuk pencipta"), ("/creator/terms?lang=zh_CN", "创作者条款"),
+                        ("/privacy", "Privacy notice"), ("/privacy?lang=ms_MY", "Notis privasi"), ("/privacy?lang=zh_CN", "隐私声明")):
+        check(path, words in visitor.get(path).text and "noindex" not in visitor.get(path).headers.get("X-Robots-Tag", ""))
 
     print("Load creators")
     csv = ("name,email,phone,ig,niche,languages,rate,instagram_followers,instagram_views\n"
@@ -231,6 +238,16 @@ def main():
     other = next(b for b in bids if b != booking)
     check("creator sees the job", f"Smoke {stamp}" in kol.get(f"/my/kol/booking/{booking}").text)
     check("creator can't open someone else's", not kol.get(f"/my/kol/booking/{other}").url.endswith(other))
+    check("booked by the team, so they're asked for their own yes", "Is this what we agreed?" in kol.get(f"/my/kol/booking/{booking}").text and "Yes to come" in staff.get(f"/app/c/{cid}").text)
+    r = kol.post(f"/my/kol/booking/{booking}", f"/my/kol/booking/{booking}/confirm")
+    paper = re.search(r"/my/kol/agreement/(\d+)", r.text)
+    check("a yes makes an agreement", bool(paper) and "2,000.00" in kol.get(paper.group(0)).text, flash(r))
+    check("the team can open it", "2,000.00" in staff.get(f"/app/agreement/{paper.group(1)}").text)
+    r = kol.post(f"/my/kol/booking/{booking}/talk", f"/my/kol/booking/{booking}/talk", {"text": f"Which day is best {stamp}? Call 012-345 6789"})
+    check("a message, without the phone number", "without the phone number" in flash(r) and "Call •••" in r.text, flash(r))
+    check("the team sees that someone waits", "Messages to answer" in staff.get("/app").text)
+    r = staff.post(f"/app/c/{cid}/talk/{booking}", f"/app/c/{cid}/talk/{booking}", {"text": f"Friday {stamp}"})
+    check("and answers", f"Which day is best {stamp}" in r.text and f"Friday {stamp}" in kol.get(f"/my/kol/booking/{booking}/talk").text)
     r = kol.post(f"/my/kol/booking/{booking}", f"/my/kol/booking/{booking}/post", {"url": f"https://www.instagram.com/reel/S{stamp}/"})
     check("creator adds the post", "instagram" in r.text.lower(), flash(r))
     r = staff.post(f"/app/c/{cid}", f"/app/c/{cid}/post", {"booking_id": other, "url": f"https://www.tiktok.com/@x/video/7{stamp}"})
@@ -309,7 +326,7 @@ def main():
     invite = re.search(r'id="w-invite"[^>]*value="[^"]*(/join/[^"]+)"', page).group(1)
     today = datetime.date.today()
     r = boss.post("/brand/own/new", "/brand/own/new", [("product", f"Own {stamp}"), ("description", "Open the box on camera and say what you like about it."), ("start_date", today.isoformat()),
-                  ("end_date", (today + datetime.timedelta(days=9)).isoformat()), ("deliverables", "1 TikTok video"), ("posts", "1"), ("pick", puteri), ("pick", kumar), (f"fee_{puteri}", "777")])
+                  ("end_date", (today + datetime.timedelta(days=9)).isoformat()), ("deliverables", "1 TikTok video"), ("posts", "1"), ("ads", "30"), ("pick", puteri), ("pick", kumar), (f"fee_{puteri}", "777")])
     own = r.url.split("?")[0].rsplit("/", 1)[-1]
     check("campaign made", "Campaign made" in flash(r), flash(r))
     girl = Person(base, args.db)
@@ -317,12 +334,26 @@ def main():
     r = girl.post(invite, invite, {"name": f"Puteri {stamp}", "email": f"puteri{stamp}@example.com", "phone": "012-345 6789", "password": f"pass-{stamp}-y", "terms": "1"})
     check("joined, and the offer is there", r.url.split("?")[0].endswith("/my/kol") and f"Own {stamp}" in r.text, flash(r))
     job = re.search(r"/my/kol/booking/(\d+)", r.text).group(1)
-    check("it says who pays", "Directly, not through InstaKOL" in girl.get(f"/my/kol/booking/{job}").text)
+    check("it says who pays, and that it may run as an ad", all(w in girl.get(f"/my/kol/booking/{job}").text for w in ("Directly, not through InstaKOL", "They may run your post as an ad")))
     r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/answer", {"answer": "accept"})
     r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/post", {"url": f"https://www.tiktok.com/@puteri{stamp}/video/73{stamp}", "content_format": "reel"})
     check("she adds her post", "saved" in flash(r), flash(r))
     page = boss.get(f"/brand/c/{own}").text
     check("the company sees it", f"/video/73{stamp}" in page and "Posted" in page)
+    post_id = re.search(r'name="post_id" value="(\d+)"', girl.get(f"/my/kol/booking/{job}").text)
+    r = girl.post(f"/my/kol/booking/{job}", f"/my/kol/booking/{job}/ads", {"action": "code", "post_id": post_id.group(1), "code": f"#v2{stamp}=="})
+    check("she gives the code to run it as an ad", "have the code" in flash(r) and f"#v2{stamp}==" in boss.get(f"/brand/c/{own}").text, flash(r))
+    paper = re.search(r"/my/kol/agreement/(\d+)", girl.get(f"/my/kol/booking/{job}").text).group(1)
+    check("both can read what she agreed to", "777.00" in girl.get(f"/my/kol/agreement/{paper}").text and "777.00" in boss.get(f"/brand/c/{own}/agreement/{paper}").text)
+    talk = f"/brand/c/{own}/talk/{job}"
+    r = boss.post(talk, talk, {"text": f"Well done {stamp}! Call me: 012-999 8888"})
+    check("between a company and its own creator nothing is taken out", "012-999 8888" in girl.get(f"/my/kol/booking/{job}/talk").text and "without" not in flash(r), flash(r))
+    girl.post(f"/my/kol/booking/{job}/talk", f"/my/kol/booking/{job}/talk", {"text": f"Thank you {stamp}"})
+    check("her answer is on top of the campaign", f"Puteri {stamp} wrote to you" in boss.get(f"/brand/c/{own}").text and boss.get(f"{talk}?since=1").json()["new"])
+    early = boss.s.get(base + talk, headers={"Sec-Purpose": "prefetch"})
+    check("a browser that fetches ahead doesn't read it for them", early.status_code == 503 and f"Puteri {stamp} wrote to you" in boss.get(f"/brand/c/{own}").text)
+    check("nobody else reads along", all(stamp not in who.get(path).text.replace(f"Own {stamp}", "") or path not in who.get(path).url for who, path in ((kol, f"/my/kol/booking/{job}/talk"), (kol, f"/my/kol/agreement/{paper}"), (staff, f"/app/c/{own}/talk/{job}")))
+          and not Person(base, args.db).get(talk).url.endswith(talk))
     kid = re.search(r'name="action" value="agree:(\d+)"', page).group(1)
     r = boss.post(f"/brand/c/{own}", f"/brand/c/{own}/own", {"action": f"post:{kid}", f"url_{kid}": f"https://www.tiktok.com/@kumar{stamp}/video/74{stamp}"})
     check("and adds one for a creator who hasn't joined", "Post added" in flash(r), flash(r))
@@ -351,6 +382,7 @@ def main():
     check("and gets the addresses as Excel", boss.get(f"/brand/c/{parcel}/addresses.xlsx").content[:2] == b"PK")
     rival = Person(base, args.db)
     rival.post("/brand/signup", "/brand/signup", {"company": f"Nosy {stamp}", "name": "N", "email": f"nosy{stamp}@example.com", "password": f"pass-{stamp}-n", "terms": "1"})
+    check("nor what another company's creators write or agreed to", not any(rival.get(p).url.endswith(p) for p in (talk, f"/brand/c/{own}/agreement/{paper}")))
     check("another company gets neither", stamp not in rival.get(f"/brand/c/{parcel}").text.replace(f"Nosy {stamp}", "").replace(f"nosy{stamp}", "") and rival.get(f"/brand/c/{parcel}/addresses.xlsx").content[:2] != b"PK")
     r = boss.post(f"/brand/c/{parcel}", f"/brand/c/{parcel}/ship/{job}", {"courier": "J&T", "ref": f"JT{stamp}"})
     check("the creator sees it coming", f"JT{stamp}" in girl.get(f"/my/kol/booking/{job}").text, flash(r))
@@ -495,6 +527,19 @@ def main():
     check("said yes, now bookable", "Brands can book them online" in r.text, flash(r))
     r = new.post("/my/kol/me", "/my/kol/accounts", {"action": "add", "link_1": f"instagram.com/join{stamp}", "followers_1": "9m", "views_1": "9m", "price_1": "5"})
     check("an account added later waits to be checked", "To check" in staff.get(page).text and "9M" not in kol.get("/brand/estimate?budget=1000").text)
+
+    print("Closing an account")
+    token = Person.token(new.get("/account").text)
+    r = new.s.post(base + "/account", data={"csrf_token": token, "action": "copy", "password": "wrong-password"})
+    check("a copy needs the password", r.content[:2] != b"PK" and "current password" in r.text)
+    r = new.post("/account", "/account", {"action": "copy", "password": f"pass-{stamp}-x"})
+    check("everything we keep, as Excel", r.content[:2] == b"PK", r.headers.get("Content-Disposition", ""))
+    r = new.post("/account", "/account", {"action": "close", "password": f"pass-{stamp}-x"})
+    check("closed, and signed out", "/login?closed=1" in r.url and "Your account is closed" in r.text, r.url)
+    check("nobody signs in with it again", not Person(base, args.db, f"join{stamp}@example.com:pass-{stamp}-x", "creator").landing.startswith("/my/kol"))
+    check("and nothing is left of it", f"Join {stamp}" not in staff.get(page).text and "Closed account" in staff.get(page).text and f"Join {stamp}" not in staff.get(f"/app/search?q=Join+{stamp}").text)
+    r = staff.post(page, page + "/do", {"action": "forget"})
+    check("staff can't delete people", "Only a campaign manager" in flash(r) or "Unknown" in flash(r), flash(r))
 
     print("Practice campaign")
     before = re.findall(r"<dd>(.*?)</dd>", staff.get("/app").text)

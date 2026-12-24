@@ -150,22 +150,24 @@ class KolExcel(http.Controller):
         if payout:
             sheet.write(0, 4, payout.name, x.title)
             sheet.write(1, 4, f"Approved by {payout.approved_by.name}, {fields.Date.to_string(payout.approved_at)}")
+            sheet.write(2, 4, f"Pay on {fields.Date.to_string(payout.pay_on)}" if payout.pay_on else "")
 
-        headers = [("No.", 5), ("Pay by", 13), ("Campaign", 28), ("KOL", 22), ("Legal name (as in IC)", 26),
+        headers = [("No.", 5), ("Pay day", 13), ("Campaign", 28), ("KOL", 22), ("Legal name (as in IC)", 26),
                    ("IC number", 16), ("Bank", 20), ("Account number", 20), ("Account holder", 24),
-                   (f"Amount ({currency})", 14), ("Payment reference", 24), ("Bill", 16), ("Status", 12)]
+                   (f"Amount ({currency})", 14), ("Payment reference", 24), ("Bill", 16), ("Status", 12), ("Email", 28), ("Phone", 16)]  # the last two are for self-billed e-invoices
         row = 4
         x.table(sheet, row, headers)
         states = dict(Booking._fields["state"].selection)
         for n, booking in enumerate(bookings, 1):
             row += 1
             values = [
-                (n, x.cell), (booking.payment_due_date or "", x.date if booking.payment_due_date else x.cell),
+                (n, x.cell), (payout.pay_on or booking._paid_on() or "", x.date if payout.pay_on or booking._paid_on() else x.cell),
                 (booking.campaign_id.display_name + (f": {booking.stage_id.name}" if booking._job_name() != booking.campaign_id.name else ""), x.cell), (booking.partner_id.name, x.cell),
                 (booking.payout_legal_name or "MISSING", x.cell), (booking.payout_ic_number or "MISSING", x.text),
                 (booking.payout_bank_name or "MISSING", x.cell), (booking.payout_account_number or "MISSING", x.text),
                 (booking.payout_account_holder or "", x.cell), (booking.agreed_fee or 0.0, x.money), (booking._payout_ref(), x.text),
                 (booking.bill_id.name or "", x.cell), (states.get(booking.state, booking.state), x.cell),
+                (booking.partner_id.email or "", x.cell), (booking.partner_id.phone or "", x.text),
             ]
             for col, (value, fmt) in enumerate(values):
                 sheet.write(row, col, value, fmt)

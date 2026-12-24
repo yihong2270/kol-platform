@@ -50,6 +50,7 @@
         }
         all.addEventListener("change", () => { boxes.forEach((b) => { b.checked = all.checked; }); refresh(); });
         boxes.forEach((b) => b.addEventListener("change", refresh));
+        window.addEventListener("pageshow", refresh);  // some may be ticked from the start
     });
 
     // What can be done with ticked rows shows once something is ticked.

@@ -17,3 +17,6 @@ from . import company
 from . import brands
 from . import reset
 from . import stages
+from . import agreements
+from . import talk
+from . import numbers

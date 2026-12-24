@@ -166,7 +166,7 @@ class KolPost(models.Model):
     def _cron_track_posts(self):
         """Public numbers on days 1, 3, 7 and 30 after posting, and daily while the campaign runs."""
         today = fields.Date.context_today(self)
-        posts = self.search([("posted_on", ">=", today - timedelta(days=31))])
+        posts = self.search([("posted_on", ">=", today - timedelta(days=31)), ("partner_id.kol_closed_on", "=", False)])
         for post in posts:
             age = (today - post.posted_on).days if post.posted_on else None
             running = post.campaign_id.state in ("running", "insights")  # until the report is out
@@ -199,8 +199,11 @@ class KolBookingPosts(models.Model):
             "content_format": kind if kind == "story" else found["kind"], "posted_on": fields.Date.context_today(booking)})
         if found["who"]:
             post._look(*(("", found["who"]) if found["platform"] == "xhs" else (found["who"], "")))
-        if not booking.campaign_id.is_practice and found["platform"] != "facebook":
+        campaign = booking.campaign_id
+        if not campaign.is_practice and found["platform"] != "facebook":
             post.with_delay(priority=10, description=f"First read of {found['url']}")._track()
+        if campaign.is_self_serve and not campaign.is_practice and campaign._all("post_ids") == post:
+            campaign.client_id.commercial_partner_id._brand_tell(_("The first post is up"), _("%(who)s posted for %(name)s. Its numbers come in from today.", who=booking.partner_id.name, name=campaign.name), f"/brand/c/{campaign.id}")
         return post
 
 

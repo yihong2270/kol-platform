@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Bars for the months, then one short table for each question. For campaign managers. -->
+    <template id="app_numbers" name="Staff app: numbers">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" href="/app">Home</a>
+            <div class="ia-head"><div><h1 class="ia-title">Numbers</h1></div>
+                <div class="ia-head-do"><a class="kp-btn kp-btn-quiet" t-attf-href="/app/numbers.xlsx?year=#{n['year']}">Download Excel</a></div></div>
+            <nav t-if="len(n['years']) &gt; 1" class="ia-tabs" aria-label="Year"><a t-foreach="n['years']" t-as="y" t-attf-href="/app/numbers?year=#{y}" t-att-aria-current="'page' if y == n['year'] else None" t-out="y"/></nav>
+
+            <section class="ia-block"><dl class="ia-sums">
+                <div><dt>Sales in <t t-out="n['year']"/></dt><dd t-out="money(n['total']['sales'])"/></div>
+                <div><dt>Creator fees</dt><dd t-out="money(n['total']['fees'])"/></div>
+                <div class="is-key"><dt>Margin</dt><dd><t t-out="money(n['total']['margin'])"/> <small t-if="n['total']['sales']"><t t-out="round(n['total']['percent'])"/>%</small></dd></div></dl>
+                <ul class="ix-bars" t-if="n['total']['sales']"><li t-foreach="n['months']" t-as="m"><span t-out="m['short']"/>
+                    <div t-if="m['sales']"><i class="is-fees" t-attf-style="width:#{'%.1f' % (100.0 * m['fees'] / n['peak'])}%"/><i class="is-margin" t-attf-style="width:#{'%.1f' % (100.0 * max(m['margin'], 0) / n['peak'])}%"/><b><t t-out="money(m['sales'])"/><small t-if="m['campaigns']"><t t-out="m['campaigns']"/> <t t-out="'campaign' if m['campaigns'] == 1 else 'campaigns'"/></small></b></div><div t-else=""><b><small>-</small></b></div></li></ul>
+                <p class="ia-key"><i class="ia-dot is-fees"/>Creator fees <i class="ia-dot is-margin"/>Margin</p></section>
+
+            <section class="ia-block"><h2 class="ia-h2">Brands that signed up this year</h2>
+                <ol class="ix-steps"><li t-foreach="n['steps']" t-as="s"><b t-out="s[1]"/><span t-out="s[0]"/></li></ol></section>
+
+            <section class="ia-block" t-if="n['creators']"><h2 class="ia-h2">Creators, by what their views cost</h2>
+                <table class="ia-table is-short"><thead><tr><th>Creator</th><th class="n">Campaigns</th><th class="n">Fees</th><th class="n">Views</th><th class="n">Per 1,000 views</th><th class="n">Didn't post</th></tr></thead><tbody>
+                    <tr t-foreach="n['creators'][:few]" t-as="c"><td><a t-attf-href="/app/k/#{c['id']}"><strong t-out="c['name']"/></a></td><td class="n" data-label="Campaigns" t-out="c['jobs']"/><td class="n" data-label="Fees" t-out="money(c['fees'])"/><td t-attf-class="n#{'' if c['views'] else ' is-nil'}" data-label="Views" t-out="compact(c['views']) if c['views'] else '-'"/>
+                        <td t-attf-class="n#{'' if c['cpm'] else ' is-nil'}" data-label="Per 1,000 views" t-out="money(c['cpm'], 2) if c['cpm'] else '-'"/><td t-attf-class="n#{'' if c['missed'] else ' is-nil'}" data-label="Didn't post" t-out="c['missed'] or '-'"/></tr></tbody></table>
+                <p t-if="len(n['creators']) &gt; few" class="ia-quiet"><t t-out="len(n['creators']) - few"/> more in the Excel file.</p></section>
+
+            <section class="ia-block" t-if="n['platforms']"><h2 class="ia-h2">Platforms</h2>
+                <table class="ia-table is-short"><thead><tr><th>Platform</th><th class="n">Posts</th><th class="n">Views</th><th class="n">Engagement</th><th class="n">Per 1,000 views</th></tr></thead><tbody>
+                    <tr t-foreach="n['platforms']" t-as="p"><td><strong><span t-attf-class="kp-plat is-#{p['code']}" t-out="p['name']"/></strong></td><td class="n" data-label="Posts" t-out="p['posts']"/><td t-attf-class="n#{'' if p['views'] else ' is-nil'}" data-label="Views" t-out="compact(p['views']) if p['views'] else '-'"/>
+                        <td t-attf-class="n#{'' if p['rate'] else ' is-nil'}" data-label="Engagement" t-out="'%.1f' % p['rate'] + '%' if p['rate'] else '-'"/><td t-attf-class="n#{'' if p['cpm'] else ' is-nil'}" data-label="Per 1,000 views" t-out="money(p['cpm'], 2) if p['cpm'] else '-'"/></tr></tbody></table></section>
+
+            <section class="ia-block" t-if="n['brands']"><h2 class="ia-h2">Brands, by sales</h2>
+                <table class="ia-table is-short"><thead><tr><th>Brand</th><th class="n">Campaigns</th><th class="n">Sales</th><th class="n">Margin</th></tr></thead><tbody>
+                    <tr t-foreach="n['brands'][:few]" t-as="b"><td><a t-attf-href="/app/brands/#{b['id']}"><strong t-out="b['name']"/></a></td><td class="n" data-label="Campaigns" t-out="b['campaigns']"/><td class="n" data-label="Sales" t-out="money(b['sales'])"/><td class="n" data-label="Margin"><t t-out="money(b['margin'])"/><small t-if="b['sales']"><t t-out="round(b['percent'])"/>%</small></td></tr></tbody></table></section>
+        </t>
+    </template>
+</odoo>

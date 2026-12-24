@@ -16,6 +16,14 @@
         <field name="company_id" eval="False"/>
     </record>
 
+    <record id="seq_kol_agreement" model="ir.sequence">
+        <field name="name">InstaKOL agreement</field>
+        <field name="code">kol.agreement</field>
+        <field name="prefix">AG%(year)s-</field>
+        <field name="padding">4</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
     <!-- Overview cards -->
     <record id="queue_briefs" model="kol.queue">
         <field name="name">Briefs to shortlist</field>
@@ -48,6 +56,11 @@
         <field name="name">Payouts on hold</field>
         <field name="description">A payment is disputed or was refunded in Stripe. Look before anyone is paid</field>
         <field name="key">on_hold</field><field name="section">3_close</field><field name="sequence">0</field><field name="is_alert" eval="True"/>
+    </record>
+    <record id="queue_talks" model="kol.queue">
+        <field name="name">Messages to answer</field>
+        <field name="description">Creators wrote to you about a campaign you run</field>
+        <field name="key">talks</field><field name="section">2_run</field><field name="sequence">0</field><field name="is_alert" eval="True"/>
     </record>
     <record id="queue_new_brands" model="kol.queue">
         <field name="name">New brands</field>

@@ -103,6 +103,7 @@ class CreatorJoin(http.Controller):
                 env.cr.commit()
                 request.session.authenticate(request.db, {"login": email, "password": post["password"], "type": "password"})
                 env["kol.security.event"].sudo()._note("sign_up", "creator", email)
+                env["kol.agreement"].sudo().with_context(lang=lang)._joined(Users.search([("login", "=", email)], limit=1), "creator", "privacy")
                 return request.redirect("/my/kol")
         chosen = request.httprequest.form
         return request.render("ittify_kol.join_page", {

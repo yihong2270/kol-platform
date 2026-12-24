@@ -13,7 +13,8 @@ from odoo import _, fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
-from ..services import connect, dates, makes, notes
+from ..models.selfserve import ACCEPTED
+from ..services import connect, dates, makes, messaging, notes
 from ..services.roster_csv import ints
 from odoo.tools import format_date
 
@@ -154,6 +155,16 @@ class KolPortal(CustomerPortal):
                 last = booking._last_day()
                 add("post", booking, _("Add your post link"), _("Add post link"), "post", last, None, "late" if last < today else "soon", _("The campaign is over. Without a link by then, the job closes without payment."))
                 continue
+            if (campaign.id, "talk") not in seen and booking.state in ACCEPTED:
+                seen.add((campaign.id, "talk"))
+                talk = booking._talk("creator")
+                if talk["new"]:
+                    said = talk["thread"].filtered(lambda m: m.side != "creator")[-1:]
+                    add("talk", booking, _("%s wrote to you", said._whose()), _("Read it"), "last", False, 1, "soon", said.text[:160])
+                    todos[-1]["url"] = f"/my/kol/booking/{booking.id}/talk#last"
+            if booking.yes_wanted and booking.state in ("approved", "posted", "insights_due") and (campaign.id, "yes") not in seen:
+                seen.add((campaign.id, "yes"))
+                add("yes", booking, _("Say yes to %s", campaign.name), _("Read it and say yes"), "yes", False, 0, "soon", _("Our team booked you. Check that it's what you agreed."))
             if booking.ship_state == "ask" and booking.state == "approved":
                 add("address", booking, _("Say where to send the product"), _("Add your address"), "product", False, 0, "soon", _("%s needs an address before it can send anything.", who))
             if booking.move_ok == "ask" and stage.move_to:
@@ -174,6 +185,11 @@ class KolPortal(CustomerPortal):
                     add("draft", booking, _("Send your draft: %s", job or campaign.name), _("Send my draft"), here, due, None, "late" if due < today else "soon" if (due - today).days <= 3 else "normal")
             elif draft == "change":
                 add("draft", booking, _("One change: %s", job or campaign.name), _("See what they asked"), here, booking._by(), None, "soon", booking.draft_ids.sorted("id")[-1:].said)
+            codes = booking.post_ids.filtered(lambda p: p._wants_code())
+            if codes:
+                waited = (today - min(p.posted_on or today for p in codes)).days
+                add("ads", booking, _("Give the code for the ad: %s", job or campaign.name), _("Add the code"), f"ads{booking.id}" if not stage or not job else here, False, max(0, 3 - waited), "late" if waited > 5 else "soon",
+                    _("%s may run your post as an ad and needs a code from the app.", who) + ("" if booking.is_own else " " + _("Your payment waits for it.")))
             missing = booking._missing()
             if missing and booking.state in ("approved", "posted", "insights_due") and (stage and stage._begun() and draft in ("", "ok") or not stage and campaign.state == "running"):
                 last, due = booking._last_day(), booking._by()
@@ -289,7 +305,7 @@ class KolPortal(CustomerPortal):
             "bank_tail": (bank.acc_number or "")[-4:],
             "banks": MALAYSIAN_BANKS,
             "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env)),
-            "symbol": request.env.company.currency_id.symbol, "can_connect": connect.ready(request.env),
+            "symbol": request.env.company.currency_id.symbol, "whatsapp_on": messaging.on(request.env), "can_connect": connect.ready(request.env),
             "niches": request.env["kol.niche"].sudo().search([]), "talk": request.env["kol.language"].sudo().search([]),
             "codes": {a.id: a._code() for a in partner.with_context(active_test=False).kol_account_ids if not a.verified_by},
         })
@@ -373,7 +389,7 @@ class KolPortal(CustomerPortal):
         return self._kol_render("ittify_kol.portal_booking", "campaigns", {
             "partner": partner,
             "booking": booking, "offer": offer, "jobs": jobs - offer, "gone": booking._mine() - jobs if booking.stage_id else booking.browse(), "parcel": booking._parcel_booking(), "next_job": (jobs - offer)._next_job() if jobs - offer else booking,
-            "campaign": booking.campaign_id,
+            "campaign": booking.campaign_id, "talk": booking._talk("creator"), "agreements": booking.campaign_id.agreement_ids.filtered(lambda a: a.partner_id == partner and a.kind in ("yes", "dates")).sorted("id"),
             "bank": partner.bank_ids[:1],
             "bank_tail": (partner.bank_ids[:1].acc_number or "")[-4:],
             "platforms": dict(env["kol.post"]._fields["platform"]._description_selection(env)),
@@ -446,6 +462,25 @@ class KolPortal(CustomerPortal):
         except UserError as exc:
             return request.redirect(back + "?error=" + quote(exc.args[0]) + f"#s{booking.id}")
         return request.redirect(back + "?message=" + quote(_("Sent. Post it on the dates below.") if draft.state == "shown" else _("Sent. We tell you as soon as they answer.")) + f"#s{booking.id}")
+
+    @http.route("/my/kol/booking/<int:booking_id>/ads", type="http", auth="user", methods=["POST"])
+    def kol_ads(self, booking_id, action="", post_id="", code="", reason="", **kw):
+        """The code a brand needs to run a post as an ad, or word that this account has none."""
+        booking = self._kol_booking(booking_id)
+        if not booking:
+            return request.redirect("/my/kol")
+        back = f"/my/kol/booking/{booking.id}"
+        try:
+            if action == "cant":
+                booking._no_ads(reason)
+                return request.redirect(back + "?message=" + quote(_("Noted. The brand knows.")) + f"#s{booking.id}")
+            post = booking.post_ids.filtered(lambda p: str(p.id) == post_id)
+            if not post:
+                raise UserError(_("That post isn't here any more."))
+            post._give_code(code)
+        except UserError as exc:
+            return request.redirect(back + "?error=" + quote(exc.args[0]) + f"#s{booking.id}")
+        return request.redirect(back + "?message=" + quote(_("Thank you. They have the code now.")) + f"#s{booking.id}")
 
     @http.route("/my/kol/booking/<int:booking_id>/move", type="http", auth="user", methods=["POST"])
     def kol_move(self, booking_id, answer="", **kw):

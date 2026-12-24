@@ -40,9 +40,8 @@ class Company(BrandChannel):
             name = (post.get("name") or "").strip()[:120]
             if not name or LINKISH.search(name):
                 return back(error=_("The company needs a name, without a web address."))
-            website = (post.get("website") or "").strip()[:200]
-            brand.write({"name": name, "phone": (post.get("phone") or "").strip()[:40], "website": website or False, "vat": (post.get("reg") or "").strip()[:30] or False,
-                         "street": (post.get("address") or "").strip()[:200] or False})
+            brand.write({"name": name, "phone": (post.get("phone") or "").strip()[:40], "vat": (post.get("reg") or "").strip()[:30] or False, "kol_tin": (post.get("tin") or "").strip()[:20].upper() or False,
+                         "kol_sst": (post.get("sst") or "").strip()[:30].upper() or False, "street": (post.get("address") or "").strip()[:200] or False})
             return back(_("Saved."))
         if action == "invite" and request.env.user._kol_must_confirm():
             return back(error=_("Confirm your own email first. We sent a link to %s.", request.env.user.login))
@@ -77,4 +76,5 @@ class Company(BrandChannel):
         campaign = self._campaign(campaign_id)
         if not campaign or not campaign.amount_paid or campaign.is_practice:
             return request.redirect("/brand/company")
-        return self._render("ittify_kol.brand_receipt", {"campaign": campaign, "payments": campaign._payments()})
+        kept = campaign.amount_paid - campaign.amount_refunded
+        return self._render("ittify_kol.brand_receipt", {"campaign": campaign, "payments": campaign._payments(), "kept": kept, "tax": kept - campaign._without_tax(kept)})

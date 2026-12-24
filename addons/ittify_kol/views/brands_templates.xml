@@ -50,7 +50,15 @@
                         <td class="ia-acts"><button t-if="u.active" name="action" t-attf-value="link:#{u.id}" t-attf-data-ia-confirm="Make a link that sets a new password for #{u.name}? Send it only to them.">New password link</button></td></tr></tbody></table></form></section>
 
             <section class="ia-block"><h2 class="ia-h2">Details</h2>
-                <dl class="ia-facts"><div><dt>Registration number</dt><dd t-out="b.vat or '-'"/></div><div><dt>Address</dt><dd t-out="b.street or '-'"/></div><div><dt>Phone</dt><dd t-out="b.phone or '-'"/></div><div><dt>Website</dt><dd><a t-if="(b.website or '').startswith('http')" t-att-href="b.website" target="_blank" rel="noopener noreferrer nofollow" t-out="b.website"/><t t-else="" t-out="b.website or '-'"/></dd></div></dl></section>
+                <dl class="ia-facts"><div><dt>Registration number</dt><dd t-out="b.vat or '-'"/></div><div><dt>Address</dt><dd t-out="b.street or '-'"/></div><div><dt>Phone</dt><dd t-out="b.phone or '-'"/></div><div><dt>TIN</dt><dd t-out="b.kol_tin or '-'"/></div><div><dt>SST number</dt><dd t-out="b.kol_sst or '-'"/></div></dl></section>
+
+            <section class="ia-block" t-if="agreements"><details class="ia-fold"><summary><h2 class="ia-h2">Agreements</h2><small t-out="len(agreements)"/></summary><t t-call="ittify_kol.app_agreements"/></details></section>
+
+            <section class="ia-block" t-if="is_manager and not b.kol_closed_on"><details class="ia-fold"><summary><h2 class="ia-h2">Delete their details</h2><small><t t-if="b.kol_closing">They asked for it on <t t-out="day(b.kol_closing)"/></t><t t-else="">When they ask for it</t></small></summary>
+                <p class="ia-quiet">Everyone at the company loses their login. Their list of creators, messages and unpaid plans go. Payments and agreements stay for seven years, for the tax authorities. There is no way back.</p>
+                <p t-if="waits" class="ia-quiet">Not yet possible: <t t-out="', '.join(waits)"/>.</p>
+                <form t-else="" method="post" t-attf-action="/app/brands/#{b.id}/do" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn kp-btn-quiet" name="action" value="forget" t-attf-data-ia-confirm="Delete everything we have about #{b.name}? There is no way back.">Delete their details</button></form></details></section>
+
         </t>
     </template>
 </odoo>

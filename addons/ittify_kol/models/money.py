@@ -13,7 +13,7 @@ from odoo.addons.queue_job.job import identity_exact
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import notes, stripe
+from ..services import config, notes, stripe
 
 _logger = logging.getLogger(__name__)
 PAID = ("paid", "partly_refunded", "refunded")
@@ -181,7 +181,7 @@ class KolCampaignPayment(models.Model):
         page = stripe.create_checkout(
             self.env, amount=total, currency=campaign.currency_id.name or "MYR",
             name=f"{campaign.name}: creator campaign ({len(plan.partner_id)} creators)",
-            description=f"{campaign.code}. Creators who decline are replaced or refunded.",
+            description=f"{campaign.code}. Creators who decline are replaced or refunded.{campaign._tax_words()}",
             email=campaign.client_id.email,
             success_url=f"{base_url}/brand/c/{campaign.id}/paid?session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{base_url}/brand/c/{campaign.id}",
@@ -228,7 +228,7 @@ class KolCampaignPayment(models.Model):
                 campaign._paid_again(intent, paid)
             return done
         plan = campaign.booking_ids.filtered(lambda b: b.state == "shortlisted")
-        campaign.write({"payment_state": "paid", "paid_at": fields.Datetime.now(), "amount_paid": paid, "stripe_session_id": session_id,
+        campaign.write({"payment_state": "paid", "paid_at": fields.Datetime.now(), "amount_paid": paid, "tax_percent": config.get_float(self.env, "service_tax"), "stripe_session_id": session_id,
                         "stripe_payment_intent": intent or False, "state": "approved", "planning": False})
         notes.post(campaign, _("Paid online: %(amount)s %(cur)s.", amount=f"{paid:,.2f}", cur=campaign.currency_id.name))
         covered = campaign._covered(plan, paid)
@@ -274,7 +274,7 @@ class KolCampaignPayment(models.Model):
         campaign._close_extra_page()
         page = stripe.create_checkout(
             self.env, amount=total, currency=campaign.currency_id.name or "MYR", name=f"{campaign.name}: {names} ({len(plan.partner_id)} creators)",
-            description=f"{campaign.code}. Creators who decline are replaced or refunded.", email=campaign.client_id.email,
+            description=f"{campaign.code}. Creators who decline are replaced or refunded.{campaign._tax_words()}", email=campaign.client_id.email,
             success_url=f"{base_url}/brand/c/{campaign.id}/paid?session_id={{CHECKOUT_SESSION_ID}}", cancel_url=f"{base_url}/brand/c/{campaign.id}",
             metadata={"campaign_id": campaign.id, "campaign_code": campaign.code}, hours=PAGE_HOURS)
         self.env["kol.payment"].sudo().create({"campaign_id": campaign.id, "amount": total, "note": names, "session_id": page["id"]})

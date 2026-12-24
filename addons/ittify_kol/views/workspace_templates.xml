@@ -130,6 +130,7 @@
                     <details class="kb-fold kb-once" t-att-open="'open' if form.get('draft') or str(form.get('after') or 7) != '7' else None"><summary>Results and drafts<small>Results 7 days after each post, no draft first</small></summary>
                         <div class="kp-field"><label for="o-after">Ask for their results</label><div class="kb-after"><input id="o-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after') or 7"/><span>days after each post</span></div></div>
                         <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. I have three days to answer, and no answer means yes. Only creators who've joined can send one.</span></label></details>
+                    <t t-call="ittify_kol.brief_ads"/>
                 </section>
                 <section class="st-part"><h2 class="kb-h">Who's on it</h2>
                     <fieldset data-st-need="1"><legend>Tick who does it, and check the fee<span class="kb-staged"> for one post</span></legend>
@@ -162,16 +163,19 @@
                 <div class="kb-now"><dl class="kb-figures"><div><dt>Posted</dt><dd><t t-out="posted"/><small> of <t t-out="len(live)"/></small></dd></div><div t-if="views"><dt>Views so far</dt><dd t-out="compact(views)"/></div><div><dt>Fees</dt><dd t-out="money(fees)"/></div><div t-if="paid"><dt>Paid by you</dt><dd t-out="money(paid)"/></div></dl>
                     <a t-if="report" t-attf-class="kp-btn #{'kp-btn-quiet' if waiting else 'kp-btn-hot'}" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a></div>
                 <t t-call="ittify_kol.brand_drafts"/>
+                <t t-call="ittify_kol.brand_talks"/>
                 <section t-if="uninvited" class="kb-ask"><div><h2><t t-out="len(uninvited)"/> <t t-out="'creator hasn\'t' if len(uninvited) == 1 else 'creators haven\'t'"/> joined yet</h2>
                     <p>They get your brief once they do.<t t-if="not to_mail"> Send <t t-out="'them' if len(uninvited) == 1 else 'each one'"/> their link.</t></p></div>
                     <form t-if="to_mail" method="post" action="/brand/creators/do"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="campaign" t-att-value="campaign.id"/><input t-foreach="to_mail" t-as="n" type="hidden" name="pick" t-att-value="n"/><button class="kp-btn kp-btn-hot" name="action" value="invite">Email <t t-out="len(to_mail)"/> <t t-out="'invitation' if len(to_mail) == 1 else 'invitations'"/></button></form></section>
+                <t t-call="ittify_kol.brand_ads"/>
                 <t t-call="ittify_kol.brand_stages"/>
                 <t t-call="ittify_kol.brand_drafts_done"/>
                 <h2 class="kb-h">Creators</h2>
             </t>
             <form method="post" t-attf-action="/brand/c/#{campaign.id}/own" id="own"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-default" name="action" value="save" tabindex="-1" aria-hidden="true">Save</button>
                 <ul class="ws-rows"><li t-foreach="rows" t-as="r" t-attf-class="#{'is-out' if r['out'] else ''}">
-                    <div class="ws-who"><h3><a t-if="r['link']" t-attf-href="/brand/creators/#{r['link'].id}" t-out="r['name']"/><t t-else="" t-out="r['name']"/></h3><small><t t-foreach="r['accounts']" t-as="a"><span t-attf-class="kp-plat is-#{a.platform}" t-out="a._shown()"/> </t><span t-if="r['label']" t-attf-class="kp-chip #{'is-ok' if r['ok'] or r['label'] == 'Joined' else ''}" t-out="r['label']"/></small><small t-if="r['no']" t-out="r['no']"/></div>
+                    <div class="ws-who"><h3><a t-if="r['link']" t-attf-href="/brand/creators/#{r['link'].id}" t-out="r['name']"/><t t-else="" t-out="r['name']"/></h3><small><t t-foreach="r['accounts']" t-as="a"><span t-attf-class="kp-plat is-#{a.platform}" t-out="a._shown()"/> </t><span t-if="r['label']" t-attf-class="kp-chip #{'is-ok' if r['ok'] or r['label'] == 'Joined' else ''}" t-out="r['label']"/></small><small t-if="r['no']" t-out="r['no']"/>
+                        <t t-call="ittify_kol.talk_link"><t t-set="talk" t-value="r['talk']"/><t t-set="talk_url" t-value="'/brand/c/%s/talk/%s' % (campaign.id, r['id'])"/></t></div>
                     <dl><t t-if="r['posted']"><div t-if="r['views']"><dt>Views</dt><dd t-out="compact(r['views'])"/></div><div t-if="r['likes']"><dt>Likes</dt><dd t-out="compact(r['likes'])"/></div><div t-if="r['comments']"><dt>Comments</dt><dd t-out="compact(r['comments'])"/></div></t>
                         <div><dt><t t-if="r['alone']">Fee</t><t t-else="">Fees</t></dt><dd><t t-if="r['alone'] and (draft or r['jobs'][0]['open']) and not r['jobs'][0]['b'].fee_locked"><t t-set="j" t-value="r['jobs'][0]"/><t t-call="ittify_kol.own_fee"/></t><t t-else="" t-out="money(r['fee'])"/></dd></div></dl>
                     <t t-if="r['alone']" t-set="j" t-value="r['jobs'][0]"/>
@@ -204,6 +208,7 @@
                 <div t-if="len(groups) &gt; 1" class="kp-field ws-to"><label for="own-to">To which group?</label><select id="own-to" name="group"><option t-foreach="groups" t-as="g" t-att-value="g.id" t-out="g.name"/></select></div>
                 <div class="ws-pick"><label t-foreach="more" t-as="l"><input type="checkbox" name="pick" t-att-value="l.id"/><span><strong t-out="l.name"/></span></label></div><div class="ws-do"><button class="kp-btn" name="action" value="add">Add them</button></div></form></details>
             <details class="kb-fold"><summary>The brief</summary><t t-call="ittify_kol.brief_view"/></details>
+            <t t-call="ittify_kol.brand_agreements"/>
                 <form t-if="draft" class="kb-end" method="post" t-attf-action="/brand/c/#{campaign.id}/delete"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" data-ia-confirm="Delete this campaign and its brief?">Delete this campaign</button></form></div></div></div>
             <a t-if="draft and rows" class="kb-paybar" href="#pay"><span><b t-out="money(fees)"/><small><t t-out="len(live)"/> <t t-out="'creator' if len(live) == 1 else 'creators'"/></small></span><i>Send it</i></a>
         </t>
@@ -235,12 +240,12 @@
                         <td class="ia-acts"><button t-if="links.get(u.id)" type="button" t-attf-data-ia-copy="inv_#{u.id}">Copy link</button><button t-if="u != me" class="is-quiet" name="action" t-attf-value="off:#{u.id}" t-attf-data-ia-confirm="Stop #{u.name} from signing in?">Remove</button></td></tr></tbody></table></form>
                 <details class="kb-fold ws-more"><summary>Invite a colleague</summary>
                 <form method="post" action="/brand/company/do" class="ia-inline ws-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="text" name="name" placeholder="Name" aria-label="Name" required="required"/><input type="email" name="email" placeholder="Work email" aria-label="Work email" required="required"/><button class="kp-btn" name="action" value="invite">Invite them</button></form></details>
-                <details class="kb-fold"><summary>Details on your receipts<small t-out="', '.join(x for x in (brand.name, brand.vat, brand.street) if x)"/></summary>
+                <details class="kb-fold" id="details"><summary>Details on your receipts<small t-out="', '.join(x for x in (brand.name, brand.vat, brand.street) if x)"/></summary>
                 <form method="post" action="/brand/company/do" class="kp-form ws-own"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <div class="kp-field"><label for="y-name">Company name</label><input id="y-name" name="name" type="text" required="required" t-att-value="brand.name"/></div>
                     <div class="kp-pair"><div class="kp-field"><label for="y-reg">Registration number</label><input id="y-reg" name="reg" type="text" placeholder="202401012345" t-att-value="brand.vat"/></div><div class="kp-field"><label for="y-phone">Phone</label><input id="y-phone" name="phone" type="tel" t-att-value="brand.phone"/></div></div>
                     <div class="kp-field"><label for="y-addr">Address</label><input id="y-addr" name="address" type="text" t-att-value="brand.street"/></div>
-                    <div class="kp-field"><label for="y-web">Website</label><input id="y-web" name="website" type="text" t-att-value="brand.website"/></div>
+                    <div class="kp-pair"><div class="kp-field"><label for="y-tin">Tax number (TIN)</label><input id="y-tin" name="tin" type="text" maxlength="20" placeholder="C12345678900" t-att-value="brand.kol_tin"/><small>Needed for an e-invoice.</small></div><div class="kp-field"><label for="y-sst">SST number, if you have one</label><input id="y-sst" name="sst" type="text" maxlength="30" t-att-value="brand.kol_sst"/></div></div>
                     <div><button class="kp-btn" name="action" value="save">Save</button></div></form></details></section>
             <section class="ws-part"><h2 class="kb-h">Your login</h2><p><a href="/account">Password, two-step sign-in and connected apps</a></p><p><a href="/account#apps">Use InstaKOL from Claude</a></p><p><a href="/web/session/logout?redirect=/brand">Sign out</a></p></section>
         </t>
@@ -252,10 +257,11 @@
             <a class="kp-back" href="/brand/company">Company</a>
             <article class="ws-receipt">
                 <header><div><h1>Receipt</h1><p><t t-out="campaign.code"/>, <t t-out="day(campaign.paid_at, 'd MMMM y')"/></p></div><p><strong t-out="contact['legal']"/><t t-if="contact['reg']"> (<t t-out="contact['reg']"/>)</t><t t-if="contact['address']"><br/><t t-out="contact['address']"/></t><t t-if="contact['sst']"><br/>SST <t t-out="contact['sst']"/></t><t t-if="contact['email']"><br/><t t-out="contact['email']"/></t></p></header>
-                <p>Paid by <strong t-out="brand.name"/><t t-if="brand.vat">, <t t-out="brand.vat"/></t><t t-if="brand.street"><br/><t t-out="brand.street"/></t></p>
+                <p>Paid by <strong t-out="brand.name"/><t t-if="brand.vat">, <t t-out="brand.vat"/></t><t t-if="brand.street"><br/><t t-out="brand.street"/></t><t t-if="brand.kol_tin or brand.kol_sst"><br/><t t-if="brand.kol_tin">TIN <t t-out="brand.kol_tin"/></t><t t-if="brand.kol_tin and brand.kol_sst">, </t><t t-if="brand.kol_sst">SST <t t-out="brand.kol_sst"/></t></t></p>
                 <table class="ia-table"><tbody><tr t-foreach="payments" t-as="p"><td><strong t-if="p_first">Creator campaign: <t t-out="campaign.name"/></strong><strong t-else="">Added later: <t t-out="p['what']"/></strong><small t-if="p_first"><t t-out="day(campaign.start_date, 'd MMM')"/> to <t t-out="day(campaign.end_date, 'd MMM y')"/></small><small t-if="len(payments) &gt; 1">Paid <t t-out="day(p['on'], 'd MMM y')"/></small></td><td class="n" t-out="money(p['paid'], 2)"/></tr>
                     <tr t-if="campaign.amount_refunded"><td>Refunded</td><td class="n">-<t t-out="money(campaign.amount_refunded, 2)"/></td></tr>
-                    <tr class="ws-total"><td><strong>Total</strong></td><td class="n"><strong t-out="money(campaign.amount_paid - campaign.amount_refunded, 2)"/></td></tr></tbody></table>
+                    <tr class="ws-total"><td><strong>Total</strong></td><td class="n"><strong t-out="money(kept, 2)"/></td></tr>
+                    <t t-if="campaign.tax_percent"><tr class="ws-of"><td>Before service tax</td><td class="n" t-out="money(kept - tax, 2)"/></tr><tr class="ws-of"><td>Service tax, <t t-out="'%g' % campaign.tax_percent"/>%</td><td class="n" t-out="money(tax, 2)"/></tr></t></tbody></table>
                 <p class="kp-hint">Paid online by card or FPX through Stripe.</p>
             </article>
         </t>

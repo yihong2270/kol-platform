@@ -66,7 +66,6 @@
                     <block title="WhatsApp reminders">
                         <setting string="WhatsApp Cloud API token"><field name="kol_whatsapp_token" password="True"/></setting>
                         <setting string="Phone number ID"><field name="kol_whatsapp_phone_id"/></setting>
-                        <setting string="Reminder template name"><field name="kol_whatsapp_template"/></setting>
                     </block>
                 </app>
             </xpath>

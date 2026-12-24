@@ -45,3 +45,7 @@ access_kol_stage_staff,kol.stage staff,model_kol_stage,group_kol_staff,1,1,1,0
 access_kol_stage_manager,kol.stage manager,model_kol_stage,group_kol_manager,1,1,1,1
 access_kol_draft_staff,kol.draft staff,model_kol_draft,group_kol_staff,1,0,0,0
 access_kol_payment_staff,kol.payment staff,model_kol_payment,group_kol_staff,1,0,0,0
+access_kol_terms_staff,kol.terms staff,model_kol_terms,group_kol_staff,1,0,0,0
+access_kol_agreement_staff,kol.agreement staff,model_kol_agreement,group_kol_staff,1,0,0,0
+access_kol_message_staff,kol.message staff,model_kol_message,group_kol_staff,1,0,0,0
+access_kol_forgotten_admin,kol.forgotten admin,model_kol_forgotten,base.group_system,1,0,0,0

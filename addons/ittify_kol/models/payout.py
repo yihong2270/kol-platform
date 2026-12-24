@@ -26,6 +26,7 @@ class KolPayout(models.Model):
     approved_by = fields.Many2one("res.users", readonly=True)
     approved_at = fields.Datetime(readonly=True)
     paid_on = fields.Date(readonly=True)
+    pay_on = fields.Date("Pay day", readonly=True)
     bank_ref = fields.Char("Bank reference")
     total = fields.Monetary(compute="_compute_total", store=True)
     count = fields.Integer(compute="_compute_total", store=True)
@@ -62,7 +63,7 @@ class KolPayout(models.Model):
         stuck = bookings.filtered(lambda b: b._payout_block())
         if stuck:
             raise UserError(_("%(name)s can't be paid yet: %(why)s", name=stuck[0].partner_id.name, why=stuck[0]._payout_block()))
-        run = self.create({"made_by": self.env.uid})
+        run = self.create({"made_by": self.env.uid, "pay_on": min(b._paid_on() or fields.Date.context_today(b) for b in bookings)})
         bookings.write({"payout_id": run.id})
         self.env["kol.security.event"].sudo()._note("payment", f"{run.name} prepared: {run.count} payments, {run.total:,.2f}", self.env.user.login)
         return run

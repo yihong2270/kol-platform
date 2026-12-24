@@ -24,7 +24,7 @@ class KolCampaignCasting(models.Model):
             if kind and (kind not in prices or rate.price < prices[kind][0]):
                 prices[kind] = (rate.price, rate.content_format or "")
         if account and make in prices:
-            return account, *prices[make]
+            return account, self._with_ads(prices[make][0], make), prices[make][1]
         if account and make == "story" and "reel" in prices:  # no price for a Story yet: a share of the other one, which they see before they say yes
             return account, makes.story_guess(prices["reel"][0]), "Story"
         return None

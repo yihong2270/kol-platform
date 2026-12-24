@@ -199,10 +199,8 @@ class KolBookingLife(models.Model):
     def _send_insight_request(self):
         """Someone who hasn't posted yet is told the last day for that, not asked for screenshots."""
         late = self.filtered(lambda b: not b.post_ids and not b.campaign_id.is_practice)
-        template = self.env.ref("ittify_kol.mail_template_post_reminder", raise_if_not_found=False)
-        for booking in late.filtered("partner_id.email"):
-            if template:
-                template.with_context(last_day=booking._last_day()).send_mail(booking.id, force_send=False)
+        for booking in late:
+            booking._write_to("mail_template_post_reminder", last_day=booking._last_day())
         return super(KolBookingLife, self - late)._send_insight_request()
 
 

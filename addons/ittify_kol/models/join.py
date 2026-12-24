@@ -18,6 +18,7 @@ class ResPartnerJoin(models.Model):
         Brands can already book someone on the roster, so their new account stays archived until staff have looked at it."""
         self.ensure_one()
         platform, handle, external, link = found
+        self.env["kol.forgotten"]._back(platform, handle)
         known = self.env["kol.account"].with_context(active_test=False).search([("platform", "=", platform), ("handle", "=ilike", handle)], limit=1)
         if known and known.partner_id != self:  # on a company's list or found in a search, and nobody's until now
             self._kol_absorb(known.partner_id)

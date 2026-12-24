@@ -185,7 +185,7 @@ class KolExplore(models.AbstractModel):
         cache = campaign.match_cache or {}
         added = 0
         for partner in self.env["res.partner"].browse(partner_ids).exists().filtered("is_kol") - existing:
-            rate = campaign._usual_rate(partner)
+            rate = campaign._with_ads(campaign._usual_rate(partner))
             hit = cache.get(str(partner.id), {})
             Booking.create({
                 "campaign_id": campaign.id, "partner_id": partner.id, "account_id": campaign._main_account(partner).id,

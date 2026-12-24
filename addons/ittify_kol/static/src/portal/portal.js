@@ -32,6 +32,9 @@
     // A way to save shows once there's something to save.
     document.querySelectorAll("[data-kp-changed]").forEach((button) => { button.hidden = true; button.form.addEventListener("input", () => { button.hidden = false; }); });
 
+    // Printing needs a script, so its button only shows with one.
+    document.querySelectorAll("[data-print]").forEach((button) => { button.hidden = false; button.addEventListener("click", () => print()); });
+
     // Screenshot upload: previews, limits checked before sending, drag and drop.
     document.querySelectorAll("[data-kp-upload]").forEach((form) => {
         const input = form.querySelector("input[type=file]");

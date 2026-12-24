@@ -6,6 +6,8 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 from odoo.tools import format_date
 
+from ..services import config, dates
+
 BOOKED_STATES = ("approved", "running", "insights", "reporting", "done")
 
 
@@ -68,14 +70,14 @@ class KolDashboard(models.AbstractModel):
                 return False
             return {"left": round(left(first), 2), "width": round(max(left(end) - left(first), 0.8), 2)}
 
-        rows = []
+        rows, days_paid = [], dates.month_days(config.get(self.env, "pay_days"))
         unpaid = [("is_self_serve", "=", True), ("state", "=", "draft")]  # a brand's plan it hasn't paid for is nobody's work yet
         campaigns = self.env["kol.campaign"].search(
             [("is_own", "=", False), ("state", "!=", "done"), ("start_date", "!=", False), ("start_date", "<", last), "!", "&", *unpaid], order="start_date, id")
         for campaign in campaigns:
             end, results = campaign.end_date or campaign.start_date, campaign._results_by()
             insights_end = max(results or end, end) + timedelta(days=1)
-            pay = (max(results or end, end) if campaign.group_ids else end) + timedelta(days=int(campaign.payment_term_days or 30))
+            pay = dates.pay_day(max(results or end, end) if campaign.group_ids else end, int(campaign.payment_term_days or 30), days_paid)
             live = bar(campaign.start_date, end + timedelta(days=1))
             insights = bar(end + timedelta(days=1), insights_end)
             pay_mark = round(left(pay), 2) if start <= pay < last else False
@@ -129,7 +131,7 @@ class KolDashboard(models.AbstractModel):
     def _totals(self, start, end):
         campaigns = self.env["kol.campaign"].search([
             ("is_own", "=", False), ("state", "in", BOOKED_STATES), ("start_date", ">=", start), ("start_date", "<=", end)])
-        client = sum(campaigns.mapped("total_client"))
+        client = sum(c._without_tax(c.total_client) for c in campaigns)
         fees = sum(campaigns.mapped("total_fees"))
         return client, fees, len(campaigns)
 

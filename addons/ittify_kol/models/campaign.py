@@ -4,7 +4,7 @@ import secrets
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import notes
+from ..services import config, notes
 from .reference import PLATFORMS
 
 _logger = logging.getLogger(__name__)
@@ -73,6 +73,17 @@ class KolCampaign(models.Model):
                                       help="Shows the client total and cost per view. KOL fees and margins are never shown.")
     posts_missing = fields.Integer(compute="_compute_progress")
 
+    tax_percent = fields.Float("Service tax, %", readonly=True, copy=False, default=lambda self: config.get_float(self.env, "service_tax"),
+                               help="Inside the prices the client sees. What it was on the day the client paid.")
+
+    def _without_tax(self, amount):
+        """What is left of a client's price once the service tax inside it is paid."""
+        return amount / (1 + (self.tax_percent or 0.0) / 100.0)
+
+    def _tax_words(self):
+        rate = config.get_float(self.env, "service_tax")
+        return f" Includes {rate:g}% service tax." if rate else ""
+
     def _all(self, name):
         """The campaign's creators or posts, archived ones too: a practice campaign keeps everything archived."""
         return self.with_context(active_test=False)[name]
@@ -84,7 +95,7 @@ class KolCampaign(models.Model):
         open_plan = self.state in ("draft", "proposed") or not self.is_self_serve
         return self._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined") and (open_plan or self.is_own or b.state != "shortlisted") and (self.is_own or not b.is_own))
 
-    @api.depends("budget", "state", "booking_ids.state", "booking_ids.agreed_fee", "booking_ids.proposed_rate", "booking_ids.is_own",
+    @api.depends("budget", "state", "tax_percent", "booking_ids.state", "booking_ids.agreed_fee", "booking_ids.proposed_rate", "booking_ids.is_own",
                  "booking_ids.fee_locked", "booking_ids.client_price", "post_ids.views", "post_ids.engagements")
     def _compute_totals(self):
         for campaign in self:
@@ -92,8 +103,9 @@ class KolCampaign(models.Model):
             campaign.booking_count = len(campaign._all("booking_ids").filtered(lambda b: b.state not in ("cancelled", "declined")).partner_id)
             campaign.total_client = sum(bookings.mapped("client_price"))
             campaign.total_fees = sum(b.agreed_fee if b.fee_locked else b.proposed_rate for b in bookings)
-            campaign.margin = campaign.total_client - campaign.total_fees
-            campaign.margin_percent = 100.0 * campaign.margin / campaign.total_client if campaign.total_client else 0.0
+            ours = campaign._without_tax(campaign.total_client)
+            campaign.margin = ours - campaign.total_fees
+            campaign.margin_percent = 100.0 * campaign.margin / ours if ours else 0.0
             campaign.budget_left = (campaign.budget - campaign.total_client) if campaign.budget else 0.0
             posts = campaign._all("post_ids").filtered(lambda p: p.booking_id.state not in ("cancelled", "declined"))
             campaign.total_views = sum(posts.mapped("views"))

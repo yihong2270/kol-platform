@@ -50,10 +50,11 @@
         <footer class="kb-foot"><div class="kb-wide">
             <span>InstaKOL, by <t t-out="contact['legal']"/>. Malaysia.</span>
             <t t-call="ittify_kol.reach_us"/>
-            <a href="/brand/terms">Terms and privacy</a>
+            <a href="/brand/terms">Terms</a>
+            <a href="/privacy">Privacy</a>
             <a t-if="not brand" href="/join">Join as a creator</a><a href="/directory/all" rel="nofollow" tabindex="-1" aria-hidden="true" class="kb-trap">Directory</a>
         </div></footer>
-        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}}]},"eagerness":"moderate"}]}</script>
+        <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/brand*"},{"not":{"href_matches":"/*logout*"}},{"not":{"href_matches":"/*/talk/*"}}]},"eagerness":"moderate"}]}</script>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
         <script t-if="page_class == 'is-land'" defer="defer" t-attf-src="/ittify_kol/static/src/portal/landing.js?v=#{static_v}"/>
         <script t-if="brand or practice" defer="defer" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
@@ -85,65 +86,6 @@
     </template>
 
     <!-- ============================================================ landing (signed out) -->
-    <template id="brand_terms" name="Brand channel: terms and privacy">
-        <t t-call="ittify_kol.brand_shell">
-            <t t-set="page_title">Terms and privacy</t>
-            <t t-set="page_about">What you agree to when you buy a creator campaign on InstaKOL, how refunds work, and what we do with your information.</t>
-            <article class="kb-read">
-                <h1 class="kb-title">Terms and privacy</h1>
-                <p>InstaKOL is run by <t t-out="contact['legal']"/><t t-if="contact['reg']"> (<t t-out="contact['reg']"/>)</t> in Malaysia. This page says what you agree to when you buy a campaign, and what we do with your information.</p>
-                <p t-if="contact['address'] or contact['email'] or contact['whatsapp']"><t t-out="contact['address']"/> <t t-call="ittify_kol.reach_us"/></p>
-                <h2>Buying a campaign</h2>
-                <ul>
-                    <li>The plan shows each creator's price and the total. That total is what you pay.</li>
-                    <li>Views in a plan are estimates from each creator's typical views. They are not a promise.</li>
-                    <li>After you pay, each creator has <t t-out="offer_hours"/> hours to accept.</li>
-                    <li>If a creator declines or doesn't answer, we offer their share to the next best creator who fits. What we can't place is refunded to the way you paid.</li>
-                    <li>You can cancel by yourself and get everything back until the first creator accepts. After that, write to us: jobs that haven't been posted can still be stopped.</li>
-                    <li>If a creator doesn't post by <t t-out="grace"/> days after the last day of a stage, their share for it goes back to you. If only some of the posts came, you pay for those.</li>
-                    <li>A stage that hasn't started can move by up to a week if everyone booked for it agrees. Taking it out refunds it, unless someone already made a draft. Adding a stage is a new payment.</li>
-                    <li>Refunds go to the card or bank you paid with. Banks can take a few working days.</li>
-                </ul>
-                <h2>The posts</h2>
-                <ul>
-                    <li>If you ask to see drafts, you have three days to say yes or ask for one change. No answer counts as yes.</li>
-                    <li>Creators follow your brief in their own style and mark the post as sponsored where the platform or the law asks for it.</li>
-                    <li>Posts stay on the creator's account. Using them in your own ads needs the creator's agreement.</li>
-                    <li>You are responsible for the claims in your brief. We may refuse a product that is illegal or that a platform doesn't allow.</li>
-                </ul>
-                <h2>Sending the product</h2>
-                <ul>
-                    <li>If creators need the product, you send it. You see a creator's delivery address only after they accept your campaign, for sending it and nothing else.</li>
-                    <li>We delete the address from the campaign six weeks after it ends.</li>
-                </ul>
-                <h2>Results</h2>
-                <ul>
-                    <li>We read public numbers from the platforms and ask creators for the private ones on the day you chose, counted from each post.</li>
-                    <li>Creators are paid by InstaKOL, stage by stage, after their results are checked.</li>
-                </ul>
-                <h2>Your own creators</h2>
-                <ul>
-                    <li>When you upload a list, we keep the public profile links and follow their public numbers. The file itself is deleted once you've checked it.</li>
-                    <li>Names, fees, contacts, tags and notes you give us stay with your company. We don't show them to other companies or use them to price anything.</li>
-                    <li>We write to someone on your list only when you press invite. Upload people you have a real working reason to keep.</li>
-                    <li>In campaigns with your own creators you agree the fee and pay them yourself. InstaKOL isn't part of that payment.</li>
-                    <li>Creators: if a company listed you and you don't want us to follow your public profile, write to us and we stop.</li>
-                </ul>
-                <h2>Your information</h2>
-                <ul>
-                    <li>We keep your name, company, email, phone, briefs and campaign history to run your campaigns and send you updates about them.</li>
-                    <li>Stripe handles your payment. We never see or store your card number.</li>
-                    <li>Drafts that creators send are deleted a month after the stage they were for.</li>
-                    <li>Creators see your product, brief and brand name. They don't see your contact details.</li>
-                    <li>We use Anthropic's Claude to read briefs, uploaded lists and screenshots and to match creators, and Brevo to send email.</li>
-                    <li>If a creator signs in with TikTok, Instagram or YouTube, we read their profile and post numbers and nothing else. We never post. They can disconnect at any time, and we delete the key.</li>
-                    <li>If you connect an app such as Claude, it sees what your login sees. Disconnect it under Password and security.</li>
-                    <li>You can ask to see, correct or delete your information at any time by replying to any email from us.</li>
-                </ul>
-            </article>
-        </t>
-    </template>
-
     <!-- ============================================================ sign-up -->
     <template id="brand_signup" name="Brand channel: sign-up">
         <t t-call="ittify_kol.door_shell">
@@ -158,7 +100,7 @@
                 <div class="kp-field"><label for="b-name">Your name</label><input id="b-name" name="name" type="text" required="required" autocomplete="name" t-att-value="form.get('name')"/></div>
                 <div class="kp-field"><label for="b-email">Work email</label><input id="b-email" name="email" type="email" required="required" autocomplete="email" t-att-value="form.get('email')"/></div>
                 <div class="kp-field"><label for="b-pass">Password (10 characters or more)</label><input id="b-pass" name="password" type="password" required="required" minlength="10" autocomplete="new-password"/></div>
-                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a href="/brand/terms" target="_blank">terms and privacy notice</a>.</span></label>
+                <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required" t-att-checked="form.get('terms') or None"/><span>I agree to the <a href="/brand/terms" target="_blank">terms</a> and the <a href="/privacy" target="_blank">privacy notice</a>.</span></label>
                 <t t-call="ittify_kol.human_check"/>
                 <button class="btn-primary" type="submit">Create account</button>
                 <p class="ka-hint ka-new">Have one already? <a href="/brand/login">Sign in</a></p>
@@ -224,6 +166,7 @@
                                 <small>Seven suits short videos, 14 suits YouTube.</small></div>
                             <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. I have three days to answer, and no answer means yes. The first post can go up a week later.</span></label></details></t>
                         <p t-else="" class="kp-hint">The dates, the platforms and who does what are <a t-attf-href="/brand/c/#{edit.id}/calendar">on your calendar</a>.</p>
+                        <t t-call="ittify_kol.brief_ads"/>
                     </section>
                     <section class="st-part"><h2 class="kb-h">The creators</h2>
                         <p class="kp-hint">All optional. What you leave empty, the AI decides from your product.</p>
@@ -277,6 +220,14 @@
             <div class="kp-field"><label for="n-url">Product or shop link</label><input id="n-url" name="product_url" type="text" inputmode="url" autocomplete="off" placeholder="shopee.com.my/your-product" t-att-value="form.get('product_url')"/></div></details>
     </template>
 
+    <template id="brief_ads" name="Brief: running posts as ads">
+        <details class="kb-fold" t-att-open="'open' if form.get('ads') else None"><summary>Use their posts as ads<small>No</small></summary>
+            <fieldset><legend>For how long?</legend><div class="ia-chips">
+                <label><input type="radio" name="ads" value="" t-att-checked="None if form.get('ads') else 'checked'"/><span>Not at all</span></label>
+                <label t-foreach="ad_prices" t-as="a"><input type="radio" name="ads" t-att-value="a[0]" t-att-checked="'checked' if form.get('ads') == str(a[0]) else None"/><span><t t-out="a[0]"/> days<t t-if="a[1]">, +<t t-out="'%g' % a[1]"/>%</t></span></label></div></fieldset>
+            <p class="kp-hint">Each creator gives you a code for their post, and you run the ad from your own account. Stories aren't part of it.</p></details>
+    </template>
+
     <template id="brand_planning" name="Brand channel: the plan is being built">
         <t t-call="ittify_kol.brand_shell">
             <t t-set="page_title" t-value="campaign.name"/>
@@ -312,7 +263,7 @@
                 <td class="kb-who"><span class="kb-letter" t-out="c['letter'] if not c['own'] else (c['name'] or ' ')[:1]"/><div>
                     <strong><t t-if="c['revealed'] and (c['url'] or '').startswith('http')"><a t-att-href="c['url']" target="_blank" rel="noopener noreferrer" t-out="c['name']"/></t><t t-else="" t-out="c['name']"/>
                         <span t-if="c['verified']" class="ws-true" title="The creator proved this account is theirs">Verified</span></strong>
-                    <small><t t-foreach="c['accounts']" t-as="a"><span t-attf-class="kp-plat is-#{a['code']}" t-out="a['platform']"/><t t-if="a['handle']"> @<t t-out="a['handle']"/></t><t t-if="not a_last">, </t></t><t t-if="c['location'] and plan">, <t t-out="c['location']"/></t></small>
+                    <small><t t-foreach="c['accounts']" t-as="a"><span t-attf-class="kp-plat is-#{a['code']}" t-out="a['platform']"/><t t-if="a['handle']"> @<t t-out="a['handle']"/></t><t t-if="not a_last">, </t></t><t t-if="c['location'] and plan">, <t t-out="c['location']"/></t><t t-if="not plan and not practice" t-call="ittify_kol.talk_link"><t t-set="talk" t-value="c['talk']"/><t t-set="talk_url" t-value="'/brand/c/%s/talk/%s' % (campaign.id, c['id'])"/></t></small>
                     <p t-if="c['why']" class="kb-why" t-out="c['why']"/>
                     <t t-set="ship" t-value="c['ship']"/><div t-if="ship and ship['state'] != 'to_send'" class="kb-parcel"><t t-call="ittify_kol.parcel_state"/></div></div></td>
                 <t t-if="plan"><td t-attf-class="is-num #{'' if c['followers'] else 'is-nil'}" data-label="followers" t-out="c['followers'] or '-'"/><td t-attf-class="is-num #{'' if c['views'] else 'is-nil'}" data-label="views" t-out="c['views'] or '-'"/><td t-attf-class="is-num #{'' if c['er'] else 'is-nil'}" data-label="engagement" t-out="c['er'] or '-'"/></t>
@@ -338,6 +289,20 @@
                     <input name="courier" type="text" placeholder="Courier" t-attf-aria-label="Courier for #{c['name']}" maxlength="60"/><input name="ref" type="text" placeholder="Tracking number" t-attf-aria-label="Tracking number for #{c['name']}" maxlength="60"/><button class="kp-btn">Mark as sent</button></form></li></ul></section>
     </template>
 
+    <!-- Codes creators handed over. The brand runs the ads itself. -->
+    <template id="brand_ads" name="Brand channel: posts that can run as ads">
+        <section t-if="ads" id="ads" class="kb-ads"><h2 class="kb-h"><t t-if="ads['live']"><t t-out="len(ads['live'])"/> <t t-out="'post' if len(ads['live']) == 1 else 'posts'"/> you can run as <t t-out="'an ad' if len(ads['live']) == 1 else 'ads'"/></t><t t-else="">Running posts as ads</t></h2>
+            <p t-if="ads['wait']" class="kb-sub">Waiting for the code of <t t-out="ads['wait']"/> <t t-out="'post' if ads['wait'] == 1 else 'posts'"/>. We ask creators for it.</p>
+            <ul t-if="ads['live']" class="kb-codes"><li t-foreach="ads['live']" t-as="a"><div><strong><a t-att-href="a['url']" target="_blank" rel="noopener noreferrer" t-out="a['name']"/></strong><small><t t-out="a['made']"/>, until <t t-out="day(a['until'], 'd MMM')"/></small></div>
+                <t t-if="a['code']"><input type="text" readonly="readonly" t-attf-id="ad_#{a['id']}" t-att-value="a['code']" t-attf-aria-label="Code for #{a['name']}"/><button type="button" class="kp-btn kp-btn-quiet" t-attf-data-ia-copy="ad_#{a['id']}">Copy</button></t><span t-else="" class="kb-codes-ok">Linked to your Google Ads account</span></li></ul>
+            <details t-if="ads['live'] or 'youtube' in ads['on']" class="kb-fold"><summary>Where the code goes<small t-out="', '.join(platform_names.get(p) for p in ads['on'])"/></summary>
+                <dl class="kb-briefing"><div t-if="'tiktok' in ads['on']"><dt>TikTok</dt><dd>In TikTok Ads Manager, open Creative, then Spark Ads posts, and paste it under Apply for authorization.</dd></div>
+                    <div t-if="'instagram' in ads['on'] or 'facebook' in ads['on']"><dt>Instagram and Facebook</dt><dd>In Meta Ads Manager, make a partnership ad, choose Use existing post, then Enter partnership ad code.</dd></div>
+                    <div t-if="'youtube' in ads['on']"><dt>YouTube</dt><dd>In Google Ads, open Creator Partnerships and send a request for the video. The creator says yes to it.</dd></div>
+                    <div t-if="'xhs' in ads['on']"><dt>XiaoHongShu</dt><dd>In Spotlight (聚光), add the note with its cooperation code (合作码).</dd></div></dl></details>
+            <p t-if="ads['over']" class="kp-hint"><t t-out="ads['over']"/> <t t-out="'post' if ads['over'] == 1 else 'posts'"/> can't run as an ad any more: the time is over.</p></section>
+    </template>
+
     <template id="parcel_state" name="Brand channel: where one parcel is">
             <p t-if="ship['state'] == 'ask'">Waiting for their delivery address.</p>
             <p t-elif="ship['state'] == 'sent'">Sent <t t-out="day(ship['sent'], 'd MMM')"/><t t-if="ship['with'] or ship['ref']"> with <t t-out="ship['with'] or 'a courier'"/> <t t-out="ship['ref']"/></t>.</p>
@@ -351,6 +316,7 @@
             <div t-if="campaign.brief"><dt>About it</dt><dd class="is-lines" t-out="campaign.brief"/></div>
             <div t-if="campaign.must_do"><dt>In every post</dt><dd class="is-lines" t-out="campaign.must_do"/></div>
             <div t-if="campaign.must_not"><dt>Avoid</dt><dd class="is-lines" t-out="campaign.must_not"/></div>
+            <div t-if="campaign.ad_days"><dt>As ads</dt><dd>You may run the posts as ads for <t t-out="campaign.ad_days"/> days, Stories not included</dd></div>
             <div t-if="campaign.delivery != 'none'"><dt>The product</dt><dd class="is-lines"><t t-out="delivery"/>. <t t-out="campaign.delivery_note or ''"/></dd></div>
             <div t-if="campaign.platform_ids"><dt>Where</dt><dd><t t-out="', '.join(campaign.platform_ids.mapped('name'))"/><t t-if="campaign.language_ids">, in <t t-out="' or '.join(campaign.language_ids.mapped('name'))"/></t></dd></div>
             <div t-if="campaign.niche_ids and not campaign.is_own"><dt>Creators</dt><dd>Who post about <t t-out="' or '.join(n.lower() for n in campaign.niche_ids.mapped('name'))"/><t t-if="campaign.target_location">, near <t t-out="campaign.target_location"/></t></dd></div>
@@ -385,10 +351,10 @@
                 </div>
                 <aside id="pay" class="kb-buy" t-if="bought">
                     <h2 t-out="money(total)"/>
-                    <dl><div t-if="est_views"><dt>Expected views</dt><dd t-out="est_views"/></div><div t-if="cpv"><dt>Cost per view</dt><dd t-out="money(cpv, 3)"/></div><div t-if="budget_left &gt; 0"><dt>Budget not used</dt><dd t-out="money(budget_left)"/></div></dl>
+                    <dl><div t-if="est_views"><dt>Expected views</dt><dd t-out="est_views"/></div><div t-if="cpv"><dt>Cost per view</dt><dd t-out="money(cpv, 3)"/></div><div t-if="campaign.ad_days"><dt>Running posts as ads</dt><dd><t t-out="campaign.ad_days"/> days, included</dd></div><div t-if="campaign.tax_percent"><dt>Service tax</dt><dd>Included</dd></div><div t-if="budget_left &gt; 0"><dt>Budget not used</dt><dd t-out="money(budget_left)"/></div></dl>
                     <form method="post" t-attf-action="/brand/c/#{campaign.id}/pay">
                         <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                        <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required"/><span>I agree to the <a href="/brand/terms" target="_blank">campaign terms</a>.</span></label>
+                        <label class="kp-check"><input type="checkbox" name="terms" value="1" required="required"/><span>I agree to the <a href="/brand/terms" target="_blank">terms</a>.</span></label>
                         <button class="kp-btn kp-btn-hot" type="submit" t-att-disabled="None if stripe_on else 'disabled'">Pay and send the offers</button>
                     </form>
                     <p t-if="stripe_on">Card or FPX<t t-if="not one and campaign.stage_ids">, once for every stage</t>. If a creator says no, the money goes to the next best one or back to you.</p>
@@ -427,6 +393,7 @@
                 <p t-if="campaign.cancelled_on" class="kb-told">Cancelled on <t t-out="day(campaign.cancelled_on, 'd MMMM y')"/>. <t t-if="campaign.booking_ids.post_ids">Creators who had already posted are still paid, and you still get their results.</t><t t-else="">Everything you paid goes back the way it came. Banks can take a few working days.</t></p>
                 <t t-call="ittify_kol.brand_drafts"/>
                 <t t-call="ittify_kol.brand_parcels"/>
+                <t t-call="ittify_kol.brand_talks"/>
                 <t t-call="ittify_kol.brand_extra"/>
                 <div class="kb-now"><dl class="kb-figures">
                     <div><dt>Paid</dt><dd t-out="money(campaign.amount_paid)"/></div>
@@ -434,6 +401,7 @@
                     <div><dt>Creators booked</dt><dd><t t-out="len([c for c in creators if c['revealed']])"/><small t-if="[c for c in creators if not c['revealed']]"> of <t t-out="len(creators)"/></small></dd></div>
                     <div t-if="(campaign.total_views or est_views) and not (over and not needs_you)"><dt><t t-if="campaign.total_views">Views so far</t><t t-else="">Expected views</t></dt><dd t-out="compact(campaign.total_views) if campaign.total_views else est_views"/></div>
                 </dl><a t-if="report and not (over and not needs_you)" t-attf-class="kp-btn #{'kp-btn-quiet' if needs_you else 'kp-btn-hot'}" t-att-href="report" target="_blank"><t t-if="campaign.state in ('reporting', 'done')">Open the report</t><t t-else="">See live results</t></a></div>
+                <t t-call="ittify_kol.brand_ads"/>
                 <t t-call="ittify_kol.brand_stages"/>
                 <t t-call="ittify_kol.brand_drafts_done"/>
                 <t t-if="creators"><h2 class="kb-h">Your creators</h2>
@@ -442,6 +410,7 @@
                 <p t-if="said_no" class="kp-hint"><t t-out="said_no"/> <t t-out="'creator' if said_no == 1 else 'creators'"/> couldn't take it. Their share went to a replacement or back to you.</p>
                 <p t-if="missed" class="kp-hint"><t t-out="len(missed)"/> <t t-out="'creator' if len(missed) == 1 else 'creators'"/> didn't post in time. Their share went back to you.</p>
                 <section t-if="not practice" class="kb-more"><details class="kb-fold"><summary>Your brief</summary><t t-call="ittify_kol.brief_view"/></details>
+                    <t t-call="ittify_kol.brand_agreements"/>
                     <form t-if="may_cancel" class="kb-end" method="post" t-attf-action="/brand/c/#{campaign.id}/cancel"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="ia-text is-quiet" data-ia-confirm="Cancel the campaign? The offers are withdrawn and your money goes back.">Cancel the campaign and get my money back</button></form>
                     <p t-elif="campaign.state in ('approved', 'running') and (contact['email'] or contact['whatsapp'])" class="kp-hint">Something wrong, or need to stop? <t t-call="ittify_kol.reach_us"/></p></section>
             </t>

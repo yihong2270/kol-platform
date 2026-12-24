@@ -48,7 +48,7 @@ class BrandStages(BrandChannel):
             people.append({"id": link.id, "name": link.name, "on": f"{dict(account._fields['platform'].selection).get(account.platform)} {compact(account.followers) if account.followers else ''}".strip() if account else ""})
         data = {
             "today": fields.Date.to_string(today), "lead": lead, "ship": campaign.delivery == "ship", "steps": [makes.MADE, makes.LOOK, makes.FIX], "own": campaign.is_own, "symbol": env.company.currency_id.symbol,
-            "makes": {key: {"one": one, "many": many, "after": after, "most": most} for key, (one, many, _on, after, most) in makes.MAKES.items()}, "sizes": SIZES, "typical": campaign._typical_prices(),
+            "makes": {key: {"one": one, "many": many, "after": after, "most": most} for key, (one, many, _on, after, most) in makes.MAKES.items()}, "sizes": SIZES, "typical": campaign._typical_here(),
             "most": config.get_int(env, "max_creators", 12), "posts": makes.MOST_POSTS, "minimum": float(config.get(env, "min_budget") or 0), "people": people, "state": state,
             "dirty": bool(errors), "parts": [[name, makes.pick(liked, wanted), qty if makes.pick(liked, wanted) == "story" else 1, length] for name, liked, qty, length in (
                 (_("Teaser"), makes.STORY, 2, 4), (_("Launch"), makes.VIDEO, 1, 6), (_("Reviews"), makes.REVIEW, 1, 12), (_("Follow-up"), makes.FEED, 1, 5), (_("Last call"), makes.STORY, 1, 2))],
@@ -230,6 +230,7 @@ class BrandStages(BrandChannel):
             return request.redirect("/brand")
         try:
             url = campaign._extra_checkout(request.env["ir.config_parameter"].sudo().get_param("web.base.url"))
+            campaign.with_env(request.env)._press_pay()
         except UserError as exc:
             return self._here(campaign, error=exc.args[0], anchor=EXTRA_POSTS)
         except stripe.StripeError as exc:

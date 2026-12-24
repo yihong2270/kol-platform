@@ -270,7 +270,7 @@ class Workspace(BrandChannel):
                 request.env["kol.security.event"].sudo()._limit("new campaigns", 40, 86400, f"brand{brand.id}")
                 campaign = request.env["kol.campaign"].sudo()._own_start(brand, request.env.user.partner_id.sudo(), {
                     "name": product[:80], "product_name": product[:120], "product_url": link_reader.web(post.get("product_url")) or False,
-                    **self._brief_extra(post, post.get("delivery") if post.get("delivery") in dict(DELIVERY) else "none"),
+                    **self._brief_extra(post, post.get("delivery") if post.get("delivery") in dict(DELIVERY) else "none"), **request.env["kol.campaign"].sudo()._ad_choice(post.get("ads"), own=True),
                     "brief": post["description"].strip()[:4000], "start_date": start, "end_date": end,
                     "own_deliverables": (post.get("deliverables") or "").strip()[:120] or _("1 post"), "own_posts": int(min(max(number(post.get("posts")), 1), 20)),
                 }, links, {link.id: number(post.get(f"fee_{link.id}")) for link in links}, self._drawn(post), between(post.get("after"), 1, 30, 7) if self._drawn(post) == "once" else 0, bool(post.get("draft")))
@@ -280,7 +280,7 @@ class Workspace(BrandChannel):
                 return self._back(f"/brand/c/{campaign.id}", message=_("Campaign made. %s of them still need an invitation.", waiting) if waiting else _("Campaign made. Your creators have the offer now."))
         return self._render("ittify_kol.brand_own_new", {
             "errors": errors, "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today),
-            "shapes": self._shape_cards(), "drawn": self._drawn(post)})
+            "shapes": self._shape_cards(), "drawn": self._drawn(post), "ad_prices": [(days, 0) for days, _more in request.env["kol.campaign"].sudo()._ad_prices()]})
 
     @staticmethod
     def _own_label(booking, link=None):
@@ -311,7 +311,7 @@ class Workspace(BrandChannel):
             rows.append({
                 "id": pack[:1].id, "jobs": jobs, "alone": len(pack) == 1, "link": link, "name": link.name if link else pack.partner_id.name, "accounts": here.account_id or pack.account_id, "out": not here,
                 "label": self._own_label(show, link) if same or not here else "", "ok": show.state in ("approved", "posted", "insights_ok", "paid"), "no": next((b.decline_reason for b in pack if b.decline_reason), ""),
-                "joined": bool(link and link.state == "joined"), "wait": bool(here.filtered(lambda b: b.state == "proposed")), "fee": sum(j["fee"] for j in jobs if j["b"] in here),
+                "talk": pack[:1]._talk("brand") if here else None, "joined": bool(link and link.state == "joined"), "wait": bool(here.filtered(lambda b: b.state == "proposed")), "fee": sum(j["fee"] for j in jobs if j["b"] in here),
                 "paid": sum(j["fee"] for j in jobs if j["b"].own_paid_on), "posted": bool(here.post_ids),
                 "views": sum(pack.post_ids.mapped("views")), "likes": sum(pack.post_ids.mapped("likes")), "comments": sum(pack.post_ids.mapped("comments")),
                 "ship": self._parcel(pack[:1]._parcel_booking()) if going else None, "may_agree": going and bool(here.filtered(lambda b: b.state in ("proposed", "offered"))),
@@ -327,7 +327,7 @@ class Workspace(BrandChannel):
             report = f"/report/{campaign.report_token}"
         on = campaign.booking_ids.filtered(lambda b: b.state != "cancelled").partner_id
         return self._render("ittify_kol.brand_own", {
-            "campaign": campaign, "delivery": dict(DELIVERY).get(campaign.delivery), "rows": rows, "stage": 0 if draft else 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3,
+            "campaign": campaign, "talks": campaign._talks("brand"), "ads": self._ads(campaign), "agreements": campaign.agreement_ids.sorted("id"), "delivery": dict(DELIVERY).get(campaign.delivery), "rows": rows, "stage": 0 if draft else 1 if campaign.state == "approved" else 2 if campaign.state == "running" else 3,
             "stages": (_("Set up"), _("Creators agree"), _("Live"), _("Results")), "draft": draft, "one": campaign._one_stage(), "board": campaign._board(live=not draft), "drafts": [] if draft else self._drafts(campaign),
             "stage_rows": [] if draft else self._stage_rows(campaign), "plan_rows": self._plan_rows(campaign) if draft else [], "extra": None, "may_add": campaign._may_add(), "groups": campaign.group_ids.filtered("is_own"),
             "report": report, "fees": sum(r["fee"] for r in live), "paid": sum(r["paid"] for r in live), "posted": len([r for r in live if r["posted"]]), "live": live,

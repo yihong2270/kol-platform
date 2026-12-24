@@ -32,7 +32,8 @@ _logger = logging.getLogger(__name__)
 TEAM_MAX, TEAM_IDLE = 12 * 3600, 2 * 3600
 OPEN = ("/brand", "/join", "/creator", "/team", "/login", "/account", "/web/login", "/web/reset_password", "/web/signup", "/web/assets/",
         "/web/session/logout", "/report/", "/shortlist/", "/instakol/", "/kolab/", "/ittify/", "/robots.txt", "/.well-known/",
-        "/web/health", "/directory", "/web/image/res.company/", "/favicon.ico", "/oauth", "/mcp")
+        "/web/health", "/directory", "/web/image/res.company/", "/favicon.ico", "/oauth", "/mcp", "/privacy", "/terms")
+FOUND = ("/brand", "/join", "/brand/terms", "/creator/terms", "/privacy")  # what search engines may keep
 ALSO = {"creator": ("/my/kol",), "brand": (), "none": (), "team": ("/app", "/my/kol/booking/", "/web/content/", "/web/image/")}
 CLOSED = ("/web/database", "/xmlrpc", "/jsonrpc", "/web/session/authenticate", "/web/session/get_lang_list", "/web/become")
 TEAM_ONLY = ("/app", "/odoo", "/team", "/scoped_app", "/websocket", "/web/dataset", "/web/action", "/web/webclient")
@@ -181,6 +182,7 @@ class KolSecurityEvent(models.Model):
         with self._apart() as cr:
             cr.execute("DELETE FROM kol_guard_hit WHERE ends < %s; DELETE FROM kol_guard_block WHERE ends < %s", (time.time(), time.time()))
         self.sudo().search([("at", "<", fields.Datetime.subtract(fields.Datetime.now(), days=180))]).unlink()
+        self.env["res.partner"].sudo()._cron_leaving()
         self.env["mail.mail"].sudo().search([("state", "in", ("cancel", "exception")), ("create_date", "<", fields.Datetime.subtract(fields.Datetime.now(), days=14))], limit=2000).unlink()
 
 
@@ -439,5 +441,5 @@ class IrHttp(models.AbstractModel):
             headers["Content-Security-Policy"] = getattr(response, "kol_csp", None) or CSP
             if request.session.uid or starts(path, ("/brand/login", "/creator/login", "/team", "/login", "/web")):
                 headers["Cache-Control"] = "no-store"
-        if not starts(path, ("/brand", "/join")) or path not in ("/brand", "/join", "/brand/terms"):
+        if path not in FOUND:
             headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"

@@ -141,7 +141,7 @@ class KolProspectWizard(models.TransientModel):
     def action_add(self):
         self.ensure_one()
         Account = self.env["kol.account"]
-        created, skipped, bad = self.env["res.partner"], [], []
+        created, skipped, bad, left = self.env["res.partner"], [], [], []
         for line, found in links.profiles((self.links or "").splitlines()[:200]):
             if not found:
                 bad.append(line.strip())
@@ -149,6 +149,9 @@ class KolProspectWizard(models.TransientModel):
             platform, handle, external, link = found
             if Account.search_count([("platform", "=", platform), ("handle", "=ilike", handle)]):
                 skipped.append(f"{handle} ({platform})")
+                continue
+            if self.env["kol.forgotten"]._asked(platform, handle):
+                left.append(f"{handle} ({platform})")
                 continue
             partner = self.env["res.partner"].create({
                 "name": handle, "is_kol": True, "kol_stage": "prospect", "kol_source": self.source,
@@ -162,6 +165,8 @@ class KolProspectWizard(models.TransientModel):
         message = _("Prospects added: %s.", len(created))
         if skipped:
             message += " " + _("Already on file: %s.", ", ".join(skipped))
+        if left:
+            message += " " + _("Asked us not to follow them: %s.", ", ".join(left))
         if bad:
             message += " " + _("Not a profile link we recognise: %s.", ", ".join(bad))
         if not created:

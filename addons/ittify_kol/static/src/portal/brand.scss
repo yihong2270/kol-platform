@@ -241,3 +241,12 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 .kb .ws-receipt { max-width: 700px; border: 1px solid $line; border-radius: 14px; padding: clamp(22px, 4vw, 44px); header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; margin-bottom: 26px; h1 { font: 700 38px/1 $display; letter-spacing: -.028em; } p { margin-top: 6px; color: $muted; } strong { color: $ink; } } .ia-table { margin: 24px 0 8px; } .ws-total td { border-top: 1.5px solid $ink; border-bottom: 0; font-size: 18px; } }
 @media print { .kb-top, .kb-foot, .kp-back { display: none !important; } .kb .ws-receipt { border: 0; padding: 0; } }
 .kb .kj-mine { margin: 26px 0 6px; } .kj-go { margin-top: 18px; }
+
+// Codes to run posts as ads: whose, the code, and a button to take it along.
+.kb .kb-ads { margin: 34px 0 10px; }
+.kb .kb-codes { list-style: none; margin: 16px 0 20px; padding: 0; border-top: 1.5px solid $ink;
+    li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto; gap: 8px 22px; align-items: center; padding: 14px 0; border-bottom: 1px solid $line; }
+    strong, small { display: block; } small { margin-top: 2px; color: $muted; font-size: 15px; } input { min-width: 0; width: 100%; font-size: 15px; text-overflow: ellipsis; }
+    @media (max-width: 620px) { li { grid-template-columns: minmax(0, 1fr) auto; > div { grid-column: 1 / -1; } } } }
+.kb .kb-codes-ok { grid-column: 2 / -1; color: $muted; }
+.kb .ws-receipt .ws-of td { padding: 5px 0; border: 0; color: $muted; font-size: 15px; }

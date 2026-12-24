@@ -27,7 +27,7 @@ SERVICES = [Service(*row) for row in (
      "YOUTUBE_API_KEY", "https://console.cloud.google.com/apis/library/youtube.googleapis.com", False),
     ("turnstile", "Turnstile", "Keeps bots off the sign-in and sign-up forms. Free.", ("turnstile_site_key", "turnstile_secret_key"),
      "TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY", "https://dash.cloudflare.com/?to=/:account/turnstile", False),
-    ("whatsapp", "WhatsApp", "Reminders to creators, next to the emails.", ("whatsapp_token", "whatsapp_phone_number_id"),
+    ("whatsapp", "WhatsApp", "Offers and reminders to creators, next to the emails.", ("whatsapp_token", "whatsapp_phone_number_id"),
      "WHATSAPP_TOKEN, WHATSAPP_PHONE_NUMBER_ID", "https://developers.facebook.com/apps/", False),
     ("tiktok_login", "TikTok sign-in", "Creators prove their TikTok with one tap. Without it they put a code in their bio.", ("tiktok_client_key", "tiktok_client_secret"),
      "TIKTOK_CLIENT_KEY, TIKTOK_CLIENT_SECRET", "https://developers.tiktok.com/apps/", False),
@@ -121,7 +121,13 @@ def _whatsapp(env):
                         params={"fields": "verified_name,quality_rating"}, timeout=20, headers={"Authorization": f"Bearer {config.get(env, 'whatsapp_token')}"})
     if resp.status_code != 200:
         raise ValueError(f"WhatsApp {resp.status_code}: {resp.text[:200]}")
-    return "ok", f"Messages go out as {resp.json().get('verified_name', 'an unnamed number')}."
+    who, wrong = resp.json().get("verified_name", "an unnamed number"), []
+    for row in env["kol.booking"]._whatsapp_texts():
+        if row["last"] and not row["last"]["ok"]:
+            wrong.append(f"\"{row['label']}\": {row['last']['said']}")
+    if wrong:
+        return "part", f"The number works ({who}), but WhatsApp turned messages down. " + " ".join(wrong)[:400]
+    return "ok", f"Messages go out as {who}. Each text has to be entered at Meta once: see Settings, WhatsApp."
 
 
 def _stripe(env):

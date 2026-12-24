@@ -89,7 +89,7 @@ class KolCampaignSelfServe(models.Model):
         """(account, price, what they make) this campaign would book the creator on. The price is 0 when they have none on that platform."""
         account = self._main_account(partner)
         rate = self._rates(partner).get(account.platform)
-        return account, rate.price if rate else 0.0, (rate.content_format if rate else "") or ""
+        return account, self._with_ads(rate.price) if rate else 0.0, (rate.content_format if rate else "") or ""
 
     def _read_brief_with_ai(self):
         """Let the AI pick niches, languages and audience from the brand's description. Optional: skipped without a key."""
@@ -136,7 +136,7 @@ class KolCampaignSelfServe(models.Model):
         we don't know how many people see their Stories."""
         wanted = set(self.platform_ids.mapped("code"))
         rates = {code: rate for code, rate in self._rates(partner).items() if (not wanted or code in wanted) and not rate._is_story()}
-        return [(a, rates[a.platform].price, rates[a.platform].content_format or "") for a in partner.kol_account_ids if a.platform in rates]
+        return [(a, self._with_ads(rates[a.platform].price), rates[a.platform].content_format or "") for a in partner.kol_account_ids if a.platform in rates]
 
     def _fitting(self, taken):
         """[(creator, how well they suit the brief, 0 to 1)]: everyone who can still be booked for it."""

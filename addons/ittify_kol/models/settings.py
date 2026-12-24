@@ -17,8 +17,6 @@ class ResConfigSettings(models.TransientModel):
                                     default=25000)
     kol_whatsapp_token = fields.Char("WhatsApp Cloud API token", config_parameter=P + "whatsapp_token")
     kol_whatsapp_phone_id = fields.Char("WhatsApp phone number ID", config_parameter=P + "whatsapp_phone_number_id")
-    kol_whatsapp_template = fields.Char("Reminder template name", config_parameter=P + "whatsapp_reminder_template",
-                                       default="insights_reminder")
     kol_match_tolerance = fields.Float("Screenshot vs public tolerance", config_parameter=P + "screenshot_match_tolerance",
                                        default=0.10, help="0.10 = screenshots may differ from public numbers by 10%.")
     kol_default_markup = fields.Float("Default markup on KOL fee (%)", config_parameter=P + "default_markup",

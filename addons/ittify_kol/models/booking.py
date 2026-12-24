@@ -4,7 +4,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, messaging, notes
+from ..services import config, dates, notes
 
 _logger = logging.getLogger(__name__)
 
@@ -82,12 +82,12 @@ class KolBooking(models.Model):
     payout_account_holder = fields.Char(compute="_compute_payout_bank", groups="ittify_kol.group_kol_manager",
                                         string="Account holder")
 
-    @api.depends("client_price", "agreed_fee", "proposed_rate", "fee_locked")
+    @api.depends("client_price", "agreed_fee", "proposed_rate", "fee_locked", "campaign_id.tax_percent")
     def _compute_margin(self):
         for booking in self:
-            cost = booking.agreed_fee if booking.fee_locked else booking.proposed_rate
-            booking.margin = (booking.client_price or 0.0) - (cost or 0.0)
-            booking.margin_percent = 100.0 * booking.margin / booking.client_price if booking.client_price else 0.0
+            cost, ours = booking.agreed_fee if booking.fee_locked else booking.proposed_rate, booking.campaign_id._without_tax(booking.client_price or 0.0)
+            booking.margin = ours - (cost or 0.0)
+            booking.margin_percent = 100.0 * booking.margin / ours if ours else 0.0
 
     @api.depends("client_price", "account_id.median_views")
     def _compute_est_cpv(self):
@@ -129,8 +129,9 @@ class KolBooking(models.Model):
 
     @api.model
     def _with_markup(self, rate):
+        """What a brand pays for a creator's fee: our markup, and service tax when we have to charge it. Nothing comes on top of this."""
         markup = float(config.get(self.env, "default_markup") or 30.0)
-        return round(rate * (1 + markup / 100.0), 0)
+        return round(rate * (1 + markup / 100.0) * (1 + config.get_float(self.env, "service_tax") / 100.0), 0)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -139,13 +140,36 @@ class KolBooking(models.Model):
                 vals["client_price"] = self._with_markup(vals["proposed_rate"])
         return super().create(vals_list)
 
-    @api.depends("campaign_id.end_date", "campaign_id.payment_term_days")
+    @api.depends("campaign_id.end_date", "campaign_id.payment_term_days", "results_on")
     def _compute_dates(self):
         for booking in self:
             end = booking.campaign_id.end_date
             booking.insights_due_date = end + timedelta(days=INSIGHT_DAYS) if end else False
-            term = int(booking.campaign_id.payment_term_days or 30)
-            booking.payment_due_date = end + timedelta(days=term) if end else False
+            day = booking._pay_day(end) if end else False
+            booking.payment_due_date = booking._pay_day(booking.results_on, 0) if day and booking.results_on and booking.results_on >= day else day  # approved after that day: the next one
+
+    def _pay_day(self, ready, term=None):
+        """The day this is paid when its results are fine on `ready`: the last fixed pay day within the time the campaign allows."""
+        return dates.pay_day(ready, int(self.campaign_id.payment_term_days or 30) if term is None else term, dates.month_days(config.get(self.env, "pay_days")))
+
+    def _paid_on(self):
+        """The day a creator can count on: that pay day, or the next one when it has gone by without them."""
+        self.ensure_one()
+        today = fields.Date.context_today(self)
+        if self.state == "paid" or not self.payment_due_date or self.payment_due_date >= today:
+            return self.paid_on if self.state == "paid" else self.payment_due_date
+        return self._pay_day(today - timedelta(days=1), 1)
+
+    @api.model
+    def _new_pay_days(self):
+        """The pay days were changed in Settings, or are new: every payment that is still to come gets its day again."""
+        params, now = self.env["ir.config_parameter"].sudo(), str(config.get(self.env, "pay_days"))
+        if params.get_param("ittify_kol.pay_days_set") != now:
+            waiting = self.sudo().with_context(active_test=False).search([("state", "!=", "paid")])
+            self.env.add_to_compute(self._fields["payment_due_date"], waiting)
+            self.env.add_to_compute(self._fields["insights_due_date"], waiting)
+            waiting.flush_recordset()
+            params.set_param("ittify_kol.pay_days_set", now)
 
     def _you_make(self):
         """What the creator makes, in their language when it's one of the usual ones."""
@@ -209,12 +233,7 @@ class KolBooking(models.Model):
         for booking in self.filtered(lambda b: not b.campaign_id.is_practice):
             if template and booking.partner_id.email:
                 template.send_mail(booking.id, force_send=False)
-            messaging.send_whatsapp_template(
-                self.env, booking.partner_id.phone,
-                config.get(self.env, "whatsapp_reminder_template"),
-                [booking.partner_id.name, booking.campaign_id.name,
-                 fields.Date.to_string(booking.insights_due_date) if booking.insights_due_date else ""],
-            )
+            booking._whatsapp("insights")
 
     @api.model
     def _cron_insight_reminders(self):
@@ -290,7 +309,6 @@ class KolBooking(models.Model):
 
     def action_remind(self):
         """Chase the KOL now for whatever they owe: a post link while the campaign runs, insights after it ends."""
-        template = self.env.ref("ittify_kol.mail_template_post_reminder", raise_if_not_found=False)
         sent = 0
         for booking in self.filtered(lambda b: not b.stage_id or b.stage_id._begun()):
             if booking.state == "insights_due":
@@ -298,8 +316,7 @@ class KolBooking(models.Model):
                 notes.post(booking, _("Insights reminder sent by %s.", self.env.user.name))
                 sent += 1
             elif booking.state in ("approved", "posted") and booking.post_count < max(booking.posts_expected, 1):
-                if template and booking.partner_id.email:
-                    template.send_mail(booking.id, force_send=False)
+                booking._write_to("mail_template_post_reminder")
                 notes.post(booking, _("Post link reminder sent by %s.", self.env.user.name))
                 sent += 1
         return {"type": "ir.actions.client", "tag": "display_notification", "params": {

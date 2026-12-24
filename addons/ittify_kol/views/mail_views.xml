@@ -31,8 +31,24 @@
             <tr t-if="any(job.stage_id.draft for job in jobs)"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">First</td><td>They see your draft before you post</td></tr>
             <tr t-if="campaign.delivery != 'none'"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">The product</td><td><t t-if="campaign.delivery == 'ship'">They send it to you</t><t t-else="">You go to them</t></td></tr>
             <tr><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(sum(jobs.mapped('proposed_rate')))"/></strong></td></tr>
-            <tr t-if="not object.is_own and object.payment_due_date"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">In your bank by</td><td><t t-out="object._day(object.payment_due_date)"/><t t-if="len(jobs) &gt; 1"> for the first part, and by <t t-out="object._day(max(jobs.mapped('payment_due_date')))"/> for the last</t></td></tr></table>
+            <tr t-if="not object.is_own and object.payment_due_date"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Pay day</td><td><t t-out="object._day(object.payment_due_date)"/><t t-if="len(jobs) &gt; 1"> for the first part, and <t t-out="object._day(max(jobs.mapped('payment_due_date')))"/> for the last</t></td></tr></table>
         <p style="margin: 0 0 12px;">Say yes or no by <strong t-out="format_datetime(object.offer_deadline, tz='Asia/Kuala_Lumpur', dt_format='M月d日 EEE HH:mm' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM, h:mm a')"/>. <t t-if="len(jobs) &gt; 1">One answer covers all of it. </t><t t-if="object.is_own">They pay you directly.</t><t t-else="">After that it goes to another creator.</t></p><t t-call="ittify_kol.mail_first_time"/></t>
+    </template>
+
+    <template id="mail_kol_booked" name="Email: KOL: booked, with the agreement">
+        <t t-set="asking" t-value="ctx.get('asking')"/><t t-set="paper" t-value="object.agreement_ids.filtered(lambda a: a.kind == 'yes')[:1]"/><t t-set="jobs" t-value="paper.booking_ids._by_date() if paper else object._mine().filtered(lambda b: b.state == 'approved') or object"/>
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="asking">Is this what we agreed?</t><t t-else="">You're booked</t></t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + ('#yes' if asking else '')"/><t t-set="label"><t t-if="asking">Read it and say yes</t><t t-else="">Open the job</t></t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.name"/>, for <t t-out="object.campaign_id.client_id.commercial_partner_id.name"/>.<t t-if="asking"> Our team booked you for this. Check it, then say yes on the job's page.</t></p>
+        <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 6px 0 14px; font-size: 16px;">
+            <tr t-foreach="jobs" t-as="job"><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;"><t t-if="len(jobs) &gt; 1 and job.stage_id" t-out="job.stage_id.name"/><t t-else="">You make</t></td><td><strong t-out="job._you_make()"/><t t-if="job._from()"><br/><t t-out="job._day(job._from())"/><t t-if="job._by() != job._from()"> to <t t-out="job._day(job._by())"/></t></t></td></tr>
+            <tr><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">You get</td><td><strong>RM <t t-out="'{:,.0f}'.format(sum(jobs.mapped('agreed_fee')))"/></strong></td></tr></table>
+        <p t-if="paper" style="margin: 0 0 12px;">Your agreement is <a t-att-href="object.get_base_url() + '/my/kol/agreement/%s' % paper.id" style="color: #1A1918;"><t t-out="paper.name"/></a>. You can print it or save it.</p><t t-call="ittify_kol.mail_first_time"/></t>
+    </template>
+
+    <template id="mail_kol_message" name="Email: KOL: someone wrote to them">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-out="ctx.get('who')"/> wrote to you</t><t t-set="link" t-value="'/my/kol/booking/%s/talk#last' % object.id"/><t t-set="label">Answer</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.name"/></p>
+        <p style="margin: 0 0 12px; padding: 12px 16px; background: #F3F2EE; white-space: pre-line;" t-out="ctx.get('words') or ''"/></t>
     </template>
 
     <template id="mail_kol_draft_due" name="Email: KOL: time to make a draft">
@@ -62,6 +78,12 @@
         <p style="margin: 0 0 12px;"><t t-if="object.post_ids">We have <t t-out="len(object.post_ids)"/> of <t t-out="object.posts_expected"/> links for <strong t-out="object._job_name()"/>. Add the rest once they're live.</t><t t-else="">We don't have your post link for <strong t-out="object._job_name()"/> yet. Once it's live, add the link so we can start counting its views.</t></p>
         <p style="margin: 0 0 12px;" t-if="ctx.get('closing')">Today is the last day for it.</p>
         <p style="margin: 0 0 12px;" t-elif="ctx.get('last_day')">The time for it is over, so <t t-out="object._day(ctx['last_day'])"/> is the last day. Without a link by then, <t t-if="object.post_ids">what's missing isn't paid.</t><t t-else="">the job closes without payment.</t></p><t t-call="ittify_kol.mail_first_time"/></t>
+    </template>
+
+    <template id="mail_kol_ad_code" name="Email: KOL: the code to run a post as an ad">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">One code is missing</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label">Add the code</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="object.campaign_id.client_id.commercial_partner_id.name"/> may run your post for <strong t-out="object._job_name()"/> as an ad for <t t-out="object.campaign_id.ad_days"/> days. For that they need a code from the app you posted in. It takes a minute, and the steps are on your job page.</p>
+        <p t-if="not object.is_own" style="margin: 0 0 12px;">Your payment waits for it.</p></t>
     </template>
 
     <template id="mail_insight_request" name="Email: KOL: insight screenshots due">
@@ -193,6 +215,12 @@
         <t t-call="ittify_kol.mail_frame"><t t-set="title">Was this you?</t><t t-set="link" t-value="'/web/reset_password'"/><t t-set="label">It wasn't me</t><t t-set="why">You get this whenever something changes on your login. It can't be switched off.</t>
         <p style="margin: 0 0 12px;" t-out="ctx.get('said') or ''"/>
         <p style="margin: 0 0 12px;">If it was you, there's nothing to do. If not, choose a new password now. That also signs out every other device.</p></t>
+    </template>
+
+    <template id="mail_closed" name="Email: Account closed">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your account is closed</t><t t-set="link" t-value="'/privacy'"/><t t-set="label">What we keep, and why</t><t t-set="why">This is the last email you get from us.</t>
+        <p style="margin: 0 0 12px;">Your profile, messages and files are deleted. Payments and agreements stay for seven years, for the tax authorities.</p>
+        <p style="margin: 0 0 12px;">Wasn't this you? Reply to this email today.</p></t>
     </template>
 
     <template id="mail_team_day" name="Email: Team: what needs you today">
