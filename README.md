@@ -296,6 +296,7 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/clients_test.py`: brands of one company and their rules, whose name each side reads, people who only see some brands, competitors inside one agency, and who hears what.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
+- The website's version of 23 December with 24 campaigns in every state, updated to this one: every fee, price, payment and refund the same, every timed job run, and 900 pages opened as the brand, its creators and the team.
 - Every page at desktop and phone size with axe-core: no accessibility faults, nothing scrolls sideways. The front page, joining and the notices score 99 or 100 in every part of Lighthouse, on a phone and a laptop, and nothing jumps while a page loads.
 - 5,000 creators: a plan in under 2 seconds, every staff page in under a second.
 - The whole online purchase against a stand-in for Stripe: sign-up, plan, payment, signed webhook (bad and repeated signatures refused), accept, decline, expiry, replacement, refunds, start and end by date, report.
