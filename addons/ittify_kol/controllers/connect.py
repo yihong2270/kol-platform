@@ -82,6 +82,8 @@ class Invitation(http.Controller):
         active, lang = in_language(lang)
         env = request.env
         link = env["kol.brand.creator"].sudo().search([("token", "=", token)], limit=1) if len(token) >= 20 else None
+        if not link and env["res.partner"].sudo()._reach_person(token):  # somebody we wrote to: the form of /join, with what we know filled in
+            return request.redirect(f"/join?for={quote(token)}" + (f"&lang={lang}" if request.httprequest.args.get("lang") else ""))
         values = {"page_class": "is-join", "languages": active.items(), "current_lang": lang, "token": token, "errors": [], "form": post, "link": link,
                   "names": PLATFORM_NAMES, "turnstile": "", "way": "gone", "symbol": env.company.currency_id.symbol}
         if not link:

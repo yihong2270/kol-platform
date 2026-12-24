@@ -161,6 +161,10 @@ class KolCampaignDeals(models.Model):
 
     # ------------------------------------------------------------ an ask counts in the plan
 
+    def _hears(self, partner):
+        """Whether what this creator asked for counts here. models/reach.py adds those the brand asked for by name."""
+        return self.open_deal
+
     def _asked(self, partner):
         pitches = self.sudo().pitch_ids
         return pitches.filtered(lambda p: p.partner_id == partner and p.state in ("new", "picked", "passed") and not p.turned_down)[:1] if pitches else pitches  # passed: heard no when the plan was paid, and first in line when a place comes free
@@ -168,25 +172,24 @@ class KolCampaignDeals(models.Model):
     def _terms(self, partner):
         """Someone who asked is booked on the account and at the price they asked for."""
         account, price, kind = super()._terms(partner)
-        pitch = self._asked(partner) if self.open_deal and all(g._simple() for g in self.group_ids) else None
+        pitch = self._asked(partner) if self._hears(partner) and all(g._simple() for g in self.group_ids) else None
         return (pitch.account_id or account, pitch.price, kind or "Post") if pitch else (account, price, kind)
 
     def _offers(self, partner):
         """In a plan too: only the account they asked with, at the price they asked for."""
-        pitch = self._asked(partner) if self.open_deal and all(g._simple() for g in self.group_ids) else None
+        pitch = self._asked(partner) if self._hears(partner) and all(g._simple() for g in self.group_ids) else None
         if not pitch:
             return super()._offers(partner)
         account, price, kind = self._terms(partner)
         return [(account, price, kind)] if account else []
 
     def _keen(self, partner):
-        return bool(self.open_deal and self._asked(partner)) or super()._keen(partner)
+        return bool(self._hears(partner) and self._asked(partner)) or super()._keen(partner)
 
     def _filter_candidates(self):
         """Whoever asked is looked at too, even when their usual price is over the budget: the price they asked for is the one that counts."""
         partners = super()._filter_candidates()
-        if self.open_deal:
-            partners |= self.sudo().pitch_ids.filtered(lambda p: p.state in ("new", "picked") and (not self.budget or p.price <= self.budget)).partner_id
+        partners |= self.sudo().pitch_ids.filtered(lambda p: p.state in ("new", "picked") and (not self.budget or p.price <= self.budget) and self._hears(p.partner_id)).partner_id
         return partners
 
     def _worth(self, partner, account, make="any"):

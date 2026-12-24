@@ -164,6 +164,21 @@
         <p t-foreach="ctx.get('deals') or []" t-as="d" style="margin: 0; padding: 12px 0; border-top: 1px solid #DFDCD5;"><a t-attf-href="{{ base }}/my/kol/deals/{{ d['id'] }}" style="color: #1A1918; font-weight: bold;" t-out="d['name']"/><br/><span style="color: #67625B;" t-out="d['brand']"/></p></t>
     </template>
 
+    <template id="mail_kol_reach" name="Email: KOL: would you like to join?">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="ctx.get('brand')"><t t-out="ctx['brand']"/> asked for you</t><t t-else="">Paid campaigns, at your price</t></t><t t-set="link" t-value="ctx.get('link') or '/join'"/><t t-set="label">Join in three minutes</t>
+            <t t-set="why">We found this address <t t-out="ctx.get('where') or 'on your profile'"/>. <t t-if="ctx.get('again')">This was our only reminder.</t><t t-else="">We'll remind you once at most.</t> <a t-att-href="ctx.get('no') or '/join'" style="color: #67625B;">Don't write to me again</a></t>
+        <p t-if="ctx.get('again')" style="margin: 0 0 12px;">Just one reminder, in case the first email got lost.</p>
+        <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split('|')[0].strip()"/>, I'm <t t-out="(ctx.get('me') or '').split(' ')[0]"/> from InstaKOL in Kuala Lumpur. Brands in Malaysia book creators through us<t t-if="ctx.get('brand')">, and one of them asked for you by name</t>.</p>
+        <p style="margin: 0 0 12px;">You set your price. You see every job before you say yes. You're paid by bank transfer on fixed days. It costs nothing.</p></t>
+    </template>
+
+    <template id="mail_kol_wished" name="Email: KOL: a brand asked for them">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-out="ctx.get('brand')"/> asked for you</t><t t-set="link" t-value="'/my/kol/deals/%s' % ctx.get('deal')"/><t t-set="label">See what it is</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;"><strong t-out="ctx.get('title')"/></p>
+        <p style="margin: 0 0 12px;">They'd like you for this one. Say what you want to be paid, or that it isn't for you.</p>
+        <p t-if="object.sudo().kol_invite_url and object.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p></t>
+    </template>
+
     <template id="mail_kol_accepted" name="Email: KOL: application accepted">
         <t t-call="ittify_kol.mail_frame"><t t-set="title">You're in</t><t t-set="link" t-value="'/my/kol/me'"/><t t-set="label">Check my profile</t><t t-set="why">You get this because you joined InstaKOL as a creator. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;">Brands can now book you on InstaKOL. When one does, you get an email with the brief, the dates and your fee. Add your bank details now so your first payment isn't held up.</p></t>

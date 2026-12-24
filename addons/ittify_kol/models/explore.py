@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 
@@ -16,7 +18,8 @@ ORDER = {
     "value": "SELECT p.id, p.kol_best_median_views / MIN(r.price) FROM res_partner p JOIN kol_rate r ON r.partner_id = p.id AND r.price > 0 WHERE p.id = ANY(%s) GROUP BY p.id",
 }
 FLAGS = {"niches": [("kol_niche_pending", "=", True)], "details": [("kol_details_received", "=", False)], "errors": [("kol_account_ids.last_error", "!=", False)],
-         "applied": [("kol_application", "=", "new")]}
+         "applied": [("kol_application", "=", "new")], "wished": [("kol_stage", "=", "prospect"), ("kol_wish_ids.state", "=", "asking")],
+         "followups": lambda: [("kol_stage", "=", "prospect"), ("kol_approach_ids", "any", [("state", "=", "sent"), ("how", "!=", "email"), ("again_at", "=", False), ("sent_at", "<", fields.Datetime.now() - timedelta(days=3))])]}
 
 
 def compact(number):
@@ -91,7 +94,8 @@ class KolExplore(models.AbstractModel):
             domain.append(("kol_account_ids.engagement_rate", ">=", float(filters["min_er"])))
         if filters.get("max_rate"):
             domain += ["|", ("kol_rate_ids", "=", False), ("kol_rate_ids.price", "<=", float(filters["max_rate"]))]
-        domain += FLAGS.get(filters.get("flag"), [])
+        flag = FLAGS.get(filters.get("flag"), [])
+        domain += flag() if callable(flag) else flag
         campaign = self.env["kol.campaign"].browse(campaign_id).exists() if campaign_id else self.env["kol.campaign"]
         cache = (campaign.match_cache or {}) if campaign else {}
         ids = self.env["res.partner"].search(domain).ids
@@ -131,8 +135,16 @@ class KolExplore(models.AbstractModel):
             "campaigns": len(partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING).campaign_id),
             "details": partner.kol_details_received, "prospect": partner.kol_stage == "prospect",
             "fit": hit.get("score"), "reason": hit.get("reason") or "", "concerns": hit.get("concerns") or "",
-            "in_campaign": states.get(booking.state) if booking else False,
+            "in_campaign": states.get(booking.state) if booking else False, **self._reach_card(partner),
         }
+
+    def _reach_card(self, partner):
+        """For somebody who isn't here yet: whether we wrote to them, and how they can be reached."""
+        if partner.kol_stage != "prospect":
+            return {"reached": "", "reach_by": "", "reach_mail": False}
+        last, ways = partner.kol_approach_ids[:1], [w for w in partner._ways() if w["how"] in ("email", "whatsapp")] if partner._may_write() else []
+        labels = {"email": _("Email"), "whatsapp": "WhatsApp"}
+        return {"reached": last.state or "", "reach_by": ", ".join(dict.fromkeys(labels[w["how"]] for w in ways)), "reach_mail": any(w["how"] == "email" for w in ways) and not last}
 
     @api.model
     def detail(self, partner_id, campaign_id=None):
@@ -220,7 +232,7 @@ class KolCampaignRanking(models.Model):
             hit["score"] = self._blend(hit)
             cache[str(partner.id)] = hit
         best = sorted(cache.items(), key=lambda c: -c[1]["score"])
-        asked = {str(i) for i in self.sudo().pitch_ids.partner_id.ids} if self.open_deal else set()  # never forgotten, whatever their score
+        asked = {str(p.id) for p in self.sudo().pitch_ids.partner_id if self._hears(p)}  # never forgotten, whatever their score
         best = best[:KEEP] + [c for c in best[KEEP:] if c[0] in asked]
         self.match_cache = dict(best)
         if explain:

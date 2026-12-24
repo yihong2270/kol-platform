@@ -32,7 +32,7 @@ class KolDeals(KolPortal):
         for campaign, good in request.env["kol.campaign"].sudo()._deals_for(partner)[:60]:
             parts = campaign._deal_parts(partner)
             plain = len(parts) == 1 and parts[0]["group"]._simple() and parts[0]["stages"].qty == 1
-            found.append({"c": campaign, "good": good, "price": parts[0]["price"] if parts else campaign._terms(partner)[1],
+            found.append({"c": campaign, "good": good, "asked": campaign._wishes(partner), "price": parts[0]["price"] if parts else campaign._terms(partner)[1],
                           "work": [p["stages"]._all_say() for p in parts] if not plain else []})
         asked = request.env["kol.pitch"].sudo().search([("partner_id", "=", partner.id)], limit=30)
         return self._kol_render("ittify_kol.portal_deals", "deals", {
@@ -55,7 +55,7 @@ class KolDeals(KolPortal):
             return request.redirect("/my/kol/deals?message=" + quote(_("Sent. If they pick you, you get the offer here and by email.")))
         parts = campaign._deal_parts(partner)
         return self._kol_render("ittify_kol.portal_deal", "deals", {
-            "partner": partner, "campaign": campaign, "parts": parts, "price": parts[0]["price"] if parts else campaign._terms(partner)[1], "symbol": request.env.company.currency_id.symbol,
+            "partner": partner, "campaign": campaign, "wished": campaign._wishes(partner), "parts": parts, "price": parts[0]["price"] if parts else campaign._terms(partner)[1], "symbol": request.env.company.currency_id.symbol,
             "staged": bool(parts) and not (len(parts) == 1 and parts[0]["group"]._simple() and parts[0]["stages"].qty == 1),
             "account": campaign._main_account(partner), "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env))})
 

@@ -15,6 +15,8 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/app.py` | `/app`: staff app (home, campaigns, creators, review, payouts, settings, search) |
 | `controllers/workspace.py`, `models/workspace.py`, `services/sheet_reader.py` | `/brand/creators`: a company uploads its own creator list, tracks it, invites people, and runs campaigns with them (`/brand/own/new`, `kol.campaign.is_own`) |
 | `controllers/company.py` | `/brand/company`: people, receipts, details |
+| `controllers/rosters.py`, `models/rosters.py`, `views/roster_templates.xml` | Lists of creators (`kol.roster`) for a company and for the team, `/shortlist/list/<token>`, creators asked first (`first_ids`, `only_first`), and `/brand/c/<id>/choose` where a brand picks for itself (`_others`, `_choose`) |
+| `services/contacts.py`, `models/reach.py`, `controllers/reach.py`, `views/reach_templates.xml` | Writing to creators who aren't here yet: ways to reach them read from their own profile, `kol.approach` (what was sent), the personal link (`/join/<token>`, `/join/no/<token>`), and creators a brand asks for by name (`kol.wish`) |
 | `controllers/houses.py`, `models/clients.py` | `/brand/company/brands`: agencies and companies with several brands (`kol.house`). `campaign._house()` is the name everybody reads, `_through()` the agency behind it. People can be limited to some brands |
 | `controllers/brands.py` | `/app/brands`: the team's view of companies that signed up. Sales file for the books |
 | `controllers/reset.py`, `models/account.py` | Lost passwords, confirming an email address, login warnings, the team's morning email |
@@ -60,7 +62,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 ## Rules that must not break
 
 1. **Brands and clients never see creator fees, margin or markup.** Not in a page, an Excel file, an email, JSON or an error. They see the client price. Creators see their own fee and never the client price.
-2. **Brands see "Creator A, B, C"** until that creator accepts the offer.
+2. **Brands see "Creator A, B, C"** until that creator accepts the offer. The one exception: creators who said yes to the same company before, when it asks for them by name (`_known_already()`). What stands for somebody on the choosing page is a key that is another one on every campaign (`_choice()`), never a record number.
 3. **IC numbers and bank accounts** are for Campaign managers only. Finance has no login: they get the Excel from Payouts.
 4. **Creators, brands and staff are separate.** Every route checks who is asking before it uses `sudo()`.
 5. **Money moves only through Stripe's answer.** Never mark a campaign paid from the browser alone.
@@ -91,6 +93,8 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 30. A price by views is settled once, in `_views_settled()`, before the bill is written, and for the creator and the brand by the same share. What a creator promised is fixed with the offer. Never promise views of a Story, a photo, XiaoHongShu or Facebook.
 31. Somebody at a company may only see some of its brands (`res.users.kol_house_ids`). Every page, list, file and app tool for a company goes through `_campaign()`, `_kol_sees()` or `_kol_seen()`; payments, people and the company's details are for those who see everything.
 32. To creators and in reports a campaign is `campaign._house()`'s, never `client_id.commercial_partner_id`: that can be an agency.
+33. Somebody who isn't here yet is written to through `_reach()` only: one email and one reminder, never after a no, never more a day than the setting. Contacts come from their own public profile (`services/contacts.py`), are kept only while they aren't here, and are never shown to a brand.
+34. A brand that asks for somebody by name (`kol.wish`) learns whether they want to, never whether they were here or on its plan already.
 
 ## Look and voice
 
@@ -195,6 +199,8 @@ odoo shell -d test --no-http < scripts/stage_test.py     # the same
 odoo shell -d test --no-http < scripts/deal_test.py      # the same: pay days, tax, ads, agreements, messages, leaving, numbers
 odoo shell -d test --no-http < scripts/open_test.py      # the same: what creators read before a yes, asking, being picked, handing back
 odoo shell -d test --no-http < scripts/promise_test.py   # the same: lengths, photos and Shorts, posts that stay up, no competitors, paying by views
+odoo shell -d test --no-http < scripts/reach_test.py     # the same: writing to creators who aren't here yet, and those a brand asks for by name
+odoo shell -d test --no-http < scripts/roster_test.py    # the same: lists, asking the same creators first, a brand that chooses for itself
 odoo shell -d test --no-http < scripts/clients_test.py   # the same: agencies, their brands, and people who only see some of them
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...

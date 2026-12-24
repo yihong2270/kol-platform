@@ -58,7 +58,7 @@ class KolCampaignCasting(models.Model):
             return []
         simple = len(stages) == 1 and stages.make == "any"  # each of their accounts is a separate way to do it
         for partner, weight in self._fitting(taken):
-            asked = self._asked(partner) if self.open_deal else None
+            asked = self._asked(partner) if self._hears(partner) else None
             if asked and asked.group_id and asked.group_id != group:
                 continue  # they asked for something else on this campaign
             if simple:

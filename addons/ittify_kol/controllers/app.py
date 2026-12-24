@@ -33,7 +33,7 @@ QUEUE_LINKS = {
     "briefs": "/app/campaigns?stage=draft", "with_client": "/app/campaigns?stage=proposed",
     "running": "/app/campaigns?stage=running", "to_report": "/app/campaigns?stage=insights", "review": "/app/review",
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
-    "applications": "/app/creators?flag=applied", "no_creators": "/app/campaigns?stage=draft&kind=self",
+    "applications": "/app/creators?flag=applied", "wished": "/app/creators?flag=wished", "followups": "/app/creators?flag=followups", "no_creators": "/app/campaigns?stage=draft&kind=self",
     "new_brands": "/app/brands?show=new", "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
     "refunds_failed": "/app/campaigns?stage=all&kind=refund", "talks": "/app/campaigns?stage=all&kind=talk", "storage": "/app/settings#storage",
 }
@@ -98,13 +98,13 @@ class StaffApp(http.Controller):
         return request.redirect(path + (f"#{anchor}" if anchor else ""))
 
     def _run(self, url, func):
-        """Do one change. A refused change rolls back and shows its reason; nothing is half saved."""
+        """Do one change. A refused change rolls back and shows its reason; nothing is half saved. `url` may be a function: where to go can depend on what was done."""
         try:
             with request.env.cr.savepoint():
                 message = func()
         except (UserError, ValueError) as exc:
-            return self._go(url, error=str(exc.args[0] if exc.args else exc))
-        return self._go(url, message=message if isinstance(message, str) else _("Saved."))
+            return self._go(url() if callable(url) else url, error=str(exc.args[0] if exc.args else exc))
+        return self._go(url() if callable(url) else url, message=message if isinstance(message, str) else _("Saved."))
 
     def _new_password_link(self, user):
         """A link that sets a new password, for someone who can't get our email. Shown once, and written in the security log."""
@@ -553,7 +553,7 @@ class StaffApp(http.Controller):
             "rows": result["rows"], "total": result["total"], "more": self._more(shown + 100) if result["total"] > shown else "",
             "reading": bool(chosen and chosen.explain_asked and chosen.explain_asked > fields.Datetime.now() - timedelta(minutes=3)
                             and not any(r["reason"] for r in result["rows"])), "f": filters, "flag": flag, "campaign": chosen,
-            "open_campaigns": open_campaigns, "roster_total": request.env["res.partner"].search_count([("is_kol", "=", True)]),
+            "open_campaigns": open_campaigns, "lists": request.env["kol.roster"]._of(), "roster_total": request.env["res.partner"].search_count([("is_kol", "=", True)]),
             **self._choices()})
 
     @http.route("/app/creators/shortlist", type="http", auth="user", methods=["POST"])
@@ -645,7 +645,7 @@ class StaffApp(http.Controller):
         ]
         proved = partner._kol_verified()
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
-            "record": partner._kol_record(), "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
+            "record": partner._kol_record(), "reach": self._reach_panel(partner, kw.get("lang") or "") if hasattr(self, "_reach_panel") else None, "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
             "waits": [] if partner.kol_closed_on or partner.kol_sample else partner._open_ends(), "agreements": request.env["kol.agreement"].search([("partner_id", "=", partner.id)], limit=40), "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
@@ -869,7 +869,7 @@ class StaffApp(http.Controller):
             "invites": {u.id: u.partner_id._get_signup_url_for_action(url="/app")[u.partner_id.id]
                         for u in team if not u.login_date and u.partner_id.signup_type},
             "manager_group": MANAGER, "admin_group": ADMIN, "whatsapp_on": messaging.on(env),
-            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "look_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "quiet_extra", "views_share", "views_floor", "service_tax")},
+            "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "look_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "quiet_extra", "views_share", "views_floor", "service_tax", "reach_daily")},
             "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup"), "disk": env["kol.setup"].sudo()._storage()})
 
@@ -919,7 +919,7 @@ class StaffApp(http.Controller):
 
         def act():
             if action == "rules":
-                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("look_hours", 0, 72), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300), ("quiet_extra", 0, 300), ("views_share", 10, 100), ("views_floor", 0, 100)):
+                for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("look_hours", 0, 72), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300), ("quiet_extra", 0, 300), ("views_share", 10, 100), ("views_floor", 0, 100), ("reach_daily", 0, 500)):
                     value = roster_csv.number(post.get(key))
                     if not low <= value <= high:
                         raise UserError(_("%(key)s must be between %(low)s and %(high)s.", key=key.replace("_", " "), low=low, high=high))

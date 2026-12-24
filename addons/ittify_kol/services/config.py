@@ -55,6 +55,7 @@ DEFAULTS = {
     "brand_track_limit": "300",
     "contact_legal": "iMedia Asia",
     "team_mail": "1",
+    "reach_daily": "40",  # emails a day to creators who aren't here yet, reminders included
     "brevo_url": "https://api.brevo.com/v3/smtp/email",
 }
 

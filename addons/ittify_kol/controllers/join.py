@@ -100,6 +100,15 @@ class CreatorJoin(http.Controller):
         found, name, charge = links.find(handle), re.sub(r"[^\w.\-]", "", handle)[:40], number(price)
         return {"link_1": found or (f"tiktok.com/@{name}" if name else ""), "price_1": f"{charge:,.0f}" if charge > 0 else ""}
 
+    @staticmethod
+    def _from_us(person):
+        """What their public profiles say, already filled in for somebody we wrote to. Not their address or number: a link can be passed on."""
+        form = {"name": "" if person.name == (person.kol_account_ids[:1].handle or "") else person.name, "location": person.kol_location or ""}
+        for i, account in enumerate(person.kol_account_ids.sorted("followers", reverse=True)[:ROWS], 1):
+            form.update({f"link_{i}": account.profile_url or links.page_of(account.platform, account.handle), f"followers_{i}": f"{account.followers:,}" if account.followers else "",
+                         f"views_{i}": f"{account.median_views:,}" if account.median_views else ""})
+        return {"form": form, "niches": person.kol_niche_ids.ids, "talk": person.kol_language_ids.ids}
+
     @http.route("/join", type="http", auth="public", methods=["GET", "POST"], sitemap=True)
     def join(self, lang=None, **post):
         if not request.env.user._is_public():
@@ -107,6 +116,10 @@ class CreatorJoin(http.Controller):
         active, lang = in_language(lang)
         env = request.env
         errors, accounts = [], []
+        person, known = env["res.partner"].sudo()._reach_person(post.get("for")), {}
+        if person and request.httprequest.method == "GET":
+            known = self._from_us(person)
+            post.update(known["form"])
         if request.httprequest.method == "GET" and (post.get("handle") or post.get("price")):
             post.update(self._from_front((post.get("handle") or "").strip()[:200], post.get("price")))
         if request.httprequest.method == "POST":
@@ -145,6 +158,10 @@ class CreatorJoin(http.Controller):
                 })
                 for found, followers, views, price in accounts:
                     partner._kol_add_account(found, followers, views, price)
+                if person and person.exists() and person._kol_claimable():  # they came with their own link, and signed up with other accounts than the ones we knew
+                    partner._kol_absorb(person)
+                if partner.kol_approach_ids:
+                    partner.kol_source = _("We wrote to them")
                 Users.with_context(no_reset_password=True).create({
                     "name": name, "login": email, "password": post["password"], "partner_id": partner.id, "lang": lang, "kol_email_unsure": True,
                     "groups_id": [(6, 0, [env.ref("base.group_portal").id])],
@@ -158,8 +175,8 @@ class CreatorJoin(http.Controller):
         chosen = request.httprequest.form
         return request.render("ittify_kol.join_page", {
             "errors": errors, "form": post, "rows": range(1, ROWS + 1), "page_class": "is-join",
-            "niches": env["kol.niche"].sudo().search([]), "niche_ids": ints(chosen.getlist("niche")),
-            "talk": env["kol.language"].sudo().search([]), "talk_ids": ints(chosen.getlist("language")),
+            "niches": env["kol.niche"].sudo().search([]), "niche_ids": ints(chosen.getlist("niche")) or known.get("niches", []),
+            "talk": env["kol.language"].sudo().search([]), "talk_ids": ints(chosen.getlist("language")) or known.get("talk", []), "known": bool(known),
             "languages": active.items(), "current_lang": lang, "symbol": env.company.currency_id.symbol, "turnstile": turnstile.site_key(env),
         })
 

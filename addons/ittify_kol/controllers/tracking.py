@@ -5,7 +5,7 @@ from odoo import _, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
-from ..services import platforms, roster_csv
+from ..services import contacts, platforms, roster_csv
 from .app import StaffApp, guard
 from .brand import ints
 from .excel import _Book
@@ -69,6 +69,8 @@ class Tracking(StaffApp):
                 rows = env["kol.talent.search"]._look(platform, words, int(roster_csv.number(minimum)))
             except UserError as exc:
                 error = exc.args[0]
+        names_of = {"email": _("Email"), "whatsapp": "WhatsApp", "instagram": "Instagram", "telegram": "Telegram", "page": _("Link page")}
+        rows = [(row, known, ", ".join(dict.fromkeys(names_of[w["how"]] for w in contacts.read(row.get("bio"))))) for row, known in rows]
         return self._render("ittify_kol.app_find", "creators", _("Find new creators"), {
             "rows": rows, "error": error, "platform": platform, "names": names, "ready": ready, "words": words, "minimum": minimum,
             "ideas": ideas, "campaign": chosen, "join_url": f"{env['ir.config_parameter'].sudo().get_param('web.base.url')}/join", **self._choices()})

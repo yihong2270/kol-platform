@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lists of creators to use again: a company's, the team's, and the page behind a secret link. No fees and no contacts on any of them. -->
+<odoo>
+    <!-- Your own, those who worked with you, and every list: one row of tabs above all of them. -->
+    <template id="list_tabs" name="Lists: the tabs">
+        <nav class="ia-tabs kb-for" aria-label="Creators"><a href="/brand/creators" t-att-aria-current="'page' if sub == 'own' else None">Your own</a><a t-if="has_worked or sub == 'worked'" href="/brand/creators/worked" t-att-aria-current="'page' if sub == 'worked' else None">Worked with you</a><a href="/brand/creators/lists" t-att-aria-current="'page' if sub == 'lists' else None">Lists</a></nav>
+    </template>
+
+    <template id="brand_lists" name="Lists: all of a company's">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Lists</t><t t-set="tab">creators</t><t t-set="sub">lists</t>
+            <div class="kb-head"><h1 class="kb-title">Your creators</h1></div>
+            <t t-call="ittify_kol.list_tabs"/>
+            <table t-if="lists" class="ia-table is-short"><thead><tr><th>List</th><th class="n">Creators</th></tr></thead><tbody><tr t-foreach="lists" t-as="l"><td><a t-attf-href="/brand/creators/lists/#{l['r'].id}"><strong t-out="l['r'].name"/></a><small><t t-out="l['who']"/><t t-if="l['n'] &gt; 4"> and <t t-out="l['n'] - 4"/> more</t></small></td><td class="n" t-att-data-label="'creator' if l['n'] == 1 else 'creators'" t-out="l['n']"/></tr></tbody></table>
+            <div t-else="" class="kb-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>Tick creators and put them on a list, to book the same ones again.</p></div>
+        </t>
+    </template>
+
+    <!-- A brand that picks for itself. The box at the end of each line says who is on the plan. -->
+    <template id="brand_choose" name="Brand channel: choose creators yourself">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Choose your creators</t>
+            <a class="kp-back" t-attf-href="/brand/c/#{campaign.id}" t-out="campaign.name"/>
+            <h1 class="kb-title">Choose your creators</h1>
+            <form method="post" class="kb-choose" data-kb-sum="1" t-att-data-budget="campaign.budget" t-att-data-symbol="symbol"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <section t-foreach="parts" t-as="part"><h2 t-if="len(parts) &gt; 1" class="kb-h"><t t-out="part['g'].name"/> <small>Each makes <t t-out="part['g']._promise()"/></small></h2>
+                    <table class="kb-tab is-plan is-choose"><thead><tr><th>Creator</th><th class="is-num">Followers</th><th class="is-num">Usual views</th><th class="is-num">Engagement</th><th class="is-num">Price</th><th class="is-x"><span class="kp-sr">On your plan</span></th></tr></thead>
+                        <tbody><tr t-foreach="part['on']" t-as="c"><td class="kb-who"><span class="kb-letter" t-out="c['letter']"/><div><strong t-out="c['name']"/><small><t t-foreach="c['accounts']" t-as="a"><span t-attf-class="kp-plat is-#{a['code']}" t-out="a['platform']"/><t t-if="not a_last">, </t></t><t t-if="c['location']">, <t t-out="c['location']"/></t></small></div></td>
+                                <t t-call="ittify_kol.choose_numbers"/><td class="is-num kb-cost"><b t-out="money(c['price'])"/></td><td class="is-x"><input type="checkbox" name="on" t-att-value="c['id']" checked="checked" t-att-data-price="c['price']" t-attf-aria-label="#{c['name']}, #{money(c['price'])}"/></td></tr>
+                            <tr t-foreach="part['others']" t-as="c"><td class="kb-who"><span class="kb-letter is-new" aria-hidden="true">+</span><div><strong><t t-if="c['name']" t-out="c['name']"/><t t-else=""><t t-foreach="c['codes']" t-as="a"><span t-attf-class="kp-plat is-#{a[0]}" t-out="a[1]"/><t t-if="not a_last">, </t></t></t><span t-if="c['verified']" class="ws-true" title="The creator proved this account is theirs">Verified</span></strong><small><t t-if="c['name']"><t t-foreach="c['codes']" t-as="a"><span t-attf-class="kp-plat is-#{a[0]}" t-out="a[1]"/><t t-if="not a_last">, </t></t><t t-if="c['place']">, <t t-out="c['place']"/></t>. Worked with you</t><t t-else="" t-out="'. '.join([x for x in [c['place'], c['tags']] if x])"/></small></div></td>
+                                <t t-call="ittify_kol.choose_numbers"/><td class="is-num kb-cost"><b t-out="money(c['price'])"/></td><td class="is-x"><input type="checkbox" name="add" t-att-value="c['key']" t-att-data-price="c['price']" t-attf-aria-label="Creator on #{' and '.join(a[1] for a in c['codes'])}, #{c['place']}, #{money(c['price'])}"/></td></tr></tbody></table>
+                    <p t-if="not part['others']" class="kp-hint">Nobody else fits this brief right now.</p></section>
+                <p t-if="not everybody" class="kb-choose-all"><a class="ia-text" t-attf-href="/brand/c/#{campaign.id}/choose?all=1">Show creators who post about other things too</a></p>
+                <div class="ws-do ws-bulk kb-sum"><b><span data-kb-count="1"><t t-out="n"/> <t t-out="'creator' if n == 1 else 'creators'"/>, <t t-out="money(total)"/></span><small data-kb-over="1"/></b><button class="kp-btn kp-btn-hot">Use these</button></div></form>
+        </t>
+    </template>
+    <template id="choose_numbers" name="Brand channel: numbers of a creator to choose from">
+        <td t-attf-class="is-num #{'' if c['followers'] else 'is-nil'}" data-label="followers" t-out="c['followers'] or '-'"/><td t-attf-class="is-num #{'' if c['views'] else 'is-nil'}" data-label="views" t-out="c['views'] or '-'"/><td t-attf-class="is-num #{'' if c['er'] else 'is-nil'}" data-label="engagement" t-out="c['er'] or '-'"/>
+    </template>
+
+    <template id="list_accounts" name="Lists: accounts of one creator">
+        <small t-foreach="r['accounts']" t-as="a"><a t-if="a['url']" t-att-href="a['url']" target="_blank" rel="noopener noreferrer"><span t-attf-class="kp-plat is-#{a['code']}" t-att-title="a['platform']" t-out="a['handle'] or a['platform']"/></a><span t-else="" t-attf-class="kp-plat is-#{a['code']}" t-att-title="a['platform']" t-out="a['handle'] or a['platform']"/><span t-if="a['verified']" class="ws-true" title="The creator proved this account is theirs">Verified</span></small>
+    </template>
+
+    <template id="list_put" name="Lists: put the ticked ones on a list">
+        <input type="text" name="name" t-attf-list="#{key}-lists" maxlength="60" placeholder="Name of a list" aria-label="Name of a list"/><datalist t-attf-id="#{key}-lists"><option t-foreach="lists" t-as="l" t-att-value="l.name"/></datalist>
+    </template>
+
+    <template id="brand_list" name="Lists: one list of a company">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title" t-value="roster.name"/><t t-set="tab">creators</t>
+            <a class="kp-back" href="/brand/creators/lists">Lists</a>
+            <div class="kb-head is-tight"><div><h1 class="kb-title" t-out="roster.name"/>
+                <p class="kb-sub" t-if="rows"><t t-out="len(rows)"/> <t t-out="'creator' if len(rows) == 1 else 'creators'"/><t t-if="sum(r['followers'] for r in rows)">, <t t-out="compact(sum(r['followers'] for r in rows))"/> followers together</t></p></div>
+                <span class="ws-go" t-if="rows"><a t-if="own" class="kp-btn kp-btn-hot" t-attf-href="/brand/own/new?list=#{roster.id}">Start a campaign</a><a t-if="others" t-attf-class="kp-btn #{'kp-btn-quiet' if own else 'kp-btn-hot'}" t-attf-href="/brand/new?list=#{roster.id}"><t t-if="own">Book the InstaKOL ones</t><t t-else="">Book them again</t></a></span></div>
+            <div t-if="not rows" class="kb-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>Nobody on it yet. <a href="/brand/creators">Tick creators</a> and put them on this list.</p></div>
+            <form t-if="rows" method="post" class="ws-list"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <table class="ia-table is-short is-people"><thead><tr><th>Creator</th><th class="n">Followers</th><th class="n">Views a post</th><th class="n">Engagement</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody><tr t-foreach="rows" t-as="r"><t t-set="a" t-value="(r['accounts'] or [{}])[0]"/>
+                    <td><a t-if="r['own']" t-attf-href="/brand/creators/#{r['link'].id}"><strong t-out="r['name']"/></a><strong t-else="" t-out="r['name']"/><t t-call="ittify_kol.list_accounts"/></td>
+                    <td t-attf-class="n#{'' if a.get('followers') else ' is-nil'}" data-label="followers" t-out="a.get('followers') or '-'"/><td t-attf-class="n#{'' if a.get('views') else ' is-nil'}" data-label="views" t-out="a.get('views') or '-'"/><td class="n is-extra" t-out="a.get('er') or '-'"/>
+                    <td class="ia-acts"><button class="is-quiet" name="do" t-attf-value="off:#{r['partner'].id}" t-attf-aria-label="Take #{r['name']} off this list">Take off</button></td></tr></tbody></table></form>
+            <section class="kb-more"><t t-call="ittify_kol.list_does"><t t-set="alike" t-value="True"/></t></section>
+        </t>
+    </template>
+
+    <!-- What can be done with a list, for a company and for the team. -->
+    <template id="list_does" name="Lists: share, copy, rename, delete">
+        <details class="kb-fold" id="share" t-att-open="'open' if share else None"><summary>Show it to somebody<small><t t-if="share">There is a link</t><t t-else="">With a link, no login needed</t></small></summary>
+            <form method="post" class="ia-inline ws-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <t t-if="share"><input type="text" readonly="readonly" id="list-link" t-att-value="share" aria-label="Link to this list"/><button type="button" class="kp-btn" data-ia-copy="list-link">Copy link</button><button class="ia-text is-quiet" name="do" value="unshare">Take the link back</button></t>
+                <button t-else="" class="kp-btn" name="do" value="share">Make a link</button></form>
+            <p class="kp-hint">They see names, accounts and public numbers. No fees, no contacts, no notes.</p></details>
+        <details class="kb-fold"><summary>Copy, rename or delete</summary>
+            <form method="post" class="ia-inline ws-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="text" name="name" maxlength="60" t-att-value="roster.name" aria-label="Name of this list"/><button class="kp-btn" name="do" value="name">Rename</button><button class="kp-btn kp-btn-quiet" name="do" value="copy">Make a copy</button><button class="ia-text is-quiet" name="do" value="delete" data-ia-confirm="Delete this list? The creators stay where they are.">Delete</button></form></details>
+        <p t-if="alike and rows" class="kp-hint"><a t-attf-href="/brand/new?alike=#{roster.id}">Find more creators like them</a></p>
+    </template>
+
+    <template id="brand_worked" name="Lists: creators who worked with a company">
+        <t t-call="ittify_kol.brand_shell">
+            <t t-set="page_title">Worked with you</t><t t-set="tab">creators</t><t t-set="sub">worked</t><t t-set="has_worked" t-value="True"/>
+            <div class="kb-head"><h1 class="kb-title">Your creators</h1></div>
+            <t t-call="ittify_kol.list_tabs"/>
+            <div t-if="not rows" class="kb-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>Creators who say yes to a campaign you buy show up here, ready to book again.</p></div>
+            <form t-if="rows" method="post" action="/brand/creators/lists" class="ws-list"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                <table class="ia-table is-short"><thead><tr><th class="ia-tick"><input type="checkbox" data-ia-all="who" aria-label="Tick everyone"/></th><th>Creator</th><th>Last campaign</th><th class="n">Campaigns</th><th class="n">Views for you</th></tr></thead><tbody><tr t-foreach="rows" t-as="r">
+                    <td class="ia-tick"><input type="checkbox" name="who" t-att-value="r['partner'].id" t-attf-aria-label="Tick #{r['name']}"/></td>
+                    <td><strong t-out="r['name']"/><small><t t-foreach="r['accounts']" t-as="a"><span t-attf-class="kp-plat is-#{a.platform}" t-out="a._shown()"/><t t-if="not a_last"> </t></t></small></td>
+                    <td data-label=""><a t-if="r['last']" t-attf-href="/brand/c/#{r['last'].id}" t-out="r['last'].name"/></td><td class="n" t-att-data-label="'campaign' if r['jobs'] == 1 else 'campaigns'" t-out="r['jobs']"/><td t-attf-class="n#{'' if r['views'] else ' is-nil'}" data-label="views" t-out="compact(r['views']) if r['views'] else '-'"/></tr></tbody></table>
+                <div class="ws-do ws-bulk" data-ia-ticked="who"><b data-ia-count="1">Ticked creators</b><t t-call="ittify_kol.list_put"><t t-set="key">w</t></t><button class="kp-btn kp-btn-hot">Put on a list</button></div></form>
+        </t>
+    </template>
+
+    <!-- ============================================================ the team -->
+    <template id="app_lists" name="Staff app: lists">
+        <t t-call="ittify_kol.app_shell">
+            <h1 class="ia-title">Creators</h1><t t-call="ittify_kol.app_creator_tabs"><t t-set="sub">lists</t></t>
+            <table t-if="lists" class="ia-table is-short"><thead><tr><th>List</th><th class="n">Creators</th></tr></thead><tbody><tr t-foreach="lists" t-as="l"><td><a t-attf-href="/app/lists/#{l[0].id}"><strong t-out="l[0].name"/></a><small t-if="l[2]">Has a link</small></td><td class="n" t-att-data-label="'creator' if l[1] == 1 else 'creators'" t-out="l[1]"/></tr></tbody></table>
+            <div t-else="" class="ia-empty"><h3>No lists yet</h3><p>Tick creators on the roster and put them on a list, for a client or for next time.</p><a class="kp-btn" href="/app/creators">Open the roster</a></div>
+        </t>
+    </template>
+
+    <template id="app_list" name="Staff app: one list">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" href="/app/lists">Lists</a>
+            <div class="ia-head"><div><h1 class="ia-title" t-out="roster.name"/><p class="ia-sub"><t t-out="len(rows)"/> <t t-out="'creator' if len(rows) == 1 else 'creators'"/></p></div>
+                <form t-if="rows and open_campaigns" method="post" class="ia-head-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><select name="campaign_id" aria-label="Campaign"><option value="">Add them to</option><option t-foreach="open_campaigns" t-as="item" t-att-value="item.id" t-out="item.name"/></select><button class="kp-btn" name="do" value="campaign">Add</button></form></div>
+            <form t-if="rows" method="post"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                <table class="ia-table is-short is-people"><thead><tr><th>Creator</th><th class="n">Followers</th><th class="n">Views a post</th><th class="n">Engagement</th><th><span class="kp-sr">What to do</span></th></tr></thead><tbody><tr t-foreach="rows" t-as="r"><t t-set="a" t-value="(r['accounts'] or [{}])[0]"/>
+                    <td><a t-attf-href="/app/k/#{r['partner'].id}"><strong t-out="r['name']"/></a><t t-call="ittify_kol.list_accounts"/></td><td t-attf-class="n#{'' if a.get('followers') else ' is-nil'}" data-label="followers" t-out="a.get('followers') or '-'"/><td t-attf-class="n#{'' if a.get('views') else ' is-nil'}" data-label="views" t-out="a.get('views') or '-'"/><td class="n is-extra" t-out="a.get('er') or '-'"/>
+                    <td class="ia-acts"><button class="is-quiet" name="do" t-attf-value="off:#{r['partner'].id}">Take off</button></td></tr></tbody></table></form>
+            <div t-else="" class="ia-empty"><h3>Nobody on it</h3><a class="kp-btn" href="/app/creators">Open the roster</a></div>
+            <section class="kb-more"><t t-call="ittify_kol.list_does"><t t-set="alike" t-value="False"/></t></section>
+        </t>
+    </template>
+
+    <!-- ============================================================ behind a link -->
+    <template id="shared_list" name="A shared list of creators">&lt;!DOCTYPE html&gt;
+<html lang="en">
+    <head>
+        <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex, nofollow"/>
+        <title><t t-out="roster.name"/> | Creators | <t t-out="company.name"/></title>
+        <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
+        <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
+    </head>
+    <body class="kp kr">
+        <header class="kr-top"><img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL"/><span>Creators</span><button type="button" class="kr-print" data-print="1">Save as PDF</button></header>
+        <main class="kr-main">
+            <p class="kr-client" t-out="by"/>
+            <h1 t-out="roster.name"/>
+            <p class="kr-headline"><t t-out="len(rows)"/> <t t-if="len(rows) == 1">creator</t><t t-else="">creators</t></p>
+            <section class="kr-people"><article t-foreach="rows" t-as="row" class="kr-person">
+                <header><h2 t-out="row['name']"/></header>
+                <p class="kr-person-meta" t-if="row['location'] or row['languages']"><t t-out="row['location']"/><t t-if="row['location'] and row['languages']">, </t><t t-out="', '.join(row['languages'])"/></p>
+                <table><tbody><tr t-foreach="row['accounts']" t-as="account"><td><span t-attf-class="kp-plat is-#{account['code']}" t-out="account['platform']"/> <a t-if="account['url']" t-att-href="account['url']" target="_blank" rel="noopener noreferrer"><t t-if="account['handle']">@<t t-out="account['handle'].lstrip('@')"/></t><t t-else="">Open the profile</t></a><t t-elif="account['handle']">@<t t-out="account['handle'].lstrip('@')"/></t></td>
+                    <td class="n"><t t-if="account['followers']"><b t-out="account['followers']"/> followers</t></td><td class="n"><t t-if="account['views']"><b t-out="account['views']"/> median views</t></td><td class="n"><t t-if="account['er']"><b t-out="account['er']"/> engagement</t></td></tr></tbody></table>
+                <p t-if="row['niches']" class="kr-person-tags"><span t-foreach="row['niches']" t-as="niche" t-out="niche"/></p>
+            </article></section>
+            <footer class="kr-foot"><p>Follower counts, median views and engagement come from each creator's public posts.</p></footer>
+        </main>
+        <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/report.js?v=#{static_v}"/>
+    </body>
+</html>
+    </template>
+</odoo>

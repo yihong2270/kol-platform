@@ -193,6 +193,16 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 .kb .kb-house .kb-house-new { margin-top: 14px; } .kb .kb-house:not(:has(input[value="new"]:checked)) .kb-house-new { display: none; }  // the name of a new brand, once "Another brand" is ticked
 .kb .kb-sees .ia-chips { margin: 8px 0 0 31px; } .kb .kb-sees:has(input[value="all"]:checked) .ia-chips { display: none; }
 .kb .kb-for { margin: 18px 0 0; }
+.kb-for + .ws-begin, .kb-for + form { margin-top: 26px; }
+.kb .kb-head.is-tight { align-items: flex-end; @media (max-width: 760px) { display: block; .ws-go { margin-top: 18px; } } }
+// Choosing creators yourself: a box at the end of each line, and what they cost together at the bottom.
+.kb .kb-choose-link { display: inline-block; margin-top: 6px; } .kb .kb-choose-all { margin-top: 16px; }
+.kb-choose { .kb-h small { margin-left: 10px; font: 400 15px/1.3 $text; color: $muted; letter-spacing: 0; } .kb-letter.is-new { background: none; box-shadow: inset 0 0 0 1.5px $line; color: $muted; font-size: 18px; } tr:has(:checked) .kb-letter.is-new { background: $lime; box-shadow: none; color: $ink; } }
+.kb .is-choose .is-x { padding-left: 18px; text-align: right; input { display: block; width: 24px; height: 24px; margin: 0 2px 0 0; accent-color: $ink; cursor: pointer; } }
+.kb .kb-sum { b { display: grid; gap: 1px; font: 700 18px/1.25 $display; } small { font: 400 14px/1.35 $text; color: $quiet-dark; } }
+@media (max-width: 760px) { .kb .kb-tab.is-choose .is-x { margin: 0; padding: 0; } .kb .ws-bulk.kb-sum { flex-wrap: nowrap; .kp-btn { flex: none; } } }
+.ws-put { display: inline-flex; align-items: center; gap: 12px; input { width: 170px !important; min-height: 44px !important; } } .ws-go { display: flex; flex-wrap: wrap; gap: 10px; } .kb .kb-keep { margin-top: 14px; }
+.kb .kb-first-ask legend small { display: block; margin: 2px 0 0; font-weight: 400; color: $muted; } .st-part:has([name="first"][value="only"]:checked) .kb-picks { display: none; }  // only them: then nobody else is picked
 .kb .kb-get { .kb-get-note { margin-top: 14px; } &:has(input[value="none"]:checked) .kb-get-note, &:not(:has(input[value="ship"]:checked)) .kb-get-ship, &:not(:has(input[value="visit"]:checked)) .kb-get-area { display: none; } .kb-get-area { margin-top: 14px; } }
 
 // ------------------------------------------------------------ a company's own creators

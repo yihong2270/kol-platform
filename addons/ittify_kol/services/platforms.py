@@ -182,7 +182,7 @@ def _instagram(env, username, limit=15):
     version = config.get(env, "meta_graph_version")
     fields = (
         f"business_discovery.username({username})"
-        f"{{followers_count,media_count,media.limit({limit})"
+        f"{{followers_count,media_count,biography,website,media.limit({limit})"
         "{id,permalink,timestamp,media_type,caption,like_count,comments_count,view_count}}"
     )
     resp, payload = _get("Instagram", f"https://graph.facebook.com/{version}/{ig_user}", params={"fields": fields, "access_token": token})
@@ -195,7 +195,8 @@ def _instagram(env, username, limit=15):
 def instagram_account(env, account):
     if not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")) and config.get(env, "tikhub_api_key"):
         handle = account.handle.lstrip("@")
-        return {**_profile(_tikhub(env, "instagram_profile", handle)), "posts": _tikhub_posts(_tikhub(env, "instagram_posts", handle), "instagram", handle)}
+        profile = _tikhub(env, "instagram_profile", handle)
+        return {**_profile(profile), "about": _about(profile, "instagram"), "posts": _tikhub_posts(_tikhub(env, "instagram_posts", handle), "instagram", handle)}
     data = _instagram(env, account.handle.lstrip("@"))
     posts = []
     for media in (data.get("media") or {}).get("data", []):
@@ -206,7 +207,8 @@ def instagram_account(env, account):
             "caption": media.get("caption"),
             **_metrics(media.get("view_count"), media.get("like_count"), media.get("comments_count")),
         })
-    return {"followers": data.get("followers_count"), "posts_count": data.get("media_count"), "posts": posts}
+    return {"followers": data.get("followers_count"), "posts_count": data.get("media_count"), "posts": posts,
+            "about": {"bio": data.get("biography") or "", "links": [link for link in [data.get("website")] if link], "email": "", "phone": ""}}
 
 
 def instagram_post(env, post, exact=False):
@@ -278,7 +280,7 @@ def _youtube_video_stats(env, video_ids):
 
 def youtube_account(env, account):
     handle = account.handle if account.handle.startswith("@") else "@" + account.handle
-    data = _youtube(env, "channels", {"part": "statistics,contentDetails", "forHandle": handle})
+    data = _youtube(env, "channels", {"part": "snippet,statistics,contentDetails", "forHandle": handle})
     if not data.get("items"):
         raise PlatformError(f"YouTube: no channel found for {handle}.")
     channel = data["items"][0]
@@ -290,6 +292,7 @@ def youtube_account(env, account):
         "posts_count": _to_int(channel["statistics"].get("videoCount")),
         "total_views": _to_int(channel["statistics"].get("viewCount")),
         "external_id": channel["id"],
+        "about": {"bio": (channel.get("snippet") or {}).get("description") or "", "links": [], "email": "", "phone": ""},
         "posts": _youtube_video_stats(env, ids),
     }
 
@@ -351,6 +354,15 @@ WORDS = {"tiktok": ("desc",), "xhs": ("display_title", "title", "desc")}
 BIO = {"tiktok": ("signature",), "instagram": ("biography",), "xhs": ("desc", "desc_text", "signature")}
 
 
+def _about(payload, platform):
+    """What a profile says about its owner and how to reach them: the bio, the links under it, and the buttons of a business account."""
+    under = _find(payload, ("bioLink", "bio_link"), dict) or {}
+    more = _find(payload, ("bio_links",), list) or []
+    links = [_find(payload, ("external_url", "bio_url")), under.get("link") or under.get("url"), *(m.get("url") for m in more if isinstance(m, dict))]
+    return {"bio": _find(payload, BIO[platform]) or "", "links": [link for link in links if isinstance(link, str) and link], "email": _find(payload, ("public_email", "business_email")) or "",
+            "phone": _find(payload, ("contact_phone_number", "public_phone_number", "business_phone_number")) or ""}
+
+
 def _caption(row, platform):
     if platform != "instagram":
         return _find(row, WORDS[platform]) or ""
@@ -374,7 +386,7 @@ def _tikhub_posts(payload, platform, who, limit=20):
 def tiktok_account(env, account):
     handle = account.handle.lstrip("@")
     profile = _tikhub(env, "tiktok_profile", handle)
-    return {**_profile(profile), "posts": _tikhub_posts(_tikhub(env, "tiktok_posts", handle, count=20, sort_type=0), "tiktok", handle)}
+    return {**_profile(profile), "about": _about(profile, "tiktok"), "posts": _tikhub_posts(_tikhub(env, "tiktok_posts", handle, count=20, sort_type=0), "tiktok", handle)}
 
 
 def tiktok_post(env, post, exact=False):
@@ -387,7 +399,8 @@ def tiktok_post(env, post, exact=False):
 
 def xhs_account(env, account):
     who = account.external_id or account.handle
-    return {**_profile(_tikhub(env, "xhs_profile", who)), "posts": _tikhub_posts(_tikhub(env, "xhs_posts", who), "xhs", who)}
+    profile = _tikhub(env, "xhs_profile", who)
+    return {**_profile(profile), "about": _about(profile, "xhs"), "posts": _tikhub_posts(_tikhub(env, "xhs_posts", who), "xhs", who)}
 
 
 def xhs_post(env, post, exact=False):
@@ -409,7 +422,7 @@ def _found(platform, handle, external, name, followers, bio, verified=False, url
     links = {"tiktok": f"https://www.tiktok.com/@{handle}", "instagram": f"https://www.instagram.com/{handle}/",
              "youtube": f"https://www.youtube.com/@{handle}", "xhs": f"https://www.xiaohongshu.com/user/profile/{external}"}
     return {"platform": platform, "handle": str(handle), "external_id": str(external or ""), "name": (name or handle)[:80], "followers": followers or 0,
-            "bio": (bio or "")[:240], "verified": bool(verified), "url": url or links[platform]}
+            "bio": (bio or "")[:600], "verified": bool(verified), "url": url or links[platform]}
 
 
 def _search_tikhub(env, platform, words):

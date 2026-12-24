@@ -264,6 +264,8 @@ class ResPartnerWorkspace(models.Model):
                 link.unlink()
             else:
                 link.partner_id = self.id
+        for roster in self.env["kol.roster"].sudo().search([("partner_ids", "in", other.id)]):
+            roster.partner_ids = [(3, other.id), (4, self.id)]
         other.kol_account_ids.write({"partner_id": self.id})
         other.kol_booking_ids.write({"partner_id": self.id})
         notes.post(self.sudo(), _("Joined with a profile kept from %s.", other.kol_source or _("an earlier search")))

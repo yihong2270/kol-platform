@@ -483,6 +483,42 @@ def main():
     never = re.findall(r'name="never" value="(\d+)"[^>]*/><span>([^<]+)', me)
     check("a creator can say what she never promotes", len(never) == 6, never)
 
+    print("Lists, and choosing creators yourself")
+    r = boss.post("/brand/creators", "/brand/creators/lists", [("name", f"Regulars {stamp}"), ("pick", puteri), ("pick", kumar)])
+    where = r.url.split("?")[0].split(base)[-1]
+    check("ticked creators go on a list", re.fullmatch(r"/brand/creators/lists/\d+", where) and f"Puteri {stamp}" in r.text and "2 creators" in words_in(r), flash(r))
+    calm("a list", r)
+    r = boss.post(where, where, {"do": "share"})
+    link = "/" + html.unescape(re.search(r'id="list-link"[^>]*value="([^"]+)"', r.text)[1]).split("://", 1)[1].split("/", 1)[1]
+    seen = Person(base, args.db).get(link)
+    check("whoever has its link sees who is on it", f"Puteri {stamp}" in seen.text and "noindex" in seen.text, seen.status_code)
+    check("without a fee or a way to reach them", not any(w in seen.text for w in ("0777", "@example.com", "wa.me")))
+    check("another company can't open it", not rival.get(where).url.endswith(where) and not kol.get(where).url.endswith(where))
+    boss.post(where, where, {"do": "unshare"})
+    check("a link taken back is gone", Person(base, args.db).get(link).status_code == 404)
+    page = boss.get(f"/brand/own/new?list={where.rsplit('/', 1)[-1]}").text
+    check("a campaign from a list has them ticked", len(re.findall(r'name="pick" value="\d+"[^>]*checked', page) + re.findall(r'checked="checked"[^>]*name="pick"|name="pick"[^>]*checked="checked"', page)) >= 2)
+    twin = boss.post(where, where, {"do": "copy"}).url.split("?")[0].split(base)[-1]
+    check("and it can be copied", twin != where and f"Regulars {stamp} 2" in boss.get("/brand/creators/lists").text)
+    for one in (where, twin):
+        boss.post(one, one, {"do": "delete"})
+    check("and thrown away", f"Regulars {stamp}" not in boss.get("/brand/creators/lists").text)
+    r = boss.post("/brand/new", "/brand/new", brief + [("budget", "9000")])
+    plan = r.url.split("?")[0].rsplit("/", 1)[-1]
+    page = boss.get(f"/brand/c/{plan}/choose")
+    on, add = re.findall(r'name="on"[^>]*value="(\d+)"', page.text), re.findall(r'name="add"[^>]*value="(\w+)"', page.text)
+    check("a brand can choose its creators itself", on and add, page.url)
+    calm("choosing them", page)
+    r = boss.post(f"/brand/c/{plan}/choose", f"/brand/c/{plan}/choose", [("on", on[0]), ("add", add[-1]), ("add", "nonsense")])
+    check("and gets those, and no others", "This is your plan now" in flash(r) and "2 creators for your budget" in words_in(r), flash(r))
+    check("another company can't", not rival.get(f"/brand/c/{plan}/choose").url.endswith("/choose") and not kol.get(f"/brand/c/{plan}/choose").url.endswith("/choose"))
+    boss.post(f"/brand/c/{plan}", f"/brand/c/{plan}/delete")
+    ids = re.findall(r'name="ids"[^>]*value="(\d+)"', staff.get("/app/creators").text)[:2]
+    r = staff.post("/app/creators", "/app/lists", [("name", f"Team list {stamp}")] + [("ids", i) for i in ids])
+    where = r.url.split("?")[0].split(base)[-1]
+    check("the team has lists of its own", re.fullmatch(r"/app/lists/\d+", where) and f"Team list {stamp}" in r.text and f"Team list {stamp}" not in kol.get("/app/lists").text + boss.get("/app/lists").text, flash(r) or r.url)
+    staff.post(where, where, {"do": "delete"})
+
     print("An agency and its brands")
     agency = Person(base, args.db)
     r = agency.post("/brand/signup", "/brand/signup", {"company": f"Agency {stamp}", "kind": "agency", "name": "Mei", "email": f"ag{stamp}@example.com", "password": f"pass-{stamp}-a", "terms": "1"})
@@ -520,6 +556,8 @@ def main():
     check("signs in", "/brand" in r.url or f"/brand/c/{second}" in seen, r.url)
     check("finds that brand's campaign and no other", f"/brand/c/{second}" in seen and f"/brand/c/{first}" not in seen)
     check("can't open the other one", adam.get(f"/brand/c/{first}").url.rstrip("/").endswith("/brand"), adam.get(f"/brand/c/{first}").url)
+    agency.post("/brand/creators/worked", "/brand/creators/lists", {"name": "Hers", "who": "1"})
+    check("or see other people's lists", "Nobody on it yet" not in adam.get("/brand/creators/lists").text and "Hers" not in adam.get("/brand/creators/lists").text)
     r = adam.get("/brand/company")
     check("or see payments and people", "Payments" not in r.text and "Invite a colleague" not in r.text and "Your login" in r.text)
     check("or change the company", adam.post("/brand/new", "/brand/company/do", {"action": "save", "name": "Hacked"}).url.rstrip("/").endswith("/brand") and "Hacked" not in agency.get("/brand/company").text)
@@ -638,6 +676,46 @@ def main():
     check("said yes, now bookable", "Brands can book them online" in r.text, flash(r))
     r = new.post("/my/kol/me", "/my/kol/accounts", {"action": "add", "link_1": f"instagram.com/join{stamp}", "followers_1": "9m", "views_1": "9m", "price_1": "5"})
     check("an account added later waits to be checked", "To check" in staff.get(page).text and "9M" not in kol.get("/brand/estimate?budget=1000").text)
+
+    print("Somebody a brand has in mind, who isn't here yet")
+    r = boss.post("/brand/new", "/brand/new", brief + [("budget", "9000"), ("hide_brand", "1")])
+    plan = r.url.split("?")[0].rsplit("/", 1)[-1]
+    r = boss.post(f"/brand/c/{plan}", f"/brand/c/{plan}/wish", {"link": f"https://www.tiktok.com/@wish{stamp}?_t=abc"})
+    check("a brand asks for them by their link", f"@wish{stamp}" in r.text and "no answer yet" in r.text, flash(r))
+    found = re.search(rf'/app/k/(\d+)"><strong>wish{stamp}', staff.get("/app/creators?flag=wished").text)
+    check("the team sees who to write to", bool(found))
+    page = f"/app/k/{found.group(1)}"
+    r = staff.get(page)
+    calm("writing to somebody", r, fields=8)
+    link = html.unescape(re.search(r"https?://[^/\s]+(/join/[\w-]{20,})", r.text)[1])
+    check("with the words and their own link", "asked for you" in r.text and "Write to them" in r.text)
+    r = staff.post(page, page + "/reach", {"do": "sent:tiktok"})
+    check("what was sent is written down", "Noted" in flash(r) and "Sent" in r.text, flash(r))
+    girl2 = Person(base, args.db)
+    r = girl2.get(link)
+    check("their link opens the form with what we know", f"@wish{stamp}" in r.text and "We filled in" in r.text, r.url)
+    r = girl2.post(link, "/join", {**form, "for": link.rsplit("/", 1)[-1], "name": f"Wish {stamp}", "email": f"wish{stamp}@example.com", "link_1": f"tiktok.com/@wish{stamp}"})
+    check("they join", r.url.endswith("/my/kol"), r.url)
+    who = re.search(rf'/app/k/(\d+)"><strong>Wish {stamp}', staff.get("/app/creators?flag=applied").text)
+    staff.post(f"/app/k/{who[1]}", f"/app/k/{who[1]}/do", {"action": "to_roster"})
+    r = girl2.get("/my/kol/deals")
+    check("and find that somebody asked for them, not who", f"/my/kol/deals/{plan}" in r.text and "They asked for you" in r.text and "Own Co" not in r.text and f"Serum {stamp}" not in r.text)
+    r = girl2.post(f"/my/kol/deals/{plan}", f"/my/kol/deals/{plan}", {"price": "650"})
+    check("they say their price", "Sent" in flash(r), flash(r))
+    r = boss.get(f"/brand/c/{plan}")
+    check("the brand sees who it is and what it costs", f"@wish{stamp}" in r.text and "You asked for them" in r.text and "RM 650" not in words_in(r), words_in(r)[:200])
+    r = boss.post(f"/brand/c/{plan}", f"/brand/c/{plan}/pick/" + re.search(rf"/brand/c/{plan}/pick/(\d+)", r.text)[1])
+    check("and adds them, by name", f"Wish {stamp}" in r.text, flash(r))
+    boss.post(f"/brand/c/{plan}", f"/brand/c/{plan}/delete")
+    staff.post("/app/creators/add", "/app/creators/links", {"links": f"https://www.tiktok.com/@never{stamp}", "source": "Smoke"})
+    page = "/app/k/" + re.search(rf'/app/k/(\d+)"><strong>never{stamp}', staff.get("/app/creators?stage=prospect").text)[1]
+    token = re.search(r"/join/([\w-]{20,})", staff.get(page).text)[1]
+    out = Person(base, args.db)
+    check("opening the link in an email changes nothing", "write to me again" in out.get(f"/join/no/{token}").text and f"never{stamp}" in staff.get(page).text)
+    r = out.s.post(f"{base}/join/no/{token}")
+    check("pressing its button does", "hear from us again" in r.text and f"never{stamp}" not in staff.get(page).text, r.status_code)
+    r = staff.post("/app/creators/add", "/app/creators/links", {"links": f"https://www.tiktok.com/@never{stamp}", "source": "Smoke"})
+    check("and nobody can add them again", f"<strong>never{stamp}" not in staff.get("/app/creators?stage=prospect").text, flash(r))
 
     print("Closing an account")
     token = Person.token(new.get("/account").text)

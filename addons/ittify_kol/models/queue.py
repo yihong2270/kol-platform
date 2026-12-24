@@ -36,8 +36,12 @@ QUEUES = {
                                                            "form_view": "ittify_kol.view_partner_kol_form"}),
     "no_creators": ("kol.campaign", lambda env, today: [("plan_waiting", "=", True), ("state", "=", "draft")],
                     "Brands waiting for creators", "list,form", {}),
+    "wished": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_stage", "=", "prospect"), ("kol_approach_ids", "=", False), ("kol_wish_ids.state", "=", "asking")],
+               "Creators a brand asked for", "list,form", {}),
+    "followups": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_stage", "=", "prospect"), ("kol_approach_ids", "any", [
+        ("state", "=", "sent"), ("how", "!=", "email"), ("again_at", "=", False), ("sent_at", "<", fields.Datetime.now() - timedelta(days=3))])], "No answer yet", "list,form", {}),
     "prospects": ("res.partner", lambda env, today: [
-        ("is_kol", "=", True), ("kol_stage", "=", "prospect"), ("kol_application", "=", False), ("kol_brand_link_ids", "=", False)],
+        ("is_kol", "=", True), ("kol_stage", "=", "prospect"), ("kol_application", "=", False), ("kol_brand_link_ids", "=", False), ("kol_approach_ids", "=", False), ("kol_reach_no", "=", False)],
                   "Prospects to reach out to", "list,form", {"list_view": "ittify_kol.view_partner_kol_list",
                                                              "form_view": "ittify_kol.view_partner_kol_form"}),
     "to_report": ("kol.campaign", lambda env, today: [("state", "=", "insights")],

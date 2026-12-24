@@ -66,6 +66,7 @@ class Workspace(BrandChannel):
         tags = sorted({t for link in everyone for t in link._tag_list()}, key=str.lower)[:20]
         keep = {"q": q, "platform": platform, "tag": tag, "state": state}
         return self._render("ittify_kol.brand_creators", {
+            "lists": request.env["kol.roster"]._of(brand), "has_worked": bool(request.env["kol.roster"]._worked_with(brand, request.env.user)),
             "rows": rows, "total": len(everyone), "trends": Link._trends(accounts), "sorts": known, "known": {s[0] for s in known}, "sort": sort, "q": q, "platform": platform, "tag": tag, "state": state,
             "tags": tags, "link_states": LINK_STATES, "room": Link._room(brand), "limit": config.get_int(request.env, "brand_track_limit", 300),
             "sheets": request.env["kol.brand.sheet"].sudo().search([("brand_id", "=", brand.id), ("state", "=", "check")], limit=3),
@@ -252,6 +253,9 @@ class Workspace(BrandChannel):
         errors = []
         form = request.httprequest.form
         picked = ints(form.getlist("pick")) if request.httprequest.method == "POST" else ints(k.split(","))
+        if post.get("list") and not picked:  # everyone on one of its lists who is its own
+            people = request.env["kol.roster"]._of(brand).filtered(lambda r: str(r.id) == post["list"]).partner_ids
+            picked = everyone.filtered(lambda l: l.partner_id in people).ids
         if request.httprequest.method == "POST":
             start, end = as_date(post.get("start_date")), as_date(post.get("end_date"))
             product = (post.get("product") or "").strip()

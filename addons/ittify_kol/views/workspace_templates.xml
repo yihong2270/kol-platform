@@ -13,6 +13,7 @@
         <t t-call="ittify_kol.brand_shell">
             <t t-set="page_title">Creators</t><t t-set="tab">creators</t><t t-set="wait_lines" t-value="'[&quot;Reading your list&quot;, &quot;Nearly there&quot;]'"/>
             <div class="kb-head"><h1 class="kb-title">Your creators</h1><a t-if="total" class="kp-btn kp-btn-hot" href="/brand/own/new">Start a campaign</a></div>
+            <t t-if="total or lists or has_worked" t-call="ittify_kol.list_tabs"><t t-set="sub">own</t></t>
 
             <t t-if="not total">
                 <div class="ws-begin"><div><p class="kb-sub">Upload the list you keep today. We keep its numbers fresh.</p><t t-call="ittify_kol.brand_upload_box"/><p class="kp-hint">Only your company sees the fees and notes in it.</p></div>
@@ -41,7 +42,7 @@
                             <td t-else="" t-att-colspan="len(sorts) + (1 if trends else 0)">No account yet</td>
                             <td t-if="first" data-label="Status"><span t-attf-class="kp-chip #{'is-ok' if r['link'].state == 'joined' else ''}" t-out="link_states[r['link'].state]"/></td><td t-else=""/></tr></tbody></table></div>
                     <p t-else="" class="kp-empty">Nobody matches. <a href="/brand/creators">Show everyone</a></p>
-                    <div class="ws-do ws-bulk" t-if="rows" data-ia-ticked="pick"><b data-ia-count="1">Ticked creators</b><button class="kp-btn kp-btn-hot" name="action" value="campaign">Start a campaign</button><button class="kp-btn kp-btn-quiet" name="action" value="invite">Invite by email</button><button class="ia-text is-quiet" name="action" value="remove" data-ia-confirm="Take them off your list? Your notes on them go too.">Take off the list</button></div>
+                    <div class="ws-do ws-bulk" t-if="rows" data-ia-ticked="pick"><b data-ia-count="1">Ticked creators</b><button class="kp-btn kp-btn-hot" name="action" value="campaign">Start a campaign</button><button class="kp-btn kp-btn-quiet" name="action" value="invite">Invite by email</button><span class="ws-put"><t t-call="ittify_kol.list_put"><t t-set="key">o</t></t><button class="ia-text" formaction="/brand/creators/lists">Put on a list</button></span><button class="ia-text is-quiet" name="action" value="remove" data-ia-confirm="Take them off your list? Your notes on them go too.">Take off the list</button></div>
                 </form>
                 <p class="kp-hint ws-foot"><t t-if="len(sorts) &gt; 1">Usual numbers for one post. </t><a href="/brand/creators.xlsx">Download Excel</a><t t-if="total &gt; limit * 0.8">. <t t-out="total"/> of <t t-out="limit"/> creators</t></p>
                 <details class="kb-fold ws-more" id="add"><summary>Add more creators</summary>

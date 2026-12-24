@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Writing to creators who aren't here yet (models/reach.py), and creators a brand asks for by name. -->
+<odoo>
+    <!-- On the team's page about somebody: every way to reach them, the words to use, and what was sent. -->
+    <template id="app_reach" name="Staff app: write to a creator">
+        <p t-if="reach['wish']" class="kp-flash"><b t-out="reach['wish'].client_id.commercial_partner_id.name"/> asked for them on <a t-attf-href="/app/c/#{reach['wish'].id}" t-out="reach['wish'].name"/>.</p>
+        <section class="ia-block" id="reach"><h2 class="ia-h2">Write to them</h2>
+            <form method="post" t-attf-action="/app/k/#{k.id}/reach"><input type="hidden" name="csrf_token" t-att-value="csrf"/><input type="hidden" name="lang" t-att-value="reach['lang']"/>
+                <ul class="rc-ways"><li t-foreach="reach['ways']" t-as="w">
+                    <span><b t-out="w['label']"/> <t t-out="w['value']"/><small t-out="w['where']"/></span>
+                    <span t-if="w['how'] == 'email'"><t t-if="reach['mailed']"><small class="rc-sent">Sent <t t-if="w['sent']" t-out="day(w['sent'].sent_at, 'd MMM')"/></small></t><button t-else="" t-attf-class="kp-btn#{' kp-btn-hot' if w_first else ' kp-btn-quiet'}" name="do" value="mail">Send our email</button></span>
+                    <span t-else=""><small t-if="w['sent']" class="rc-sent">Sent <t t-out="day(w['sent'].again_at or w['sent'].sent_at, 'd MMM')"/></small><a t-attf-class="kp-btn#{' kp-btn-hot' if w_first else ' kp-btn-quiet'}" t-att-href="w['url']" target="_blank" rel="noopener noreferrer">Open</a><button class="ia-text" name="do" t-attf-value="sent:#{w['how']}">I wrote to them</button></span></li></ul></form>
+            <details class="kb-fold" t-att-open="'open' if reach['ways'] and reach['ways'][0]['how'] not in ('email', 'whatsapp') else None"><summary>What to write<small>With their own link to join</small></summary>
+                <nav class="ia-tabs" aria-label="Language"><a t-foreach="reach['langs']" t-as="l" t-attf-href="/app/k/#{k.id}?lang=#{l[0]}#reach" t-att-aria-current="'page' if l[0] == reach['lang'] else None" t-out="l[1]"/></nav>
+                <div class="kp-field"><textarea id="reach-words" rows="9" readonly="readonly" aria-label="What to write"><t t-out="reach['words']"/></textarea></div>
+                <div class="ia-do"><button type="button" class="kp-btn kp-btn-quiet" data-ia-copy="reach-words">Copy</button></div></details>
+            <form method="post" t-attf-action="/app/k/#{k.id}/reach" class="ia-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="ia-text is-quiet" name="do" value="no" data-ia-confirm="They said no? What we have about them is deleted, and nobody can add them again.">They don't want to</button></form>
+        </section>
+    </template>
+
+    <!-- On a brand's plan: somebody it has in mind. -->
+    <template id="brand_wish" name="Brand channel: somebody in mind">
+        <details class="kb-fold" id="wish" t-att-open="'open' if campaign.wish_ids else None"><summary>Someone you have in mind?<small><t t-if="campaign.wish_ids"><t t-out="len(campaign.wish_ids)"/> asked for</t><t t-else="">We ask them for you</t></small></summary>
+            <ul t-if="campaign.wish_ids" class="ws-found kb-wishes"><li t-foreach="campaign.wish_ids.sorted('id')" t-as="w"><strong><a t-if="(w.url or '').startswith('http')" t-att-href="w.url" target="_blank" rel="noopener noreferrer">@<t t-out="w.handle.lstrip('@')"/></a><t t-else="">@<t t-out="w.handle.lstrip('@')"/></t></strong><span t-attf-class="kp-plat is-#{w.platform}" t-out="dict(w._fields['platform'].selection).get(w.platform)"/>
+                <span t-attf-class="kp-chip#{' is-ok' if w.state == 'yes' else ''}"><t t-if="w.state == 'asking'">Asked, no answer yet</t><t t-elif="w.state == 'yes'">Wants to do it</t><t t-elif="w.state == 'no'">Not this time</t><t t-else="">Too late</t></span></li></ul>
+            <form t-if="len(campaign.wish_ids) &lt; 5" method="post" t-attf-action="/brand/c/#{campaign.id}/wish" class="ia-inline ws-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="text" name="link" required="required" inputmode="url" autocapitalize="none" placeholder="tiktok.com/@name" aria-label="Link to their profile"/><button class="kp-btn kp-btn-quiet">Ask them</button></form>
+        </details>
+    </template>
+
+    <!-- From an email: don't write to me again. -->
+    <template id="never_body" name="Join: never again, words">
+        <div class="kj-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="/join/no/#{token}?lang=#{language[0]}" t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/></div>
+        <p t-if="done" class="kb-sub">You won't hear from us again, and what we had about your profile is deleted. If you ever change your mind, you can <a href="/join">join</a>.</p>
+        <form t-else="" method="post" class="kp-form"><p class="kb-sub">We delete what we have about your profile, and nobody here can add it again.</p><div><button class="kp-btn kp-btn-hot">Don't write to me again</button></div></form>
+    </template>
+    <template id="never_again" name="Join: never again">
+        <t t-call="ittify_kol.door_shell">
+            <t t-set="page_title">Don't write to me again</t><t t-set="kind" t-value="'creator'"/><t t-set="form_class" t-value="'kb'"/>
+            <t t-set="side_title"><t t-if="done">Done</t><t t-else="">Not for you?</t></t>
+            <t t-set="picture"><t t-call="ittify_kol.nine_watching"/></t>
+            <t t-call="ittify_kol.never_body"/>
+        </t>
+    </template>
+</odoo>

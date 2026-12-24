@@ -169,13 +169,19 @@ BRAND_TOOLS = [
       "pay_by_views": {"type": "boolean", "description": "Each creator promises a share of their usual views, and what is missing comes off the price. Otherwise the price is fixed"},
       "for_brand": text("For an agency, or a company with several brands: the name of the brand it's for. list_campaigns has them; a new name makes a new one"),
       "teaser": text("What creators read before they say yes: the product in one line, without its name or the company's. Example: A vitamin C serum for dull skin"),
+      "ask_first": text("The name of a list from my_lists. The InstaKOL creators on it get the first places"), "only_them": {"type": "boolean", "description": "With ask_first: nobody else is picked"},
       "groups": several("Only for a calendar of your own, instead of shape: groups of creators who do the same stages. Each: name, creators (how many), size (any, small under 20K followers, mid 20K to 100K, big over 100K)", "object"),
       "stages": several("With groups: what each group posts and when. Each: group (its name), name, make (any, tiktok, reel, photo, story, note, youtube, short, facebook), length (one of " + ", ".join(LONG) + "; leave it out when the creator decides), posts (from each creator), from and to (YYYY-MM-DD), "
                         "results_after_days, draft_first, say (what to say in it). Stages may overlap, and the same group can do several", "object")},
      ["product", "description", "budget", "start_date", "end_date", "platforms"], True),
+    ("ask_for_creator", "Ask for a creator by name", "Somebody the company has in mind for a campaign it hasn't paid yet. InstaKOL asks them; their price shows up in get_campaign once they want to. The answer never says whether they are on InstaKOL already.",
+     {"campaign_id": whole("From list_campaigns"), "link": text("Full link to their profile")}, ["campaign_id", "link"], True),
     ("list_creators", "List my creators", "The company's own creators with live numbers: followers, growth, usual views, likes, comments, shares and saves a post, engagement, fee and tags.",
      {"search": text("Name, handle or note"), "platform": PLATFORM, "tag": text("Only this tag"), "status": text("Only these", enum=["listed", "invited", "joined"]),
       "sort": text("Order by", enum=["followers", "growth", "views", "likes", "comments", "shares", "saves", "engagement"]), "limit": whole("At most this many, up to 200")}, [], False),
+    ("my_lists", "My lists of creators", "Lists the company saved to book the same creators again: who is on each, with public numbers. No fees.", {}, [], False),
+    ("save_list", "Save a list of creators", "Puts the creators of a campaign, or creators from the company's own list, on a list with this name. A new name starts a new list.",
+     {"name": text("Name of the list"), "campaign_id": whole("From list_campaigns: everyone who said yes to it"), "creator_ids": several("From list_creators", "integer")}, ["name"], True),
     ("get_creator", "Open one of my creators", "One creator on the company's list: every account, their latest posts with numbers, notes, and the invitation link.", {"creator_id": whole("From list_creators")}, ["creator_id"], False),
     ("add_creators", "Add creators to my list", "Puts creators on the company's list from their profile links and starts tracking them.", {"links": several("Full links to profile pages, up to 50")}, ["links"], True),
     ("start_own_campaign", "Start a campaign with my creators", "Makes a campaign with creators from the company's own list. When everyone posts once, creators who already joined are sent the offer straight away, so confirm with the "
@@ -303,7 +309,7 @@ class KolMcp(models.AbstractModel):
         for pack in campaign.booking_ids.filtered(lambda b: b.state != "cancelled").sorted("id")._packs():
             here = pack.filtered(lambda b: b.state != "declined") or pack
             booking, own = here[:1], here[:1].is_own
-            shown = own or bool(here.filtered(lambda b: b.state in ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")))
+            shown = own or campaign._known_already(booking.partner_id) or bool(here.filtered(lambda b: b.state in ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")))
             link, parcel = known.get(booking.partner_id.id) if own else None, booking._parcel_booking()
             row = {"creator": (link.name if link else booking.partner_id.name) if shown else f"Creator {campaign._brand_letter(booking)}", **({"creator_id": link.id} if link else {}),
                    "accounts": [{"platform": a.platform, **({"handle": a.handle} if shown else {})} for a in here.account_id], "status": status.get(here._next_job().state, "done"),
@@ -327,6 +333,7 @@ class KolMcp(models.AbstractModel):
         return {"campaign_id": campaign.id, "name": campaign.name, "status": self._where(campaign), "brief": campaign.brief, "start": self._day(campaign.start_date), "end": self._day(campaign.end_date),
                 "deal": {"posts_stay_up_days": campaign.stay_days or 30, "no_competitors_days": campaign.quiet_days or None, "run_as_ads_days": campaign.ad_days or None,
                          "paid_by_views": {"views_promised": campaign._promised(), "never_under_percent_of_the_price": campaign.views_floor} if campaign.pay_by == "views" else None},
+                "asked_for": [{"creator": f"@{w.handle.lstrip('@')}", "platform": w.platform, "status": self._wish_says(w)} for w in campaign.wish_ids.sorted("id")] or None,
                 "stages": stages, "drafts_to_answer_on_the_page": drafts, "views": campaign.total_views, "engagements": campaign.total_engagements, "creators": people, "report": report, "page": self._url(f"/brand/c/{campaign.id}")}
 
     def _brand_estimate_budget(self, budget, platforms=None):
@@ -349,7 +356,7 @@ class KolMcp(models.AbstractModel):
         return House._named(company, name)
 
     def _brand_make_plan(self, product, description, budget, start_date, end_date, platforms, objective="awareness", location="", niches=None, must_include="", must_avoid="", delivery="none",
-                         delivery_note="", shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0, pay_by_views=False, teaser="", for_brand="", groups=None, stages=None):
+                         delivery_note="", shape="once", results_after_days=0, draft_first=False, run_as_ads_days=0, stay_up_days=30, no_competitors_days=0, pay_by_views=False, teaser="", for_brand="", groups=None, stages=None, ask_first="", only_them=False):
         brand = self._company()
         start, end = as_date(start_date), as_date(end_date)
         minimum = float(config.get(self.env, "min_budget") or 0)
@@ -371,6 +378,12 @@ class KolMcp(models.AbstractModel):
             "platform_ids": [(6, 0, self.env["kol.platform"].sudo().search([("code", "in", platforms)]).ids)], "target_location": location.strip()[:80] or False,
             **self._extras(must_include, must_avoid, delivery, delivery_note), "niche_ids": [(6, 0, self.env["kol.niche"].sudo().search([("name", "in", niches or [])]).ids)], "niches_by": "brand" if niches else False,
             "client_id": self.env.user.partner_id.id, "is_self_serve": True, "open_deal": False, "user_id": self.env.ref("base.user_admin").id, **self.env["kol.campaign"]._ad_choice(run_as_ads_days)}
+        if ask_first.strip():
+            roster = self._list_named(brand, ask_first)
+            people = roster._here() & roster._worked_with(brand)
+            if not people:
+                raise UserError(_("Nobody on that list has worked with you through InstaKOL yet. Use start_own_campaign for your own creators."))
+            values.update(first_ids=[(6, 0, people.ids)], only_first=bool(only_them))
         house = self._for_brand(brand, for_brand)
         campaign = Campaign.create(house._into(values) if house else values)
         campaign._lay_out(shape, start, end, max(0, min(results_after_days, 30)), bool(draft_first))
@@ -403,6 +416,41 @@ class KolMcp(models.AbstractModel):
         rows = self.env["kol.brand.creator"].sudo()._board(self._company(), search[:60], platform, tag[:40], status, sort)
         return {"total": len(rows), "creators": [{"creator_id": r["link"].id, "name": r["link"].name, "status": {"listed": "not invited", "invited": "invited", "joined": "joined"}[r["link"].state],
                                                   "fee_rm": r["link"].fee or None, "tags": r["link"]._tag_list(), "accounts": [self._account(a) for a in r["accounts"]]} for r in rows[:max(1, min(limit, 200))]]}
+
+    def _brand_ask_for_creator(self, campaign_id, link):
+        campaign = self._company_campaign(campaign_id)
+        if campaign.is_own:
+            raise UserError(_("That campaign runs with your own creators. Add them to your list instead."))
+        self.env["kol.security.event"].sudo()._limit("asking for creators", 20, 86400, f"wish{self._company().id}")
+        wish = campaign._wish(link)
+        return {"asked_for": f"@{wish.handle.lstrip('@')}", "status": self._wish_says(wish), "page": self._url(f"/brand/c/{campaign.id}#wish")}
+
+    @staticmethod
+    def _wish_says(wish):
+        return {"asking": "asked, no answer yet", "yes": "wants to do it", "no": "not this time", "late": "too late"}[wish.state]
+
+    def _list_named(self, company, name):
+        found = self.env["kol.roster"]._of(company).filtered(lambda r: r.name.lower() == name.strip().lower())
+        if not found:
+            raise UserError(_("There is no list with that name. my_lists has them."))
+        return found[:1]
+
+    def _brand_my_lists(self):
+        return {"lists": [{"name": roster.name, "page": self._url(f"/brand/creators/lists/{roster.id}"), "creators": [
+            {"name": row["name"], "creator_id": row["link"].id if row["own"] else None, "from": "own list" if row["own"] else "InstaKOL", "accounts": [self._account(a) for a in row["accounts"]]} for row in roster._rows()]}
+            for roster in self.env["kol.roster"]._of(self._company())[:50]]}
+
+    def _brand_save_list(self, name, campaign_id=0, creator_ids=None):
+        company, people = self._company(), self.env["res.partner"].sudo()
+        if campaign_id:
+            campaign = self._company_campaign(campaign_id)
+            people |= campaign.booking_ids.filtered(lambda b: b.is_own or b.state in ACCEPTED).partner_id
+        for one in (creator_ids or [])[:200]:
+            people |= self._company_link(one).partner_id
+        if not people:
+            raise UserError(_("Say who goes on it: a campaign, or creators from list_creators."))
+        roster, fresh = self.env["kol.roster"]._put(company, name, people)
+        return {"list": roster.name, "added": fresh, "on_it_now": len(roster._here()), "page": self._url(f"/brand/creators/lists/{roster.id}")}
 
     def _brand_get_creator(self, creator_id):
         link = self._company_link(creator_id).with_context(active_test=False)
@@ -527,7 +575,8 @@ class KolMcp(models.AbstractModel):
             raise UserError(_("There's no creator with that number."))
         return {"creator_id": k.id, "name": k.name, "on_roster": k.kol_stage != "prospect", "city": k.kol_location or None, "niches": k.kol_niche_ids.mapped("name"), "languages": k.kol_language_ids.mapped("name"),
                 "rates": [{"platform": r.platform, "format": r.content_format, "price_rm": r.price} for r in k.kol_rate_ids], "accounts": [{**self._account(a), "latest_posts": self._posts_of(a)} for a in k.kol_account_ids],
-                "campaigns": [{"campaign": b._job_name(), "status": b.state, "views": b.total_views} for b in k.kol_booking_ids[:20]], "page": self._url(f"/app/k/{k.id}")}
+                "campaigns": [{"campaign": b._job_name(), "status": b.state, "views": b.total_views} for b in k.kol_booking_ids[:20]], "page": self._url(f"/app/k/{k.id}"),
+                **({"ways_to_reach_them": [{"how": w["how"], "to": w["value"], "found": w["where"]} for w in k._ways()], "what_to_write": k._reach_words(), "already_written": [f"{a.how}, {self._day(a.sent_at.date())}, {a.state}" for a in k.kol_approach_ids]} if k._may_write() else {})}
 
     def _team_find_new_talent(self, platform, words, minimum_followers=0):
         self.env["kol.security.event"].sudo()._limit("talent searches", 120, 3600, f"user{self.env.uid}")
@@ -564,7 +613,7 @@ class KolMcp(models.AbstractModel):
     def _creator_open_deals(self):
         partner = self._me()
         found = self.env["kol.campaign"].sudo()._deals_for(partner)[:30]
-        return {"note": "The brand and its brief show once it picks the creator and the creator says yes.", "deals": [{"what": c._title_for(partner), "brand": c._brand_for(partner), "good_to_know": c.touchy_ids.mapped("name") or None, "fits_you": good, "paid_by_views": c.pay_by == "views", "no_competitors_days_after": c.quiet_days or None,
+        return {"note": "The brand and its brief show once it picks the creator and the creator says yes.", "deals": [{"what": c._title_for(partner), "brand": c._brand_for(partner), "good_to_know": c.touchy_ids.mapped("name") or None, "fits_you": good, "they_asked_for_you": c._wishes(partner), "paid_by_views": c.pay_by == "views", "no_competitors_days_after": c.quiet_days or None,
                            "work": [p["stages"]._all_say() for p in c._deal_parts(partner)], "brief": (c.brief or "")[:800] if c._known_to(partner) else None, "post_from": self._day(c.start_date), "post_by": self._day(c.end_date),
                            "platforms": c.platform_ids.mapped("name"), "page": self._url(f"/my/kol/deals/{c.id}")} for c, good in found]}
 

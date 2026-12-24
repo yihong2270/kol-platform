@@ -3,6 +3,20 @@
     "use strict";
     const NAMES = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", xhs: "XiaoHongShu" };
 
+    // A brand that picks its creators itself: what the ticked ones cost together, next to the budget.
+    document.querySelectorAll("[data-kb-sum]").forEach((form) => {
+        const out = form.querySelector("[data-kb-count]"), over = form.querySelector("[data-kb-over]"), budget = Number(form.dataset.budget || 0);
+        const money = (value) => `${form.dataset.symbol}\u00a0${Math.round(value).toLocaleString("en-MY")}`;
+        const refresh = () => {
+            const ticked = Array.from(form.querySelectorAll("input[type=checkbox]:checked")), total = ticked.reduce((sum, box) => sum + Number(box.dataset.price || 0), 0);
+            out.textContent = `${ticked.length} ${ticked.length === 1 ? "creator" : "creators"}, ${money(total)}`;
+            over.textContent = total > budget ? `${money(total - budget)} over your budget` : `${money(budget - total)} left`;
+        };
+        form.addEventListener("change", refresh);
+        window.addEventListener("pageshow", refresh);  // the browser may put old ticks back
+        refresh();
+    });
+
     document.querySelectorAll("[data-kb-ask]").forEach((form) => {
         const budget = form.querySelector("[data-kb-budget]");
         const split = form.querySelector("[data-kb-split]");

@@ -47,6 +47,16 @@
         <field name="description">They signed up themselves. Say yes and brands can book them</field>
         <field name="key">applications</field><field name="section">1_sell</field><field name="sequence">0</field>
     </record>
+    <record id="queue_wished" model="kol.queue">
+        <field name="name">Creators a brand asked for</field>
+        <field name="description">They aren't here yet. Write to them, the brand is waiting</field>
+        <field name="key">wished</field><field name="section">1_sell</field><field name="sequence">0</field><field name="is_alert" eval="True"/>
+    </record>
+    <record id="queue_followups" model="kol.queue">
+        <field name="name">Creators to remind</field>
+        <field name="description">You wrote to them three days ago and they haven't answered</field>
+        <field name="key">followups</field><field name="section">1_sell</field><field name="sequence">5</field>
+    </record>
     <record id="queue_to_verify" model="kol.queue">
         <field name="name">Accounts to verify by hand</field>
         <field name="description">We couldn't read the bio by machine. Open the profile, find the code, then mark it verified</field>

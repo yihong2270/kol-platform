@@ -139,6 +139,15 @@
             <field name="interval_type">days</field>
             <field name="nextcall" eval="(DateTime.now().replace(hour=0, minute=40, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
         </record>
+        <record id="cron_reach" model="ir.cron">
+            <field name="name">InstaKOL: remind creators we wrote to, and forget who never came</field>
+            <field name="model_id" ref="model_kol_approach"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_reach()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="nextcall" eval="(DateTime.now().replace(hour=2, minute=20, second=0) + timedelta(days=1)).strftime('%Y-%m-%d %H:%M:%S')"/>
+        </record>
         <record id="cron_apps" model="ir.cron">
             <field name="name">InstaKOL: tidy connected apps</field>
             <field name="model_id" ref="model_kol_mcp_client"/>

@@ -32,6 +32,21 @@ A company says at sign-up whether it is a brand or an agency. A brand that sells
 
 **Settings > Creators a company can track** sets the most per company (300 to start with).
 
+## Lists, and choosing creators yourself
+
+- **Lists.** A company ticks creators, or presses **Save them as a list** on a campaign, and books the same ones again later. On a list go its own creators and those from InstaKOL who said yes to it before (**Creators > Worked with you**). A list can be copied, renamed and shown to somebody with a secret link: names, accounts and public numbers, no fees, no contacts.
+- **Asked first.** A brief that starts from a list, or from **Run it again**, asks: ask them first and then find others, only them, or find new ones. The first places go to them at their own price, as far as the budget reaches. **Find more creators like them** starts a brief from what they have in common.
+- **Choose them yourself.** On a plan the brand can open everyone else who fits, with numbers and prices but no names, and tick who it wants. The total counts along, and the budget follows when the pick costs more. Creators it worked with before have their names.
+- **The team** has lists of its own at **Creators > Lists**, and adds a whole list to a campaign with one press.
+
+## Creators who aren't here yet
+
+- **Found by the team** (**Creators > Find new**), or **asked for by a brand**: on a plan, **Someone you have in mind?** takes a link to a profile. The brand reads only how it goes: asked, wants to do it, not this time. It isn't told whether they were here already.
+- **How to reach them** is read from what their own profile shows: an email address, a WhatsApp number, another account, a link page, the contact buttons of a business profile. Nothing is looked up elsewhere. Their page puts the surest way first, with the words ready in English, Malay and Chinese and their own link to join.
+- **Email goes out from here**: one, and one reminder after three days, with "Don't write to me again" in it. No more a day than **Settings > Emails a day to creators who aren't here yet**. **WhatsApp, Instagram, TikTok and XiaoHongShu** are opened and sent by a person, because no platform lets a machine start a conversation; **I wrote to them** writes it down, and Home reminds the team after three days.
+- **Their link** opens the form to join with everything their profile says filled in; they add a price, a password and how to pay them. After staff say yes, whoever was asked for by a brand gets that job first, without its name, and says a price or no.
+- **"No" is kept.** What we had is deleted and nobody can add them again. Whoever never answers is forgotten after a year.
+
 ## Verified creators
 
 Creators prove an account is theirs in **Profile**, one of three ways: sign in with TikTok, Instagram or YouTube; put a short code in their bio and press Check; or a person on the team looks at the bio. Brands and staff see a Verified mark. Creators who sign in with Instagram don't need to send screenshots: reach, saves and shares come from Instagram itself. Keys are stored encrypted and deleted when they disconnect. A Story is read while it is up and once more in its last hour, because Instagram gives its numbers for 24 hours only. A Story link that comes later needs a screenshot.
@@ -249,6 +264,8 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/stage_test.py`: campaigns with stages, day by day from the first drawing to the last payment: every group filled inside the budget, one offer for all of it, drafts, results on each post's own day, a stage moved, taken out or added after paying, replacements, no-shows, cancelling halfway, a company's own creators, and the same through a connected app.
 - `scripts/open_test.py`: what a creator reads before and after a yes in every place, handing a job back in time and too late, who isn't asked, asking for a job, being picked, turned down or the replacement.
 - `scripts/promise_test.py`: photo posts, Shorts and lengths, prices with and without competitors, views promised, counted, counted again and paid by, and posts that come down, come back or move.
+- `scripts/reach_test.py`: what a bio says about reaching somebody, one email and one reminder, "never again", and creators a brand asks for by name.
+- `scripts/roster_test.py`: who may be on a list, copying and sharing it, asking the same creators first, a brand that chooses for itself, and lists when somebody leaves.
 - `scripts/clients_test.py`: brands of one company and their rules, whose name each side reads, people who only see some brands, competitors inside one agency, and who hears what.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.

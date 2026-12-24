@@ -729,6 +729,7 @@
                     <a t-foreach="deals" t-as="d" class="kp-row" t-attf-href="/my/kol/deals/#{d['c'].id}">
                         <t t-set="title" t-value="d['c']._title_for(partner)"/><t t-set="who" t-value="d['c']._brand_for(partner)"/><img class="kp-pic" t-attf-src="/ittify_kol/static/img/art/post-#{d['c']._picture_for(partner)}.svg?v=#{static_v}" alt="" width="90" height="160" loading="lazy"/>
                         <span class="kp-row-main"><strong t-out="title"/>
+                            <small t-if="d['asked']"><span class="kp-chip is-ok">They asked for you</span></small>
                             <small><t t-if="who != title"><t t-out="who"/>, </t><t t-out="day(d['c'].start_date, 'd MMM')"/> to <t t-out="day(d['c'].end_date, 'd MMM')"/></small>
                             <small class="kp-row-stage"><t t-if="d['work']"><t t-foreach="d['work']" t-as="work"><t t-if="not work_first"> or </t><t t-out="work"/></t></t><t t-else="" t-out="', '.join(d['c'].platform_ids.mapped('name'))"/><t t-if="d['good']"> <span class="kp-chip is-ok">Fits you</span></t></small></span>
                         <span class="kp-row-side" t-if="d['price']"><span class="kp-amount" t-out="money(d['price'])"/><small>your price</small></span>
@@ -767,13 +768,15 @@
                 <div t-if="known and campaign.product_url"><dt>Product page</dt><dd><a t-att-href="campaign.product_url if (campaign.product_url or '').startswith('http') else None" target="_blank" rel="noopener noreferrer nofollow">Open it</a></dd></div>
             </dl>
             <p t-if="known" class="kp-brief" t-out="campaign.brief or ''"/>
+            <p t-if="wished" class="kp-flash"><t t-out="who"/> asked for you by name. Say what you'd like to be paid.</p>
             <section class="kp-next"><h2>Want this one?</h2>
                 <form method="post" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                     <fieldset t-if="staged and len(parts) &gt; 1" class="kp-ways"><legend>Which part would you do?</legend>
                         <label t-foreach="parts" t-as="part"><input type="radio" name="group" t-att-value="part['group'].id" t-att-checked="part_first or None" t-att-data-price="'{:,.0f}'.format(part['price']) if part['price'] else ''"/><span><t t-call="ittify_kol.deal_work"/><small t-if="part['price']">Your usual price: <t t-out="money(part['price'])"/></small></span></label></fieldset>
                     <div class="kp-field"><label for="d-price"><t t-if="staged">Your price for all of it</t><t t-else="">Your price for the post</t> (<t t-out="symbol"/>)</label><input id="d-price" name="price" type="text" inputmode="numeric" required="required" t-att-value="'{:,.0f}'.format(price) if price else ''"/></div>
                     <div class="kp-field"><label for="d-note">Why you're a good fit (optional)</label><input id="d-note" name="note" type="text" maxlength="300"/></div>
-                    <button class="kp-btn kp-btn-hot" type="submit">Ask for this deal</button></form>
+                    <button class="kp-btn kp-btn-hot" type="submit"><t t-if="wished">Send my price</t><t t-else="">Ask for this deal</t></button></form>
+                <form t-if="wished" method="post" t-attf-action="/my/kol/deals/#{campaign.id}/no" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-textbtn">Not for me</button></form>
                 <p class="kp-next-due">If they pick you, you can still say no.</p></section>
         </t>
     </template>

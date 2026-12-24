@@ -184,8 +184,36 @@ def main():
     if args.brand_user:
         brand = login(args.brand_user, args.brand_password, "brand", "/brand")
         home = brand.get(base + "/brand").text
-        for cid in sorted(set(int(x) for x in re.findall(r"/brand/c/(\d+)", home))):
+        everyone, _err = call(staff, "res.partner", "search_read", [["is_kol", "=", True]], fields=["name"])
+        ours = sorted(set(int(x) for x in re.findall(r"/brand/c/(\d+)", home)))
+        worked, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "in", ours], "|", ["is_own", "=", True], ["state", "in", ["approved", "posted", "insights_due", "insights_ok", "billed", "paid"]]], fields=["partner_id"])
+        friends = {b["partner_id"][0] for b in worked or []}
+
+        def strangers(text, what, more=()):
+            """A page may name creators who said yes to this company, or are on its own list, and nobody else."""
+            mine = {p["name"] for p in everyone or [] if p["id"] in friends} | set(more)
+            for name in {p["name"] for p in everyone or [] if p["id"] not in friends and len(p["name"] or "") > 5} - mine:
+                if name in text and re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text):
+                    problems.append(f"{what} names {name}, whom this company doesn't know")
+
+        plain = lambda page: re.sub(r"<[^>]+>", " ", page.text)  # noqa: E731
+        lists = brand.get(base + "/brand/creators/lists")
+        own_list = plain(brand.get(base + "/brand/creators"))
+        for path in ["/brand/creators/lists", "/brand/creators/worked", *sorted(set(re.findall(r'"(/brand/creators/lists/\d+)"', lists.text)))]:
+            page = brand.get(base + path)
+            checked += 1
+            if WORDS.search(plain(page)):
+                problems.append(f"{path} mentions '{WORDS.search(plain(page)).group(0)}'")
+            strangers(plain(page), path, [p["name"] for p in everyone or [] if p["name"] and p["name"] in own_list])
+            for link in re.findall(r'id="list-link"[^>]*value="[^"]*?(/shortlist/list/[^"]+)"', page.text):
+                seen = plain(outsider.get(base + link))
+                checked += 1
+                if WORDS.search(seen) or re.search(r"[\w.]+@[\w-]+\.\w+|\bRM\s?\d|\+?60\d{8,}", seen):
+                    problems.append(f"{link} shows a price or a way to reach somebody")
+        for cid in ours:
             mine = [c for c in campaigns or [] if c["id"] == cid]
+            first, _err = call(staff, "kol.campaign", "read", [cid], ["first_ids"])
+            asked_first = set(first[0]["first_ids"]) if first else set()
             bookings, _err = call(staff, "kol.booking", "search_read", [["campaign_id", "=", cid]],
                                   fields=["proposed_rate", "agreed_fee", "margin", "client_price", "state", "partner_id", "is_own"])
             pages = [brand.get(f"{base}/brand/c/{cid}{part}") for part in ("", "/calendar", "/add")]  # the calendar page also carries its numbers as data
@@ -199,10 +227,17 @@ def main():
                     if len(figure) >= 4 and re.search(rf"(?<![\d,.]){re.escape(figure)}(?![\d,])", text):
                         problems.append(f"Brand page for campaign {cid} shows the internal figure {figure}")
                 known = any(o["partner_id"] == b["partner_id"] and o["state"] not in ("proposed", "shortlisted", "offered", "declined", "cancelled") for o in bookings)  # said yes to another stage
+                known = known or b["partner_id"][0] in asked_first and b["partner_id"][0] in friends  # it asked for them by name, because they worked together
                 if b["state"] in ("shortlisted", "offered", "declined") and not known and not b["is_own"] and b["partner_id"][1] in text:  # its own people it knows
                     problems.append(f"Brand page for campaign {cid} names {b['partner_id'][1]} before they accepted")
             if WORDS.search(text):
                 problems.append(f"Brand page for campaign {cid} mentions '{WORDS.search(text).group(0)}'")
+            choose = brand.get(f"{base}/brand/c/{cid}/choose")
+            if choose.url.endswith("/choose"):
+                checked += 1
+                strangers(plain(choose), f"/brand/c/{cid}/choose")
+                if WORDS.search(plain(choose)):
+                    problems.append(f"/brand/c/{cid}/choose mentions '{WORDS.search(plain(choose)).group(0)}'")
         others = [c for c in campaigns or [] if str(c["id"]) not in re.findall(r"/brand/c/(\d+)", home)]
         for c in others[:5]:
             checked += 1

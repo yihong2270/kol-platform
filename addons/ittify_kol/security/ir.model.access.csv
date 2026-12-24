@@ -52,3 +52,6 @@ access_kol_touchy_staff,kol.touchy staff,model_kol_touchy,group_kol_staff,1,0,0,
 access_kol_touchy_manager,kol.touchy manager,model_kol_touchy,group_kol_manager,1,1,1,1
 access_kol_forgotten_admin,kol.forgotten admin,model_kol_forgotten,base.group_system,1,0,0,0
 access_kol_house_staff,kol.house staff,model_kol_house,group_kol_staff,1,0,0,0
+access_kol_roster_staff,kol.roster staff,model_kol_roster,group_kol_staff,1,0,0,0
+access_kol_approach_staff,kol.approach staff,model_kol_approach,group_kol_staff,1,0,0,0
+access_kol_wish_staff,kol.wish staff,model_kol_wish,group_kol_staff,1,0,0,0

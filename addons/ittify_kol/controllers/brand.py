@@ -64,6 +64,20 @@ class BrandChannel(http.Controller):
         brand = _brand()
         return request.env["kol.house"]._of(brand, request.env.user) if brand else request.env["kol.house"].sudo().browse()
 
+    def _first(self, post, edit=None):
+        """Whom this brand wants asked first: InstaKOL creators from one of its lists, or those of a campaign it runs again. {name, people, how}"""
+        brand, how, Roster = _brand(), post.get("first") or "", request.env["kol.roster"]
+        roster = Roster._of(brand).filtered(lambda r: str(r.id) == str(post.get("list") or "")) if brand else Roster
+        like = self._like(post) if not roster else None
+        if roster:
+            name, people = roster.name, roster._here() & Roster._worked_with(brand)
+        elif like and not like.is_own:
+            name, people = _("The creators of %s", like.name), like.booking_ids.filtered(lambda b: not b.is_own and b.state in ACCEPTED).partner_id & Roster._worked_with(brand)
+        else:
+            name, people = _("The ones you asked for"), edit.first_ids if edit else request.env["res.partner"].sudo().browse()
+        how = how if how in ("first", "only", "new") else ("only" if edit.only_first else "first") if edit and people else "first"
+        return {"name": name, "people": people, "how": how}
+
     def _for_house(self, post, errors, edit=None):
         """Which of the company's brands a brief is for: one it has, or a new one typed here. An agency always says."""
         brand, mine, chosen = _brand(), self._houses(), post.get("house") or ""
@@ -119,8 +133,8 @@ class BrandChannel(http.Controller):
             here = pack.filtered(lambda b: b.state != "declined") or pack
             booking, booked = here[:1], here.filtered(lambda b: b.state in ACCEPTED)
             account, partner, own = booking.account_id, booking.partner_id, booking.is_own
-            revealed = bool(booked) or own
-            accounts = [{"code": a.platform, "platform": labels.get(a.platform, ""), "handle": a._shown(instead="") if revealed else ""} for a in here.account_id]
+            revealed, known = bool(booked) or own, campaign._known_already(partner)
+            accounts = [{"code": a.platform, "platform": labels.get(a.platform, ""), "handle": a._shown(instead="") if revealed or known else ""} for a in here.account_id]
             views = {b.account_id: b.median_views for b in here if b.median_views and b.stage_id.make not in makes.SEEN}
             jobs = [{
                 "id": b.id, "stage": b.stage_id.name or "", "stage_id": b.stage_id.id, "state": b.state, "made": b.deliverables or "", "when": campaign._dates_text(b._from(), b._by()) if b.stage_id else "", "begun": bool(b.stage_id and b.stage_id._begun()),
@@ -129,7 +143,7 @@ class BrandChannel(http.Controller):
                 "posts": [{"url": p.url, "views": compact(p.views), "likes": compact(p.likes), "story": p.content_format == "story"} for p in b.post_ids] if revealed else []} for b in pack]
             rows.append({
                 "id": booking.id, "state": "offered" if here.filtered(lambda b: b.state == "offered") and not booked else booking.state, "revealed": revealed, "group": booking.group_id.id, "own": own,
-                "name": partner.name if revealed else f"Creator {campaign._brand_letter(booking)}",
+                "name": partner.name if revealed or known else f"Creator {campaign._brand_letter(booking)}",
                 "url": account.profile_url if revealed else "", "accounts": accounts, "platform": labels.get(account.platform, ""), "code": account.platform,
                 "location": partner.kol_location or "", "followers": compact(max(here.account_id.mapped("followers") or [0])) if any(here.account_id.mapped("followers")) else "",
                 "views": compact(max(views.values())) if views else "", "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "",
@@ -414,7 +428,7 @@ class BrandChannel(http.Controller):
             "visit_area": campaign.visit_area or "", "must_do": campaign.must_do or "",
             "must_not": campaign.must_not or "", "delivery": campaign.delivery, "delivery_note": campaign.delivery_note or ""}
 
-    def _brief_page(self, errors, form, campaign=None, like=None):
+    def _brief_page(self, errors, form, campaign=None, like=None, alike=None):
         env = request.env
         today = fields.Date.context_today(env.user)
         chosen = request.httprequest.form
@@ -423,8 +437,11 @@ class BrandChannel(http.Controller):
             picked, touchy = (source.platform_ids.ids, source.language_ids.ids, source.niche_ids.ids if source.niches_by == "brand" else []), source.touchy_ids.ids
         else:
             picked, touchy = (ints(chosen.getlist("platform")), ints(chosen.getlist("language")), ints(chosen.getlist("niche"))), ints(chosen.getlist("touchy"))
+        if alike:  # what the creators on a list have in common
+            picked = alike["platforms"], alike["languages"], alike["niches"]
         budget = self._budget(form.get("budget"))
         return self._render("ittify_kol.brand_new", {
+            "first": self._first(form, campaign),
             **self._house_choices(), "shapes": self._shape_cards(), "drawn": self._drawn(form), "plain": not campaign or bool(campaign._plain()),
             "errors": errors, "form": form, "edit": campaign, "platforms": env["kol.platform"].sudo().search([]), "languages": env["kol.language"].sudo().search([]),
             "niches": env["kol.niche"].sudo().search([]), "picked_niches": picked[2], "objectives": env["kol.campaign"]._fields["objective"].selection, "deliveries": DELIVERY, "earliest": fields.Date.to_string(today + timedelta(days=3)),
@@ -468,9 +485,11 @@ class BrandChannel(http.Controller):
         env, errors = request.env, []
         if request.httprequest.method == "POST":
             values, errors = self._brief(post)
-            house = self._for_house(post, errors)
+            house, first = self._for_house(post, errors), self._first(post)
             if not errors:
                 values = house._into(values) if house else values
+                if first["people"] and first["how"] != "new":
+                    values.update(first_ids=[(6, 0, first["people"].ids)], only_first=first["how"] == "only", **({"open_deal": False, "ask_only": False} if first["how"] == "only" else {}))
                 env["kol.security.event"].sudo()._limit("new plans", 15, 86400, f"brand{brand.id}")
                 drawn = self._drawn(post)
                 campaign = env["kol.campaign"].sudo().create({
@@ -491,6 +510,9 @@ class BrandChannel(http.Controller):
                 return request.redirect(f"/brand/own/new?like={like.id}")
             if like:
                 return self._brief_page([], self._like_form(like), like=like)
+            alike = request.env["kol.roster"]._of(brand).filtered(lambda r: str(r.id) == post.get("alike"))
+            if alike:
+                return self._brief_page([], {**post, "alike_name": alike.name}, alike=alike._alike())
         return self._brief_page(errors, post)
 
     @http.route("/brand/c/<int:campaign_id>/edit", type="http", auth="user", methods=["GET", "POST"])
@@ -509,6 +531,9 @@ class BrandChannel(http.Controller):
         house = self._for_house(post, errors, campaign)
         if not errors:
             values = {**values, "house_id": house.id} if house == campaign.house_id or not house else house._into(values)
+            first = self._first(post, campaign)
+            if campaign.first_ids:
+                values.update(first_ids=[(6, 0, first["people"].ids if first["how"] != "new" else [])], only_first=first["how"] == "only", **({"open_deal": False, "ask_only": False} if first["how"] == "only" else {}))
         if errors:
             return self._brief_page(errors, post, campaign)
         request.env["kol.security.event"].sudo()._limit("plan changes", 40, 86400, f"plan{campaign.client_id.commercial_partner_id.id}")
@@ -682,10 +707,10 @@ class BrandChannel(http.Controller):
         labels = dict(request.env["kol.account"]._fields["platform"].selection)
         rows = []
         scores = {int(who): hit.get("score") or 0 for who, hit in (campaign.match_cache or {}).items()}
-        for pitch in campaign.pitch_ids.filtered(lambda p: p.state == "new" and p.partner_id.kol_stage != "prospect").sorted(lambda p: (-scores.get(p.partner_id.id, 0), p.id))[:30]:
+        for pitch in campaign.pitch_ids.filtered(lambda p: p.state == "new" and p.partner_id.kol_stage != "prospect").sorted(lambda p: (not p._wished(), -scores.get(p.partner_id.id, 0), p.id))[:30]:
             account, partner = pitch.account_id, pitch.partner_id
             record = partner._kol_record()
-            rows.append({"id": pitch.id, "part": pitch.group_id.name if len(campaign.group_ids) > 1 else "", "code": account.platform, "platform": labels.get(account.platform, ""), "location": partner.kol_location or "",
+            rows.append({"id": pitch.id, "name": pitch._wished(), "part": pitch.group_id.name if len(campaign.group_ids) > 1 else "", "code": account.platform, "platform": labels.get(account.platform, ""), "location": partner.kol_location or "",
                          "tags": ", ".join(partner.kol_niche_ids.mapped("name")[:3] + partner.kol_language_ids.mapped("name")),
                          "followers": compact(account.followers) if account.followers else "", "views": compact(account.median_views) if account.median_views else "",
                          "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "", "price": request.env["kol.booking"].sudo()._with_markup(pitch.price),
