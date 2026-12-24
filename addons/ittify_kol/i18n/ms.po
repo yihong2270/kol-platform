@@ -2423,6 +2423,11 @@ msgid "Just one reminder, in case the first email got lost."
 msgstr "Satu peringatan sahaja, kalau-kalau e-mel pertama terlepas."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Keep it still"
+msgstr "Hentikan gerakan"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Keep it to yourself, also if you hand it back."
 msgstr "Simpan untuk diri sendiri, walaupun anda memulangkannya."
@@ -3785,6 +3790,11 @@ msgstr "Skrip"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_deals
 msgid "See all deals"
 msgstr "Lihat semua tawaran"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "See it move"
+msgstr "Lihat ia bergerak"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_paid

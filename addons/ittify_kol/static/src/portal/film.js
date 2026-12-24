@@ -222,8 +222,17 @@ window.kolFilm = (function () {
 
     /** Something typed at the top changed what is shown: draw the moment we're at once more. */
     const again = () => acts.forEach((act) => { act.was = null; });
-    const plays = Boolean(film && film.animate && CSS.supports("translate: 0 1px") && CSS.supports("height: 1svh") && CSS.supports("overflow: clip"))
-        && !matchMedia("(prefers-reduced-motion: reduce)").matches && !document.querySelector(".kb-top + :not(main)");
+    const able = Boolean(film && film.animate && CSS.supports("translate: 0 1px") && CSS.supports("height: 1svh") && CSS.supports("overflow: clip")) && !document.querySelector(".kb-top + :not(main)");
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, switched = one(".lp-motion");
+    let asked = false;  // a device that asks for less motion gets the page standing still, and one press to see it move. Many offices switch animations off for every computer.
+    if (able && calm && switched) {
+        try {
+            asked = localStorage.getItem("kol-film") === "1";
+            switched.setAttribute("aria-pressed", asked); switched.hidden = false; Array.from(switched.children).forEach((word, i) => { word.hidden = Boolean(i) !== asked; });
+            switched.addEventListener("click", () => { localStorage.setItem("kol-film", asked ? "0" : "1"); scrollTo(0, 0); location.reload(); });
+        } catch (err) { switched.hidden = true; }  // nowhere to remember it
+    }
+    const plays = able && (!calm || asked);
     const F = { plays, wide: 0, high: 0, acts, one, all, mix, held, soft, spot, middle, between, GO, LAND, FALL, TURN, EVEN, Act, open, close, roll, again };
     return F;
 })();

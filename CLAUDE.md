@@ -132,6 +132,7 @@ Never in the logo, in an email, in the client report, in a table, or on a page w
 
 - The scroll is the clock. `landing.js` and `creators.js` have an `Act` for each part (`film.js`): `act.move(element, "translate", [when, value, easing], ...)`, with `when` in screens of scrolling. No scroll is ever taken over, slowed down or snapped.
 - What stands where is in the styles, what moves is in the script. Take the script away and every word, picture and button is still there: that's also what people see who ask for less motion, who print, or whose window is lower than 480 px.
+- Windows and many offices switch animations off for a whole computer. Those people get "See it move" next to the main button (`lp-motion`, in `film.js`), and the browser remembers it. Nobody else sees that button. If somebody says the front page doesn't move, look at that first.
 - One thing happens at a time, and it says something about the product: the post you typed becomes the campaign, the budget lights up who it buys, the days fill, the views count up to the estimate above. For creators: offers fly to her, some get a yes, three posts go up, the days come off the calendar until it's pay day, and the payments add up to the price she typed.
 - Words lie over what flies past, and are still long enough to read. The button "Get my plan" is never more than a flick away.
 - Only `translate`, `scale`, `rotate`, `clip-path` and `opacity` move. Keep a frame under 1 ms of script.

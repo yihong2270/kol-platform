@@ -165,6 +165,7 @@ def main():
         calm(name, front, words=170)
         film = [visitor.get(html.unescape(src)) for src in re.findall(rf'<script[^>]+src="([^"]+(?:film|{own})\.js[^"]*)"', front.text)]
         check(f"{name}: its film is there", len(film) == 2 and all(f.status_code == 200 for f in film) and "data-lp-film" in front.text)
+        check(f"{name}: whoever has animations switched off can play it", 'class="lp-motion" hidden' in front.text)
         who = re.search(r'<nav class="lp-who".*?</nav>', front.text, re.S)
         check(f"{name}: brand or creator, one press apart", who and 'href="/brand"' in who.group(0) and 'href="/creator"' in who.group(0) and who.group(0).count("aria-current") == 1)
     check("and nowhere else", not any(f in visitor.get("/brand/signup").text + visitor.get("/join").text for f in ("film.js", "landing.js", "creators.js")))

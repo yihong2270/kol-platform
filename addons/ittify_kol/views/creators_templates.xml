@@ -86,7 +86,7 @@
                             <span><label for="ask-price"><span>for</span></label> <span class="lp-money"><t t-out="symbol"/> <input id="ask-price" name="price" type="text" inputmode="numeric" autocomplete="off" t-att-value="'{:,.0f}'.format(price)" t-att-style="'--n: %s' % (len('%d' % price) + (.46 if price &gt;= 1000 else 0))"/> <span class="lm-each">a post</span></span></span>
                         </h1>
                         <div class="lp-slide" t-attf-style="--p: #{at}"><input type="range" min="0" max="1000" t-att-value="int(at * 1000)" aria-label="Your price for a post"/></div>
-                        <div class="lp-go"><button class="kp-btn">Join</button><p>It's free.</p></div>
+                        <div class="lp-go"><button class="kp-btn">Join</button><p>It's free.</p><button type="button" class="lp-motion" hidden="hidden"><span>See it move</span><span hidden="hidden">Keep it still</span></button></div>
                     </form></div>
                     <div class="lp-pile" data-lp="pile">
                         <div class="lp-big"><div class="lp-card"><t t-call="ittify_kol.art_maker"/><b class="lm-slate" aria-hidden="true"><span data-lp="name" t-out="handle or '@yourname'"/><small><t t-out="symbol"/> <span data-lp="price" t-out="'{:,.0f}'.format(price)"/></small></b></div><t t-call="ittify_kol.nine_watching"/></div>

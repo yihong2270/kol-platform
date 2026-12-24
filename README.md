@@ -155,7 +155,7 @@ Clients who brief the team directly go through the same system from **New campai
 
 ## How creators get in
 
-`/creator` is their front page: they type their name and price and see what a job looks like. They sign up at `/join`, or through a company's invitation, with their profile links, usual views and price, in English, Malay or Chinese, and get a login at once. They wait under **New creators to check** until staff say yes. Then brands can book them and they get an email. Staff can also add creators one by one, from profile links, or from a CSV.
+`/creator` is their front page: they type their name and price and see what a job looks like. (It moves with the scroll, like `/brand`. On a computer with animations switched off both stand still until someone presses **See it move**.) They sign up at `/join`, or through a company's invitation, with their profile links, usual views and price, in English, Malay or Chinese, and get a login at once. They wait under **New creators to check** until staff say yes. Then brands can book them and they get an email. Staff can also add creators one by one, from profile links, or from a CSV.
 
 ## Try it without keys or creators
 

@@ -38,7 +38,7 @@
                             <span><label for="ask-budget"><span>and a budget,</span></label> <span class="lp-money"><t t-out="symbol"/> <input id="ask-budget" name="budget" type="text" inputmode="numeric" required="required" autocomplete="off" t-att-value="'{:,.0f}'.format(budget)"/></span></span>
                         </h1>
                         <div class="lp-slide" t-attf-style="--p: #{at}"><input type="range" min="0" max="1000" t-att-value="int(at * 1000)" aria-label="Budget"/></div>
-                        <div class="lp-go"><button class="kp-btn">Get my plan</button><p>Free to see.</p></div>
+                        <div class="lp-go"><button class="kp-btn">Get my plan</button><p>Free to see.</p><button type="button" class="lp-motion" hidden="hidden"><span>See it move</span><span hidden="hidden">Keep it still</span></button></div>
                     </form></div>
                     <t t-call="ittify_kol.landing_pile"/>
                 </div></section>

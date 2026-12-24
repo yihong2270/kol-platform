@@ -2423,6 +2423,11 @@ msgid "Just one reminder, in case the first email got lost."
 msgstr "只提醒这一次，怕你没看到上一封电邮。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "Keep it still"
+msgstr "保持静止"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Keep it to yourself, also if you hand it back."
 msgstr "请保密，就算退回也一样。"
@@ -3785,6 +3790,11 @@ msgstr "脚本"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_deals
 msgid "See all deals"
 msgstr "查看所有合作"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
+msgid "See it move"
+msgstr "看动画版"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_paid
