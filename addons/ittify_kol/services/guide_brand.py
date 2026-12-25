@@ -3,6 +3,11 @@ from .guide import group, scene, topic
 
 GUIDE = [
     group("Buy a campaign",
+          topic("whole", "flow", "A campaign from start to end", "You write a brief and pay once. After that it runs by itself, and you follow along.",
+                strip=(("b-new-1", "Say what you're promoting, the days and a budget."), ("b-plan", "See who it buys, with a price for each. Change what you like."), ("b-pay", "Pay once, for all of it."),
+                       ("b-answers", "Creators say yes, and you see who they are."), ("b-parcels", "Send the product, if they need it."), ("b-draft", "Look at their drafts, if you asked for them."),
+                       ("b-posts", "Watch the posts go up, with their views."), ("b-report", "Read the report, and send it to whoever needs it."), ("b-done", "Run it again, with the same people or new ones.")),
+                go=("/brand/new", "Start a campaign")),
           topic("start", "door", "See your plan for free", "Type a product and a budget, and see who it buys. You pay only if you like the plan.",
                 scene("b-front", "Type your product and choose a budget, from RM 1,000.", "Press [[Get my plan]]."),
                 scene("b-signup", say="Sign up with your work email. Do you work for several brands? Say you're an agency, and each gets a place of its own."),

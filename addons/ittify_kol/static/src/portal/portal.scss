@@ -512,7 +512,7 @@ body textarea { field-sizing: content; max-height: 70vh; }
 .kw-do { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; margin-top: 18px; .kp-btn { width: auto; } }
 .kw-text { padding: 8px 0; border: 0; background: none; color: $ink; font: 600 15px/1 $text; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; &.is-quiet { color: $muted; font-weight: 400; } &[hidden] { display: none; } }
 .kw-new { max-width: 760px; margin-top: 38px; h2 { font: 700 24px/1.15 $display; letter-spacing: -.018em; } > .kp-pair, > .kp-field { margin-top: 16px; } .kp-btn { width: auto; margin-top: 18px; } }
-.kw-stages { margin-top: 26px; } .kw-team { display: flex; gap: 22px; margin-top: 18px; } .kw-link { margin: 14px 0 0; a { font-weight: 600; } }
+.kw-stages { margin-top: 26px; } .kw-team { display: flex; gap: 22px; margin-top: 13px; .ia-text { padding: 5px 0; } } .kw-link { margin: 14px 0 0; a { font-weight: 600; } }
 .kw-from { max-width: 720px; margin: 22px 0 4px; form { display: grid; justify-items: start; gap: 12px; } textarea { width: 100%; } .kp-btn { width: auto; } }
 .kw-reading { display: grid; justify-items: center; gap: 18px; padding: 90px 0 120px; text-align: center; .nine { width: 170px; height: auto; } h1 { font: 700 34px/1.1 $display; letter-spacing: -.024em; } }
 

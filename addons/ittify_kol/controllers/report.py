@@ -1,10 +1,14 @@
 """The client report: a live, read-only page per campaign, opened with a secret link. No login."""
 
+import time
+
 from odoo import fields, http
+from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.tools import format_date
 
 from ..models.guard import visitor
+from ..models.reference import day_of
 from ..services import makes, words
 from .excel import client_safe
 from .portal import compact
@@ -36,24 +40,36 @@ class KolClientReport(http.Controller):
         return request.make_response(base64.b64decode(data), headers=[
             ("Content-Type", "image/png"), ("Cache-Control", "public, max-age=3600")])
 
-    @http.route("/shortlist/<string:token>", type="http", auth="public", sitemap=False)
-    def client_shortlist(self, token, **kw):
-        """View-only shortlist for the client: who we propose, their numbers, what they'd deliver, the client price."""
+    @http.route("/shortlist/<string:token>", type="http", auth="public", methods=["GET", "POST"], sitemap=False)
+    def client_shortlist(self, token, who="", note="", **kw):
+        """The client's page of a campaign the team runs: who we propose, their numbers, what they'd deliver, the client price. It ticks who it wants."""
         self._slow()
         campaign = request.env["kol.campaign"].sudo().search([("shortlist_token", "=", token)], limit=1) \
             if len(token) >= 20 else None
         if not campaign:
             self._lost()
-        env = request.env
+        env, ticked, error = request.env, None, ""
+        if request.httprequest.method == "POST":
+            ticked = set(request.httprequest.form.getlist("yes")[:200])
+            try:
+                campaign._client_says(ticked, who, note)
+                return request.redirect(f"/shortlist/{token}?answered={int(time.time())}")  # another address, or the browser shows the page it kept
+            except UserError as exc:
+                error = str(exc)
         labels = dict(env["kol.account"]._fields["platform"].selection)
-        currency = campaign.currency_id
-        bookings = campaign.booking_ids.filtered(lambda b: b.state not in ("cancelled", "declined")).sorted(
-            lambda b: (-b.match_score, b.partner_id.name or ""))
+        currency, asked = campaign.currency_id, campaign._client_asked()
+        now = campaign._client_now() if asked else {}
+        again = asked and campaign.client_answered_on and now["left"]  # somebody new, or another price, since its answer
+        bookings = (campaign.booking_ids - now["bare"] if asked else campaign.booking_ids).filtered(lambda b: b.state not in ("cancelled", "declined")).sorted(
+            lambda b: (bool(again) and b not in again, -b.match_score, b.partner_id.name or ""))
         rows = []
         for booking in bookings:
             partner = booking.partner_id
             accounts = partner.kol_account_ids.sorted("followers", reverse=True)
+            key = campaign._client_key(booking) if asked else ""
             rows.append({
+                "key": key, "open": booking.state in ("shortlisted", "proposed"), "cost": booking.client_price or 0,
+                "yes": key in ticked if ticked is not None else booking.client_said == "yes", "fresh": again and booking in again,
                 "name": partner.name, "location": partner.kol_location or "",
                 "approved": booking.state not in ("shortlisted", "proposed"),
                 "accounts": [{"code": a.platform, "name": labels.get(a.platform), "handle": a._shown(instead=""),
@@ -65,13 +81,16 @@ class KolClientReport(http.Controller):
                 "price": f"{currency.symbol} {booking.client_price:,.0f}" if booking.client_price else "",
                 "why": client_safe(booking.match_reason),
             })
-        total = sum(bookings.mapped("client_price"))
+        total, money = sum(bookings.mapped("client_price")), lambda amount: f"{currency.symbol} {amount:,.0f}"
+        chosen = [r for r in rows if r["yes"] or not r["open"]]
         return request.render("ittify_kol.client_shortlist", {
-            "campaign": campaign, "company": env.company.sudo(), "rows": rows,
+            "campaign": campaign, "company": env.company.sudo(), "rows": rows, "asked": asked, "error": error,
+            "answered": asked and not error and not again and campaign.client_answered_on, "again": again, "chosen": len(chosen), "chosen_total": money(sum(r["cost"] for r in chosen)), "symbol": currency.symbol,
+            "who": who or campaign.client_answered_by or "", "note": note if ticked is not None else campaign.client_note or "",
             "dates": " to ".join(format_date(env, d, date_format="d MMM y") for d in (campaign.start_date, campaign.end_date) if d),
             "total": f"{currency.symbol} {total:,.0f}" if total else "",
             "decided": campaign.state not in ("draft", "proposed"),
-        }, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, max-age=120"})
+        }, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-store" if asked else "private, max-age=120"})
 
     @staticmethod
     def _stages(campaign, bookings, rate):
@@ -166,5 +185,5 @@ class KolClientReport(http.Controller):
                 "date": format_date(env, p.posted_on, date_format="d MMM") if p.posted_on else "",
                 "views": compact(p.views) if p.views else "-", **{f: compact(p[f]) if p[f] else "-" for _label, f in numbers},
             } for p in posts[:MOST_POSTS]], "more": max(0, len(posts) - MOST_POSTS),
-            "updated": format_date(env, (last or fields.Datetime.now()).date(), date_format="d MMM y"),
+            "updated": format_date(env, day_of(last or fields.Datetime.now()), date_format="d MMM y"),
         }, headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, max-age=300"})

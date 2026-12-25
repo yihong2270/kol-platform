@@ -5,6 +5,7 @@ import pytz
 from dateutil.relativedelta import relativedelta
 
 from odoo import _, fields, http
+from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..models.reference import TIMEZONE

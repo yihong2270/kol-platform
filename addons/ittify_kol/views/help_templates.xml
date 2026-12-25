@@ -60,7 +60,7 @@
     <template id="help_topic" name="Help: one subject">
         <a class="kp-back" t-att-href="base">Help</a>
         <div class="hp-head"><div><h1 class="hp-title" t-out="topic['title']"/><p class="hp-lead" t-out="topic['lead']"/>
-                <a t-if="topic['go']" class="kp-btn kp-btn-hot" t-att-href="topic['go'][0]" t-out="topic['go'][1]"/></div>
+                <a t-if="topic['go'] and not (topic['go'][0] == '/join' and request.session.uid)" class="kp-btn kp-btn-hot" t-att-href="topic['go'][0]" t-out="topic['go'][1]"/></div>
             <img t-attf-src="/ittify_kol/static/img/help/art/#{topic['art']}.svg?v=#{static_v}" alt="" width="360" height="220"/></div>
         <t t-set="phones" t-value="side == 'creator'"/>
         <div t-if="flow" class="hp-scroll" tabindex="0" role="region" t-att-aria-label="topic['title']" t-out="flow"/>
@@ -71,6 +71,8 @@
                 <ol t-if="s['steps']" class="hp-steps"><li t-foreach="s['steps']" t-as="step"><b class="hp-n" aria-hidden="true" t-out="step_index + 1"/><span t-out="step"/></li></ol>
                 <figure class="hp-shot"><img t-attf-src="#{shot(s['pic'])}?v=#{static_v}" t-att-alt="s['title'] or topic['title']" t-att-width="size[0]" t-att-height="size[1]" t-attf-style="max-width:min(100%, #{size[0]}px)" loading="lazy"/></figure></section>
         </div>
+        <ol t-if="topic['strip']" t-attf-class="hp-strip#{' is-four' if len(topic['strip']) == 4 else ''}#{' is-phones' if side == 'creator' else ''}"><li t-foreach="topic['strip']" t-as="s"><t t-set="phone" t-value="s['pic'].startswith('c-')"/>
+            <figure><span t-attf-class="hp-still#{' is-phone' if phone else ''}"><img t-attf-src="#{shot(s['pic'])}?v=#{static_v}" alt="" loading="lazy"/></span><figcaption><b class="hp-n" aria-hidden="true" t-out="s_index + 1"/><span t-out="s['say']"/></figcaption></figure></li></ol>
         <t t-if="topic['table']" t-call="ittify_kol.help_table"/>
         <section t-if="topic['notes']" class="hp-notes"><h2>Good to know</h2><ul><li t-foreach="topic['notes']" t-as="n" t-out="n"/></ul></section></div>
         <nav class="hp-more" aria-label="More help"><h2 class="hp-h" t-if="others" t-out="topic['group']"/>

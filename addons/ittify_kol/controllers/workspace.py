@@ -12,6 +12,7 @@ from odoo.http import request
 
 from ..models.layout import between
 from ..models.life import DELIVERY
+from ..models.reference import day_of
 from ..services import config, sheet_reader
 from ..services import links as link_reader
 from ..services.roster_csv import as_date, number
@@ -91,7 +92,7 @@ class Workspace(BrandChannel):
             for a in row["accounts"] or [None]:
                 values = [(link.name, x.cell)] + ([
                     (PLATFORM_NAMES.get(a.platform), x.cell), (a.handle.lstrip("@"), x.text), (a.followers, x.int), (a.growth_30d, x.money), (a.median_views, x.int), (a.avg_likes, x.int),
-                    (a.avg_comments, x.int), (a.avg_shares, x.int), (a.avg_saves, x.int), (a.engagement_rate, x.money), (a.last_post_at.date() if a.last_post_at else "", x.date)]
+                    (a.avg_comments, x.int), (a.avg_shares, x.int), (a.avg_saves, x.int), (a.engagement_rate, x.money), (day_of(a.last_post_at) or "", x.date)]
                     if a else [("", x.cell)] * 11) + [
                     (link.fee or "", x.money), (link.email or "", x.cell), (link.phone or "", x.text), (link.tags or "", x.cell), (link.note or "", x.cell), (LINK_STATES[link.state], x.cell)]
                 for col, (value, look) in enumerate(values):

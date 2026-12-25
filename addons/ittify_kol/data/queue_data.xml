@@ -38,6 +38,11 @@
         <field name="description">New client briefs with no proposal yet</field>
         <field name="key">briefs</field><field name="section">1_sell</field><field name="sequence">1</field>
     </record>
+    <record id="queue_client_answers" model="kol.queue">
+        <field name="name">Clients who answered</field>
+        <field name="description">They ticked who they want. Open the campaign and confirm it</field>
+        <field name="key">client_answers</field><field name="section">1_sell</field><field name="sequence">1</field>
+    </record>
     <record id="queue_with_client" model="kol.queue">
         <field name="name">With client</field>
         <field name="description">Shortlists waiting for client approval</field>

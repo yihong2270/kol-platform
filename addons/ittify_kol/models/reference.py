@@ -1,7 +1,16 @@
+import pytz
+
 from odoo import fields, models
 
 TIMEZONE = "Asia/Kuala_Lumpur"  # everyone here lives on Malaysian time
 LANGUAGES = (("en_US", "EN"), ("ms_MY", "BM"), ("zh_CN", "中文"))  # what creators can read our pages in. Brands and the team have English
+
+
+def day_of(moment):
+    """The day it was in Malaysia. A moment is kept in UTC, where it's still yesterday until 8 in the morning."""
+    return pytz.utc.localize(moment).astimezone(pytz.timezone(TIMEZONE)).date() if moment else None
+
+
 PLATFORMS = [
     ("instagram", "Instagram"),
     ("tiktok", "TikTok"),

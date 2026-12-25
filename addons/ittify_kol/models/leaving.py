@@ -160,6 +160,8 @@ class ResPartnerLeaving(models.Model):
             me += [["Company", company.name], ["Registration number", company.vat], ["TIN", company.kol_tin], ["SST number", company.kol_sst], ["Address", company.street], ["Company phone", company.phone], ["Joined", when(partner.create_date)]]
             sheets = [
                 ("Campaigns", ["Number", "Name", "Brief", "From", "To", "Budget", "Paid", "Refunded"], [[c.code, c.name, c.brief, str(c.start_date or ""), str(c.end_date or ""), c.budget, c.amount_paid, c.amount_refunded] for c in campaigns]),
+                ("Your answers", ["Campaign", "When", "Who", "Yes to", "Words"], [[c.name, when(c.client_answered_on), c.client_answered_by, ", ".join(c.booking_ids.filtered(lambda b: b.client_said == "yes").partner_id.mapped("name")), c.client_note]
+                                                                                  for c in campaigns.filtered("client_answered_on")]),
                 ("Your scripts", ["Campaign", "Stage", "Script"], [[s.campaign_id.name, s.stage_id.name, s.text] for s in campaigns.script_ids.filtered(lambda s: not s.partner_id and s.state == "ready")]),
                 ("Your brands", ["Name", "Website", "In every post", "To avoid", "Competitors"], [[h.name, h.website, h.must_do, h.must_not, h.avoid_brands] for h in self.env["kol.house"]._of(company)]),
                 ("Your creators", ["Name", "Email", "Phone", "Fee", "Tags", "Notes"], [[link.name, link.email, link.phone, link.fee, link.tags, link.note] for link in self.env["kol.brand.creator"].sudo().search([("brand_id", "=", company.id)])]),
@@ -260,7 +262,7 @@ class ResPartnerLeaving(models.Model):
         campaigns.question_ids.unlink()
         campaigns.case_ids._forget_words()
         campaigns.script_ids.unlink()
-        campaigns.write({"report_token": False})
+        campaigns.write({"report_token": False, "shortlist_token": False, "client_answered_by": False, "client_note": False})
         bought = bool(campaigns.filtered("amount_paid"))
         links = self.env["kol.brand.creator"].sudo().search([("brand_id", "=", self.id)])
         listed = links.partner_id

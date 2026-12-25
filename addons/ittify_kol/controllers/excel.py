@@ -10,7 +10,9 @@ from werkzeug.utils import send_file
 
 from odoo import _, fields, http
 from odoo.http import content_disposition, request
+from odoo.tools import format_date
 
+from ..models.reference import day_of
 from ..services.roster_csv import ints
 
 # The proposal goes to the client. Anything about our costs must never be in it.
@@ -38,18 +40,25 @@ class _Book:
         self.book = xlsxwriter.Workbook(self.buffer, {  # a name typed as "=..." stays text
             "in_memory": True, "strings_to_formulas": False, "strings_to_urls": False})
         b = self.book
-        self.title = b.add_format({"bold": True, "font_size": 14})
-        self.label = b.add_format({"bold": True, "font_color": "#555555"})
-        self.head = b.add_format({"bold": True, "bg_color": "#2B2D42", "font_color": "#FFFFFF", "border": 1,
+        line = {"border": 1, "border_color": "#D9D5CC", "valign": "top"}
+        self.title = b.add_format({"bold": True, "font_size": 16})
+        self.label = b.add_format({"font_color": "#6B675F"})
+        self.head = b.add_format({"bold": True, "bg_color": "#1A1918", "font_color": "#FFFFFF", "border": 1, "border_color": "#1A1918",
                                   "text_wrap": True, "valign": "vcenter"})
-        self.cell = b.add_format({"border": 1, "valign": "top", "text_wrap": True})
-        self.int = b.add_format({"border": 1, "valign": "top", "num_format": "#,##0"})
-        self.pct = b.add_format({"border": 1, "valign": "top", "num_format": "0.0%"})
-        self.money = b.add_format({"border": 1, "valign": "top", "num_format": "#,##0.00"})
-        self.date = b.add_format({"border": 1, "valign": "top", "num_format": "dd mmm yyyy"})
-        self.text = b.add_format({"border": 1, "valign": "top", "num_format": "@"})
-        self.total = b.add_format({"bold": True, "top": 2, "num_format": "#,##0.00"})
-        self.total_label = b.add_format({"bold": True, "top": 2})
+        self.cell = b.add_format({**line, "text_wrap": True})
+        self.int = b.add_format({**line, "num_format": "#,##0"})
+        self.pct = b.add_format({**line, "num_format": "0.0%"})
+        self.money = b.add_format({**line, "num_format": "#,##0.00"})
+        self.date = b.add_format({**line, "num_format": "dd mmm yyyy"})
+        self.text = b.add_format({**line, "num_format": "@"})
+        self.total = b.add_format({"bold": True, "bg_color": "#C8F250", "num_format": "#,##0.00"})
+        self.total_label = b.add_format({"bold": True, "bg_color": "#C8F250"})
+
+    def top(self, sheet, title, *lines):
+        """What it is, and a few words about it. Each is one cell that runs on over the empty ones next to it, so a narrow first column cuts nothing off."""
+        sheet.write(0, 0, title, self.title)
+        for n, words in enumerate(lines, 1):
+            sheet.write(n, 0, words, self.label)
 
     def table(self, sheet, row, headers):
         for col, (name, width) in enumerate(headers):
@@ -85,19 +94,14 @@ class KolExcel(http.Controller):
 
         x = _Book()
         sheet = x.book.add_worksheet("Proposal")
-        sheet.write(0, 0, f"KOL proposal: {campaign.name}", x.title)
-        sheet.write(1, 0, "Client", x.label)
-        sheet.write(1, 1, campaign.client_id.commercial_partner_id.name or "")
-        sheet.write(2, 0, "Campaign dates", x.label)
-        dates = " to ".join(fields.Date.to_string(d) for d in (campaign.start_date, campaign.end_date) if d)
-        sheet.write(2, 1, dates or "To be confirmed")
-        sheet.write(3, 0, "Prepared", x.label)
-        sheet.write(3, 1, f"{fields.Date.to_string(fields.Date.context_today(campaign))} by "
-                          f"{campaign.user_id.name or request.env.user.name}, {campaign.code}")
+        day = lambda d: format_date(request.env, d, date_format="d MMM y")
+        dates = " to ".join(day(d) for d in (campaign.start_date, campaign.end_date) if d)
+        x.top(sheet, campaign.name, f"Creators for {campaign._house() or campaign.client_id.commercial_partner_id.name}", dates or "Dates to be confirmed",
+              f"Prepared on {day(fields.Date.context_today(campaign))} by {campaign.user_id.name or request.env.user.name}, {campaign.code}")
 
-        headers = [("No.", 5), ("KOL", 24), ("Platform", 12), ("Profile", 34), ("Followers", 12),
+        headers = [("No.", 5), ("Creator", 24), ("Platform", 12), ("Profile", 34), ("Followers", 12),
                    ("Median views", 13), ("Engagement rate", 12), ("Niches", 22), ("Languages", 14),
-                   ("Based in", 14), ("Deliverables", 30), (f"Price ({currency})", 14), ("Why this KOL", 50)]
+                   ("Based in", 14), ("Deliverables", 30), (f"Price ({currency})", 14), ("Why this creator", 50)]
         row = 5
         x.table(sheet, row, headers)
         for n, pack in enumerate(packs, 1):
@@ -142,17 +146,15 @@ class KolExcel(http.Controller):
 
         x = _Book()
         sheet = x.book.add_worksheet("Payments")
-        sheet.write(0, 0, "KOL payment list", x.title)
-        sheet.write(1, 0, "Prepared", x.label)
-        sheet.write(1, 1, f"{fields.Date.to_string(fields.Date.context_today(Booking))} by {request.env.user.name}")
-        sheet.write(2, 0, "Payments", x.label)
-        sheet.write(2, 1, len(bookings))
+        day = lambda d: format_date(request.env, d, date_format="d MMM y")
+        many = f"{len(bookings)} payment{'' if len(bookings) == 1 else 's'}"
         if payout:
-            sheet.write(0, 4, payout.name, x.title)
-            sheet.write(1, 4, f"Approved by {payout.approved_by.name}, {fields.Date.to_string(payout.approved_at)}")
-            sheet.write(2, 4, f"Pay on {fields.Date.to_string(payout.pay_on)}" if payout.pay_on else "")
+            x.top(sheet, f"Payments to creators, {payout.name}", f"{many}, to pay on {day(payout.pay_on)}" if payout.pay_on else many,
+                  f"Prepared by {payout.create_uid.name}, approved by {payout.approved_by.name} on {day(day_of(payout.approved_at))}")
+        else:
+            x.top(sheet, "Payments to creators", many, f"Prepared on {day(fields.Date.context_today(Booking))} by {request.env.user.name}")
 
-        headers = [("No.", 5), ("Pay day", 13), ("Campaign", 28), ("KOL", 22), ("Legal name (as in IC)", 26),
+        headers = [("No.", 5), ("Pay day", 13), ("Campaign", 28), ("Creator", 22), ("Legal name (as in IC)", 26),
                    ("IC number", 16), ("Bank", 20), ("Account number", 20), ("Account holder", 24),
                    (f"Amount ({currency})", 14), ("Payment reference", 24), ("Bill", 16), ("Status", 12), ("Email", 28), ("Phone", 16)]  # the last two are for self-billed e-invoices
         row = 4

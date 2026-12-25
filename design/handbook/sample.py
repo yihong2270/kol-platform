@@ -80,7 +80,7 @@ for name, city, niches, accounts in PEOPLE:
 def bank(who, n):
     """IC and bank details, made up."""
     env["res.partner.bank"].create({"partner_id": who.id, "acc_number": f"51401234{n:04d}", "bank_id": BANK.id, "acc_holder_name": who.name})
-    who.write({"kol_legal_name": who.name, "kol_ic_number": f"90010114{n:04d}", "kol_details_received_at": fields.Datetime.now()})
+    who.write({"kol_legal_name": who.name, "kol_ic_number": f"90010100{n:04d}", "kol_details_received_at": fields.Datetime.now()})
 
 
 for i, who in enumerate(WHO.values()):
@@ -225,6 +225,14 @@ hand.booking_ids.action_client_approve()
 hand.action_client_approved()
 hand.action_start()
 hand.booking_ids[0]._confirm_yes()
+raya = Campaign.with_user(aina).create({"name": "Raya Open House", "client_id": cafe.id, "brief": "Show the set for six at home, with friends or family. It can be ordered until two days before.", "budget": 6000, "start_date": day(20), "end_date": day(32),
+                                        "platform_ids": [(6, 0, env["kol.platform"].search([("code", "in", ("tiktok", "instagram"))]).ids)], "niche_ids": [(6, 0, [NICHES["Food"], NICHES["Lifestyle"]])]})
+for name, fee, work in (("Siti Nabila", 730, "1 TikTok video"), ("Fatin Adlina", 550, "1 TikTok video"), ("Danial Hakim", 1900, "1 TikTok video, 2 Stories"), ("Kavitha Nair", 980, "1 Reel")):
+    job = Booking.create({"campaign_id": raya.id, "partner_id": WHO[name].id, "account_id": WHO[name].kol_account_ids[0].id, "proposed_rate": fee, "deliverables": work})
+    job.client_price = job._with_markup(fee)
+raya._rank_roster(explain=False)
+raya.action_propose()
+raya._client_says({raya._client_key(b) for b in raya.booking_ids if b.partner_id != WHO["Kavitha Nair"]}, "Farid Osman", "Can Danial post in the last week, when people order?")
 
 # ---------------------------------------------------------------- the launch goes up, one creator is late with a teaser's numbers, and something goes wrong
 days(sun, 5)
@@ -280,7 +288,11 @@ films = clips.booking_ids.filtered(lambda b: b.state == "approved")
 films[0]._send_draft("", "Foam first, then the shelf. 28 seconds.", [("body-wash.png", "image/png", file("draft-2"))])
 films[0].draft_ids._answer(True)
 films[1]._send_draft("", "I filmed it with my daughter's towel in the background, hope that's fine!", [("shower-shelf.png", "image/png", file("draft-3"))])
-run = env["kol.payout"].with_user(aina)._prepare(balm.booking_ids.filtered(lambda b: b.state == "billed")[-3:])  # waits for the other manager
+ready = balm.booking_ids.filtered(lambda b: b.state == "billed")
+run = env["kol.payout"].with_user(aina)._prepare(ready[-3:])  # waits for the other manager
+practice = Campaign.with_user(aina)._practice_start("Glow Serum 30ml", 8000, "once")
+for _step in ("the brand pays", "creators answer"):
+    practice._practice_step()
 for model in ("kol.post", "kol.account"):  # these links don't lead anywhere
     env[model].search([("last_error", "!=", False)]).write({"last_error": False})
 
@@ -289,7 +301,7 @@ for who in (farah, Users.search([("login", "=", "mei@northstar.example")])):  # 
 
 # ---------------------------------------------------------------- where everything is, for shots.py
 open_offer = next((p for p in offers(lip) if p.partner_id != asker.partner_id and p[:1].account_id.platform == "tiktok"), offers(lip)[0])[:1]
-IDS = {**{name: c.id for name, c in (("balm", balm), ("sun", sun), ("lip", lip), ("plan", plan), ("hand", hand), ("live", live), ("sale", sale), ("clips", clips))}, "asker": asker.id, "offer": open_offer.id, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].id,
+IDS = {**{name: c.id for name, c in (("balm", balm), ("sun", sun), ("lip", lip), ("plan", plan), ("hand", hand), ("live", live), ("sale", sale), ("clips", clips), ("raya", raya), ("practice", practice))}, "client": f"/shortlist/{raya.shortlist_token}", "applied": Partner.search([("name", "=", "Shalini Raj")], limit=1).id, "asker": asker.id, "offer": open_offer.id, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].id,
        **{f"{part}_{n}": b.id for part, pack in zip(("nurin", "aisyah", "jasmine"), main) for n, b in enumerate(pack, 1)}, "parcel": rest[0][:1].id, "case": env["kol.case"].search([], limit=1).id,
        "own": mine[:1].id, "invited": mine.filtered(lambda l: l.state == "invited")[:1].id, "zelora": zelora.id, "adam": adam.id, "last_call": main[0][2].stage_id.id, "reviews": rest[0][:1].stage_id.id, "nadia": nadia.id, "list": f"/brand/creators/lists/{lists[0].id}", "roster": lists[1].id, "run": run.id,
        "report": f"/report/{balm.report_token}", "going": f"/report/{sun.report_token}", "goes_live": live._sellers()[:1].id, "seller": sale._sellers()[:1].id, "film": films[2:3].id, "aisyah": main[1].partner_id.id, "brand": brand.id, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].id, "agreement": env["kol.agreement"].search([("partner_id", "=", main[1].partner_id.id)], limit=1).id,

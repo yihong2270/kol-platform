@@ -4,10 +4,12 @@ from odoo import _, fields, models
 
 # Each card on the Overview: what it counts, and the list it opens.
 #   key: (model, domain builder, list title, view mode, extra context)
+ASKED_AGAIN = ("booking_ids", "any", [("state", "in", ("shortlisted", "proposed")), ("client_said", "=", False), ("client_price", ">", 0)])  # somebody new or changed since the client's answer
 QUEUES = {
     "briefs": ("kol.campaign", lambda env, today: [("state", "=", "draft"), ("is_self_serve", "=", False)],
                "Briefs to shortlist", "list,kanban,form", {}),
-    "with_client": ("kol.campaign", lambda env, today: [("state", "=", "proposed")],
+    "client_answers": ("kol.campaign", lambda env, today: [("state", "=", "proposed"), ("client_answered_on", "!=", False), "!", ASKED_AGAIN], "Clients who answered", "list,form", {}),
+    "with_client": ("kol.campaign", lambda env, today: [("state", "=", "proposed"), "|", ("client_answered_on", "=", False), ASKED_AGAIN],
                     "Waiting for client approval", "list,kanban,form", {}),
     "running": ("kol.campaign", lambda env, today: [("state", "=", "running")],
                 "Running campaigns", "list,kanban,form", {}),

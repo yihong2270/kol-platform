@@ -292,12 +292,32 @@ def main():
     r = staff.post(f"/app/c/{cid}", f"/app/c/{cid}/do", {"action": "shortlist"})
     client = re.sub(r"<[^>]+>", " ", r.text)
     check("client page shows the price, not the fee", "/shortlist/" in r.url and "2,600" in client and "2,000" not in client and "argin" not in client)
-    for bid in bids:
-        r = staff.post(f"/app/c/{cid}", f"/app/c/{cid}/sheet", {"do": f"approve:{bid}"})
-        check("approve", "locked" in flash(r), flash(r))
+    theirs, client = r.url.replace(base, "").split("?")[0], Person(base, args.db)
+    keys = re.findall(r'name="yes" value="(\w+)"', client.get(theirs).text)
+    r = client.post(theirs, theirs, {"who": "Pick Tan"})
+    check("the client has to choose somebody", "Tick who you want" in r.text and len(keys) == 2 and not set(keys) & set(bids), keys)
+    r = client.post(theirs, theirs, {"who": "Pick Tan", "yes": keys[0], "note": "Can they come by on Friday?"})
+    check("and can answer on its page, without a login", "Thank you, Pick Tan" in r.text and "1 of 2" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", r.text)), r.url)
+    r = staff.get(f"/app/c/{cid}")
+    check("the team reads who it wants", "The client answered" in r.text and "Friday?" in r.text and r.text.count("Client: yes") == 1 and r.text.count("Client: no") == 1 and "Clients who answered" in staff.get("/app").text)
+    changed = bids[r.text.split("Client: yes")[0].count('name="fee_') - 1]
+    data = {f"fee_{b}": "2,000" for b in bids} | {f"price_{b}": "2,700" if b == changed else "2,600" for b in bids}
+    r = staff.post(f"/app/c/{cid}", f"/app/c/{cid}/sheet", data)
+    check("another price needs another yes", "Client: yes" not in r.text and r.text.count("Client: no") == 1 and "Waiting for the client again" in r.text and ">Copy the client's link<" in r.text)
+    again = client.get(theirs).text
+    check("the client reads which one", again.count("New or changed") == 1 and "since your answer" in again and "Thank you" not in again)
+    r = client.post(theirs, theirs, [("who", "Pick Tan"), ("yes", keys[0]), ("yes", keys[1])])
+    check("it can change its answer until the team confirms", "2 of 2" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", r.text)) and staff.get(f"/app/c/{cid}").text.count("Client: yes") == 2)
+    client.post(theirs, theirs, {"who": "Pick Tan", "note": "Somebody from Penang, please"})
+    r = staff.get(f"/app/c/{cid}")
+    check("none of them is an answer too", "wants none of these" in r.text and "from Penang" in r.text and ">Rank the roster<" in r.text and ">Confirm campaign<" not in r.text)
+    client.post(theirs, theirs, [("who", "Pick Tan"), ("yes", keys[0]), ("yes", keys[1])])
+    old_tab = {"csrf_token": client.token(client.get(theirs).text), "who": "Pick Tan", "yes": keys[0]}
     for action, word in (("client_approved", "Confirmed"), ("start", "Live")):
         r = staff.post(f"/app/c/{cid}", f"/app/c/{cid}/do", {"action": action})
         check(action, word in r.text, flash(r))
+    r = client.s.post(base + theirs, data=old_tab)
+    check("nobody changes it afterwards", "confirmed already" in r.text and "Thank you" not in r.text and "confirmed for this campaign" in r.text and 'id="kr-pick"' not in r.text)
 
     home = kol.get("/my/kol").text
     booking = next(b for b in bids if f"/my/kol/booking/{b}" in home or kol.get(f"/my/kol/booking/{b}").url.endswith(b))

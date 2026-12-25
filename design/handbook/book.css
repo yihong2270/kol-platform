@@ -32,12 +32,18 @@ h2{font:700 15pt/1.18 "Bricolage 19",var(--cjk),sans-serif;letter-spacing:-.015e
 .notes{padding-bottom:8mm} .notes h2{margin-bottom:1.6mm} .notes li{padding:2.1mm 0;border-top:.2mm solid var(--line);font-size:10.5pt;line-height:1.48} .notes li:first-child{border-top:.35mm solid var(--ink)}
 .notes.is-two ul{display:grid;grid-template-columns:1fr 1fr;gap:0 8mm} .notes.is-two li:nth-child(2){border-top:.35mm solid var(--ink)}
 
+/* a row of small pictures: one campaign from page to page */
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7mm 6mm;padding-bottom:9mm} .strip.is-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6mm 5mm} .strip figcaption{margin-top:2.6mm;font-size:9.8pt;line-height:1.42;gap:2.2mm}
+.still{display:block;aspect-ratio:4/3;border:.2mm solid var(--line);border-radius:2.6mm;overflow:hidden;background:#fff} .still img{display:block;width:100%;height:100%;object-fit:cover;object-position:left top}
+.is-phones .still{aspect-ratio:1/.88} .is-phones{gap:6mm 7mm}
+.still.is-phone{background:var(--paper);padding:3mm 0 0} .still.is-phone img{width:60%;height:auto;margin:0 auto;border:1mm solid var(--ink);border-bottom:0;border-radius:3.6mm 3.6mm 0 0}
+
 /* creators: phones next to each other */
-.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 7mm;grid-template-rows:auto auto;padding-bottom:9mm} .row.is-2{grid-template-columns:64mm 64mm;gap:0 14mm} .row>figure{display:grid;grid-row:span 2;grid-template-rows:subgrid}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 7mm;grid-template-rows:auto auto;padding-bottom:9mm} .row.is-2{grid-template-columns:repeat(2,calc(64mm*var(--k,1)));gap:0 14mm} .row>figure{display:grid;grid-row:span 2;grid-template-rows:subgrid}
 figcaption{display:grid;grid-template-columns:6.4mm 1fr;gap:2.4mm;font-size:10.5pt;line-height:1.48;align-items:start} .row figcaption{padding-bottom:3.4mm}
-.phone{align-self:start;background:var(--ink);border-radius:6.4mm;padding:1.5mm} .phone img{display:block;width:100%;border-radius:5mm}
+.row:not(.is-2) .phone{width:calc(100%*var(--k,1))} .phone{align-self:start;background:var(--ink);border-radius:6.4mm;padding:1.5mm} .phone img{display:block;width:100%;border-radius:5mm}
 .alone{display:grid;grid-template-columns:78mm minmax(0,1fr);gap:0 12mm;padding-bottom:8mm} .alone .say{padding-top:1mm;font-size:12pt;line-height:1.5} .alone .notes{padding:9mm 0 0}
-.four{display:grid;grid-template-columns:1fr 1fr;gap:8mm 9mm;padding-bottom:8mm} .four figure{display:grid;grid-template-columns:42mm 1fr;gap:4mm} .four figcaption{align-content:start;padding-top:1mm;grid-template-columns:1fr;font-size:10pt}
+.four{display:grid;grid-template-columns:1fr 1fr;gap:8mm 9mm;padding-bottom:8mm} .four figure{display:grid;grid-template-columns:calc(42mm*var(--k,1)) 1fr;gap:4mm} .four figcaption{align-content:start;padding-top:1mm;grid-template-columns:1fr;font-size:10pt}
 
 table{width:100%;border-collapse:collapse;font-size:10pt;line-height:1.42} .tbl{padding-bottom:8mm} .tbl.is-part{padding-bottom:5mm}
 th{font-weight:600;text-align:left;vertical-align:top;width:34%} thead th{font-size:9pt;font-weight:400;color:var(--muted);padding:0 5mm 1.6mm 0;border-bottom:.35mm solid var(--ink)}

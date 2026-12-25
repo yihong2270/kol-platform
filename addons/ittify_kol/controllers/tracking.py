@@ -5,6 +5,7 @@ from odoo import _, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
+from ..models.reference import day_of
 from ..services import contacts, platforms, roster_csv
 from .app import StaffApp, guard
 from .brand import ints
@@ -46,7 +47,7 @@ class Tracking(StaffApp):
             for col, (value, look) in enumerate([
                     (a.partner_id.name, x.cell), (names.get(a.platform), x.cell), (a.handle, x.text), (a.followers, x.int), (a.growth_30d, x.money), (a.median_views, x.int),
                     (a.avg_likes, x.int), (a.avg_comments, x.int), (a.avg_shares, x.int), (a.avg_saves, x.int), (a.engagement_rate, x.money), (a.posts_30d, x.int),
-                    (a.last_post_at.date() if a.last_post_at else "", x.date), (a.last_tracked.date() if a.last_tracked else "", x.date), (a.flag or "", x.cell)]):
+                    (day_of(a.last_post_at) or "", x.date), (day_of(a.last_tracked) or "", x.date), (a.flag or "", x.cell)]):
                 sheet.write(row, col, value, look)
         return x.response("InstaKOL tracking")
 

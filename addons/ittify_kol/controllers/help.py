@@ -52,7 +52,7 @@ def page(side, key, q, lang="en_US"):
     """What a page needs, and its title. (None, None) when there's no such subject."""
     short = SHORT.get(lang, "en")
     values = {"side": side, "base": BASE[side], "topic": None, "before": None, "after": None, "q": (q or "")[:60].strip(), "sizes": guide.sizes(), "pdf": bool(book(side, short)), "short": short,
-              "shot": lambda name: f"/app/help/pic/{name}.webp" if side == "team" else f"/ittify_kol/static/img/help/{name}{'.' + short if side == 'creator' else ''}.webp"}
+              "shot": lambda name: f"/app/help/pic/{name}.webp" if guide.whose(name) == "team" else f"/ittify_kol/static/img/help/{name}{'.' + short if guide.whose(name) == 'creator' else ''}.webp"}
     if key:
         found = guide.find(side, key, short)
         if not found:

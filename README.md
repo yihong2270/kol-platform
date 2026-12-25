@@ -99,7 +99,6 @@ The rest of the deal is one fold in the brief, with answers most brands never to
 - **Posts stay up** 30 days, 90 days or a year. They're looked at daily during the campaign and weekly after it. When one isn't there on two days in a row, its creator hears it and can put it back or give the new link. After three more days the team and the brand hear it, and the payment waits.
 - **Fixed price, or by views.** By views, each creator promises 80% of their usual views. A post that is short on its results day gets a second week, and the higher number counts. What is still missing comes off the price for both sides, never under 60% of it, and the brand's part goes back. Stories, photos, XiaoHongShu and Facebook always have a fixed price, because nobody can count their views from outside.
 - **No competitors** for 14, 30 or 60 days after the last post, for 20% on top for each 30 days. InstaKOL doesn't offer those creators a job for another brand of the same kind meanwhile.
-
 - **A commission.** The brand can add 5, 10, 15 or 20% of what is sold with each creator's own code, on top of the price: see below.
 
 The percentages are in **Settings > Selling rules**. A campaign keeps those of the day it was made.
@@ -164,7 +163,7 @@ Campaigns staff run for a client, and the ones paid for before the calendar exis
 
 Refunds are written down first and sent by a job with a fixed key, so a retry can't send one twice. One that Stripe turns down is tried again every hour and shows up under **Refunds turned down**.
 
-Clients who brief the team directly go through the same system from **New campaign** in the staff app. There, staff rank the roster, set fees and send a shortlist link, and the client approves.
+Clients who brief the team directly go through the same system from **New campaign** in the staff app. There, staff rank the roster, set fees and send the client the link to its own page. It needs no login: the client ticks who it wants, sees what they cost together, and sends its answer. Home tells the team, who confirm and drop the others. Somebody new, or another price, after its answer is marked on its page and asked again.
 
 ## How creators get in
 

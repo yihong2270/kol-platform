@@ -12,9 +12,12 @@ import argparse
 import datetime
 import json
 import os
+import subprocess
+import tempfile
 from pathlib import Path
 
-from PIL import Image
+import openpyxl
+from PIL import Image, ImageOps
 from playwright.sync_api import sync_playwright
 
 HERE = Path(__file__).resolve().parent
@@ -78,6 +81,7 @@ brand("b-stages", "/brand/c/{sun}", ".kc-mine", "#stages", open=["#stages"])
 brand("b-stage", "/brand/c/{sun}", "#stages li", open=["#stages", "#stages li details"])
 brand("b-add", "/brand/c/{sun}/add", "main h1", "main .kb-main > :last-child")
 brand("b-live", "/brand/c/{sun}", ".kb-now")
+brand("b-posts", "/brand/c/{sale}", ".kb-now", "main .kb-main > :last-child", cut=470)
 brand("b-creators", "/brand/c/{sun}", ".kc-group")
 brand("b-ads", "/brand/c/{sun}", "#ads", open=["#ads details"], dots=[(1, "#ads button", "tr")])
 brand("b-clips", "/brand/c/{clips}", "#videos")
@@ -141,6 +145,8 @@ creator("c-talk", "nurin", "/my/kol/booking/{nurin_1}/talk")
 creator("c-problem", "nurin", "/my/kol/booking/{nurin_2}/problem")
 creator("c-report", "yes", "/my/kol/booking/{yes}/problem")
 creator("c-safe", "yes", "/account")
+creator("c-phone", "nurin", "/my/kol/me", "#phone", open=["#phone"], gap=200)
+creator("c-shared", "parcel", "/my/kol/shared?text=https://www.xiaohongshu.com/explore/6582a1b2000000003a0123ab", "li.is-now", gap=90)
 
 # ================================================================ the team. No picture shows what is added to a creator's fee: these files are in the repository too
 team("t-login", "/team/login", view=(960, 620), who="none")
@@ -171,6 +177,24 @@ team("t-company", "/app/settings", "#company", who="adm", open=["#company detail
 team("t-people", "/app/settings", "#team", who="adm", open=["#team details"])
 team("t-services", "/app/settings", "#connections", who="adm", open=["#connections details"], cut=620)
 team("t-security", "/app/security", "main h1", "main > :last-child", who="adm", cut=560)
+MONEY = [".ia-totals", *(f"#sheet table tr > :nth-child({n})" for n in (4, 5, 6))]
+team("t-crew", "/app/c/{sun}", "#sheet h2", "#sheet table", cut=470, hide=MONEY)
+team("t-drafts", "/app/c/{sun}", "#drafts")
+team("t-msgs", "/app/c/{sun}/talk", "main h1", "main > :last-child", cut=430)
+team("t-off", "/app/c/{sun}", "details:has(button[value=cancel])", open=["details:has(button[value=cancel])"])
+team("t-rank", "/app/creators?campaign={raya}", "main h1", "main > :last-child", cut=520, hide=["main table tr > :nth-child(8)", ".ia-stickybar"])
+team("t-client", "{client}", ".kr-client", ".kr-people", who="none", w=960, cut=640)
+team("t-answer", "/app/c/{raya}", ".ia-head", ".ia-next")
+team("t-check", "/app/k/{applied}", "main h1", "main > :last-child", cut=420)
+team("t-brand", "/app/brands/{brand}", "main h1", "main > :last-child", cut=520)
+team("t-missing", "/app/payouts", ".ia-stuck", open=[".ia-stuck"])
+team("t-books", "/app/payouts", "section:has(form[action*=sales])")
+team("t-numbers", "/app/numbers", "t:Brands that signed up this year", "main > :last-child", cut=560)
+team("t-rules", "/app/settings", "details:has(#default_markup)", who="adm", open=["details:has(#default_markup)"], hide=["details:has(#default_markup) summary small", ".kp-field:has(#default_markup)", ".kp-field:has(#sales_kept)"])
+team("t-apps", "/account", "#apps", open=["#apps"])
+for side_of, address in (("brand", "/brand/c/{practice}"), ("creator", "/app/practice/{practice}/creator"), ("team", "/app/c/{practice}")):  # the same moment, seen three times
+    team(f"t-prac-{side_of}", address, view=(960, 720), hide=["#sheet"])
+team("t-excel", "/app/payouts/{run}", who="adm", file="/instakol/payments.xlsx?run={run}")  # approves the run, so it's the last one: make the world again before taking t-run
 
 
 def find(page, where):
@@ -193,7 +217,36 @@ while(node=walk.nextNode())if(/localhost:/.test(node.data)){node.data=said(node.
 document.querySelectorAll('input,textarea').forEach(e=>{if(/localhost:/.test(e.value)){e.value=said(e.value);n++}});return n}"""
 
 
+def spreadsheet(page, s, base, ids, out):
+    """A file, the way a spreadsheet shows it."""
+    page.goto(base + s["url"].format(**ids))
+    ready = page.query_selector("button:has-text('Approve this run')")
+    if ready:
+        ready.click()
+        page.wait_for_timeout(700)
+    with tempfile.TemporaryDirectory() as here:
+        here = Path(here)
+        answer = page.context.request.get(base + s["file"].format(**ids))
+        (here / "file.xlsx").write_bytes(answer.body())
+        book = openpyxl.load_workbook(here / "file.xlsx")
+        for sheet in book:
+            for column, wide in {"A": 5, "B": 13, "D": 17, "F": 15, "G": 12, "H": 16, "J": 13, "K": 16}.items():  # as many as can be read on paper
+                sheet.column_dimensions[column].width = wide
+            for column in "CEILMNO":
+                sheet.column_dimensions[column].hidden = True
+            sheet.print_options.gridLines = sheet.print_options.headings = True
+            sheet.page_setup.orientation, sheet.page_setup.fitToWidth, sheet.page_setup.fitToHeight, sheet.sheet_properties.pageSetUpPr = "landscape", 1, 0, openpyxl.worksheet.properties.PageSetupProperties(fitToPage=True)
+        book.save(here / "file.xlsx")
+        subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", here, here / "file.xlsx"], check=True, capture_output=True)
+        subprocess.run(["pdftoppm", "-r", "210", "-f", "1", "-l", "1", "-png", here / "file.pdf", here / "page"], check=True)
+        im = Image.open(next(here.glob("page*.png"))).convert("RGB")
+    box = ImageOps.invert(im.convert("L")).point(lambda v: 255 if v > 12 else 0).getbbox()
+    im.crop((box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6)).save(out)
+
+
 def take(page, s, base, ids, lang, out):
+    if s.get("file"):
+        return spreadsheet(page, s, base, ids, out)
     s = {k: v.format(**ids) if k == "first" and v else [x.format(**ids) for x in v] if k == "open" else v for k, v in s.items()}
     width = (s.get("view") or (s.get("w") or (390 if s["phone"] else 1100 if s["side"] == "team" else 960), 844 if s["phone"] else 900))
     page.set_viewport_size({"width": width[0], "height": width[1]})

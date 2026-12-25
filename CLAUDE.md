@@ -32,6 +32,7 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/mcp.py`, `models/mcp.py` | `/mcp` for Claude and other apps, with OAuth sign-in. Tools are listed per kind of login |
 | `controllers/doors.py`, `controllers/security.py`, `models/guard.py` | Three separate sign-in pages, two-step sign-in, limits, bot traps, the security log. Every request passes `_kol_guard` first |
 | `controllers/report.py`, `excel.py` | Client report and shortlist by secret link; Excel for clients and finance |
+| `models/client_page.py` | The client of a campaign the team runs has no login: it ticks who it wants on its page (`/shortlist/<token>`), and the team confirms |
 | `controllers/home.py` | Where each login lands. `/odoo` is for administrators only |
 | `models/selfserve.py` | Planning, budget estimate, payment, offers, refunds, the hourly job that runs campaigns |
 | `models/agreements.py`, `controllers/agreements.py`, `views/terms_templates.xml` | What people said yes to, in the words they saw: jobs, other dates, orders, terms, the privacy notice (English, Malay, Chinese) |
@@ -111,6 +112,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 40. A LIVE is never promised, counted or run as an ad: its numbers come from the creator's screenshot. A video the brand posts itself (`make == "clip"`, `_is_clip()`) has no post and no insights: the brand's yes, or its silence, hands it over (`_hand_over()`) and that is the whole job.
 41. The brand reads what it pays of a sale (`sales_percent`), the creator what they get (`sales_share`), and neither the other's. What was paid can't be typed lower afterwards. Anything that goes through jobs skips `is_sales`.
 42. A new button name, page or rule changes the help too: `services/guide_*.py`, then `shots.py` for the pictures, then `book.py`. `scripts/guide_test.py` says what's missing. The repository is public: no sentence or picture says what is added to a fee.
+43. A client's answer on its page is to the price and the work that stood there: change either and it's asked again (`write` and `_client_now()` in `models/client_page.py`). It books nobody by itself, the team confirms.
 
 ## Look and voice
 
@@ -173,7 +175,7 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - Bump `THEME_VERSION` in `models/setup.py` after changing the logo or `data/mail_templates.xml`, so the live site reloads them.
 - The language of a page is decided in one place, `_kol_lang` in `models/guard.py`: pages for brands and the team (`ENGLISH`) are in English whatever a phone says, creators get what they chose or the language of their phone. New pages for brands go under one of those addresses. Odoo's own way, a language in the address (`/ms/brand`), is switched off in `_match`.
 - Chinese has no spaces, so a heading breaks in the middle of a word. Its translation says where a line may end with U+200B; the styles forbid every other place (`word-break: keep-all`), and `film.js` splits headings there.
-- Everyone is on Malaysian time: `TIMEZONE` in `models/reference.py`, put on every request in `models/guard.py`. Use `context_today()`, never `Date.today()`, or it is yesterday until 8 in the morning.
+- Everyone is on Malaysian time: `TIMEZONE` in `models/reference.py`, put on every request in `models/guard.py`. Use `context_today()`, never `Date.today()`, or it is yesterday until 8 in the morning. The day of a moment that was kept is `day_of(moment)`, never `moment.date()`, for the same reason.
 - Style names are shared by every page: search all the `.scss` files before using one again. `.ia-more` once hid a button on another page.
 - Records found by a public page keep the visitor's language and rights: `with_user` or `sudo()` before sending email or writing notes.
 - `.kp-next` is dark, everything else in the creator portal is light. White text belongs only inside it.

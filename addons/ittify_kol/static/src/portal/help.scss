@@ -41,6 +41,11 @@
     @media (max-width: 700px) { thead { display: none; } tr { display: block; padding: 13px 0; border-bottom: 1px solid $line; } th, td { display: block; width: auto; padding: 0; border: 0; } td { margin-top: 3px; } td[data-label]:not(:empty)::before { content: attr(data-label) ": "; color: $muted; } .hp-sub { padding: 24px 0 8px; border-bottom: 1.5px solid $ink; th { padding: 0; border: 0; } } } }
 .hp-notes { margin-bottom: 52px; ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 0 34px; margin-top: 14px; } li { padding: 14px 0 18px; border-top: 1.5px solid $ink; font-size: 17px; line-height: 1.5; } }
 .hp-more { padding-top: 34px; border-top: 1px solid $line; }
+// A row of small pictures: one campaign from page to page.
+.hp .hp-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 24px; margin: 0 0 60px; padding: 0; list-style: none; &.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 20px; } &.is-phones .hp-still { aspect-ratio: 8 / 9; } figcaption { display: flex; gap: 11px; margin-top: 12px; font-size: 16px; line-height: 1.4; .hp-n { margin-top: -1px; } }
+    .hp-still { display: block; aspect-ratio: 4 / 3; border: 1px solid $line; border-radius: 12px; overflow: hidden; background: #fff; img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: left top; } &.is-phone { background: $paper; padding: 14px 0 0; img { width: 62%; height: auto; margin: 0 auto; border: 5px solid $ink; border-bottom: 0; border-radius: 16px 16px 0 0; } } }
+    @media (max-width: 700px) { &, &.is-four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 14px; } figcaption { font-size: 15px; gap: 8px; } } }
+
 .hp-end { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin: 44px 0 20px; .kp-btn { width: auto; } }
 
 .kb-nav:has(> .kp-lang) { align-items: center; } .kb .kb-nav .kp-lang { gap: 4px; a { min-width: 30px; text-align: center; } a[aria-current] { background: none; } }

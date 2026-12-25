@@ -77,6 +77,12 @@ def part(s):
     return f'<section class="blk part{" is-side" if mm < 96 else ""}" style="--w:{mm:.1f}"><div>{words}</div><figure class="shot"><img src="{picture(s["pic"])}" alt=""></figure></section>'
 
 
+def strip(t, lang="en", phones=False):
+    """A row of small pictures: one campaign from page to page."""
+    still = lambda pic: f'<span class="still{" is-phone" if pic.startswith("c-") else ""}"><img src="{picture(pic + ("." + lang if pic.startswith("c-") else ""))}" alt=""></span>'
+    return f'<section class="blk strip is-{len(t["strip"])}{" is-phones" if phones else ""}">' + "".join(f'<figure>{still(s["pic"])}<figcaption><b class="num">{i}</b><span>{s["say"]}</span></figcaption></figure>' for i, s in enumerate(t["strip"], 1)) + "</section>"
+
+
 def notes(t, lang, two=True):
     if not t["notes"]:
         return ""
@@ -109,9 +115,9 @@ def subject(t, side, lang, at):
     top = f'<header class="blk hd"><div><h1>{html.escape(t["title"])}</h1><p class="lead">{t["lead"]}</p></div><img src="{art(t["art"])}" alt=""></header>'
     flow = f'<div class="blk flow">{guide.flow()}</div>' if side == "team" and t["key"] == "flow" else ""
     if side == "creator":
-        rest = (phones(t, lang) if t["scenes"] else "") + (table(t) if t["table"] else "") + ("" if t["scenes"] else notes(t, lang))
+        rest = (strip(t, lang, phones=True) if t["strip"] else "") + (phones(t, lang) if t["scenes"] else "") + (table(t) if t["table"] else "") + ("" if t["scenes"] else notes(t, lang))
     else:
-        rest = flow + "".join(map(part, t["scenes"])) + (table(t) if t["table"] else "") + notes(t, lang)
+        rest = flow + "".join(map(part, t["scenes"])) + (strip(t) if t["strip"] else "") + (table(t) if t["table"] else "") + notes(t, lang)
     return f'<article class="topic" id="{at}-{t["key"]}" data-name="{html.escape(t["title"])}" data-foot="{html.escape(t["group"])}">{top}{rest}</article>'
 
 

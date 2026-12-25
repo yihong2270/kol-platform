@@ -49,3 +49,4 @@ from . import cases
 from . import writer
 from . import numbers
 from . import sales
+from . import client_page

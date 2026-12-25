@@ -31,9 +31,10 @@ def scene(pic, *steps, say="", title=""):
     return {"pic": pic, "steps": steps, "say": say, "title": title}
 
 
-def topic(key, art, title, lead, *scenes, notes=(), go=None, table=(), head=()):
-    """`go`: (address, words) of the page itself. `table`: rows of two or three cells, or (name, rows) for a table in parts."""
-    return {"key": key, "art": art, "title": title, "lead": lead, "scenes": scenes, "notes": notes, "go": go, "table": table, "head": head}
+def topic(key, art, title, lead, *scenes, notes=(), go=None, table=(), head=(), strip=()):
+    """`go`: (address, words) of the page itself. `table`: rows of two or three cells, or (name, rows) for a table in parts. `strip`: a row of small pictures, (picture, words),
+    also from what brands (b-...) and creators (c-...) read."""
+    return {"key": key, "art": art, "title": title, "lead": lead, "scenes": scenes, "notes": notes, "go": go, "table": table, "head": head, "strip": strip}
 
 
 def group(name, *topics):
@@ -50,6 +51,11 @@ def _labels(lang):
 
 
 @functools.lru_cache(maxsize=None)
+def whose(pic):
+    """Who a picture is for, by how its name begins."""
+    return {"b": "brand", "c": "creator", "t": "team"}[pic[0]]
+
+
 def sizes():
     """How large each picture is on the page it was taken from: {name: [wide, high]}."""
     try:
@@ -101,8 +107,8 @@ def side(which, lang="en", site=""):
     return [{"name": one(g["name"]), "topics": [{
         "key": t["key"], "art": t["art"], "title": one(t["title"]), "lead": draw(t["lead"]), "group": one(g["name"]),
         "scenes": [{"pic": s["pic"], "title": one(s["title"]), "say": draw(s["say"]), "steps": [draw(x) for x in s["steps"]]} for s in t["scenes"]],
-        "notes": [draw(n) for n in t["notes"]], "go": (t["go"][0], one(t["go"][1])) if t["go"] else None, "table": rows(t["table"]), "head": [one(h) for h in t["head"]],
-        "words": " ".join(plain(one(x)) for x in (t["title"], t["lead"], *(w for s in t["scenes"] for w in (s["title"], s["say"], *s["steps"]) if w), *t["notes"])).lower(),
+        "notes": [draw(n) for n in t["notes"]], "go": (t["go"][0], one(t["go"][1])) if t["go"] else None, "table": rows(t["table"]), "head": [one(h) for h in t["head"]], "strip": [{"pic": p, "say": draw(w)} for p, w in t["strip"]],
+        "words": " ".join(plain(one(x)) for x in (t["title"], t["lead"], *(w for s in t["scenes"] for w in (s["title"], s["say"], *s["steps"]) if w), *(w for _p, w in t["strip"]), *t["notes"])).lower(),
     } for t in g["topics"]]} for g in _groups(which)]
 
 

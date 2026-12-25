@@ -33,6 +33,7 @@ def texts(t):
     found = [t["title"], t["lead"], *t["notes"], *t["head"], *([t["go"][1]] if t["go"] else [])]
     for s in t["scenes"]:
         found += [s["say"], s["title"], *s["steps"]]
+    found += [words for _pic, words in t["strip"]]
 
     def walk(row):
         for cell in row:
@@ -58,7 +59,8 @@ check("the repository is public: nothing says what is added to a fee", {t["key"]
 keys = [(side, t["key"]) for side, t in subjects]
 check("every subject is there once", {k for k in keys if keys.count(k) > 1})
 check("every subject has a drawing", {t["art"] for _side, t in subjects if not (MODULE / f"static/img/help/art/{t['art']}.svg").exists()})
-wanted = {(side, s["pic"]) for side, t in subjects for s in t["scenes"]}
+wanted = {(guide.whose(pic), pic) for side, t in subjects for pic in (*(s["pic"] for s in t["scenes"]), *(p for p, _words in t["strip"]))}
+check("brands and creators only get pictures of their own", {f"{side}/{t['key']}" for side, t in subjects if side != "team" for pic in (*(s["pic"] for s in t["scenes"]), *(p for p, _words in t["strip"])) if guide.whose(pic) != side})
 files = {(side, pic): [MODULE / ("handbook/team" if side == "team" else "static/img/help") / f"{pic}{'.' + lang if side == 'creator' else ''}.webp" for lang in SIDES[side]] for side, pic in wanted}
 check("every picture was taken", {f.name for made in files.values() for f in made if not f.exists()})
 check("and its size is known", {f.stem for made in files.values() for f in made if f.stem not in guide.sizes()})

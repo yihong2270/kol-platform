@@ -14,7 +14,7 @@ from odoo.exceptions import AccessError, UserError
 from ..services import config, makes, words
 from ..services import links as link_reader
 from ..services.roster_csv import as_date
-from .reference import TIMEZONE
+from .reference import TIMEZONE, day_of
 from .selfserve import ACCEPTED
 
 PLATFORM_CODES = ["instagram", "tiktok", "youtube", "facebook", "xhs"]
@@ -271,11 +271,11 @@ class KolMcp(models.AbstractModel):
     def _account(self, a):
         return {"platform": a.platform, "handle": a.handle.lstrip("@"), "url": a.profile_url or None, "verified": bool(a.verified_by), "followers": a.followers, "growth_30_days_percent": round(a.growth_30d, 1),
                 "views_a_post": a.median_views, "likes_a_post": a.avg_likes, "comments_a_post": a.avg_comments, "shares_a_post": a.avg_shares, "saves_a_post": a.avg_saves,
-                "engagement_percent": round(a.engagement_rate, 2), "posts_in_30_days": a.posts_30d, "last_post": self._day(a.last_post_at and a.last_post_at.date()),
-                "read_on": self._day(a.last_tracked and a.last_tracked.date()), "worth_a_look": a.flag or None}
+                "engagement_percent": round(a.engagement_rate, 2), "posts_in_30_days": a.posts_30d, "last_post": self._day(day_of(a.last_post_at)),
+                "read_on": self._day(day_of(a.last_tracked)), "worth_a_look": a.flag or None}
 
     def _posts_of(self, account, limit=8):
-        return [{"url": c.url, "caption": (c.caption or "")[:140], "posted": self._day(c.posted_at and c.posted_at.date()), "views": c.views, "likes": c.likes, "comments": c.comments, "shares": c.shares, "saves": c.saves}
+        return [{"url": c.url, "caption": (c.caption or "")[:140], "posted": self._day(day_of(c.posted_at)), "views": c.views, "likes": c.likes, "comments": c.comments, "shares": c.shares, "saves": c.saves}
                 for c in self.env["kol.content"].sudo().search([("account_id", "=", account.id)], limit=limit)]
 
     def _post(self, p):

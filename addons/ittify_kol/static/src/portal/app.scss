@@ -284,6 +284,7 @@ input.ia-num { width: 130px !important; }
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; padding: 20px 24px; border-radius: 14px; background: $ink; color: #fff;
     h2 { font: 700 28px/1.05 $display; letter-spacing: -0.028em; } p { margin-top: 4px; color: rgba(#fff, .78); max-width: 58ch; }
 }
+.ia-next-say .ia-said { margin-top: 12px; padding-left: 13px; border-left: 3px solid $lime; white-space: pre-line; }
 .ia-next-do { display: flex; flex-wrap: wrap; gap: 8px; }
 .ia .ia-totals { display: flex; flex-wrap: wrap; gap: 6px 26px; dt { font-size: 13px; color: $muted; } dd { font: 700 17px/1.2 $display; font-variant-numeric: tabular-nums; } .is-key dd { background: $lime; padding: 0 7px; margin: 0 -7px; border-radius: 6px; small { color: $ink; } } }
 .ia-fold > summary { cursor: pointer; display: flex; align-items: center; gap: 10px; border-bottom: 1.5px solid $ink; padding-bottom: 8px; list-style: none; &::-webkit-details-marker { display: none; } &::after { content: ""; width: 8px; height: 8px; border-right: 2px solid $ink; border-bottom: 2px solid $ink; transform: rotate(45deg); margin-left: auto; margin-right: 6px; } }

@@ -30,7 +30,7 @@ LIVE = ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")
 NUMBERS = ("views", "reach", "impressions", "likes", "comments", "shares", "saves", "story_views")
 # Where each "Needs you" line leads.
 QUEUE_LINKS = {
-    "briefs": "/app/campaigns?stage=draft", "with_client": "/app/campaigns?stage=proposed",
+    "briefs": "/app/campaigns?stage=draft", "with_client": "/app/campaigns?stage=proposed", "client_answers": "/app/campaigns?stage=proposed",
     "running": "/app/campaigns?stage=running", "to_report": "/app/campaigns?stage=insights", "review": "/app/review",
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
     "cases": "/app/cases", "questions": "/app/campaigns?stage=all&kind=ask", "applications": "/app/creators?flag=applied", "wished": "/app/creators?flag=wished", "followups": "/app/creators?flag=followups", "no_creators": "/app/campaigns?stage=draft&kind=self",
@@ -326,7 +326,7 @@ class StaffApp(http.Controller):
             "pitches": campaign.pitch_ids.filtered(lambda p: p.state != "withdrawn"), "b_markup": request.env["kol.booking"]._with_markup,
             "pitch_names": dict(request.env["kol.pitch"]._fields["state"].selection), "ship_names": dict(SHIP), "deliveries": DELIVERY,
             "ended_names": dict(request.env["kol.booking"]._fields["ended_how"].selection),
-            "editable": campaign.state in ("draft", "proposed") and not campaign.is_self_serve, "ad_prices": campaign._ad_prices(), "quiet_prices": campaign._quiet_prices(),
+            "editable": campaign.state in ("draft", "proposed") and not campaign.is_self_serve, "told": campaign._client_now(), "ad_prices": campaign._ad_prices(), "quiet_prices": campaign._quiet_prices(),
             "history": [{"when": m.date, "who": names.get(m.res_id, "") if m.model == "kol.booking" else "", "body": m.body}
                         for m in messages],
             **self._choices()})
@@ -337,6 +337,8 @@ class StaffApp(http.Controller):
         today, now = fields.Date.context_today(booking), booking._draft_now() if booking.state == "approved" else ""
         if booking.state == "proposed" and booking.is_own:
             return _("Not joined yet")
+        if booking.state in ("shortlisted", "proposed") and booking.client_said:
+            return _("Client: yes") if booking.client_said == "yes" else _("Client: no")
         if booking.state == "declined" and booking.ended_how:
             return dict(booking._fields["ended_how"].selection).get(booking.ended_how)
         if booking.state == "insights_due" and not booking.post_ids:
@@ -369,7 +371,7 @@ class StaffApp(http.Controller):
             url = (campaign.action_open_shortlist if action == "shortlist" else campaign.action_open_report)()["url"]
             return request.redirect(url)
         steps = {
-            "propose": (campaign.action_propose, _("Marked as sent to the client. Share the shortlist link or the Excel file.")),
+            "propose": (campaign.action_propose, _("Ready. Now send the client the link to its page.")),
             "client_approved": (campaign.action_client_approved, _("Confirmed. Creators not approved were dropped.")),
             "start": (campaign.action_start, _("Campaign is live. Creators can add their post links.")),
             "end": (campaign.action_end, _("Posting closed. Every creator was asked for insights, due in 7 days.")),
