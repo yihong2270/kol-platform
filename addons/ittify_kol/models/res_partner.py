@@ -1,6 +1,6 @@
 from odoo import api, fields, models
 
-from ..services import vault
+from ..services import vault, words
 
 
 class ResPartner(models.Model):
@@ -25,6 +25,11 @@ class ResPartner(models.Model):
     kol_portal_state = fields.Selection(
         [("none", "Not invited"), ("invited", "Invited, not signed in yet"), ("active", "Uses the portal")],
         string="KOL portal", compute="_compute_kol_portal_state")
+
+    @api.model
+    def _first(self, name=None):
+        """How to greet them, or whoever is called `name`."""
+        return words.first_name(name if name is not None else self.name)
 
     @api.depends("user_ids.login_date")
     def _compute_kol_portal_state(self):

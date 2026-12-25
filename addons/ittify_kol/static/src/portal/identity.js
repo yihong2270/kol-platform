@@ -88,12 +88,13 @@
     function trouble(error) {
         stop();
         show("is-ready");
-        const name = error && error.name;
+        const name = error && error.name, lost = Boolean(error && error.lost);
         tell("", "");
         const box = $(".ki-open p");
-        box.textContent = words[inside ? "inside" : name === "NotAllowedError" || name === "SecurityError" ? "refused" : "nocamera"];
+        box.textContent = words[lost ? "lost" : inside ? "inside" : name === "NotAllowedError" || name === "SecurityError" ? "refused" : "nocamera"];
         box.setAttribute("role", "alert");
         $(".ki-open small").hidden = true;
+        if (lost) { return; }  // the button goes on where they were
         files.hidden = false;
         $(".ki-else").hidden = true;
     }
@@ -157,12 +158,14 @@
             Object.entries(fields).forEach(([name, value]) => [].concat(value).forEach((one) => (one instanceof Blob ? form.append(name, one, `${name}.jpg`) : form.append(name, one))));
             try {
                 const answer = await fetch(base + to, { method: "POST", body: form, credentials: "same-origin" });
+                if (answer.redirected) { location.reload(); return new Promise(() => {}); }  // signed out meanwhile
                 if (!answer.ok && answer.status !== 413) { throw new Error(String(answer.status)); }
                 const said = await answer.json();
                 if (said.error) { throw Object.assign(new Error(said.error), { said: true }); }
                 return said;
             } catch (error) {
-                if (error.said || turn > 3) { throw error; }
+                if (error.said) { throw error; }
+                if (turn > 3) { throw Object.assign(new Error("offline"), { lost: true }); }
                 tell("sending", "offline");
                 await sleep(1200 * (turn + 1));
             }
@@ -308,8 +311,10 @@
             { baseOptions: { modelAssetPath: `${from}/face_landmarker.task${v}` }, runningMode: "VIDEO", numFaces: 2, outputFaceBlendshapes: true, outputFacialTransformationMatrixes: true });
     }
 
-    function face() {
-        const said = points.detectForVideo(video, performance.now());
+    let clock = 0;
+    function face(from) {
+        clock = Math.max(clock + 1, performance.now());  // the model stops for good when two pictures have the same time
+        const said = points.detectForVideo(from || video, clock);
         if (!said.faceLandmarks.length) { return null; }
         const deg = 180 / Math.PI, wide = (marks) => Math.abs(marks[454].x - marks[234].x), order = said.faceLandmarks.map((_m, i) => i).sort((a, b) => wide(said.faceLandmarks[b]) - wide(said.faceLandmarks[a]));
         const marks = said.faceLandmarks[order[0]], m = said.facialTransformationMatrixes[order[0]].data, shapes = said.faceBlendshapes[order[0]].categories, shut = (name) => (shapes.find((s) => s.categoryName === name) || { score: 0 }).score;
@@ -369,18 +374,32 @@
 
     // Until they look where they were asked, and for as long as it takes.
     async function follow(step, rest, mine) {
-        const began = performance.now(), past = [];
-        let bright = 128, turnNo = 0;
+        const began = performance.now(), past = [], held = [], turned = (f) => ({ up: f.up - rest.up, down: rest.up - f.up, left: f.left - rest.left, right: rest.left - f.left })[step] / FAR[step];
+        let bright = 128, turnNo = 0, seen = false, gone = 0, first = 0;
         for (;;) {
             await new Promise((next) => requestAnimationFrame(next));
             if (mine !== round) { return null; }
             if (document.hidden || !video.videoWidth) { await sleep(120); continue; }
-            const f = face(), time = performance.now() - began, place = spot(circle, 0);
-            if (!f) { past.length = 0; draw(step, 0); tell(step, step in WAY && time > 1500 ? "head" : "circle"); continue; }
+            const f = face(), now = performance.now(), time = now - began, place = spot(circle, 0);
+            if (!f) {
+                if (held.length) { return { files: await Promise.all(held) }; }
+                past.length = 0;
+                gone = gone || now;
+                if (now - gone > 350) { draw(step, 0); tell(step, step in WAY && seen ? "toofar" : "circle"); }  // hair or an ear is all that's left of somebody who turned too far
+                continue;
+            }
+            gone = 0;
+            seen = true;
             if (turnNo++ % 8 === 0) { bright = light(f); }
             const off = Math.hypot(f.x - place.x - place.w / 2, f.y - place.y - place.h / 2) / place.w, size = Math.max(f.wide, f.tall * 0.8) / place.w;
             const wrong = f.others ? "alone" : bright < 50 ? "light" : size < 0.4 ? "close" : size > 0.92 ? "far" : off > (step in WAY ? 0.36 : 0.24) ? "circle" : "";
-            if (wrong && !(step in WAY && ["circle", "close"].includes(wrong) && time < 3000)) { past.length = 0; draw(step, 0); tell(step, wrong); continue; }
+            if (wrong && !(step in WAY && ["circle", "close"].includes(wrong) && time < 3000)) {
+                if (held.length) { return { files: await Promise.all(held) }; }
+                past.length = 0;
+                draw(step, 0);
+                tell(step, wrong);
+                continue;
+            }
             if (!(step in WAY)) {
                 const straight = rest ? Math.abs(f.up - rest.up) < 8 && Math.abs(f.left - rest.left) < 9 : Math.abs(f.left) < 11 && Math.abs(f.up) < 20 && Math.abs(f.roll) < 16;
                 past.push(f);
@@ -394,12 +413,15 @@
                 }
                 continue;
             }
-            const far = { up: f.up - rest.up, down: rest.up - f.up, left: f.left - rest.left, right: rest.left - f.left }[step], share = Math.max(0, Math.min(1, far / FAR[step]));
+            // They look somewhere. The picture is taken on the way and measured itself: a quick head is somewhere else by the time a phone has counted.
+            const far = turned(f), share = Math.max(0, Math.min(1, far));
             draw(step, share);
-            tell(step, share > 0.55 && time > 1200 ? "more" : time > 3500 ? "head" : "");
-            past.push(share >= (time > 9000 ? 0.86 : 1));
-            if (past.length > 2) { past.shift(); }
-            if (past.length > 1 && past.every(Boolean)) { return { files: await frames(2, 110) }; }
+            tell(step, far < -0.6 && time > 700 ? "other" : share > 0.55 && time > 1200 ? "more" : time > 3500 ? "head" : "");
+            if (share >= (time > 9000 ? 0.86 : 1) && now - first > 110) {
+                const taken = picture({ x: 0, y: 0, w: video.videoWidth, h: video.videoHeight }, 1280, 0.88), again = face(taken.paper);
+                if (again && turned(again) >= 0.86) { held.push(taken.file); first = now; }
+            } else if (held.length && share < 0.86) { return { files: await Promise.all(held) }; }
+            if (held.length > 1) { return { files: await Promise.all(held) }; }
         }
     }
 
@@ -414,9 +436,12 @@
 
     // What stands on the card is read while they go on. This waits for it, and says which side has to be taken again.
     async function answer(mine) {
-        for (let i = 0; i < 60; i++) {
-            const said = await (await fetch(`${base}/state`, { credentials: "same-origin" })).json().catch(() => ({}));
+        for (let i = 0, away = 0; i < 60; i++) {
+            let said = {};
+            try { said = await (await fetch(`${base}/state`, { credentials: "same-origin" })).json(); away = 0; } catch (_gone) { away += 1; }
             if (mine !== round) { return null; }
+            if (away > 12) { throw Object.assign(new Error("offline"), { lost: true }); }
+            if (away > 1) { tell("reading", "offline"); await sleep(1000); continue; }
             const steps = said.steps || {}, busy = Object.values(steps).some((s) => s.state === "reading");
             if (said.state && !busy) { return said; }
             if (!said.state || i === 2) { tell("reading"); }

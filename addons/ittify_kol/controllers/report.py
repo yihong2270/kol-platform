@@ -168,7 +168,7 @@ class KolClientReport(http.Controller):
             "dates": " to ".join(format_date(env, d, date_format="d MMM y") for d in (campaign.start_date, campaign.end_date) if d),
             "is_final": campaign.state in ("reporting", "done"),
             "creator_count": len(posts.partner_id), "to_come": len(bookings.partner_id - posts.partner_id) if campaign.state == "running" else 0, "post_count": len(posts), "stages": stages, "numbers": numbers,
-            "pile": words.pile(campaign._picture(), min(len(posts), 9)),
+            "pile": words.pile(campaign._picture(), next((n for n in (9, 6, 4, 3, 2, 1) if len(posts) >= n), 0)),  # full rows only
             "views": views, "views_text": f"{views:,}", "target": campaign.target_views,
             "target_percent": round(100.0 * views / campaign.target_views) if campaign.target_views else 0,
             "figures": [f for f in (

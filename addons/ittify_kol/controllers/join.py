@@ -11,8 +11,9 @@ from odoo import _, fields, http
 from odoo.http import request
 
 from ..models.guard import address
-from ..services import config, dates, links, makes, notes, turnstile
+from ..services import config, dates, links, notes, turnstile
 from ..services.roster_csv import number
+from . import steps
 from .brand import EMAIL, ints
 from .portal import LANGUAGES, KolPortal
 
@@ -127,26 +128,26 @@ class CreatorJoin(http.Controller):
         if request.httprequest.method == "POST" and not post.get("website"):  # "website" is hidden: only bots fill it
             name, email = (post.get("name") or "").strip()[:80], (post.get("email") or "").strip().lower()
             if not name:
-                errors.append(_("Tell us your name."))
+                errors.append(steps.on(1, _("Tell us your name.")))
             if not EMAIL.match(email):
-                errors.append(_("Enter a valid email."))
+                errors.append(steps.on(2, _("Enter a valid email.")))
             if len(re.sub(r"\D", "", post.get("phone") or "")) < 8:
-                errors.append(_("Enter your WhatsApp number."))
+                errors.append(steps.on(2, _("Enter your WhatsApp number.")))
             weak = env["res.users"]._kol_password_problem(post.get("password"), email)
             if weak:
-                errors.append(weak)
+                errors.append(steps.on(2, weak))
             if not turnstile.passed(env, post, address()):
-                errors.append(_("Tick the box to show you're a person, then try again."))
+                errors.append(steps.on(2, _("Tick the box to show you're a person, then try again.")))
             accounts, wrong = read_accounts(post)
             errors += wrong
             if not accounts and not wrong:
                 errors.append(_("Add at least one account."))
             if not post.get("terms"):
-                errors.append(_("Please agree to the privacy notice."))
+                errors.append(steps.on(2, _("Please agree to the privacy notice.")))
             Users, Partner = env["res.users"].sudo(), env["res.partner"].sudo()
             if not errors and (Users.with_context(active_test=False).search_count([("login", "=", email)])
                                or Partner.search_count([("is_kol", "=", True), ("email", "=ilike", email)])):
-                errors.append(_("This email is already with us. Sign in, or use Forgot password."))
+                errors.append(steps.on(2, _("This email is already with us. Sign in, or use Forgot password.")))
             if not errors:
                 form = request.httprequest.form
                 partner = Partner.create({
@@ -174,7 +175,7 @@ class CreatorJoin(http.Controller):
                 return request.redirect("/my/kol")
         chosen = request.httprequest.form
         return request.render("ittify_kol.join_page", {
-            "errors": errors, "form": post, "rows": range(1, ROWS + 1), "page_class": "is-join",
+            "errors": errors, "st_at": steps.first(errors), "form": post, "rows": range(1, ROWS + 1), "page_class": "is-join",
             "niches": env["kol.niche"].sudo().search([]), "niche_ids": ints(chosen.getlist("niche")) or known.get("niches", []),
             "talk": env["kol.language"].sudo().search([]), "talk_ids": ints(chosen.getlist("language")) or known.get("talk", []), "known": bool(known),
             "languages": active.items(), "current_lang": lang, "symbol": env.company.currency_id.symbol, "turnstile": turnstile.site_key(env),

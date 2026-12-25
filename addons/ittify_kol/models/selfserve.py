@@ -74,7 +74,8 @@ class KolCampaignSelfServe(models.Model):
             campaign.amount_committed = sum(live.mapped("client_price"))
             campaign.amount_free = max(0.0, campaign.amount_paid - campaign.amount_refunded - campaign.amount_committed) \
                 if campaign.amount_paid else 0.0
-            campaign.est_views = sum(b._expected_views() for b in campaign._all("booking_ids").filtered(lambda b: b.state in COMMITTED))
+            campaign.est_views = sum(b._expected_views() for b in campaign._all("booking_ids").filtered(
+                lambda b, paid=campaign.amount_paid: b.state in COMMITTED and not (paid and b.state == "shortlisted")))  # not a stage that was added and isn't paid yet
 
     # ------------------------------------------------------------ planning
 
@@ -345,7 +346,14 @@ class KolCampaignSelfServe(models.Model):
                     booking = campaign._book(option)
                     booking._send_offer()
                     notes.post(campaign, _("%s offered as a replacement.", booking.partner_id.name))
+            if campaign.state == "approved" and campaign._still_asking():
+                continue  # the next no may need this money too, so what's left goes back once, when everybody has answered
             campaign._refund_free_money(_("creators couldn't take it and no replacement fitted the money left"))
+
+    def _still_asking(self):
+        """The offers that wait for an answer. A company's own creators don't count: there is no money of ours in them."""
+        self.ensure_one()
+        return self.booking_ids.filtered(lambda b: b.state in OPEN_OFFER and not b.is_own)
 
     # ------------------------------------------------------------ running itself
 
@@ -464,8 +472,10 @@ class KolBookingOffer(models.Model):
                 booking.write({"agreed_fee": booking.proposed_rate, "fee_locked": True, "state": "approved"})
             notes.post(offer[:1], _("%s accepted the offer.", offer[:1].partner_id.name))
             campaign = offer.campaign_id
-            if not campaign.is_own and not campaign.booking_ids.filtered(lambda b: b.state in OPEN_OFFER and not b.is_own):
-                campaign._notify_brand("mail_template_brand_confirmed")
+            if not campaign.is_own and not campaign._still_asking():
+                campaign._fill_or_refund()  # what nobody has goes to one more creator, or back to the brand
+                if not campaign._still_asking():
+                    campaign._notify_brand("mail_template_brand_confirmed")
         return True
 
     def action_kol_decline(self, reason="", how="no"):

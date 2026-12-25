@@ -38,6 +38,9 @@ ways = nadia._ways()
 check("the surest way comes first, their inbox last", [w["how"] for w in ways] == ["email", "whatsapp", "tiktok"], ways)
 check("the words have their own link", nadia._reach_url() in nadia._reach_words() and "InstaKOL" in nadia._reach_words())
 mails()
+type(env["res.users"])._kol_mail_on = lambda self: False
+refused("nothing is written down as sent while email isn't connected", nadia._reach, "email")
+type(env["res.users"])._kol_mail_on = lambda self: True
 sent = nadia._reach("email")
 check("one email goes to the address on their profile", mails("kol_reach") == 1 and sent.to == f"nadia{stamp}@example.com" and sent.state == "sent", sent.to)
 mail = env["mail.mail"].sudo().search([("email_to", "=", sent.to)], order="id desc", limit=1)

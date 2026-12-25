@@ -117,7 +117,7 @@
             <p class="kb-sub">You pay them yourself. We do the rest.</p>
             <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
             <div t-if="not everyone" class="kb-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><p>Your list is empty.</p><a class="kp-btn kp-btn-hot" href="/brand/creators">Upload my list</a></div></div>
-            <form t-else="" method="post" action="/brand/own/new" class="ws-own" data-kb-wait="1" t-att-data-st="None if errors else '1'"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="form.get('like')" type="hidden" name="like" t-att-value="form.get('like')"/>
+            <form t-else="" method="post" action="/brand/own/new" class="ws-own" data-kb-wait="1" data-st="1" t-att-data-st-at="st_at"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="form.get('like')" type="hidden" name="like" t-att-value="form.get('like')"/>
                 <section class="st-part"><h2 class="kb-h">The brief</h2>
                     <t t-call="ittify_kol.brief_house"/>
                     <div class="kp-field"><label for="o-product">What are you promoting?</label><input id="o-product" name="product" type="text" required="required" maxlength="120" placeholder="Raya gift box" t-att-value="form.get('product')"/></div>
@@ -129,9 +129,9 @@
                     <t t-call="ittify_kol.brief_shapes"/>
                     <div class="kp-pair"><div class="kp-field"><label for="n-start">First post from</label><input id="n-start" name="start_date" type="date" required="required" t-att-value="form.get('start_date')"/></div><div class="kp-field"><label for="n-end">Last post by</label><input id="n-end" name="end_date" type="date" required="required" t-att-min="today" t-att-value="form.get('end_date')"/></div></div>
                     <div class="kp-pair kb-once"><div class="kp-field"><label for="o-what">Each creator makes</label><input id="o-what" name="deliverables" type="text" maxlength="120" placeholder="1 TikTok video" t-att-value="form.get('deliverables')"/></div><div class="kp-field"><label for="o-posts">Posts each</label><input id="o-posts" name="posts" type="number" min="1" max="20" t-att-value="form.get('posts') or 1"/></div></div>
-                    <details class="kb-fold kb-once" t-att-open="'open' if form.get('draft') or str(form.get('after') or 7) != '7' else None"><summary>Results and drafts<small>Results 7 days after each post, no draft first</small></summary>
-                        <div class="kp-field"><label for="o-after">Ask for their results</label><div class="kb-after"><input id="o-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after') or 7"/><span>days after each post</span></div></div>
-                        <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None"/><span>Show me a draft before it goes up. I have three days to answer, and no answer means yes. Only creators who've joined can send one.</span></label></details>
+                    <details class="kb-fold kb-once" t-att-open="'open' if form.get('draft') or str(form.get('after') or 7) != '7' else None"><summary>Results and drafts<small>Results after 7 days, no draft first</small></summary>
+                        <div class="kp-field"><label for="o-after">Ask for their results</label><div class="kb-after"><input id="o-after" name="after" type="number" min="1" max="30" t-att-value="form.get('after') or 7" data-line="results after % days"/><span>days after each post</span></div></div>
+                        <label class="kp-check"><input type="checkbox" name="draft" value="1" t-att-checked="form.get('draft') or None" data-line="a draft first" data-line-off="no draft first"/><span>Show me a draft before it goes up. I have three days to answer, and no answer means yes. Only creators who've joined can send one.</span></label></details>
                     <t t-call="ittify_kol.brief_deal"/>
                     <t t-call="ittify_kol.brief_ads"/>
                 </section>

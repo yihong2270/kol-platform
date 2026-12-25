@@ -54,7 +54,7 @@ div.kc-tail { touch-action: none; }
 .kc-hint { font-size: 14px; color: $muted; } .kb .kc-edit fieldset > small { display: block; margin-top: 8px; font-size: 14px; } .kc-label { font-weight: 600; font-size: 15px; }
 .kc-line-up { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 10px; }
 .kc-makes { display: flex; gap: 8px; select { flex: 1; min-width: 0; } }
-.kc-step { display: inline-flex; align-items: center; overflow: hidden; border: 1.5px solid $line; border-radius: 10px; background: #fff; button { width: 44px; height: 47px; border: 0; background: none; font: 600 20px/1 $text; color: $ink; cursor: pointer; &:hover { background: $lime-soft; } } input { height: 47px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; } }
+.kc-step { &:focus-within { border-color: $ink; } display: inline-flex; align-items: center; overflow: hidden; border: 1.5px solid $line; border-radius: 10px; background: #fff; button { width: 44px; height: 47px; border: 0; background: none; font: 600 20px/1 $text; color: $ink; cursor: pointer; &:hover { background: $lime-soft; } } input { height: 47px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; } }
 .kc-pick { display: flex; flex-wrap: wrap; gap: 8px; button { min-height: 44px; padding: 0 14px; border: 1px solid $line; border-radius: 10px; background: #fff; font: 600 15px/1.2 $text; color: $ink; cursor: pointer; &:hover { border-color: $ink; } &[aria-pressed="true"] { background: $ink; border-color: $ink; color: #fff; } } }
 .kc-people { max-height: 300px; overflow: auto; border: 1px solid $line; border-radius: 10px; background: #fff; label { display: flex; gap: 12px; align-items: center; padding: 10px 14px; font-weight: 400; cursor: pointer; & + label { border-top: 1px solid $line; } } input { width: 20px; height: 20px; margin: 0; accent-color: $ink; flex: none; } strong { display: block; } small { color: $muted; font-size: 14px; } }
 .kb .kc .kc-acts { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 12px; }
@@ -72,7 +72,7 @@ div.kc-tail { touch-action: none; }
 // ------------------------------------------------------------ choosing a shape in the brief
 
 .kb-run { border: 0; margin: 0; padding: 0; min-width: 0; legend { padding: 0; margin-bottom: 9px; font-weight: 600; font-size: 15px; small { margin-left: 4px; font-weight: 400; color: $muted; } } }
-.kb-shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; label { display: block; cursor: pointer; } input { position: absolute; opacity: 0; } }
+.kb-shapes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; @media (min-width: 560px) { grid-template-columns: repeat(2, minmax(0, 1fr)); } label { display: block; cursor: pointer; } input { position: absolute; opacity: 0; } }
 .kb-shape {
     display: block; height: 100%; padding: 13px 14px 14px; border: 1.5px solid $line; border-radius: 10px; background: #fff; transition: border-color .15s; strong, small { display: block; } strong { margin-top: 11px; font-size: 15px; } small { margin-top: 2px; font-size: 14px; line-height: 1.35; color: $muted; font-weight: 400; }
     label:hover & { border-color: $ink; } input:checked + & { border-color: $ink; box-shadow: inset 0 0 0 1.5px $ink; background: $lime-soft; } input:focus-visible + & { outline: 3px solid $ink; outline-offset: 2px; }

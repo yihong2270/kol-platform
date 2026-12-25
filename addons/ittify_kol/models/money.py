@@ -103,7 +103,7 @@ class KolPayment(models.Model):
             return True
         page = stripe.get_checkout(self.env, payment.session_id)
         if str((page.get("metadata") or {}).get("campaign_id")) != str(campaign.id) or page.get("payment_status") != "paid":
-            if page.get("status") == "expired":
+            if page.get("status", "expired") == "expired":  # it ran out, or Stripe doesn't know it
                 payment.state = "closed"
             return False
         intent, paid = page.get("payment_intent") or "", (page.get("amount_total") or 0) / 100.0
@@ -370,8 +370,8 @@ class KolCampaignPayment(models.Model):
         """Did this one get paid while we weren't looking? A page that ran out lets the brand start again."""
         self.ensure_one()
         try:
-            over = not self._brand_confirm_payment() and stripe.get_checkout(self.env, self.stripe_session_id).get("status") == "expired"
+            over = not self._brand_confirm_payment() and stripe.get_checkout(self.env, self.stripe_session_id).get("status", "expired") == "expired"
         except stripe.StripeError as exc:
-            over = exc.answered  # Stripe doesn't know this page
+            over = exc.answered
         if over:
             self.write({"stripe_session_id": False, "payment_state": "unpaid"})

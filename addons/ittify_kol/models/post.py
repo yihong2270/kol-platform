@@ -7,7 +7,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
 from ..services import links, makes, notes, platforms
-from .reference import PLATFORMS, TIMEZONE
+from .reference import PLATFORMS, TIMEZONE, day_of
 
 _logger = logging.getLogger(__name__)
 
@@ -99,13 +99,17 @@ class KolPost(models.Model):
         start, odd = post.booking_id._from(), False
         if ((who and names) or (who_id and ids)) and who not in names and who_id not in ids:
             odd = _("It's by @%(who)s, not by %(name)s.", who=who or who_id, name=post.partner_id.name)
-        elif when and start and when.date() < start - timedelta(days=2):
-            odd = _("It was posted on %s, before it was meant to go up.", fields.Date.to_string(when.date()))
+        elif when and start and day_of(when) < start - timedelta(days=2):
+            odd = _("It was posted on %s, before it was meant to go up.", fields.Date.to_string(day_of(when)))
         elif not who and not who_id and not when:
             return  # nothing new to go by
-        odd = odd or (post.early and post._early_words())
+        odd = odd or post._elsewhere() or (post.early and post._early_words())
         if post.odd != odd:
             post.odd = odd
+
+    def _elsewhere(self):
+        places = self.booking_id._other_place(self.platform)
+        return places and _("It's on %(there)s, and the job is for %(here)s.", there=places[0], here=places[1])
 
     def _fine(self):
         for post in self.sudo().filtered("odd"):
@@ -180,6 +184,15 @@ class KolPost(models.Model):
 class KolBookingPosts(models.Model):
     _inherit = "kol.booking"
 
+    def _other_place(self, platform):
+        """(where a post is, where it had to be) when that isn't the same platform. A job is for one account of a creator, at that account's price.
+        What a company does with its own creators is up to them, and a job somebody typed may be for two platforms."""
+        job, names = self.sudo(), dict(PLATFORMS)
+        here = job.account_id.platform
+        if not here or platform == here or job.campaign_id.is_own or names.get(platform, "?").lower() in (job.deliverables or "").lower():
+            return None
+        return names.get(platform, platform), names[here]
+
     def _add_post(self, text, kind=""):
         """Put a post on this job from whatever was pasted. UserError says what to do instead."""
         self.ensure_one()
@@ -191,6 +204,9 @@ class KolBookingPosts(models.Model):
         found = links.live(links.expand(link)) if kind == "live" else links.post(links.expand(link))
         if not found:
             raise UserError(_("That isn't a TikTok LIVE. Tap Share in your LIVE, then Copy link.") if kind == "live" else _("That link doesn't open a post. Open the post itself, tap Share, then Copy link."))
+        places = booking._other_place(found["platform"])
+        if places and booking.campaign_id.is_self_serve and not self.env.user._is_internal():  # the team may add it, and then it's on the Review page
+            raise UserError(_("This is on %(there)s, and the job is for %(here)s. Paste the link of your %(here)s post.", there=places[0], here=places[1]))
         if kind == "live":  # every LIVE of one person is at the same address
             found["url"] += f"?job={booking.id}.{len(booking.post_ids) + 1}"
         same = [("url", "=", found["url"])] if not found["id"] else ["|", ("url", "=", found["url"]), "&", ("platform", "=", found["platform"]), ("external_id", "=", found["id"])]
@@ -200,6 +216,8 @@ class KolBookingPosts(models.Model):
         post = booking.env["kol.post"].create({
             "booking_id": booking.id, "platform": found["platform"], "url": found["url"], "external_id": found["id"] or False,
             "content_format": kind if kind in makes.OVER else found["kind"], "posted_on": fields.Date.context_today(booking)})
+        if places:
+            post.odd = post._elsewhere()
         if found["who"]:
             post._look(*(("", found["who"]) if found["platform"] == "xhs" else (found["who"], "")))
         campaign = booking.campaign_id

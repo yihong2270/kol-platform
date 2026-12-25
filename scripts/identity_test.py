@@ -377,6 +377,11 @@ check("they're asked before the pay day, a week apart and twice at most", once =
 Identity.with_user(boss)._team_met(paid_one, "Somebody Known", "830101145555", "Video call on 4 January")
 check("and then nothing stops it", "who they are" not in (work._payout_block() or ""), work._payout_block())
 
+print("Somebody who tried too often")
+for lang, words in (("en_US", ("a few minutes", "an hour", "tomorrow")), ("ms_MY", ("beberapa minit", "sejam", "esok")), ("zh_CN", ("分钟", "小时", "明天"))):
+    said = [str(env["ir.qweb"].with_context(lang=lang)._render("ittify_kol.too_fast", {"debug": False, "wait": wait})) for wait in ("", "hour", "day")]
+    check(f"reads how long to wait, {lang}", all(word in page for word, page in zip(words, said)), [word for word, page in zip(words, said) if word not in page])
+
 print("Questions about it")
 for text, lang in (("Why do you need my IC?", "en_US"), ("kenapa perlu IC saya?", "ms_MY"), ("为什么要身份证？", "zh_CN")):
     check(f"understood: {text}", helper.topics("creator", text) == (["who_you_are"], lang), helper.topics("creator", text))

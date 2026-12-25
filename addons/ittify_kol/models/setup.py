@@ -60,8 +60,10 @@ class KolSetup(models.AbstractModel):
         self._setup_languages()
         self._setup_words()
         self._setup_security()
+        self._setup_quiet()
         self.env["kol.campaign"]._give_stages()
         self.env["kol.booking"]._new_pay_days()
+        self.env["res.users"]._kol_ask_late()
         self.env["kol.identity"].with_delay(priority=2, description="Try the identity engine")._try()
         # Logins come from an invite or the brand sign-up page, never from Odoo's own open sign-up form.
         self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2b")
@@ -78,6 +80,7 @@ class KolSetup(models.AbstractModel):
         params.set_param("web.base.url.freeze", "True")
         params.set_param("sessions.max_inactivity_seconds", str(30 * 86400))
         params.set_param("auth_signup.reset_password.validity.hours", "4")
+        params.set_param("auth_signup.signup.validity.hours", str(14 * 24))  # an invitation, or a first password from an offer: no offer waits longer
         # IC numbers written before encryption, or before DATA_KEY was set, are locked now.
         cr = env.cr
         cr.execute("SELECT 1 FROM information_schema.columns WHERE table_name = 'res_partner' AND column_name = 'kol_ic_number'")
@@ -92,6 +95,24 @@ class KolSetup(models.AbstractModel):
                 partner.kol_ic_number = partner.kol_ic_number
             for partner in env["res.partner"].with_context(active_test=False).search([("kol_ic_locked", "!=", False), ("kol_ic_mark", "=", False)]):
                 partner.kol_ic_mark = vault.same(partner.kol_ic_number)  # to notice a number that is used twice
+        return True
+
+    @api.model
+    def _setup_quiet(self):
+        """Odoo's own emails to the team, and what it tells its makers every week (the address, the company's phone, how many people sign in). None of it belongs to InstaKOL."""
+        env = self.sudo().env
+        jobs = [env.ref(name, raise_if_not_found=False) for name in (
+            "digest.ir_cron_digest_scheduler_action", "auth_signup.ir_cron_auth_signup_send_pending_user_reminder", "mail.ir_cron_module_update_notification",
+            "partner_autocomplete.ir_cron_partner_autocomplete", "snailmail.snailmail_print", "sms.ir_cron_sms_scheduler_action")]
+        ids = tuple(job.id for job in jobs if job)
+        if ids:  # past the one that's running this minute, if any: it's switched off on the next start
+            env.cr.execute("UPDATE ir_cron SET active = false WHERE id IN (SELECT id FROM ir_cron WHERE id IN %s AND active FOR NO KEY UPDATE SKIP LOCKED)", [ids])
+            env["ir.cron"].invalidate_model(["active"])
+        # its "Welcome to InstaKOL! Powered by Odoo", to whoever chose their first password a moment ago
+        (env.ref("auth_signup.mail_template_user_signup_account_created", raise_if_not_found=False) or env["mail.template"]).unlink()
+        if "digest.digest" in env:
+            env["digest.digest"].search([("state", "=", "activated")]).action_deactivate()
+            env["ir.config_parameter"].set_param("digest.default_digest_emails", False)
         return True
 
     @api.model

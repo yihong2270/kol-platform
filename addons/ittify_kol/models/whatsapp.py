@@ -5,7 +5,7 @@ import json
 from odoo import _, api, fields, models
 from odoo.tools import format_datetime
 
-from ..services import messaging
+from ..services import messaging, words
 from .reference import TIMEZONE
 
 ALSO = {"mail_template_kol_open": "post", "mail_template_post_reminder": "post", "mail_template_kol_draft_due": "draft", "mail_template_kol_message": "message"}  # emails that go out on WhatsApp too
@@ -31,7 +31,7 @@ class KolBookingWhatsapp(models.Model):
     def _whatsapp_words(self, moment, who="", **_more):
         """What goes into {{1}}, {{2}} and so on."""
         self.ensure_one()
-        campaign, first = self.campaign_id, (self.partner_id.name or "").split(" ")[0]
+        campaign, first = self.campaign_id, words.first_name(self.partner_id.name)
         brand = self._brand()
         if not self._known() and not (self.env.lang or "").startswith("zh"):  # it stands in the middle of a sentence
             brand = brand[:1].lower() + brand[1:]

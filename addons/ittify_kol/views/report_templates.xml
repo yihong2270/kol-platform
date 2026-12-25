@@ -19,7 +19,7 @@
             <p class="kr-big" t-if="post_count and views"><b t-out="views_text"/> views</p>
             <p class="kr-headline" t-if="post_count"><t t-out="creator_count"/><t t-if="to_come"> of <t t-out="creator_count + to_come"/></t> <t t-if="creator_count + to_come == 1">creator</t><t t-else="">creators</t>, <t t-out="post_count"/> <t t-if="post_count == 1">post</t><t t-else="">posts</t><t t-if="to_come"> so far</t><t t-if="target and is_final">. <t t-out="target_percent"/>% of the target</t>.</p>
             <p class="kr-headline" t-else="">No posts are up yet. This page fills in as creators publish.</p>
-            <div t-if="pile" t-attf-class="kr-pile#{' is-few' if len(pile) &lt; 4 else ''}" aria-hidden="true"><img t-foreach="pile" t-as="n" t-attf-src="/ittify_kol/static/img/art/post-#{n}.svg?v=#{static_v}" alt="" width="90" height="160"/></div>
+            <div t-if="pile" t-attf-class="kr-pile#{' is-few' if len(pile) &lt; 4 else ' is-four' if len(pile) == 4 else ''}" aria-hidden="true"><img t-foreach="pile" t-as="n" t-attf-src="/ittify_kol/static/img/art/post-#{n}.svg?v=#{static_v}" alt="" width="90" height="160"/></div>
         </div></header>
         <main class="kr-main">
             <p class="kr-note" t-if="campaign.report_note" t-out="campaign.report_note"/>

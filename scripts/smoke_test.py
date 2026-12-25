@@ -232,7 +232,8 @@ def main():
     print("Every staff page opens")
     for who, paths in ((staff, ["/app", "/app/campaigns", "/app/campaigns?stage=all", "/app/campaigns/new", "/app/creators",
                                 "/app/creators/add", "/app/creators?flag=errors", "/app/review", "/app/queue/not_posted",
-                                "/app/queue/insights_overdue", "/app/queue/tracking_errors", "/app/queue/details_missing"]),
+                                "/app/queue/insights_overdue", "/app/queue/tracking_errors", "/app/queue/details_missing",
+                                "/app/queue/odd_posts", "/app/queue/gone_posts"]),
                        (manager, ["/app/payouts", "/app/payouts?show=paid", "/app/numbers"]), (admin, ["/app/settings", "/app/settings/whatsapp"])):
         for path in paths:
             check(path, who.get(path).status_code == 200)
@@ -800,7 +801,19 @@ def main():
     r = staff.post(page, page + "/do", {"action": f"link:{who}"})
     link = html.unescape(re.search(r'id="b-link"[^>]*value="([^"]+)"', r.text).group(1))
     lost = Person(base, args.db)
-    check("a password link for someone without email", "Choose a password" in lost.s.get(re.sub(r"^https?://[^/]+", base, link)).text)
+    where = link.split("://", 1)[1].split("/", 1)[1]
+    r = lost.get(f"/{where}")
+    page = r.text
+    check("a password link for someone without email", "Choose a password" in page and "Sign in | InstaKOL" not in page, words_in(r)[:80])
+    form = [(k, html.unescape(v)) for k, v in re.findall(r'<input type="hidden" name="(token|redirect)"[^>]*value="([^"]*)"', page)] + [("login", f"boss{stamp}@example.com"), ("name", "Boss")]
+    r = lost.post(f"/{where}", f"/{where}", form + [("password", f"pass-{stamp}-x"), ("confirm_password", f"pass-{stamp}-y")])
+    check("two different ones are refused", "aren&#39;t the same" in r.text or "aren't the same" in r.text, r.url)
+    r = lost.post(f"/{where}", f"/{where}", form + [("password", f"pass-{stamp}-x"), ("confirm_password", f"pass-{stamp}-x")])
+    check("choosing one signs them in", f"Own Co {stamp}" in r.text, r.url)
+    boss = Person(base, args.db, f"boss{stamp}@example.com:pass-{stamp}-x", "brand")  # everybody who was in with the old one is out
+    for what, path in (("a link that was used", f"/{where}"), ("a made-up one", "/web/reset_password?token=nonsense"), ("a made-up invitation", "/web/signup?token=nonsense")):
+        r = Person(base, args.db).get(path)
+        check(f"{what} says so", "This link doesn't work any more" in html.unescape(r.text) and "too old" in r.text, words_in(r)[:80])
     r = manager.get(f"/app/payouts/sales.xlsx?month={today:%Y-%m}")
     check("sales for the books", r.content[:2] == b"PK", r.headers.get("Content-Disposition", ""))
     check("staff can't take it", staff.get(f"/app/payouts/sales.xlsx?month={today:%Y-%m}").content[:2] != b"PK")
@@ -920,6 +933,9 @@ def main():
     admin.post("/app/settings", "/app/settings/do", [("action", "company"), ("team_mail", "1")] + [(k, html.unescape(v)) for k, v in dict(kept).items()])
     r = admin.post("/app/settings", "/app/settings/do", {"action": "rules", "default_markup": "30", "min_budget": "1000", "offer_hours": "0", "max_creators": "12"})
     check("bad rules are refused", "must be between" in flash(r), flash(r))
+    for typed in ("", "abc"):
+        r = admin.post("/app/settings", "/app/settings/do", {"action": "rules", "default_markup": typed, "min_budget": "1000", "offer_hours": "48", "max_creators": "12"})
+        check(f"a markup of {typed!r} isn't a markup of 0", "default markup must be between" in flash(r), flash(r))
     print("All good.")
 
 

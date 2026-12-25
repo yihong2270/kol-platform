@@ -20,6 +20,7 @@ from odoo.exceptions import UserError
 
 from ..services import config, notes, vault
 from ..services import identity as engine
+from .reference import day_of
 
 STATES = [("open", "Not finished"), ("checking", "Being checked"), ("review", "To check"), ("passed", "Checked"), ("again", "Asked again"), ("refused", "Not accepted")]
 SENT = ("checking", "review", "passed")  # they did their part
@@ -519,7 +520,7 @@ class ResPartnerIdentity(models.Model):
             return []
         kept = {"front": "front of the card", "back": "back of the card", "portrait": "the portrait on it", "best": "your face", "selfie": "your face"}
         looks = [kept[w] for w in kept if w in me.picture_ids.mapped("what")] + (["your face, looking around"] if set(me.picture_ids.mapped("what")) & set(MOVES) else [])
-        return [["Identity check", dict(STATES)[me.state] + (f", {self.sudo().kol_known_on}" if me.state == "passed" else "")], ["You said yes to it on", str((me.agreement_id.signed_at or "") and me.agreement_id.signed_at.date())],
+        return [["Identity check", dict(STATES)[me.state] + (f", {self.sudo().kol_known_on}" if me.state == "passed" else "")], ["You said yes to it on", str(day_of(me.agreement_id.signed_at) or "")],
                 ["Pictures of you (open them in your profile, Who you are)", ", ".join(dict.fromkeys(looks))], ["Your face in numbers, to compare it", "yes" if me.face_locked else "no"]]
 
     def _identity_when(self):

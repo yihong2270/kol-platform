@@ -17,7 +17,7 @@
 </div>
     </template>
     <template id="mail_first_time" name="Email: set a password first">
-        <p t-if="object.partner_id.sudo().kol_invite_url and object.partner_id.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.partner_id.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p>
+        <t t-set="first" t-value="(first_for or object.partner_id)._kol_first_link()"/><p t-if="first" style="margin: 16px 0 0;">First time here? <a t-att-href="first" style="color: #1A1918;">Set your password first</a>.</p>
     </template>
 
     <template id="mail_kol_offer" name="Email: KOL: new campaign offer">
@@ -148,7 +148,7 @@
     </template>
 
     <template id="mail_kol_move" name="Email: KOL: other dates?">
-        <t t-call="ittify_kol.mail_frame"><t t-set="title">Can you post on other days?</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#s%s' % object.id"/><t t-set="label">Answer</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Can you post on other days?</t><t t-set="link" t-value="'/my/kol/booking/%s' % object.id + '#m%s' % object.id"/><t t-set="label">Answer</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <t t-set="s" t-value="object.stage_id"/><p style="margin: 0 0 12px;"><strong t-out="object._brand()"/> would like to move <strong t-out="object._job_name()"/>.</p>
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin: 6px 0 14px; font-size: 16px;">
             <tr><td style="padding: 4px 22px 4px 0; color: #67625B; vertical-align: top;">Dates now</td><td><t t-out="object._day(s.start_date)"/><t t-if="s.end_date != s.start_date"> to <t t-out="object._day(s.end_date)"/></t></td></tr>
@@ -197,7 +197,7 @@
         <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="ctx.get('brand')"><t t-out="ctx['brand']"/> asked for you</t><t t-else="">Paid campaigns, at your price</t></t><t t-set="link" t-value="ctx.get('link') or '/join'"/><t t-set="label">Join in three minutes</t>
             <t t-set="why">We found this address <t t-out="ctx.get('where')"/>. <t t-if="ctx.get('again')">This was our only reminder.</t><t t-else="">We'll remind you once at most.</t> <a t-att-href="ctx.get('no') or '/join'" style="color: #67625B;">Don't write to me again</a></t>
         <p t-if="ctx.get('again')" style="margin: 0 0 12px;">Just one reminder, in case the first email got lost.</p>
-        <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split('|')[0].strip()"/>, I'm <t t-out="(ctx.get('me') or '').split(' ')[0]"/> from InstaKOL in Kuala Lumpur. Brands in Malaysia book creators through us<t t-if="ctx.get('brand')">, and one of them asked for you by name</t>.</p>
+        <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split('|')[0].strip()"/>, I'm <t t-out="object._first(ctx.get('me'))"/> from InstaKOL in Kuala Lumpur. Brands in Malaysia book creators through us<t t-if="ctx.get('brand')">, and one of them asked for you by name</t>.</p>
         <p style="margin: 0 0 12px;">You set your price. You see every job before you say yes. You're paid by bank transfer on fixed days. It costs nothing.</p></t>
     </template>
 
@@ -205,7 +205,7 @@
         <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-out="ctx.get('brand')"/> asked for you</t><t t-set="link" t-value="'/my/kol/deals/%s' % ctx.get('deal')"/><t t-set="label">See what it is</t><t t-set="why">You get this because you work with InstaKOL as a creator. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;"><strong t-out="ctx.get('title')"/></p>
         <p style="margin: 0 0 12px;">They'd like you for this one. Say what you want to be paid, or that it isn't for you.</p>
-        <p t-if="object.sudo().kol_invite_url and object.kol_portal_state != 'active'" style="margin: 16px 0 0;">First time here? <a t-att-href="object.sudo().kol_invite_url" style="color: #1A1918;">Set your password first</a>.</p></t>
+        <t t-call="ittify_kol.mail_first_time"><t t-set="first_for" t-value="object"/></t></t>
     </template>
 
     <template id="mail_kol_accepted" name="Email: KOL: application accepted">
@@ -228,7 +228,7 @@
 
     <template id="mail_kol_brand_invite" name="Email: KOL: a company invites them">
         <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-out="object.brand_id.name"/> wants to work with you</t><t t-set="link" t-value="object._invite_url()"/><t t-set="label">See the invitation</t><t t-set="why">You get this because <t t-out="object.brand_id.name"/> gave us your email. Not you, or not interested? Ignore it and nothing happens.</t>
-        <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split(' ')[0]"/>, <strong t-out="object.brand_id.name"/> runs its creator campaigns on InstaKOL and would like you on them.</p>
+        <p style="margin: 0 0 12px;">Hi <t t-out="object.partner_id._first(object.name)"/>, <strong t-out="object.brand_id.name"/> runs its creator campaigns on InstaKOL and would like you on them.</p>
         <p style="margin: 0 0 12px;">Join from this link and you're connected: their briefs, dates and fees, your posts and your results are all in one place. It's free.</p></t>
     </template>
 

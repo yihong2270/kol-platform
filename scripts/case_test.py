@@ -163,7 +163,7 @@ case._reply("creator", f"It's there from second 9. I get RM {a.agreed_fee:,.0f} 
 check("with both sides it's with the team", case.state == "team" and case in Case.search(env.ref("ittify_kol.queue_cases")._domain()))
 check("the brand doesn't read the fee", f"{a.agreed_fee:,.0f}" not in case.answer, case.answer)
 record = [line[2] for line in case._record()]
-check("the record has the agreement and the post", any("Agreement" in w for w in record) and any("Post for" in w for w in record), record)
+check("the record has the agreement and the post", any("Agreement" in w for w in record) and any(w.startswith(("Post for", "Post, ")) for w in record), record)
 mails()
 refused("a decision needs a reason", case._decide, "pay", "ok")
 case._decide("pay", "The bottle is in the video from second 9, like the brief asks.")

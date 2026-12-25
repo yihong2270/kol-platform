@@ -32,9 +32,19 @@ class ResUsersEmail(models.Model):
         template = self.env.ref("ittify_kol.mail_template_confirm_email", raise_if_not_found=False)
         for user in self.sudo().filtered(lambda u: u.kol_email_unsure and u.partner_id.email):
             if template and user._kol_mail_on():
-                token = hash_sign(user.env, "kol-email", [user.id, user.login], expiration_hours=CONFIRM_HOURS)
-                template.with_context(link=f"/account/email?t={token}").send_mail(user.partner_id.id, force_send=False)
+                template.with_context(link=f"/account/email?t={user._kol_email_token()}").send_mail(user.partner_id.id, force_send=False)
                 user.kol_email_asked = fields.Datetime.now()
+
+    def _kol_email_token(self):
+        """Goes into emails only, so whoever comes with it reads that inbox."""
+        self.ensure_one()
+        return hash_sign(self.sudo().env, "kol-email", [self.id, self.login], expiration_hours=CONFIRM_HOURS)
+
+    @api.model
+    def _kol_ask_late(self):
+        """People who signed up before email was connected get their link once it is (every start of the site)."""
+        if self._kol_mail_on():
+            self.sudo().search([("kol_email_unsure", "=", True), ("kol_email_asked", "=", False), ("share", "=", True)], limit=500)._kol_ask_email()
 
     @api.model
     def _kol_email_owner(self, token):
@@ -67,7 +77,7 @@ class ResUsersEmail(models.Model):
         for user in self.sudo().filtered(lambda u: u.active and u.partner_id.email):
             partner = user.partner_id
             partner.signup_prepare(signup_type="reset")
-            template.sudo().with_context(link=partner._get_signup_url_for_action(url="/login")[partner.id]).send_mail(user.id, force_send=False)
+            template.sudo().with_context(link=f"{partner._get_signup_url_for_action(url='/login')[partner.id]}&t={user._kol_email_token()}").send_mail(user.id, force_send=False)
         return {"type": "ir.actions.client", "tag": "display_notification", "params": {"message": _("Password link sent."), "sticky": False}}
 
     # ------------------------------------------------------------ warnings about a login
@@ -80,9 +90,9 @@ class ResUsersEmail(models.Model):
                 template.with_context(said=said).send_mail(user.id, force_send=False, email_values={"email_to": address, "recipient_ids": []} if address else None)
 
     def _notify_security_setting_update(self, subject, content, mail_values=None, **kwargs):
-        """Odoo's own warnings, in our words and look."""
+        """Odoo's own warnings, in our words and look. Not for a first password: nothing changed for somebody who has just arrived."""
         if not self.env.context.get("kol_quiet"):
-            self._kol_warn(_("%s.", str(content or subject).rstrip(".")), kwargs.get("force_email") or False)
+            self.sudo().filtered("login_date")._kol_warn(_("%s.", str(content or subject).rstrip(".")), kwargs.get("force_email") or False)
 
     def _alert_new_device(self):
         self.ensure_one()

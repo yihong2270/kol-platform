@@ -572,7 +572,7 @@ msgstr "1 siaran gambar Instagram"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/models/booking.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign
+#: code:addons/ittify_kol/models/booking.py:0
 msgid "1 Reel"
 msgstr "1 Reel"
 
@@ -1518,7 +1518,7 @@ msgid "Back"
 msgstr "Kembali"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.frontend_header_instakol model_terms:ir.ui.view,arch_db:ittify_kol.oops_500
+#: model_terms:ir.ui.view,arch_db:ittify_kol.frontend_header_instakol model_terms:ir.ui.view,arch_db:ittify_kol.oops_500 model_terms:ir.ui.view,arch_db:ittify_kol.oops_back
 msgid "Back to InstaKOL"
 msgstr "Kembali ke InstaKOL"
 
@@ -1764,7 +1764,7 @@ msgid "Choose a new password for InstaKOL"
 msgstr "Pilih kata laluan baharu untuk InstaKOL"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.auth_side model_terms:ir.ui.view,arch_db:ittify_kol.mail_new_password
+#: model_terms:ir.ui.view,arch_db:ittify_kol.auth_side model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot model_terms:ir.ui.view,arch_db:ittify_kol.mail_new_password
 msgid "Choose a password"
 msgstr "Pilih kata laluan"
 
@@ -1818,7 +1818,7 @@ msgstr "Komen"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/models/agreements.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.brief_view model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
+#: code:addons/ittify_kol/models/agreements.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brief_view model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "Commission"
 msgstr "Komisen"
 
@@ -1842,6 +1842,11 @@ msgstr "Sahkan e-mel anda"
 #: model:mail.template,subject:ittify_kol.mail_template_confirm_email
 msgid "Confirm your email for InstaKOL"
 msgstr "Sahkan e-mel anda untuk InstaKOL"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.confirm_bar
+msgid "Confirm your email to finish signing up."
+msgstr "Sahkan emel anda untuk selesaikan pendaftaran."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.confirm_bar
@@ -2039,7 +2044,8 @@ msgid "Download a copy"
 msgstr "Muat turun salinan"
 
 #. module: ittify_kol
-#: model:ir.model.fields,field_description:ittify_kol.field_kol_booking__draft_ids model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+#. odoo-python
+#: code:addons/ittify_kol/models/cases.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_booking__draft_ids model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "Draft"
 msgstr "Draf"
 
@@ -2085,14 +2091,14 @@ msgstr "Lebih mudah dengan telefon. Imbas kod ini dan log masuk di sana: halaman
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/app.py:0 code:addons/ittify_kol/controllers/portal.py:0 code:addons/ittify_kol/controllers/tracking.py:0 code:addons/ittify_kol/models/explore.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_brand_creator__email model:ir.model.fields.selection,name:ittify_kol.selection__kol_approach__how__email model_terms:ir.ui.view,arch_db:ittify_kol.app_brand model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_creators_add model_terms:ir.ui.view,arch_db:ittify_kol.app_security model_terms:ir.ui.view,arch_db:ittify_kol.brand_creator model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.door model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.view_settings_kol
+#: code:addons/ittify_kol/controllers/app.py:0 code:addons/ittify_kol/controllers/portal.py:0 code:addons/ittify_kol/controllers/tracking.py:0 code:addons/ittify_kol/models/explore.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_brand_creator__email model:ir.model.fields.selection,name:ittify_kol.selection__kol_approach__how__email model_terms:ir.ui.view,arch_db:ittify_kol.app_brand model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_creators_add model_terms:ir.ui.view,arch_db:ittify_kol.app_security model_terms:ir.ui.view,arch_db:ittify_kol.brand_creator model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.door model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot model_terms:ir.ui.view,arch_db:ittify_kol.fields_instakol model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.view_settings_kol
 msgid "Email"
-msgstr "E-mel"
+msgstr "Emel"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot model_terms:ir.ui.view,arch_db:ittify_kol.reset_instakol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.confirm_bar model_terms:ir.ui.view,arch_db:ittify_kol.door_email model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot model_terms:ir.ui.view,arch_db:ittify_kol.reset_instakol
 msgid "Email me a link"
-msgstr "E-melkan saya pautan"
+msgstr "Hantar pautan ke emel saya"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.invited_body
@@ -2209,7 +2215,7 @@ msgid "First"
 msgstr "Dahulu"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_first_time model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_wished
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_first_time
 msgid "First time here?"
 msgstr "Kali pertama di sini?"
 
@@ -2732,6 +2738,11 @@ msgid "It was too dark to see your face. Turn towards a window or a lamp."
 msgstr "Terlalu gelap untuk melihat wajah anda. Pusing ke arah tingkap atau lampu."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot
+msgid "It was used already, or it's too old."
+msgstr "Ia sudah digunakan, atau sudah terlalu lama."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_security
 msgid "It wasn't me"
 msgstr "Bukan saya"
@@ -2766,6 +2777,12 @@ msgstr "Percuma."
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
 msgid "It's older than three days, or the address changed since."
 msgstr "Ia lebih lama daripada tiga hari, atau alamat sudah bertukar."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "It's on %(there)s, and the job is for %(here)s."
+msgstr "Ia di %(there)s, sedangkan kerja ini untuk %(here)s."
 
 #. module: ittify_kol
 #. odoo-python
@@ -3267,6 +3284,11 @@ msgid "New offer: %s"
 msgstr "Tawaran baharu: %s"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.fields_instakol
+msgid "New password"
+msgstr "Kata laluan baharu"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.account
 msgid "New password (10 characters or more)"
 msgstr "Kata laluan baharu (10 aksara atau lebih)"
@@ -3302,6 +3324,11 @@ msgstr "Tiada pesaing"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
 msgid "No competitors until"
 msgstr "Tiada pesaing sehingga"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "No connection. Once it's back, open the camera and go on."
+msgstr "Tiada sambungan. Apabila ada semula, buka kamera dan teruskan."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
@@ -4089,7 +4116,7 @@ msgid "Please send a screenshot of each post's insights page by"
 msgstr "Sila hantar tangkapan skrin halaman insights setiap siaran sebelum"
 
 #. module: ittify_kol
-#: model:ir.model.fields,field_description:ittify_kol.field_kol_metric_snapshot__post_id model:ir.model.fields,field_description:ittify_kol.field_kol_submission__post_id model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__post model_terms:ir.ui.view,arch_db:ittify_kol.account_story model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_people model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_metric_snapshot__post_id model:ir.model.fields,field_description:ittify_kol.field_kol_submission__post_id model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__post model_terms:ir.ui.view,arch_db:ittify_kol.account_story model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.app_queue model_terms:ir.ui.view,arch_db:ittify_kol.brand_people model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "Post"
 msgstr "Siaran"
 
@@ -4147,7 +4174,7 @@ msgstr "Pautan siaran disimpan."
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/brand.py:0 code:addons/ittify_kol/controllers/workspace.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_content__posted_at model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__state__posted model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
+#: code:addons/ittify_kol/controllers/brand.py:0 code:addons/ittify_kol/controllers/workspace.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_content__posted_at model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__state__posted model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.app_queue model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.portal_stage_label
 msgid "Posted"
 msgstr "Telah dipost"
 
@@ -4789,7 +4816,7 @@ msgid "Set up your login"
 msgstr "Sediakan log masuk anda"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_first_time model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_wished
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_first_time
 msgid "Set your password first"
 msgstr "Tetapkan kata laluan anda dahulu"
 
@@ -5249,6 +5276,11 @@ msgid "That profile already belongs to someone. Write to us and we'll sort it ou
 msgstr "Profil itu sudah dimiliki orang lain. Hubungi kami untuk menyelesaikannya."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.too_fast
+msgid "That was a lot for one day. Try again tomorrow."
+msgstr "Itu sudah banyak untuk sehari. Cuba lagi esok."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer
 msgid "That was all of it: you don't post anything."
 msgstr "Itu sahaja: anda tidak perlu menyiarkan apa-apa."
@@ -5485,6 +5517,11 @@ msgid "The offer for"
 msgstr "Tawaran untuk"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "The other way"
+msgstr "Arah sebaliknya"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
 msgid "The page with your photo"
 msgstr "Halaman yang ada gambar anda"
@@ -5531,6 +5568,11 @@ msgid "The results of this post are already in, so it stays."
 msgstr "Keputusan siaran ini sudah diterima, jadi ia kekal."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.fields_instakol
+msgid "The same again"
+msgstr "Sekali lagi"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/post.py:0
 msgid "The short link doesn't open. Paste the full link from a browser."
@@ -5551,6 +5593,12 @@ msgstr "Tempohnya sudah tamat, jadi"
 #: code:addons/ittify_kol/controllers/doors.py:0
 msgid "The two new passwords aren't the same."
 msgstr "Kedua-dua kata laluan baharu tidak sama."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/reset.py:0
+msgid "The two passwords aren't the same. Type them again."
+msgstr "Kedua-dua kata laluan tidak sama. Taip sekali lagi."
 
 #. module: ittify_kol
 #. odoo-python
@@ -5763,6 +5811,12 @@ msgid "This invitation doesn't work any more"
 msgstr "Jemputan ini tidak lagi sah"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/post.py:0
+msgid "This is on %(there)s, and the job is for %(here)s. Paste the link of your %(here)s post."
+msgstr "Ini di %(there)s, sedangkan kerja ini untuk %(here)s. Tampal pautan siaran %(here)s anda."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_closed
 msgid "This is the last email you get from us."
 msgstr "Ini e-mel terakhir daripada kami."
@@ -5801,9 +5855,9 @@ msgid "This job isn't waiting for a post."
 msgstr "Kerja ini tidak menunggu siaran."
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
+#: model_terms:ir.ui.view,arch_db:ittify_kol.door_email model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot
 msgid "This link doesn't work any more"
-msgstr "Pautan ini tidak sah lagi"
+msgstr "Pautan ini tidak lagi berfungsi"
 
 #. module: ittify_kol
 #. odoo-python
@@ -5961,6 +6015,11 @@ msgid "Too dark. Go where there's more light"
 msgstr "Terlalu gelap. Pergi ke tempat yang lebih terang"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Too far. Come back a little"
+msgstr "Terlalu jauh. Kembali sedikit"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/guard.py:0
 msgid "Too many tries. Wait 15 minutes, or reset your password."
@@ -6057,6 +6116,11 @@ msgid "Type the six-digit code from your authenticator app, or one of your backu
 msgstr "Taip kod enam digit daripada aplikasi pengesah anda, atau salah satu kod sandaran anda."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot
+msgid "Type your email for a new one."
+msgstr "Taip emel anda untuk pautan baharu."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "Under contract with a brand"
 msgstr "Terikat kontrak dengan jenama"
@@ -6147,6 +6211,11 @@ msgstr "Serum vitamin C"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.too_fast
 msgid "Wait a few minutes, then try again."
 msgstr "Tunggu beberapa minit, kemudian cuba lagi."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.too_fast
+msgid "Wait an hour, then try again."
+msgstr "Tunggu sejam, kemudian cuba lagi."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_case model_terms:ir.ui.view,arch_db:ittify_kol.case_said
@@ -7381,6 +7450,11 @@ msgstr "Draf anda diterima"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
 msgid "Your draft is late"
 msgstr "Draf anda lewat"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
+msgid "Your email"
+msgstr "Emel anda"
 
 #. module: ittify_kol
 #. odoo-python

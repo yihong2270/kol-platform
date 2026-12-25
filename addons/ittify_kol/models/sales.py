@@ -11,7 +11,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, notes, stripe
+from ..services import config, notes, stripe, words
 from .money import PAGE_HOURS, PAID
 from .selfserve import ACCEPTED
 
@@ -71,7 +71,7 @@ class KolCampaignSales(models.Model):
         self.ensure_one()
         used, found = set(self._sellers().filtered("sales_code").mapped("sales_code")), {}
         for booking in self._sellers().filtered(lambda b: not b.sales_code):
-            word = re.sub(r"[^A-Z]", "", (booking.partner_id.name or "").split(" ")[0].upper())[:12] or "CREATOR"
+            word = re.sub(r"[^A-Z]", "", words.first_name(booking.partner_id.name).upper())[:12] or "CREATOR"
             code = next(c for c in (word, *(f"{word}{n}" for n in range(2, 99))) if c not in used)
             used.add(code)
             found[booking.id] = code
@@ -237,7 +237,7 @@ class KolPaymentSales(models.Model):
             return super()._confirm()
         page = stripe.get_checkout(self.env, payment.session_id)
         if str((page.get("metadata") or {}).get("campaign_id")) != str(campaign.id) or page.get("payment_status") != "paid":
-            if page.get("status") == "expired":
+            if page.get("status", "expired") == "expired":
                 payment.state = "closed"
             return False
         intent, paid, Booking, today = page.get("payment_intent") or "", (page.get("amount_total") or 0) / 100.0, self.env["kol.booking"].sudo(), fields.Date.context_today(self)

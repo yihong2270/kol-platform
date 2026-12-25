@@ -43,7 +43,9 @@ class Stripe(http.server.BaseHTTPRequestHandler):
                            "amount_total": int(form["line_items[0][price_data][unit_amount]"]), "metadata": {"campaign_id": form["metadata[campaign_id]"]}}
             return self.say(200, PAGES[name])
         if self.path.endswith("/expire"):
-            page = PAGES[self.path.split("/")[-2]]
+            page = PAGES.get(self.path.split("/")[-2])
+            if not page:
+                return self.no("No such checkout.session", 404)
             if page["status"] != "open":
                 return self.no(f"Only open sessions can be expired, this one is {page['status']}")
             page["status"] = "expired"
@@ -171,6 +173,9 @@ try:
     check("a changed plan closes the open page", PAGES[page]["status"] == "expired" and c.payment_state == "unpaid", c.payment_state)
     page = open_page(c)
     check("the new page is for the new total", PAGES[page]["amount_total"] == each * 5 * 100, PAGES[page]["amount_total"])
+    gone, _forgotten = page, PAGES.pop(page)
+    page = open_page(c)
+    check("a page Stripe doesn't know, from the test key for one, is replaced at once", page != gone and PAGES[page]["status"] == "open" and c.payment_state == "pending", c.payment_state)
     check("an unpaid page confirms nothing", not c._brand_confirm_payment(page) and c.state == "draft")
     other = plan(1)
     small = open_page(other)
@@ -218,13 +223,20 @@ try:
     offers = c.booking_ids.filtered(lambda b: b.state == "offered")
     together(offers[:4], lambda b: b.action_kol_decline("busy"))
     send()
-    check("four creators say no at once: refunded once each", sent(c) == each * 4 == c.amount_refunded, (sent(c), c.amount_refunded))
+    check("four creators say no at once: their money waits for the other two", sent(c) == 0 == c.amount_refunded and c.amount_free == each * 4, (sent(c), c.amount_refunded, c.amount_free))
     offers[4].action_kol_accept()
+    check("also while the last one hasn't answered", not c.refund_ids)
     offers[5].action_kol_decline("fee")
     env.cr.commit()
     MOOD["refund"] = "lost"
     send(), send()
-    check("an answer that gets lost doesn't refund twice", sent(c) == each * 5, sent(c))
+    check("then it goes back once, and an answer that gets lost doesn't refund twice", sent(c) == each * 5 == c.amount_refunded and len(c.refund_ids) == 1, (sent(c), len(c.refund_ids)))
+    c = paid(6)  # everybody there is, so nobody can take over
+    offers = c.booking_ids.filtered(lambda b: b.state == "offered")
+    offers[0].action_kol_decline("no")
+    offers[1:].filtered(lambda b: b.state == "offered").action_kol_accept()
+    send()
+    check("a yes as the last answer sends it back too", sent(c) == each and len(c.refund_ids) == 1, (sent(c), len(c.refund_ids)))
     c = paid(2)
     MOOD["refund"] = "no"
     c.booking_ids[0].action_kol_accept()
@@ -250,9 +262,13 @@ try:
     c.booking_ids.action_kol_decline("no")
     env.cr.commit()
     send()
-    check("one creator replaces one, and the rest goes back", len(c.booking_ids) == 2 and c.amount_committed == each and sent(c) == each * 3, (len(c.booking_ids), c.amount_committed, sent(c)))
+    check("one creator replaces one, and the rest waits for the answer", len(c.booking_ids) == 2 and c.amount_committed == each and c.amount_free == each * 3 and sent(c) == 0, (len(c.booking_ids), c.amount_committed, sent(c)))
     c.booking_ids[1].action_kol_decline("no")
     check("a replacement who says no is replaced too", len(c.booking_ids) == 3 and c.amount_committed == each, (len(c.booking_ids), c.amount_committed))
+    c.booking_ids.filtered(lambda b: b.state == "offered").action_kol_accept()
+    env.cr.commit()
+    send()
+    check("until there is a yes, and the rest goes back once", c.amount_committed == each and sent(c) == each * 3 and len(c.refund_ids) == 1, (c.amount_committed, sent(c), len(c.refund_ids)))
     big.kol_rate_ids.unlink()
 
     print("Not going to plan")
@@ -297,7 +313,7 @@ try:
     send()
     check("cancelling later keeps who already posted", sent(c) == each * 2 and c.state == "insights" and c.booking_ids[0].state == "insights_due", (sent(c), c.state))
     left = Campaign.search([("client_id", "=", person.id), ("payment_state", "in", ("paid", "partly_refunded", "refunded"))])
-    wrong = [x.name for x in left if abs(x.amount_paid - x.amount_refunded - x.amount_committed) > 0.01]
+    wrong = [x.name for x in left if abs(x.amount_paid - x.amount_refunded - x.amount_committed) > 0.01 and not (x.state == "approved" and x._still_asking())]
     check("every ringgit is with a creator or back with the brand", not wrong, wrong)
 finally:
     server.shutdown()

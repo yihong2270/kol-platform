@@ -13,7 +13,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 
-from ..services import config, contacts, links, makes, notes
+from ..services import config, contacts, links, makes, notes, words
 from .deals import PLANNING
 from .reference import PLATFORMS
 
@@ -43,7 +43,7 @@ class KolApproach(models.Model):
         now, Each = fields.Datetime.now(), self.env["kol.campaign"]._each
         self.env["kol.wish"]._close()
         waiting = self.sudo().search([("state", "=", "sent")])
-        left = self._left_today()
+        left = self._left_today() if self.env["res.users"]._kol_mail_on() else 0
         for approach in waiting.filtered(lambda a: a.how == "email" and not a.again_at and a.sent_at < now - timedelta(days=REMIND))[:max(left, 0)]:
             Each(approach, lambda a: a._remind())
         waiting.filtered(lambda a: max(a.sent_at, a.again_at or a.sent_at) < now - timedelta(days=SILENT)).write({"state": "quiet"})
@@ -149,7 +149,7 @@ class ResPartnerReach(models.Model):
     def _reach_said(self, me, link):
         self.ensure_one()
         campaign = self._reach_wish()
-        parts = [_("Hi %(name)s, this is %(me)s from InstaKOL in Kuala Lumpur.", name=(self.name or "").split("|")[0].strip()[:40], me=me.name.split(" ")[0]) + " "
+        parts = [_("Hi %(name)s, this is %(me)s from InstaKOL in Kuala Lumpur.", name=(self.name or "").split("|")[0].strip()[:40], me=words.first_name(me.name)) + " "
                  + (_("%s asked for you.", campaign._brand_for(self)) if campaign else _("Brands book creators like you through us.")),
                  _("You set your price, see every job before you say yes, and get paid on fixed days."), _("Join here, it takes three minutes: %s", link) if link else "",
                  _("Not for you? Tell me and I won't write again.")]
@@ -174,6 +174,8 @@ class ResPartnerReach(models.Model):
         if not way:
             raise UserError(_("There's no such way to reach them."))
         if how == "email":
+            if not self.env["res.users"]._kol_mail_on():
+                raise UserError(_("Email isn't connected yet, so nothing would go out. Write to them on their profile."))
             if before.filtered(lambda a: a.how == "email" and (not wish or a.campaign_id == wish)):
                 raise UserError(_("They have an email from us. They get one reminder after %s days, and then no more.", REMIND))
             if Approach._left_today() <= 0:

@@ -37,7 +37,9 @@ class Stripe(http.server.BaseHTTPRequestHandler):
                            "amount_total": int(form["line_items[0][price_data][unit_amount]"]), "metadata": {"campaign_id": form["metadata[campaign_id]"]}}
             return self.say(200, PAGES[name])
         if self.path.endswith("/expire"):
-            page = PAGES[self.path.split("/")[-2]]
+            page = PAGES.get(self.path.split("/")[-2])
+            if not page:
+                return self.say(404, {"error": {"message": "No such checkout.session"}})
             if page["status"] != "open":
                 return self.say(400, {"error": {"message": "Only open sessions can be expired"}})
             page["status"] = "expired"
@@ -74,6 +76,8 @@ def record(self, res_id, *args, **kwargs):
 
 
 type(env["mail.template"]).send_mail = record
+mail_on, last_mail = type(env["res.users"])._kol_mail_on, env["mail.mail"].sudo().search([], order="id desc", limit=1).id or 0
+type(env["res.users"])._kol_mail_on = lambda self: True  # as if email were connected. What was written is thrown away in done()
 
 
 def mails(name="", of=None):
@@ -167,7 +171,8 @@ def level(campaign):
 
 def done():
     """Everything as it was, and what went wrong."""
-    type(env["mail.template"]).send_mail = send_mail
+    type(env["mail.template"]).send_mail, type(env["res.users"])._kol_mail_on = send_mail, mail_on
+    env["mail.mail"].sudo().search([("id", ">", last_mail), ("state", "=", "outgoing")]).write({"state": "cancel"})
     for key, value in before.items():
         params.set_param(f"ittify_kol.{key}", value or "")
     fit.unlink()  # or the sign-up page would offer it

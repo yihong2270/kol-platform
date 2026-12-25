@@ -124,6 +124,17 @@ class ResPartnerRoster(models.Model):
         notes.post(self, _("Portal invite link created by %s.", self.env.user.name))
         return True
 
+    def _kol_first_link(self):
+        """The link to choose a first password, made anew each time it's shown or sent: one that was kept is too old by the next offer.
+        Nothing for somebody who has signed in before."""
+        self.ensure_one()
+        partner = self.sudo()
+        if partner.kol_portal_state != "invited":
+            return ""
+        if partner.signup_type != "signup":
+            partner.signup_prepare()
+        return partner._get_signup_url_for_action(url="/my/kol")[partner.id]
+
 
 class KolProspectWizard(models.TransientModel):
     """Paste profile links found anywhere (ZXKOL, a hashtag search, a client's wish list) to add them as prospects."""

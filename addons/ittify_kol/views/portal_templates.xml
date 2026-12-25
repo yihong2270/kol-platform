@@ -110,7 +110,7 @@
         <t t-call="ittify_kol.portal_shell">
             <t t-set="page_title">Home</t>
             <t t-set="first" t-value="todos[0] if todos else None"/>
-            <h1 class="kp-hello">Hi <t t-out="(partner.name or '').split(' ')[0]"/>.</h1>
+            <h1 class="kp-hello">Hi <t t-out="partner._first()"/>.</h1>
             <p class="kp-lede" t-if="todos and partner.kol_application == 'new' and not open_jobs">We're checking your accounts. Do this in the meantime.</p>
             <p class="kp-lede" t-elif="len(todos) == 1">One thing needs you.</p>
             <p class="kp-lede" t-elif="todos"><t t-out="len(todos)"/> things need you.</p>
@@ -281,7 +281,7 @@
                     <p class="kx-terms">Your yes makes it an agreement, with the <a href="/creator/terms" target="_blank">terms for creators</a>.</p></form>
             </section>
 
-            <section t-foreach="jobs.filtered(lambda b: b.move_ok == 'ask' and b.stage_id.move_to)" t-as="job" class="kp-next is-soon"><t t-set="s" t-value="job.stage_id"/>
+            <section t-foreach="jobs.filtered(lambda b: b.move_ok == 'ask' and b.stage_id.move_to)" t-as="job" t-attf-id="m#{job.id}" class="kp-next is-soon"><t t-set="s" t-value="job.stage_id"/>
                 <p class="kp-next-where" t-out="s.name"/><h2>Can you post on other days?</h2>
                 <p class="kp-next-due"><t t-out="who"/> would like <t t-out="day(s.move_to)"/><t t-if="s.end_date != s.start_date"> to <t t-out="day(s.move_to + (s.end_date - s.start_date))"/></t> instead of <t t-out="day(s.start_date)"/><t t-if="s.end_date != s.start_date"> to <t t-out="day(s.end_date)"/></t>. Your fee stays the same.</p>
                 <p class="kp-next-note">If you can't, nothing changes. Answer by <t t-out="day(s.move_by)"/>.</p>
@@ -460,7 +460,7 @@
                         </h3><span t-if="settled" t-attf-class="kp-chip#{' is-ok' if settled[:1].state == 'approved' else ''}"><t t-if="settled[:1].state == 'approved'">Approved</t><t t-elif="settled[:1].state == 'review'">With our team</t><t t-else="">Checking</t></span></summary>
                         <ul t-if="subs" class="kp-subs">
                             <li t-foreach="subs" t-as="sub">
-                                <span><t t-out="len(sub.attachment_ids)"/> <t t-if="len(sub.attachment_ids) == 1">file</t><t t-else="">files</t>, sent <t t-out="day(sub.create_date.date(), 'd MMM')"/></span>
+                                <span><t t-out="len(sub.attachment_ids)"/> <t t-if="len(sub.attachment_ids) == 1">file</t><t t-else="">files</t>, sent <t t-out="day(sub.create_date, 'd MMM')"/></span>
                                 <span t-if="sub.state == 'new'" class="kp-chip">Checking</span>
                                 <span t-elif="sub.state == 'review'" class="kp-chip">With our team</span>
                                 <span t-elif="sub.state == 'approved'" class="kp-chip is-ok">Approved</span>
@@ -509,11 +509,11 @@
             <p t-else="">
                 <t t-out="money(job.agreed_fee)"/>, paid within <t t-out="campaign.payment_term_days"/> days of the campaign ending, once your insights are approved.
             </p>
-            <t t-if="job.is_own"/>
+            <t t-if="job.is_own or job.state == 'paid'"/>
             <p t-elif="partner.kol_details_received and bank" class="kp-hint">
                 Paying to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>. <a href="/my/kol/me#payment">Change</a>
             </p>
-            <p t-elif="job.state != 'paid'">
+            <p t-else="">
                 <a class="kp-btn kp-btn-quiet" href="/my/kol/me#payment">Add payment details</a>
             </p>
         </li>
@@ -591,7 +591,7 @@
             <section t-if="pending" class="kp-block">
                 <h2 class="kp-h">On the way</h2>
                 <div class="kp-rows">
-                    <a t-foreach="pending" t-as="booking" class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}#payment">
+                    <a t-foreach="pending" t-as="booking" class="kp-row" t-attf-href="/my/kol/booking/#{booking.id}##{'s%s' % booking.id if booking.stage_id else 'payment'}">
                         <span class="kp-row-main">
                             <strong t-out="booking._job_name()"/>
                             <small t-if="booking.payment_due_date and (booking.stage_id or booking.state in ('insights_ok', 'billed'))">On <t t-out="day(booking._paid_on())"/></small>

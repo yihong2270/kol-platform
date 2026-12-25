@@ -6,7 +6,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 from odoo.tools import format_date
 
-from ..services import config, dates
+from ..services import config, dates, words
 
 BOOKED_STATES = ("approved", "running", "insights", "reporting", "done")
 
@@ -23,7 +23,7 @@ class KolDashboard(models.AbstractModel):
             raise AccessError(_("The KOL dashboard is for campaign staff."))
         today = fields.Date.context_today(self)
         return {
-            "user": self.env.user.name.split(" ")[0],
+            "user": words.first_name(self.env.user.name),
             "today": format_date(self.env, today, date_format="EEEE d MMMM"),
             "is_manager": self.env.user.has_group("ittify_kol.group_kol_manager"),
             "needs": self._needs(),

@@ -101,7 +101,7 @@ GUIDE = [
           topic("refund", "refund", "Cancel, and money back", "Until the first creator says yes you can stop, and everything comes back.",
                 table=(("To stop a campaign", (("You haven't paid", "[[Delete this plan]], at the bottom of its page"), ("You've paid, and nobody has said yes", "[[Cancel the campaign and get my money back]], at the same place"),
                                                ("Somebody has said yes", "Write to us. Jobs that haven't been posted can still be stopped"))),
-                       ("What comes back by itself", (("A creator says no, and nobody else fits", "Their price"), ("Somebody doesn't post", "Their price, three days after the last day to post"), ("You take a stage out before it starts", "The price of that stage"),
+                       ("What comes back by itself", (("A creator says no, and nobody else fits", "Their price, once everyone has answered"), ("Somebody doesn't post", "Their price, three days after the last day to post"), ("You take a stage out before it starts", "The price of that stage"),
                                                       ("Views fall short, and you pay by views", "The missing share, up to 40% of the price"), ("A post can't be run as an ad", "What the ad added to the price"), ("A problem is decided for you", "The part we decide")))),
                 notes=("It goes to the card or bank you paid with. Banks can take a few working days.",))),
     group("Your own creators",

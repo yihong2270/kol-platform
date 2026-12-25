@@ -208,15 +208,16 @@ class KolCase(models.Model):
         mine, name, brand = jobs[:1]._mine(), self.partner_id.name, campaign._house()
         found = [(a.signed_at, name if a.partner_id == self.partner_id else brand, _("Agreement %(number)s: %(title)s", number=a.name, title=a.title or ""), f"/app/agreement/{a.id}") for a in mine.agreement_ids]
         for booking in mine:
-            what = booking.stage_id.name or booking.deliverables or ""
+            what = booking.stage_id.name if len(mine) > 1 else ""  # with a single stage there's nothing to tell apart
             for draft in booking.draft_ids:
-                found.append((draft.create_date, name, _("Draft for %s", what) + (f": {draft.words[:200]}" if draft.words else ""), f"/app/draft/{draft.id}/0" if draft.file_ids else draft.link or ""))
+                found.append((draft.create_date, name, (_("Draft for %s", what) if what else _("Draft")) + (f": {draft.words[:200]}" if draft.words else ""), f"/app/draft/{draft.id}/0" if draft.file_ids else draft.link or ""))
                 if draft.answered_on:
                     found.append((draft.answered_on, brand, {"yes": _("Said yes to the draft"), "silent": _("Didn't answer the draft, so it counted as yes")}.get(draft.state) or _("Asked for a change: %s", draft.said or ""), ""))
             if booking.handed_on:
                 found.append((fields.Datetime.to_datetime(booking.handed_on), brand, _("Has the video"), ""))
             for post in booking.post_ids:
-                found.append((post.create_date, name, _("Post for %(what)s, %(views)s views and %(likes)s likes so far", what=what, views=f"{post.views:,}", likes=f"{post.likes:,}"), post.url))
+                seen = {"views": f"{post.views:,}", "likes": f"{post.likes:,}"}
+                found.append((post.create_date, name, _("Post for %(what)s, %(views)s views and %(likes)s likes so far", what=what, **seen) if what else _("Post, %(views)s views and %(likes)s likes so far", **seen), post.url))
                 if post.gone_on:
                     found.append((fields.Datetime.to_datetime(post.gone_on), "InstaKOL", _("The post wasn't up any more"), post.url))
             for sent in booking.submission_ids:

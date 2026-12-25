@@ -61,7 +61,7 @@ body.ka { padding: 0; min-height: 100vh; min-height: 100dvh; display: grid; grid
     .text-muted { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; label { margin: 0; font-weight: 400; } input { width: 20px; height: 20px; accent-color: $ink; } }
     .alert { padding: 13px 18px; border-radius: 10px; margin-bottom: 16px; font-weight: 600; } .alert-danger { background: $bad-bg; color: $bad; } .alert-success { background: $ok-bg; color: $ok; }
     .field-login label, .field-name label, .kp-check { justify-content: flex-start; }
-    .kp-form { gap: 18px; margin-top: 0; } .kp-field label { margin: 0; } .kp-check { font-weight: 400; margin: 0; a { font-size: inherit; color: $ink; } }
+    .kp-form { gap: 18px; margin-top: 0; } .kp-field label { margin: 0; } .kp-check { align-items: flex-start; font-weight: 400; margin: 0; a { font-size: inherit; color: $ink; } }
 }
 .ka .ka-hint { color: $muted; margin-bottom: 18px; b { color: $ink; overflow-wrap: anywhere; } }
 // Odoo asks for the name again when someone sets a password. It is read-only there, so it only gets in the way.

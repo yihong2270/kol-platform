@@ -274,7 +274,7 @@ class KolCampaignDeals(models.Model):
         """At most one email a day to each creator, only with deals that fit, and only to those who want them."""
         new = self.sudo().search(self._deals_domain() + [("deal_mailed", "=", False)])
         template = self.env.ref("ittify_kol.mail_template_kol_deals", raise_if_not_found=False)
-        if not new or not template:
+        if not new or not template or not self.env["res.users"]._kol_mail_on():
             return
         cap, now = config.get_int(self.env, "deal_mail_cap", 200), fields.Datetime.now()
         creators = self.env["res.partner"].sudo().search([

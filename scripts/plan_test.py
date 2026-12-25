@@ -110,10 +110,23 @@ for product, text, want in (
         ("Takaful plan", "Medical takaful from RM 80 a month for young families. Sign up online.", "Finance"),
         ("Tayar EV", "Tayar senyap untuk kereta elektrik.", "Automotive"),
         ("Hotel di Langkawi", "Sea view rooms and free breakfast, for couples on a short holiday.", "Travel"),
-        ("Robot vacuum X2", "Mops and empties itself. For condo owners with a cat.", "Home and living")):
+        ("Robot vacuum X2", "Mops and empties itself. For condo owners with a cat.", "Home and living"),
+        ("Fruit Jelly", "Low sugar fruit jelly in four flavours for young families and students. Halal, RM 5.90 at supermarkets.", "Food"),
+        ("Tinted lip balm", "With SPF 15, for women 18 to 30. Halal, RM 25.", "Beauty"),
+        ("Aloe Cooling Gel", "A cooling aloe gel for skin after a day in the sun, for people who are outdoors a lot.", "Beauty"),
+        ("Power bank 20,000 mAh", "Charges a phone four times. For students and travellers.", "Tech"),
+        ("Coconut ice cream", "Dairy free, made in Melaka, in tubs and cones.", "Food"),
+        ("Night cream 50ml", "For dry skin, unscented.", "Beauty"),
+        ("Air fryer 5L", "Crispy without oil, easy to clean. For small families.", "Home and living"),
+        ("Kerepek pisang", "Rangup dan tak manis sangat, tiga perisa.", "Food"),
+        ("果冻", "低糖，四种口味，适合学生和小家庭。", "Food"),
+        ("Petroleum jelly", "For dry lips and heels.", "Beauty"),
+        ("Cashback credit card", "5% back on petrol and groceries, free for life.", "Finance"),
+        ("Kids' stroller", "Folds with one hand and fits in an overhead locker.", "Parenting")):
     got = words.niches(product, text, every)
     check(f"{product}: {', '.join(got) or 'nothing'}", got[:1] == [want], got)
 check("a brief that says nothing gets no niche", words.niches("Item 7", "Please make a nice video about it for our followers.", every) == [])
+check("a fruit jelly gets fruit, not a parcel", words.picture("Teduh Fruit Jelly") == 8 and words.picture("Item 7") == 4)
 check("only niches the team uses", words.niches("Glow Serum", "A serum for dull skin", ["Food"]) == [])
 
 print("What a creator has to know, and what they don't read yet")
@@ -129,5 +142,8 @@ for text, names, product, gone, kept in (
     check(f"without its names: {seen}", kept in seen and not any(g in seen for g in gone), seen)
 seen = words.nameless("Lumi's founder loves it. Your skin will glow, says LUMI", ["Skin Group Sdn Bhd"], "Night cream", ["@lumi.my", "@glow_official"])
 check(f"somebody who tags @lumi.my is Lumi: {seen}", "umi" not in seen and "LUMI" not in seen and "Your skin will glow" in seen, seen)
+for name, called in (("Lim Mei Yi", "Mei Yi"), ("Chin Yi Hong", "Yi Hong"), ("Siti Nabila Yusof", "Siti Nabila"), ("Muhammad Hafiz bin Osman", "Muhammad Hafiz"), ("Aina Rosli", "Aina"), ("Chloe Tan", "Chloe"), ("Tan Wei", "Wei"), ("Lee Tan", "Lee"), ("Ng Yee", "Yee"),
+                     ("Jasmine Lee Siew Ling", "Jasmine"), ("S. Kumar", "Kumar"), ("Kavitha Nair", "Kavitha"), ("Dr. Lynn Skin", "Dr. Lynn"), ("dapurkaksu", "dapurkaksu"), ("Mei | Beauty KL", "Mei"), ("陈美玲", "陈美玲"), ("", ""), (None, "")):
+    check(f"{name} is called {called}", words.first_name(name) == called, words.first_name(name))
 print("\nAll good" if not bad else f"\n{len(bad)} went wrong: {bad}")
 raise SystemExit(bool(bad))

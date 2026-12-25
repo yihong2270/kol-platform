@@ -13,9 +13,10 @@ from odoo.http import request
 from ..models.layout import between
 from ..models.life import DELIVERY
 from ..models.reference import day_of
-from ..services import config, sheet_reader
+from ..services import config, sheet_reader, words
 from ..services import links as link_reader
-from ..services.roster_csv import as_date, number
+from ..services.roster_csv import as_date, number, unread
+from . import steps
 from .brand import EMAIL, PLATFORM_NAMES, BrandChannel, _brand, ints
 from .excel import _Book, _filename
 
@@ -181,6 +182,8 @@ class Workspace(BrandChannel):
             request.env["kol.security.event"].sudo()._limit("invitations", 10, 3600, f"brand{_brand().id}")
             ready = links.filtered(lambda l: l.email and l.state != "joined" and (not l.mailed_at or l.mailed_at < fields.Datetime.now() - timedelta(days=2)))[:100]
             sent = ready._mail_invite()
+            if not request.env["res.users"]._kol_mail_on():
+                return self._back(here, error=_("We can't send emails right now. Open a creator to copy their link instead."))
             if not sent:
                 return self._back(here, error=_("None of them has an email we can write to today. Open a creator to copy their link instead."))
             left = len(links) - sent  # no address, written to already, or over today's limit
@@ -221,6 +224,8 @@ class Workspace(BrandChannel):
                     return self._back(here, error=_("You emailed them less than a day ago."))
                 if not link.email:
                     return self._back(here, error=_("Add their email first."))
+                if not request.env["res.users"]._kol_mail_on():
+                    return self._back(here, error=_("We can't send emails right now. Copy their link and send it yourself."))
                 return self._back(here, message=_("Invitation sent to %s.", link.email)) if link._mail_invite() else self._back(here, error=_("That's all the invitations for today. Copy their link and send it yourself."))
             if action == "account":
                 found = next((page for _text, page in link_reader.profiles([post.get("link") or ""])), None)
@@ -236,7 +241,7 @@ class Workspace(BrandChannel):
         bookings = request.env["kol.booking"].sudo().search([("partner_id", "=", link.partner_id.id), ("is_own", "=", True),
                                                              ("campaign_id.client_id.commercial_partner_id", "=", _brand().id)], order="id desc")
         url = link._invite_url()
-        text = _("Hi %(name)s, %(brand)s would like to work with you. Join us on InstaKOL here: %(url)s", name=link.name.split(" ")[0], brand=_brand().name, url=url)
+        text = _("Hi %(name)s, %(brand)s would like to work with you. Join us on InstaKOL here: %(url)s", name=words.first_name(link.name), brand=_brand().name, url=url)
         return self._render("ittify_kol.brand_creator", {
             "link": link, "stories": [a._story() for a in accounts], "bookings": [{"b": pack._next_job(), "fee": sum(b.agreed_fee or b.proposed_rate for b in pack)} for pack in bookings._packs()], "invite": url, "wa": whatsapp(link.phone, text), "link_states": LINK_STATES,
             "booking_label": self._own_label})
@@ -265,12 +270,12 @@ class Workspace(BrandChannel):
             if len((post.get("description") or "").strip()) < 20:
                 errors.append(_("Write a short brief. Your creators read it before they say yes."))
             if not start or not end or end < start:
-                errors.append(_("Choose a first and last post date."))
+                errors.append(steps.on(1, _("Choose a first and last post date.")))
             elif end < today:
-                errors.append(_("The last post date has passed."))
+                errors.append(steps.on(1, _("The last post date has passed.")))
             links = everyone.filtered(lambda l: l.id in picked)
             if not links:
-                errors.append(_("Tick at least one creator."))
+                errors.append(steps.on(2, _("Tick at least one creator.")))
             house = self._for_house(post, errors)
             if not errors:
                 request.env["kol.security.event"].sudo()._limit("new campaigns", 40, 86400, f"brand{brand.id}")
@@ -294,7 +299,7 @@ class Workspace(BrandChannel):
                 job = jobs.filtered(lambda b, p=link.partner_id: b.partner_id == p)[:1]
                 post[f"fee_{link.id}"] = f"{job.client_price / (1 if once else job.stage_id.qty or 1):,.0f}"
         return self._render("ittify_kol.brand_own_new", {
-            "errors": errors, "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today),
+            "errors": errors, "st_at": steps.first(errors), "form": post, "deliveries": DELIVERY, "everyone": everyone, "picked": picked, "link_states": LINK_STATES, "today": fields.Date.to_string(today),
             **self._house_choices(), "shapes": self._shape_cards(own=True), "drawn": self._drawn(post) if self._drawn(post) not in ("live", "clip") else "launch", **self._deal_choices(own=True)})
 
     def _own_like(self, post):
@@ -373,8 +378,10 @@ class Workspace(BrandChannel):
         here = f"/brand/c/{campaign.id}"
         verb, _sep, target = action.partition(":")
         booking = campaign.booking_ids.filtered(lambda b: str(b.id) == target)
-        self._own_fees(campaign, post)
         try:
+            if unread(post, "fee_"):
+                raise UserError(_('"%s" doesn\'t work here. Type a number, like 1,200.', unread(post, "fee_")))
+            self._own_fees(campaign, post)
             if verb == "add":
                 links = self._mine(ints(request.httprequest.form.getlist("pick")))
                 if not links:

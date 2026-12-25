@@ -16,12 +16,15 @@
             <img class="ko-nine" t-attf-src="/ittify_kol/static/img/art/#{oops_nine or 'nine-oops'}.svg?v=#{static_v}" alt="" width="312" height="362"/>
             <h1 t-out="oops_title"/>
             <p t-out="oops_text"/>
-            <a class="kp-btn" href="/">Back to InstaKOL</a>
+            <t t-call="ittify_kol.oops_back"/>
             <pre t-if="debug and (traceback or error_message)" t-out="traceback or error_message"/>
         </main>
     </body>
 </html>
     </template>
+
+    <!-- On its own, because words inside a page's outer frame aren't picked up for translation. -->
+    <template id="oops_back" name="Error page: the way out"><a class="kp-btn" href="/">Back to InstaKOL</a></template>
 
     <template id="oops_404" inherit_id="http_routing.404" name="InstaKOL error 404">
         <xpath expr="//t[@t-call='web.frontend_layout']" position="replace">

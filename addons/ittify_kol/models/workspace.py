@@ -201,6 +201,8 @@ class KolBrandCreator(models.Model):
 
     def _mail_invite(self):
         """Email the invitation to everyone here who has an address. Returns how many went out."""
+        if not self.env["res.users"]._kol_mail_on():
+            return 0
         template = self.env.ref("ittify_kol.mail_template_kol_brand_invite", raise_if_not_found=False)
         sent = 0
         today = {}

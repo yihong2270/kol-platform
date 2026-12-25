@@ -4,6 +4,7 @@ from datetime import timedelta
 from odoo import _, api, fields, models
 
 from ..services import platforms
+from .reference import day_of
 
 PER_POST = ("views", "likes", "comments", "shares", "saves")
 
@@ -72,10 +73,10 @@ class KolAccountTracking(models.Model):
         self.ensure_one()
         snapshots = self.env["kol.metric.snapshot"].search(
             [("account_id", "=", self.id), ("followers", ">", 0)], order="captured_at desc", limit=points).sorted("captured_at")
-        posts = self.env["kol.content"].search([("account_id", "=", self.id)], limit=15)
+        days = {day_of(s.captured_at): s.followers for s in snapshots}  # one point a day: the last time it was read
+        seen, posts = list(days.values()), self.env["kol.content"].search([("account_id", "=", self.id)], limit=15)
         return {
-            "account": self, "trend": line([s.followers for s in snapshots], 640, 96),
-            "from": snapshots[:1].captured_at, "low": min(snapshots.mapped("followers") or [0]), "high": max(snapshots.mapped("followers") or [0]),
+            "account": self, "trend": line(seen, 640, 96), "from": snapshots[:1].captured_at, "first": seen[0] if seen else 0, "last": seen[-1] if seen else 0,
             "posts": posts, "top": max(posts.mapped("views") + posts.mapped("likes") or [1]) or 1,
         }
 

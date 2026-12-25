@@ -280,6 +280,11 @@ solo.with_user(solo.user_ids).with_context(active_test=True)._ask_to_leave()  # 
 env.invalidate_all()
 check("a company that never bought leaves nothing", not small_co.active and small_co.name == "Closed account" and not idea.exists() and not kept.exists() and not followed.exists(), (small_co.name, idea.exists(), followed.exists()))
 
+print("Nothing of Odoo's own goes out")
+env["kol.setup"]._setup_quiet()
+loud = [name for name in ("digest.ir_cron_digest_scheduler_action", "auth_signup.ir_cron_auth_signup_send_pending_user_reminder", "mail.ir_cron_module_update_notification", "partner_autocomplete.ir_cron_partner_autocomplete") if env.ref(name).active]
+check("its reports to the team and to its makers are off", not loud and not env["digest.digest"].search([("state", "=", "activated")]) and not params.get_param("digest.default_digest_emails"), loud)
+
 print("Numbers")
 n = env["kol.dashboard"].with_user(env.ref("base.user_admin"))._numbers(today.year)
 check("a year adds up", abs(sum(m["sales"] - m["fees"] - m["margin"] for m in n["months"])) < 1 and n["total"]["campaigns"] > 5 and n["creators"] and n["brands"] and n["platforms"], n["total"])

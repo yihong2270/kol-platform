@@ -16,12 +16,12 @@ HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "addons", 
 package = types.ModuleType("services")
 package.__path__ = [HERE]
 sys.modules["services"] = package
-for name in ("words", "pasted"):
+for name in ("words", "pasted", "links", "roster_csv"):
     spec = importlib.util.spec_from_file_location(f"services.{name}", os.path.join(HERE, f"{name}.py"))
     sys.modules[f"services.{name}"] = module = importlib.util.module_from_spec(spec)
     setattr(package, name, module)
     spec.loader.exec_module(module)
-words, pasted = sys.modules["services.words"], sys.modules["services.pasted"]
+words, pasted, amounts = (sys.modules[f"services.{name}"] for name in ("words", "pasted", "roster_csv"))
 TODAY, bad = date(2026, 12, 24), []
 
 
@@ -158,6 +158,12 @@ check("one the brand wants in every post stays", not words.contact("add 012-3456
       words.no_contact("add 012-3456789, or 019-8765432", "order at 012 345 6789"))
 for text in ("tag @lumi.my", "tag @lumi.my, @zelora.my and #ad", "We are @ home. Then we go", "RM 12,000", "18-01-2027 at 10:30", "50450 Kuala Lumpur", "1,000,000 views"):
     check(f"{text} isn't", not words.contact(text), words.contact(text))
+
+print("Numbers the way people type them")
+for text, meant in (("RM 1,500", 1500), ("rm1500.50", 1500.5), ("1 200", 1200), ("RM 1\u00a0200.50", 1200.5), ("12.5k", 12500), ("1.2M", 1_200_000), ("1.2万", 12000), ("3.4w", 34000), ("15 ribu", 15000), ("2 juta", 2_000_000), ("800 ringgit", 800), ("800令吉", 800),
+                    ("10k+", 10000), ("4.2%", 4.2), ("0", 0), ("-5", -5), ("", None), ("abc", None), ("2,45O", None), ("800-1000", None), ("nan", None), ("inf", None), ("9" * 400, None)):
+    check(f"{text[:20]!r} is {meant}", amounts.typed(text) == meant and amounts.number(text) == (meant or 0), amounts.typed(text))
+check("a form hears which one it couldn't read", amounts.unread({"fee_1": "1,200", "fee_2": " 12OO ", "note": "abc"}, "fee_") == "12OO" and not amounts.unread({"fee_1": "", "fee_2": "0", "note": "abc"}, "fee_") and amounts.unread({"fee_1": "-5"}, "fee_"))
 
 print("\nAll good." if not bad else f"\n{len(bad)} failed: " + "; ".join(bad))
 sys.exit(bool(bad))

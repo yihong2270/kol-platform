@@ -90,11 +90,11 @@
                 <p data-w="dark">Too dark. Go where there's more light</p><p data-w="blur">Not sharp yet. Move back a little</p><p data-w="tap">Or press the button</p>
                 <p data-w="loading">One moment</p><p data-w="straight">Look straight ahead</p><p data-w="up">Look up</p><p data-w="down">Look down</p><p data-w="left">Look left</p><p data-w="right">Look right</p><p data-w="again">Straight ahead again</p>
                 <p data-w="circle">Put your face in the circle</p><p data-w="close">Come closer</p><p data-w="far">A little further away</p><p data-w="light">More light on your face</p><p data-w="alone">Only you in the picture</p><p data-w="eyes">Eyes open</p>
-                <p data-w="head">Move your head, not only your eyes</p><p data-w="more">A little more</p><p data-w="seen">We saw you</p>
+                <p data-w="head">Move your head, not only your eyes</p><p data-w="more">A little more</p><p data-w="toofar">Too far. Come back a little</p><p data-w="other">The other way</p><p data-w="seen">We saw you</p>
                 <p data-w="reading">Reading your card</p><p data-w="sending">Sending</p>
                 <p data-w="refused">The camera is off for this page. Switch it on in your browser's settings, or send photos instead.</p><p data-w="nocamera">We can't find a camera here. Send photos instead, or open this page on your phone.</p>
                 <p data-w="inside">This app doesn't give us the camera. Open this page in Chrome or Safari, or send photos instead.</p>
-                <p data-w="offline">No connection. Trying again.</p>
+                <p data-w="offline">No connection. Trying again.</p><p data-w="lost">No connection. Once it's back, open the camera and go on.</p>
             </div>
         </section>
     </template>

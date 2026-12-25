@@ -7,7 +7,7 @@
         <meta charset="utf-8"/>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
         <meta name="theme-color" content="#C8F250"/>
-        <title>Sign in | InstaKOL</title>
+        <title><t t-if="request.httprequest.path.endswith(('/reset_password', '/signup'))">Choose a password</t><t t-else="">Sign in</t> | InstaKOL</title>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
@@ -44,6 +44,16 @@
         <xpath expr="//button[@type='submit'][hasclass('btn-primary')]" position="replace"><button type="submit" class="btn btn-primary">Sign in</button></xpath>
         <xpath expr="//a[@t-if='signup_enabled']" position="replace"/>
         <xpath expr="//a[@t-if='reset_password_enabled']" position="replace"><a t-if="reset_password_enabled" t-attf-href="/web/reset_password?{{ keep_query() }}">Forgot password?</a></xpath>
+    </template>
+
+    <!-- Whoever chooses a password already has an email here, so the cursor goes where something is to be typed. -->
+    <template id="fields_instakol" inherit_id="auth_signup.fields" name="InstaKOL password fields">
+        <xpath expr="//label[@for='login']" position="replace"><label for="login">Email</label></xpath>
+        <xpath expr="//input[@name='login']" position="attributes"><attribute name="autofocus"/><attribute name="t-att-autofocus">None if only_passwords else 'autofocus'</attribute><attribute name="autocomplete">username</attribute></xpath>
+        <xpath expr="//label[@for='password']" position="replace"><label for="password">New password</label></xpath>
+        <xpath expr="//input[@name='password']" position="attributes"><attribute name="autocomplete">new-password</attribute></xpath>
+        <xpath expr="//label[@for='confirm_password']" position="replace"><label for="confirm_password">The same again</label></xpath>
+        <xpath expr="//input[@name='confirm_password']" position="attributes"><attribute name="autocomplete">new-password</attribute></xpath>
     </template>
 
     <template id="reset_instakol" inherit_id="auth_signup.reset_password" name="InstaKOL reset password">

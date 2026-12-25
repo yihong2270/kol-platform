@@ -672,7 +672,7 @@ class KolMcp(models.AbstractModel):
         return {"creator_id": k.id, "name": k.name, "on_roster": k.kol_stage != "prospect", "city": k.kol_location or None, "niches": k.kol_niche_ids.mapped("name"), "languages": k.kol_language_ids.mapped("name"),
                 "rates": [{"platform": r.platform, "format": r.content_format, "price_rm": r.price} for r in k.kol_rate_ids], "accounts": [{**self._account(a), "latest_posts": self._posts_of(a)} for a in k.kol_account_ids],
                 "campaigns": [{"campaign": b._job_name(), "status": b.state, "views": b.total_views} for b in k.kol_booking_ids[:20]], "page": self._url(f"/app/k/{k.id}"),
-                **({"ways_to_reach_them": [{"how": w["how"], "to": w["value"], "found": w["where"]} for w in k._ways()], "what_to_write": k._reach_words(), "already_written": [f"{a.how}, {self._day(a.sent_at.date())}, {a.state}" for a in k.kol_approach_ids]} if k._may_write() else {})}
+                **({"ways_to_reach_them": [{"how": w["how"], "to": w["value"], "found": w["where"]} for w in k._ways()], "what_to_write": k._reach_words(), "already_written": [f"{a.how}, {self._day(day_of(a.sent_at))}, {a.state}" for a in k.kol_approach_ids]} if k._may_write() else {})}
 
     def _team_find_new_talent(self, platform, words, minimum_followers=0):
         self.env["kol.security.event"].sudo()._limit("talent searches", 120, 3600, f"user{self.env.uid}")

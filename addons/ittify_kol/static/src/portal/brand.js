@@ -3,6 +3,25 @@
     "use strict";
     const NAMES = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", xhs: "XiaoHongShu" };
 
+    // The small line under a fold says what is chosen inside it. Each field brings its own words (`data-line`, and `data-line-off` for a box without a tick).
+    const folds = [...document.querySelectorAll("details.kb-fold")].map((fold) => [fold, fold.querySelector("summary small"), [...fold.querySelectorAll("[data-line]:not(option)")]]).filter(([, small, fields]) => small && fields.length);
+    if (folds.length) {
+        const there = (field, fold) => { for (let e = field; e !== fold; e = e.parentElement) { if (getComputedStyle(e).display === "none") { return false; } } return true; };
+        const says = (field) => {
+            if (field.type === "radio" || field.type === "checkbox") { return field.checked ? field.dataset.line : field.dataset.lineOff; }
+            if (field.tagName === "SELECT") { const one = field.selectedOptions[0]; return !one ? "" : "line" in one.dataset ? one.dataset.line : one.text.charAt(0).toLowerCase() + one.text.slice(1); }
+            if (field.type === "number") { const n = Number(field.value || field.placeholder); return n ? field.dataset.line.replace("% days", n === 1 ? "1 day" : `${n} days`) : ""; }
+            return field.value.trim() ? field.dataset.line : "";
+        };
+        const write = () => folds.forEach(([fold, small, fields]) => {
+            const line = fields.filter((field) => there(field, fold)).map(says).filter(Boolean).join(", ") || small.dataset.none || "";
+            if (line) { small.textContent = line.charAt(0).toUpperCase() + line.slice(1); }
+        });
+        ["input", "change"].forEach((what) => document.addEventListener(what, write));
+        window.addEventListener("pageshow", write);  // the browser may put old answers back
+        write();
+    }
+
     // A brand that picks its creators itself: what the ticked ones cost together, next to the budget.
     document.querySelectorAll("[data-kb-sum]").forEach((form) => {
         const out = form.querySelector("[data-kb-count]"), over = form.querySelector("[data-kb-over]"), budget = Number(form.dataset.budget || 0);
@@ -211,7 +230,7 @@
         const back = form.querySelector(".st-back");
         if (back) { back.addEventListener("click", () => go(now - 1)); }
         addEventListener("popstate", (ev) => { if (ev.state && Number.isInteger(ev.state.st)) { show(Math.min(ev.state.st, last), true); } });
-        const from = history.state && Number.isInteger(history.state.st) ? Math.min(history.state.st, last) : 0;
+        const from = Math.min(form.dataset.stAt ? Number(form.dataset.stAt) : history.state && Number.isInteger(history.state.st) ? history.state.st : 0, last);  // `stAt`: something was wrong there
         history.replaceState({ st: from }, "");
         form.classList.add("is-stepping");
         show(from);

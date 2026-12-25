@@ -59,8 +59,9 @@
 
     <template id="door_forgot" name="Doors: forgot password">
         <t t-call="ittify_kol.door_shell">
-            <t t-set="page_title">Forgot password</t><t t-set="side_title">Forgot your password?</t>
+            <t t-if="old"><t t-set="page_title">Choose a password</t><t t-set="side_title">This link doesn't work any more</t></t><t t-else=""><t t-set="page_title">Forgot password</t><t t-set="side_title">Forgot your password?</t></t>
             <a class="kp-back" href="/login">Back to sign in</a>
+            <p t-if="old" class="ka-hint">It was used already, or it's too old.<t t-if="mail"> Type your email for a new one.</t></p>
             <t t-if="not mail">
                 <p class="ka-hint">We can't email a link right now. Write to us from the address you signed up with.</p>
                 <p class="ka-reach"><t t-call="ittify_kol.reach_us"/></p>
@@ -95,10 +96,11 @@
             <t t-elif="state == 'old'"><h2>This link doesn't work any more</h2><p class="ka-hint">It's older than three days, or the address changed since.</p><a class="kp-btn" t-att-href="'/account/email' if me else '/login'"><t t-if="me">Get a new one</t><t t-else="">Sign in</t></a></t>
             <t t-else="">
                 <h2><t t-if="state == 'sent'">Look in your inbox</t><t t-else="">Confirm your email</t></h2>
-                <p class="ka-hint">We sent a link to <b t-out="who"/>. Nothing there? Look in your spam folder.</p>
+                <t t-set="asked" t-value="state == 'sent' or me.kol_email_asked"/>
+                <p t-if="asked" class="ka-hint">We sent a link to <b t-out="who"/>. Nothing there? Look in your spam folder.</p>
                 <form method="post" action="/account/email"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <div class="mb-3"><label for="e-mail">Wrong address, or want it again?</label><input id="e-mail" name="email" type="email" autocapitalize="none" autocomplete="email" required="required" maxlength="120" t-att-value="who"/></div>
-                    <button type="submit" class="btn-primary">Send the link again</button></form>
+                    <div class="mb-3"><label for="e-mail"><t t-if="asked">Wrong address, or want it again?</t><t t-else="">Your email</t></label><input id="e-mail" name="email" type="email" autocapitalize="none" autocomplete="email" required="required" maxlength="120" t-att-value="who"/></div>
+                    <button type="submit" class="btn-primary"><t t-if="asked">Send the link again</t><t t-else="">Email me a link</t></button></form>
                 <p class="ka-hint"><a t-att-href="home">Not now</a></p>
             </t>
         </t>
@@ -106,7 +108,7 @@
 
     <!-- On top of every page until someone has opened the link in their email. -->
     <template id="confirm_bar" name="Doors: please confirm your email">
-        <div t-if="confirm_email" class="kp-mind"><p>Confirm your email to finish signing up. We sent a link to <b t-out="confirm_email"/>.</p><a href="/account/email">Didn't get it?</a></div>
+        <div t-if="confirm_email" class="kp-mind"><t t-if="request.env.user.sudo().kol_email_asked"><p>Confirm your email to finish signing up. We sent a link to <b t-out="confirm_email"/>.</p><a href="/account/email">Didn't get it?</a></t><t t-else=""><p>Confirm your email to finish signing up.</p><a href="/account/email">Email me a link</a></t></div>
     </template>
 
     <template id="human_check" name="Turnstile box"><div t-if="turnstile" class="cf-turnstile" t-att-data-sitekey="turnstile" data-theme="light" data-size="flexible"/></template>
@@ -199,6 +201,6 @@
     </template>
 
     <template id="too_fast" name="InstaKOL: slow down">
-        <t t-call="ittify_kol.oops"><t t-set="oops_title">Slow down a moment</t><t t-set="oops_text">Wait a few minutes, then try again.</t><t t-set="oops_nine" t-value="'nine-loaf'"/></t>
+        <t t-call="ittify_kol.oops"><t t-set="oops_title">Slow down a moment</t><t t-set="oops_text"><t t-if="wait == 'day'">That was a lot for one day. Try again tomorrow.</t><t t-elif="wait == 'hour'">Wait an hour, then try again.</t><t t-else="">Wait a few minutes, then try again.</t></t><t t-set="oops_nine" t-value="'nine-loaf'"/></t>
     </template>
 </odoo>

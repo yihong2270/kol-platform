@@ -7,7 +7,7 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..services import stripe
-from ..services.roster_csv import number
+from ..services.roster_csv import number, unread
 from .brand import BrandChannel
 
 _logger = logging.getLogger(__name__)
@@ -41,6 +41,8 @@ class BrandSales(BrandChannel):
                 told = campaign._save_codes(typed("code"))
                 return request.redirect(f"{here}?message=" + quote(_("Saved. 1 creator has a code now.") if told == 1 else _("Saved. %s creators have their code now.", told) if told else _("Nothing changed.")) + "#sales")
             if action in ("sold", "pay"):
+                if unread(post, "sold_"):
+                    raise UserError(_('"%s" doesn\'t work here. Type a number, like 1,200.', unread(post, "sold_")))
                 campaign._save_sales({key: number(value) for key, value in typed("sold").items()})
                 if action == "sold":
                     return request.redirect(f"{here}?message=" + quote(_("Saved. Your creators see it too.")) + "#sales")

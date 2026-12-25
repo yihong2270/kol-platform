@@ -64,7 +64,7 @@ class Company(BrandChannel):
             if template:
                 template.sudo().with_context(from_name=request.env.user.name, link=partner._get_signup_url_for_action(url="/brand")[partner.id]).send_mail(partner.id, force_send=False)
             log._note("sign_up", f"Invited by {request.env.user.login}", email)
-            return back(_("%s can join from the email we sent, or from the link below.", name))
+            return back(_("%s can join from the email we sent, or from the link below.", name) if Users._kol_mail_on() else _("%s can join from the link below. Send it to them.", name))
         if action.startswith("off:"):
             user = self._people(brand).filtered(lambda u: str(u.id) == action[4:] and u != request.env.user)
             if user:

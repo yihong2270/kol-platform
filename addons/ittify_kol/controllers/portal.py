@@ -14,7 +14,7 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..models.blind import LOOKS
-from ..models.reference import LANGUAGES, TIMEZONE
+from ..models.reference import LANGUAGES, TIMEZONE, day_of
 from ..models.selfserve import ACCEPTED
 from ..services import connect, dates, links, makes, messaging, notes
 from ..services.roster_csv import as_date, ints
@@ -31,6 +31,7 @@ ALLOWED_TYPES = ("image/png", "image/jpeg", "image/webp", "image/heic", "video/m
 IC_PATTERN = re.compile(r"^\d{6}-?\d{2}-?\d{4}$")
 VISIBLE_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed", "paid")
 OPEN_STATES = ("offered", "approved", "posted", "insights_due", "insights_ok", "billed")
+JOINED = ("new", "accepted")  # signed up themselves: what they still have to do is on their page, with a job or without
 MALAYSIAN_BANKS = (
     "Maybank", "CIMB Bank", "Public Bank", "RHB Bank", "Hong Leong Bank", "AmBank", "Bank Islam", "Bank Rakyat",
     "Bank Simpanan Nasional (BSN)", "Bank Muamalat", "Affin Bank", "Alliance Bank", "OCBC Bank", "UOB Bank",
@@ -183,7 +184,7 @@ class KolPortal(CustomerPortal):
             if booking.ship_state == "ask" and booking.state == "approved":
                 add("address", booking, _("Say where to send the product"), _("Add your address"), "product", False, 0, "soon", _("%s needs an address before it can send anything.", who))
             if booking.move_ok == "ask" and stage.move_to:
-                add("move", booking, _("New dates for %s?", stage.name), _("Answer"), here, stage.move_by, 0, "soon", _("%s would like to move it. Your fee stays the same.", who))
+                add("move", booking, _("New dates for %s?", stage.name), _("Answer"), f"m{booking.id}", stage.move_by, 0, "soon", _("%s would like to move it. Your fee stays the same.", who))
             if booking.state == "insights_due":
                 rejected = booking.submission_ids.filtered(lambda s: s.state == "rejected")
                 waiting = booking.post_ids.filtered(lambda p: p._waits_for_creator()) if stage else booking.post_ids.filtered(
@@ -222,7 +223,7 @@ class KolPortal(CustomerPortal):
                 "title": _("Show that your accounts are yours"), "cta": _("Verify my accounts"),
                 "due": False, "days": 98, "urgency": "normal", "note": _("It takes a minute, and brands see a verified mark."),
             })
-        if (bookings.filtered(lambda b: not b.is_own) or partner.kol_application == "new") and not partner.kol_details_received:
+        if (bookings.filtered(lambda b: not b.is_own) or partner.kol_application in JOINED) and not partner.kol_details_received:
             todos.append({
                 "kind": "details", "booking": False, "url": "/my/kol/me#payment",
                 "title": _("Add your payment details"), "cta": _("Add payment details"),
@@ -236,7 +237,7 @@ class KolPortal(CustomerPortal):
     def _who_todo(partner, bookings):
         """Showing who they are, when something waits for it. A company's own creators are its own business."""
         jobs = bookings.filtered(lambda b: not b.is_own)
-        if not (jobs or partner.kol_application == "new") or not partner._identity_needed("pay"):
+        if not (jobs or partner.kol_application in JOINED) or not partner._identity_needed("pay"):
             return []
         check, first = partner._identity(), partner._identity_when() == "yes"
         if check.state in ("checking", "review"):
@@ -310,9 +311,9 @@ class KolPortal(CustomerPortal):
         return self._kol_render("ittify_kol.portal_money", "money", {
             "partner": partner, "direct": direct,
             "pending": (bookings - paid).sorted(lambda b: b.payment_due_date or fields.Date.today()),
-            "paid": paid.sorted(lambda b: b.paid_on or b.write_date.date(), reverse=True),
+            "paid": paid.sorted(lambda b: b.paid_on or day_of(b.write_date), reverse=True),
             "on_the_way": sum((bookings - paid).mapped("agreed_fee")),
-            "paid_year": sum(b.agreed_fee for b in paid if (b.paid_on or b.write_date.date()).year == year),
+            "paid_year": sum(b.agreed_fee for b in paid if (b.paid_on or day_of(b.write_date)).year == year),
             "paid_total": sum(paid.mapped("agreed_fee")),
             "year": year,
             "bank": partner.bank_ids[:1],

@@ -4,6 +4,7 @@ from odoo import _, api, fields, models
 from odoo.exceptions import AccessError
 
 from ..services import ai, config, notes
+from .reference import day_of
 
 SIZES = {"nano": (0, 10_000), "micro": (10_000, 100_000), "mid": (100_000, 500_000), "macro": (500_000, 10 ** 12)}
 ACTIVE_BOOKING = ("approved", "posted", "insights_due", "insights_ok", "billed", "paid")
@@ -171,16 +172,16 @@ class KolExplore(models.AbstractModel):
                 "state": states.get(pack._next_job().state), "fee": self._money(sum(b.agreed_fee or b.proposed_rate for b in pack)),
                 "views": compact(sum(pack.post_ids.mapped("views"))),
             } for pack in partner.kol_booking_ids.filtered(lambda b: b.state in ACTIVE_BOOKING)._packs()[:8]],
-            "trend": [{"date": fields.Date.to_string(s.captured_at.date()), "followers": s.followers} for s in snapshots],
+            "trend": [{"date": fields.Date.to_string(day_of(s.captured_at)), "followers": s.followers} for s in snapshots],
             "trend_account": f"{labels.get(main.platform)} {main._shown('@', '')}".strip() if main else "",
             "posts": [{
-                "url": c.url or "", "date": fields.Date.to_string(c.posted_at.date()) if c.posted_at else "",
+                "url": c.url or "", "date": fields.Date.to_string(day_of(c.posted_at)) if c.posted_at else "",
                 "caption": (c.caption or "")[:140], "platform": labels.get(c.platform),
                 "views": compact(c.views), "likes": compact(c.likes), "comments": compact(c.comments),
             } for c in partner.kol_content_ids[:6]],
             "captions": [c for c in (main.recent_captions or "").splitlines() if c.strip()][:4],
             "source": partner.kol_source or "", "invite_state": partner.kol_portal_state,
-            "tracked": fields.Date.to_string(main.last_tracked.date()) if main.last_tracked else "",
+            "tracked": fields.Date.to_string(day_of(main.last_tracked)) if main.last_tracked else "",
         })
         return card
 

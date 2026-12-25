@@ -300,7 +300,7 @@ class KolBooking(models.Model):
             "ref": f"{self.campaign_id.name} / {partner.name}",
             "partner_bank_id": bank.id if bank else False,
             "invoice_line_ids": [(0, 0, {
-                "name": f"KOL fee: {self.campaign_id.name}{f', {self.stage_id.name}' if self.stage_id else ''} ({self.deliverables or 'deliverables as agreed'})",
+                "name": f"KOL fee: {self.with_context(lang='en_US')._job_name()} ({self.deliverables or 'deliverables as agreed'})",
                 "quantity": 1,
                 "price_unit": self.agreed_fee,
             })],

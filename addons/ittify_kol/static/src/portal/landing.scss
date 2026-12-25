@@ -15,7 +15,7 @@ body.is-land {
 .lp-hero { background: var(--field); overflow: hidden; }
 // A brand or a creator: the other page is one press away, and comes in from the side that was pressed (landing_turn).
 .kb .lp-who { display: inline-flex; gap: 4px; padding: 5px; margin-bottom: clamp(20px, 4.6vh, 46px); border-radius: 12px; background: rgba($ink, .1); view-transition-name: lp-who;
-    a { display: flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 8px; color: $ink; font: 600 17px/1 $text; text-decoration: none; white-space: nowrap; &:hover { background: rgba($ink, .1); } &[aria-current] { background: $ink; color: #fff; } &:focus-visible { outline: 3px solid #fff; outline-offset: 2px; } }
+    a { display: flex; align-items: center; min-height: 46px; padding: 0 20px; border-radius: 8px; color: $ink; font: 600 17px/1 $text; text-decoration: none; white-space: nowrap; &:hover { background: rgba(#fff, .3); } &[aria-current] { background: $ink; color: #fff; } &:focus-visible { outline: 3px solid $ink; outline-offset: 2px; } }
     @media (max-width: 480px) { margin-bottom: 22px; a { min-height: 44px; padding: 0 15px; font-size: 16px; } } }
 ::view-transition-old(root) { animation: none; }
 ::view-transition-new(root) { animation: lp-turn .62s cubic-bezier(.65, 0, .25, 1) both; }
@@ -46,7 +46,7 @@ html:has(body.is-maker)::view-transition-new(root) { --side: 0 0 0 100%; }
         &::-moz-range-track { height: 6px; border-radius: 3px; background: rgba($ink, .16); } &::-moz-range-progress { height: 6px; border-radius: 3px; background: $ink; }
         &::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -11px; border-radius: 50%; background: $ink; border: 8px solid $ink; box-shadow: inset 0 0 0 6px #fff; transition: box-shadow .15s; }
         &::-moz-range-thumb { width: 28px; height: 28px; box-sizing: border-box; border-radius: 50%; background: #fff; border: 8px solid $ink; }
-        &:focus-visible { outline: 3px solid #fff; outline-offset: 6px; border-radius: 6px; }
+        &:focus-visible { outline: 3px solid $ink; outline-offset: 6px; border-radius: 6px; }
     }
 }
 .lp-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; margin-top: clamp(26px, 4.4vh, 42px); .kp-btn { min-height: 60px; padding: 0 34px; font-size: 18px; &:hover { background: #fff; color: $ink; } } p { font-size: 16px; } }

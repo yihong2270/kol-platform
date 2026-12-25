@@ -2,11 +2,13 @@
 import csv
 import io
 import math
+import re
 from datetime import date
 
 from . import links
 
 MOST = 2_147_483_000  # about what a whole number in the database can hold
+TIMES = {"ribu": 1_000, "rb": 1_000, "juta": 1_000_000, "jt": 1_000_000, "k": 1_000, "m": 1_000_000, "w": 10_000, "万": 10_000, "萬": 10_000, "千": 1_000}
 PLATFORMS = ("instagram", "tiktok", "youtube", "facebook", "xhs")
 ALIASES = {
     "kol": "name", "creator": "name", "full name": "name", "nama": "name", "e-mail": "email", "mail": "email",
@@ -31,19 +33,28 @@ def template():
     return "\ufeff" + out.getvalue()
 
 
-def number(value):
-    """'12.5k', 'RM 1,500', '3,200' -> a float; 0 when there is nothing usable."""
-    text = str(value or "").lower().replace(",", "").replace("rm", "").replace("%", "").strip()
-    factor = 1
-    if text.endswith("k"):
-        text, factor = text[:-1], 1_000
-    elif text.endswith("m"):
-        text, factor = text[:-1], 1_000_000
+def typed(value):
+    """A number the way people type one: '12.5k', 'RM 1,500', '3 200', '15 ribu', '1.2万'. None when it says something else."""
+    text, times = re.sub(r"[\s,%]|ringgit|rm|myr|令吉|马币", "", str(value or "").lower()).rstrip("+"), 1
+    for word, size in TIMES.items():
+        if text.endswith(word):
+            text, times = text[:-len(word)], size
+            break
     try:
-        value = float(text) * factor
+        found = float(text) * times
     except ValueError:
-        return 0.0
-    return max(-MOST, min(value, MOST)) if math.isfinite(value) else 0.0
+        return None
+    return max(-MOST, min(found, MOST)) if math.isfinite(found) else None
+
+
+def number(value):
+    """The same, and 0 when there is nothing usable."""
+    return typed(value) or 0.0
+
+
+def unread(post, *starts):
+    """The first thing typed in the fields that start like this which isn't an amount. A form says so instead of saving a 0."""
+    return next((str(value).strip()[:30] for key, value in post.items() if key.startswith(starts) and str(value or "").strip() and (typed(value) is None or typed(value) < 0)), "")
 
 
 def ints(values):

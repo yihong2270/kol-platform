@@ -22,7 +22,7 @@
         <div class="kj-lang" role="group" aria-label="Language"><a t-foreach="languages" t-as="language" t-attf-href="/join?lang=#{language[0]}#{'&amp;for=%s' % form.get('for') if form.get('for') else ''}" t-att-aria-current="'true' if language[0] == current_lang else None" t-out="language[1]"/></div>
         <p t-if="known" class="kp-flash">We filled in what your profile shows. Add your price.</p>
         <ul t-if="errors" class="kp-flash kp-flash-bad" role="alert"><li t-foreach="errors" t-as="error" t-out="error"/></ul>
-        <form method="post" t-attf-action="/join?lang=#{current_lang}" t-att-data-st="None if errors else '1'">
+        <form method="post" t-attf-action="/join?lang=#{current_lang}" data-st="1" t-att-data-st-at="st_at">
             <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
             <input t-if="form.get('for')" type="hidden" name="for" t-att-value="form.get('for')"/>
             <div class="kj-trap" aria-hidden="true"><input name="website" type="text" tabindex="-1" autocomplete="off"/></div>

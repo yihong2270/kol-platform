@@ -61,6 +61,8 @@ class TeamReach(StaffApp):
         def act():
             if not people:
                 raise UserError(_("Tick at least one creator."))
+            if not request.env["res.users"]._kol_mail_on():
+                raise UserError(_("Email isn't connected yet, so nothing would go out. Open a creator to write to them on their profile."))
             sent, without = 0, 0
             for partner in people:
                 if not partner._may_write() or not any(w["how"] == "email" for w in partner._ways()):

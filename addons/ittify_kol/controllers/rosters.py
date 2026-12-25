@@ -3,6 +3,7 @@ from odoo import _, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
+from ..services import makes
 from ..services.roster_csv import ints
 from .app import StaffApp, guard
 from .brand import PLATFORM_NAMES, _brand
@@ -124,13 +125,13 @@ class BrandLists(Workspace):
         Booking, labels = request.env["kol.booking"].sudo(), PLATFORM_NAMES
         worked, on, parts = request.env["kol.roster"]._worked_with(campaign.client_id.commercial_partner_id), self._creators(campaign), []
         for group in campaign.group_ids.filtered(lambda g: not g.is_own and g._open_stages()):
-            others = []
+            others, counted = [], any(stage.make not in makes.SEEN for stage in group._open_stages())
             for option in campaign._others(group, everyone=bool(post.get("all"))):
                 partner, accounts = request.env["res.partner"].sudo().browse(option[2]), Booking.env["kol.account"].browse([a.id for _s, a, _f, _k in option[3]])
                 top = accounts.sorted("followers", reverse=True)[:1]
                 others.append({"key": campaign._choice(group, option), "name": partner.name if partner in worked else "", "codes": [(a.platform, labels.get(a.platform)) for a in accounts], "place": partner.kol_location or "",
                                "tags": ", ".join(partner.kol_niche_ids.mapped("name")[:2] + partner.kol_language_ids.mapped("name")[:2]), "followers": compact(top.followers) if top.followers else "",
-                               "views": compact(max(accounts.mapped("median_views"))) if any(accounts.mapped("median_views")) else "", "er": f"{top.engagement_rate:.1f}%" if top.engagement_rate else "", "price": option[1], "verified": bool(accounts.filtered("verified_by")), "checked": bool(partner.kol_known_on)})
+                               "views": compact(max(accounts.mapped("median_views"))) if counted and any(accounts.mapped("median_views")) else "", "er": f"{top.engagement_rate:.1f}%" if top.engagement_rate else "", "price": option[1], "verified": bool(accounts.filtered("verified_by")), "checked": bool(partner.kol_known_on)})
             parts.append({"g": group, "on": [c for c in on if c["group"] == group.id and c["state"] == "shortlisted"], "others": others})
         return self._render("ittify_kol.brand_choose", {"campaign": campaign, "parts": parts, "total": sum(c["price"] for part in parts for c in part["on"]), "n": sum(len(part["on"]) for part in parts), "everybody": bool(post.get("all")) or not campaign.niche_ids})
 

@@ -188,9 +188,10 @@ class StaffApp(http.Controller):
         model, domain, title, _views, _context = QUEUES[key]
         records = request.env[model].search(domain(request.env, fields.Date.context_today(request.env.user)), limit=200)
         bookings = records if model == "kol.booking" else records.booking_id
-        errors = {post.booking_id.id: post.odd if key == "odd_posts" else _("Gone since %s.", format_date(request.env, post.gone_on, date_format="d MMM")) if key == "gone_posts" else post.last_error for post in records} if model == "kol.post" else {}
+        posts = records if model == "kol.post" else []
+        wrong = {post.id: post.odd if key == "odd_posts" else _("Gone since %s.", format_date(request.env, post.gone_on, date_format="d MMM")) if key == "gone_posts" else post.last_error for post in posts}
         return self._render("ittify_kol.app_queue", "home", _(title), {
-            "title": _(title), "key": key, "bookings": bookings, "errors": errors,
+            "title": _(title), "key": key, "bookings": bookings, "posts": posts, "wrong": wrong, "platform_names": self._choices()["platform_names"],
             "can_remind": key in ("not_posted", "insights_due", "insights_overdue")})
 
     @http.route("/app/queue/<string:key>/remind", type="http", auth="user", methods=["POST"])
@@ -411,8 +412,16 @@ class StaffApp(http.Controller):
             return message
         return self._run(back, step)
 
+    @staticmethod
+    def _numbers_only(post, *starts):
+        """Something typed that isn't a number would count as 0: a fee, a markup or a tax of nothing."""
+        odd = roster_csv.unread(post, *starts)
+        if odd:
+            raise UserError(_('"%s" doesn\'t work here. Type a number, like 1,200.', odd))
+
     def _save_sheet(self, campaign, post):
         """Fees, prices, deliverables and post counts typed on the campaign sheet."""
+        self._numbers_only(post, "fee_", "price_")
         for booking in campaign.booking_ids.filtered(lambda b: not b.fee_locked and b.state in ("shortlisted", "proposed")):
             values = {}
             fee, price = post.get(f"fee_{booking.id}"), post.get(f"price_{booking.id}")
@@ -474,7 +483,7 @@ class StaffApp(http.Controller):
 
     @http.route("/app/c/<int:campaign_id>/post", type="http", auth="user", methods=["POST"])
     @guard()
-    def campaign_post(self, campaign_id, booking_id="", url="", do="", **post):
+    def campaign_post(self, campaign_id, booking_id="", url="", do="", back="", **post):
         campaign = self._campaign(campaign_id)
         if not campaign:
             return request.redirect("/app/campaigns")
@@ -493,7 +502,7 @@ class StaffApp(http.Controller):
                 raise UserError(_("Choose the creator this post belongs to."))
             booking._add_post(url)
             return _("Post added for %s.", booking.partner_id.name)
-        return self._run(f"/app/c/{campaign.id}#posts", add)
+        return self._run(f"/app/queue/{back}" if back in QUEUES else f"/app/c/{campaign.id}#posts", add)
 
     @http.route("/app/c/<int:campaign_id>/edit", type="http", auth="user", methods=["POST"])
     @guard()
@@ -640,11 +649,12 @@ class StaffApp(http.Controller):
         if shown:
             request.env["kol.security.event"].sudo()._note("private", partner.name, request.env.user.login)
         invite = False
-        if partner.kol_invite_url and partner.kol_portal_state != "active":
+        first = partner._kol_first_link() if partner.kol_invite_url else ""
+        if first:
             text = _("Hi %(name)s, this is your personal link to set up your InstaKOL login: %(url)s",
-                     name=partner.name.split(" ")[0], url=partner.kol_invite_url)
+                     name=words.first_name(partner.name), url=first)
             phone = normalise_phone(partner.phone) if partner.phone else ""
-            invite = {"url": partner.kol_invite_url, "whatsapp": f"https://wa.me/{phone}?text={quote(text)}" if phone else ""}
+            invite = {"url": first, "whatsapp": f"https://wa.me/{phone}?text={quote(text)}" if phone else ""}
         ready = [
             (_("On the roster"), partner.kol_stage != "prospect"), (_("Email"), bool(partner.email)),
             (_("A social account"), bool(partner.kol_account_ids)),
@@ -653,7 +663,7 @@ class StaffApp(http.Controller):
         ]
         proved = partner._kol_verified()
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
-            "record": partner._kol_record(), "reach": self._reach_panel(partner, kw.get("lang") or "") if hasattr(self, "_reach_panel") else None, "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
+            "record": partner._kol_record(), "reach": self._reach_panel(partner, kw.get("lang") or "") if hasattr(self, "_reach_panel") else None, "wish": partner._reach_wish(), "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
             "who_when": partner._identity_when(), "waits": [] if partner.kol_closed_on or partner.kol_sample else partner._open_ends(), "agreements": request.env["kol.agreement"].search([("partner_id", "=", partner.id)], limit=40), "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
@@ -708,6 +718,7 @@ class StaffApp(http.Controller):
                     **{k: v for k, v in values.items() if v}})
                 return _("%s account added.", names[platform])
             if action == "account_save":
+                self._numbers_only(post, "followers_", "median_views_", "engagement_rate_")
                 account = partner.kol_account_ids.filtered(lambda a: a.id == record)
                 account.write({"followers": int(roster_csv.number(post.get(f"followers_{record}"))),
                                "median_views": int(roster_csv.number(post.get(f"median_views_{record}"))),
@@ -795,6 +806,7 @@ class StaffApp(http.Controller):
             return self._go("/app/review", error=_("Someone already decided this one."))
 
         def decide():
+            self._numbers_only(post, *NUMBERS)
             submission.write({f: int(roster_csv.number(post[f])) for f in NUMBERS if f in post})
             name = submission.partner_id.name
             if decision == "approve":
@@ -931,8 +943,8 @@ class StaffApp(http.Controller):
         def act():
             if action == "rules":
                 for key, low, high in (("default_markup", 0, 500), ("min_budget", 0, 10 ** 7), ("offer_hours", 1, 336), ("look_hours", 0, 72), ("max_creators", 1, 100), ("brand_track_limit", 10, 5000), ("post_grace_days", 0, 30), ("ad_extra", 0, 300), ("quiet_extra", 0, 300), ("sales_kept", 0, 90), ("views_share", 10, 100), ("views_floor", 0, 100), ("reach_daily", 0, 500)):
-                    value = roster_csv.number(post.get(key))
-                    if not low <= value <= high:
+                    value = roster_csv.typed(post.get(key))  # nothing typed isn't a 0 here: a markup of 0 would sell at cost
+                    if value is None or not low <= value <= high:
                         raise UserError(_("%(key)s must be between %(low)s and %(high)s.", key=key.replace("_", " "), low=low, high=high))
                     env["ir.config_parameter"].sudo().set_param(f"ittify_kol.{key}", f"{value:g}" if value < 1e6 else str(int(value)))
                 found = dates.month_days(post.get("pay_days"))
@@ -952,6 +964,7 @@ class StaffApp(http.Controller):
                 email, params = (post.get("email") or "").strip().lower()[:120], env["ir.config_parameter"].sudo()
                 if email and not EMAIL.match(email):
                     raise UserError(_("That email doesn't look right."))
+                self._numbers_only(post, "service_tax")
                 tax = roster_csv.number(post.get("service_tax"))
                 if not 0 <= tax <= 30:
                     raise UserError(_("Service tax must be between 0 and 30%."))

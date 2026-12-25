@@ -3,6 +3,7 @@
 Neither page ever tells a stranger whether an account exists.
 """
 from odoo import _, http
+from odoo.exceptions import UserError
 from odoo.http import request
 
 from odoo.addons.auth_signup.controllers.main import AuthSignupHome
@@ -15,12 +16,36 @@ from .home import home_for
 
 class Reset(AuthSignupHome):
 
+    def _prepare_signup_values(self, qcontext):
+        if qcontext.get("password") != qcontext.get("confirm_password"):
+            raise UserError(_("The two passwords aren't the same. Type them again."))
+        values = super()._prepare_signup_values(qcontext)
+        if request.httprequest.path.endswith("/reset_password"):
+            values.pop("lang", None)  # who has a login keeps the language they chose, whatever this phone speaks
+        return values
+
+    def _too_old(self):
+        """A link to choose a password that was used already, or is too old: a page that helps, not an empty form."""
+        return request.render("ittify_kol.door_forgot", {
+            "kind": "none", "login": "", "error": "", "done": False, "old": True, "mail": request.env["res.users"]._kol_mail_on(), "turnstile": turnstile.site_key(request.env) if request.env["res.users"]._kol_mail_on() else ""},
+            headers={"Cache-Control": "no-store"})
+
+    @http.route()
+    def web_auth_signup(self, *args, **kw):
+        request.env["kol.security.event"].sudo()._limit("new password", 20, 900)
+        return self._too_old() if self.get_auth_signup_qcontext().get("invalid_token") else super().web_auth_signup(*args, **kw)
+
     @http.route()
     def web_auth_reset_password(self, *args, **kw):
         env, log = request.env, request.env["kol.security.event"].sudo()
         if kw.get("token"):
             log._limit("new password", 20, 900)
-            return super().web_auth_reset_password(*args, **kw)
+            if self.get_auth_signup_qcontext().get("invalid_token"):
+                return self._too_old()
+            answer = super().web_auth_reset_password(*args, **kw)
+            if request.httprequest.method == "POST" and answer.status_code in (302, 303):  # it worked. A link that came by email shows whose inbox it is
+                env["res.users"]._kol_email_owner(kw.get("t"))._kol_email_mine()
+            return answer
         login, error, done = (kw.get("login") or "").strip().lower()[:120], "", False
         mail = env["res.users"]._kol_mail_on()
         if request.httprequest.method == "POST" and mail:

@@ -10,7 +10,7 @@
             <li>The plan shows each creator's price and the total. That total is what you pay<t t-if="tax">, service tax included</t>.</li>
             <li>Views in a plan are estimates from each creator's usual views. They are only a promise when you choose to pay by views: then the part of the price for views that are still missing after a second week comes back to you, down to the lowest price your plan shows.</li>
             <li>After you pay, each creator has <t t-out="offer_hours"/> hours to accept. They don't read who you are before that, unless you choose to show it.<t t-if="look_hours"> Then they have <t t-out="look_hours"/> hours to hand the job back.</t></li>
-            <li>If a creator says no or doesn't answer, we offer their share to the next best creator who fits. What we can't place is refunded.</li>
+            <li>If a creator says no or doesn't answer, we offer their share to the next best creator who fits. What we can't place is refunded once everyone has answered.</li>
             <li>You can cancel by yourself and get everything back until the first creator accepts. After that, write to us: jobs that haven't been posted can still be stopped.</li>
             <li>If a creator doesn't post by <t t-out="grace"/> days after the last day of a stage, their share for it goes back to you. If only some of the posts came, you pay for those.</li>
             <li>A stage that hasn't started can move by up to a week if everyone booked for it agrees. Taking it out refunds it, unless someone already made a draft. Adding a stage is a new payment.</li>

@@ -13,11 +13,11 @@ from . import config
 
 
 class StripeError(Exception):
-    """`answered` is True when Stripe itself said no, and False when we don't know what happened."""
+    """`answered` is True when Stripe itself said no, and False when we don't know what happened. `gone`: it has never heard of it."""
 
-    def __init__(self, message, answered=False):
+    def __init__(self, message, answered=False, gone=False):
         super().__init__(message)
-        self.answered = answered
+        self.answered, self.gone = answered, gone
 
 
 def _key(env):
@@ -37,7 +37,8 @@ def _request(env, method, path, data=None, key=""):
     except (requests.RequestException, ValueError) as exc:
         raise StripeError(f"Stripe could not be reached: {type(exc).__name__}") from exc
     if resp.status_code >= 300:
-        raise StripeError((body.get("error") or {}).get("message") or f"Stripe error {resp.status_code}", answered=resp.status_code < 500 and resp.status_code != 429)
+        raise StripeError((body.get("error") or {}).get("message") or f"Stripe error {resp.status_code}", answered=resp.status_code < 500 and resp.status_code != 429,
+                          gone=resp.status_code == 404)
     return body
 
 
@@ -66,7 +67,13 @@ def create_checkout(env, *, amount, currency, name, description, email, success_
 
 
 def get_checkout(env, session_id):
-    return _request(env, "GET", f"/v1/checkout/sessions/{session_id}")
+    """A payment page as it stands. Empty when Stripe doesn't know it: opened with another key, like the test one before the real one."""
+    try:
+        return _request(env, "GET", f"/v1/checkout/sessions/{session_id}")
+    except StripeError as exc:
+        if exc.gone:
+            return {}
+        raise
 
 
 def expire_checkout(env, session_id):

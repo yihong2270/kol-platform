@@ -145,8 +145,9 @@ class KolSecurityEvent(models.Model):
         if not self._hit(name, key or visitor(), limit, seconds):
             if self._hit("told", f"{name}{key or visitor()}", 1, 600):
                 self._note("too_fast", f"{name}: over {limit} in {seconds // 60 or 1} min")
-            page = self.env["ir.qweb"].sudo()._render("ittify_kol.too_fast", {"debug": False})
-            werkzeug.exceptions.abort(request.make_response(page, status=429, headers=[("Content-Type", "text/html; charset=utf-8"), ("Retry-After", str(min(seconds, 900)))]))
+            page = self.env["ir.qweb"].sudo()._render("ittify_kol.too_fast", {"debug": False, "wait": "day" if seconds > 3600 else "hour" if seconds > 900 else ""})
+            left = int(seconds - time.time() % seconds) + 1  # that's when `_hit` starts from nothing again
+            werkzeug.exceptions.abort(request.make_response(page, status=429, headers=[("Content-Type", "text/html; charset=utf-8"), ("Retry-After", str(left))]))
 
     @api.model
     def _block(self, reason, seconds=3600):

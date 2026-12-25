@@ -22,7 +22,8 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `models/writer.py`, `controllers/writer.py`, `services/writer.py`, `services/shop.py`, `services/pasted.py`, `views/writer_templates.xml` | Help with writing: a brief from a link or notes (`kol.paste`; `shop.py` opens public addresses only, `pasted.py` sorts what has a label without Claude), and scripts for a stage (`kol.script`), written by Claude or, without a key, from the outlines in `services/writer.py` |
 | `controllers/houses.py`, `models/clients.py` | `/brand/company/brands`: agencies and companies with several brands (`kol.house`). `campaign._house()` is the name everybody reads, `_through()` the agency behind it. People can be limited to some brands |
 | `controllers/brands.py` | `/app/brands`: the team's view of companies that signed up. Sales file for the books |
-| `controllers/reset.py`, `models/account.py` | Lost passwords, confirming an email address, login warnings, the team's morning email |
+| `controllers/reset.py`, `models/account.py` | Lost passwords, confirming an email address, login warnings, the team's morning email. `_kol_mail_on()` says whether email is connected at all |
+| `controllers/steps.py` | Which step of a long form an error is about (`steps.on(2, "...")`), so the page opens there again |
 | `controllers/connect.py`, `models/verify.py`, `services/connect.py` | `/join/<token>` invitations. Creators prove an account: sign in with TikTok, Instagram or YouTube, or a code in their bio |
 | `controllers/deals.py`, `models/deals.py` | `/my/kol/deals`: creators ask for open campaigns at their own price |
 | `controllers/tracking.py`, `models/tracking.py`, `models/talent.py` | `/app/tracking` and `/app/find`: numbers per post on every platform, and finding new creators |
@@ -84,7 +85,7 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 11. A connected app never gets more than the page would show. No tool pays, refunds, approves, or returns IC or bank details.
 12. Payments leave only in an approved run. The person who prepares a run doesn't approve it.
 13. New public, brand or creator addresses must be added to `OPEN` or `ALSO` in `models/guard.py`, or they answer 404.
-14. Refunds only go out through `kol.refund`. Never call Stripe for one directly, and never change `amount_refunded` without one.
+14. Refunds only go out through `kol.refund`. Never call Stripe for one directly, and never change `amount_refunded` without one. While offers wait for an answer before the start (`_still_asking()`), what's left stays for the next replacement and goes back once, when everybody has answered.
 15. A plan that changes closes its open payment page first (the hooks on `kol.booking` in `models/money.py`). Offers only go to what was paid for.
 16. Slow work (Claude, TikHub, Stripe refunds, email) runs in a job, never while a page waits.
 17. After any change to a client, brand or creator page, run `scripts/check_client_privacy.py`.
@@ -122,6 +123,9 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 47. Only models and packages that a company may use (`identity/models/LICENSES.txt`), each with its checksum. No InsightFace. The engine never gets a key, the database or the network.
 48. A new model, or another way to cut out a face, needs `design/identity/measure.py` again, and its numbers in `face.py`: 80 has to stay one stranger in 10,000.
 49. A card in a test, a picture or a handbook says TEST CARD and has a number nobody can have (00 where the state stands). No real card or face goes into this repository.
+50. A post counts for a job only on the platform the job is for, and only from that creator (`_other_place()` and `_elsewhere()` in `models/post.py`): somebody else's or another place is refused, or waits in the team's queue.
+51. Nothing says that an email went out when it couldn't: ask `_kol_mail_on()` before you write "sent" on a record or a page, and offer the link to copy instead.
+52. A link to a first password is made when it's shown or sent (`_kol_first_link()`), never kept: a kept one is too old by the next offer.
 
 ## Look and voice
 
@@ -163,7 +167,7 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 1. One main button (`kp-btn-hot`, lime) on a page, in view without scrolling. On a phone, and on the calendar, `kb-paybar` holds it at the bottom until the real one is in view.
 2. No more than about seven things to fill in or choose from at a time. A longer form goes in steps (`data-st="1"` on the form, one `<section class="st-part">` for each step); `data-st="edit"` shows the same parts as tabs. Without the script everything is on the page.
 3. What someone has to do comes before what they can look at: drafts to answer, parcels to send and a stage to pay stand above the numbers. Once it's done it's folded away.
-4. What has a good answer already sits in a fold (`kb-fold`, `ia-fold` for the team, `kp-folds` for creators) with that answer in its small line: "Results 7 days after each post, no draft first".
+4. What has a good answer already sits in a fold (`kb-fold`, `ia-fold` for the team, `kp-folds` for creators) with that answer in its small line: "Results after 7 days, no draft first". A field in a brand's fold brings its own words (`data-line`, read by `brand.js`), so the line follows what is chosen.
 5. Taking something away is there but quiet (`is-quiet`), never red. Coral is for late, or for something that needs a person.
 6. A button that only works once something is ticked or changed appears then (`data-ia-ticked`, `data-ia-changed`, `data-kp-changed`).
 7. On a phone a table becomes short rows (`is-short`): what it is on the left, its numbers on the right. A date that needs its name in front gets `is-said`, and cells with nothing in them go (`is-nil`).
@@ -188,11 +192,16 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - Style names are shared by every page: search all the `.scss` files before using one again. `.ia-more` once hid a button on another page.
 - Records found by a public page keep the visitor's language and rights: `with_user` or `sudo()` before sending email or writing notes.
 - `.kp-next` is dark, everything else in the creator portal is light. White text belongs only inside it.
+- A new dark bar or card goes into two lists: `--ring` in `portal.scss` (or nobody sees where the keyboard is) and the hover of `.kp-btn-hot` at the end of `app.scss` (or the lime button vanishes under the mouse).
+- A limit that lasts a day says "tomorrow", one that lasts an hour says so: `_limit()` picks the words by its seconds.
 - One mistake in one `.scss` file and every page loses its whole stylesheet, without an error in the log. The compiler is an old libsass: no `@supports selector(...)`, no `min()`. "The look" in the smoke test catches it.
 - QWeb has no `next()`, and what is typed between the tags of a `<t t-set>` gets translated. Code words go in `t-value="'creator'"`.
 - After changing words in the creator portal, update `i18n/ms.po` and `i18n/zh_CN.po`. The live site reloads them by itself when the files differ (`_setup_words`). A phrase is translated per page: one that moved to another template needs that template in its `#:` line.
 - `t-foreach` runs before `t-if` on the same tag, so never give such a tag a `t-else`.
-- Numbers from a form or an address go through `number()`, `ints()` (record numbers) and `as_date()` in `services/roster_csv.py`. Plain `int()` breaks on what people paste.
+- Numbers from a form or an address go through `number()`, `ints()` (record numbers) and `as_date()` in `services/roster_csv.py`. Plain `int()` breaks on what people paste. `number()` makes a 0 of what it can't read, so where a 0 would be believed (a fee, a markup, a tax, what was sold, views in a review) ask `unread()` first, or use `typed()`.
+- People are greeted with `partner._first()` or `words.first_name()`: Lim Mei Yi is Mei Yi, Siti Nabila isn't Siti.
+- Odoo sends emails of its own (a weekly digest, "Welcome", reminders about users) in its own look. `_setup_quiet()` in `models/setup.py` switches them off at every start; add the next one there.
+- To see everything that only happens with email connected, set `ittify_kol.brevo_url` to a small server of your own and `BREVO_API_KEY` to anything.
 - What goes wrong on our pages is drawn by `views/error_templates.xml` (`_handle_error` in `models/guard.py`), and by `odoo/Caddyfile` for files over the limit and while Odoo restarts. `?debug=1` works for administrators only.
 - Holidays that move every year (Raya, Chinese New Year, Deepavali) are a list in `services/dates.py`: add the next year when the government publishes it.
 - `%%` in a `t-value` breaks once the page is drawn ("incomplete format"), and only when there is a number to show. Write `'%.1f' % x + '%'`.
@@ -217,6 +226,7 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - MediaPipe for Python from 0.10.33 and for the web from 0.10.22 on report home. Stay with the pinned ones (`odoo/identity-requirements.txt`, `static/lib/vision`), and keep the face model the same file for both.
 - The camera is off on every page but `/my/kol/identity` (`Permissions-Policy` in `models/guard.py`), and only that page may run WebAssembly. A browser gives a camera to `https` and `localhost` only.
 - What the browser finds in the camera's picture only picks good moments. Whatever counts is looked at again by the server.
+- A look is photographed on the way past, and that very picture is measured (`follow()` in `identity.js`): a quick head on a slow phone is gone a moment later. No face at all means "too far, come back", not "further".
 - Without `/opt/identity` (a computer without the engine) every check goes to a manager and Settings says why. To try the real thing locally set `IDENTITY_PYTHON` and `IDENTITY_LIB`.
 
 ## Test before pushing
@@ -238,6 +248,7 @@ odoo shell -d test --no-http < scripts/promise_test.py   # the same: lengths, ph
 odoo shell -d test --no-http < scripts/kinds_test.py     # the same: LIVEs, videos the brand posts itself, commission
 odoo shell -d test --no-http < scripts/reach_test.py     # the same: writing to creators who aren't here yet, and those a brand asks for by name
 odoo shell -d test --no-http < scripts/roster_test.py    # the same: lists, asking the same creators first, a brand that chooses for itself
+odoo shell -d test --no-http < scripts/login_test.py     # the same: first and lost passwords, whose address it is, what is said while email isn't connected
 odoo shell -d test --no-http < scripts/case_test.py      # the same: answers from the record, questions before a yes, one message to everyone, problems and their money
 odoo shell -d test --no-http < scripts/writer_test.py    # the same: briefs from a link, scripts, with stand-ins for a shop and Claude
 odoo shell -d test --no-http < scripts/identity_test.py  # the same: who a creator is, with a stand-in for the engine and the real score
