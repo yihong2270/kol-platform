@@ -1,0 +1,9 @@
+# What reads ICs and faces (addons/ittify_kol/identity). It lives in a folder of its own, /opt/identity, so Odoo never meets it.
+#   pip install --no-deps --require-hashes --target /opt/identity -r odoo/identity-requirements.txt
+# --no-deps, because mediapipe asks for packages for sound and drawing that nobody uses here. Its newer versions report home: read what they do before moving it up.
+numpy==2.4.6 --hash=sha256:90f9849678c75fe7afa2d348ac842c168b0a4d3d61919687216dfc547976d853
+onnxruntime==1.29.0 --hash=sha256:2b80d8c7ec2cc7438e4da3760b88c24568cba72c9ace96d668800a6c79419acb
+opencv-python-headless==4.13.0.92 --hash=sha256:0bd48544f77c68b2941392fcdf9bcd2b9cdf00e98cb8c29b2455d194763cf99e
+mediapipe==0.10.32 --hash=sha256:4b0941fbbbce41862f13cb1850c4878c13dbc62cd5e81e74880051b7a20ce3b6
+absl-py==2.3.1 --hash=sha256:eeecf07f0c2a93ace0772c92e596ace6d3d3996c042b2128459aaae2a76de11d
+flatbuffers==25.9.23 --hash=sha256:255538574d6cb6d0a79a17ec8bc0d30985913b87513a01cce8bcdb6b4c44d0e2

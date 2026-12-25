@@ -156,5 +156,13 @@
             <field name="interval_number">1</field>
             <field name="interval_type">days</field>
         </record>
+        <record id="cron_identity" model="ir.cron">
+            <field name="name">InstaKOL: forget identity checks nobody needs</field>
+            <field name="model_id" ref="model_kol_identity"/>
+            <field name="state">code</field>
+            <field name="code">model._tidy()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+        </record>
     </data>
 </odoo>

@@ -28,7 +28,7 @@ BACKUP_KEEP = 7
 
 # InstaKOL identity: ink, lime, coral and paper. The staff app has its own styles; this is Odoo underneath.
 # Bump THEME_VERSION to re-apply after changing these values or the logo files in static/img.
-THEME_VERSION = "16"
+THEME_VERSION = "17"
 THEME_COLORS = {
     "color_brand": "#1A1918",      # ink: top bar
     "color_primary": "#1A1918",    # ink: buttons and links
@@ -62,6 +62,7 @@ class KolSetup(models.AbstractModel):
         self._setup_security()
         self.env["kol.campaign"]._give_stages()
         self.env["kol.booking"]._new_pay_days()
+        self.env["kol.identity"].with_delay(priority=2, description="Try the identity engine")._try()
         # Logins come from an invite or the brand sign-up page, never from Odoo's own open sign-up form.
         self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2b")
         return True
@@ -89,6 +90,8 @@ class KolSetup(models.AbstractModel):
         if vault.ready():
             for partner in env["res.partner"].with_context(active_test=False).search([("kol_ic_locked", "!=", False), ("kol_ic_locked", "not like", vault.MARK)]):
                 partner.kol_ic_number = partner.kol_ic_number
+            for partner in env["res.partner"].with_context(active_test=False).search([("kol_ic_locked", "!=", False), ("kol_ic_mark", "=", False)]):
+                partner.kol_ic_mark = vault.same(partner.kol_ic_number)  # to notice a number that is used twice
         return True
 
     @api.model

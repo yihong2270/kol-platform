@@ -151,7 +151,7 @@ class BrandChannel(http.Controller):
                 "views": compact(max(views.values())) if views else "", "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "",
                 "niches": partner.kol_niche_ids.mapped("name")[:3], "languages": partner.kol_language_ids.mapped("name"),
                 "deliverables": booking.deliverables or "", "price": sum(here.mapped("client_price")),
-                "verified": bool(here.account_id.filtered("verified_by")), "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking), "jobs": jobs, "by_stage": {job["stage_id"]: job for job in jobs},
+                "verified": bool(here.account_id.filtered("verified_by")), "checked": bool(partner.kol_known_on) and not own, "why": client_safe(booking.match_reason), "letter": campaign._brand_letter(booking), "jobs": jobs, "by_stage": {job["stage_id"]: job for job in jobs},
                 "posts": [p for job in jobs for p in job["posts"]], "ship": self._parcel(booking._parcel_booking()) if revealed else None, "ended": booking.ended_how or "no", "talk": booking._talk("brand") if booked else None,
             })
         return rows
@@ -761,7 +761,7 @@ class BrandChannel(http.Controller):
                          "tags": ", ".join(partner.kol_niche_ids.mapped("name")[:3] + partner.kol_language_ids.mapped("name")),
                          "followers": compact(account.followers) if account.followers else "", "views": compact(account.median_views) if account.median_views else "",
                          "er": f"{account.engagement_rate:.1f}%" if account.engagement_rate else "", "price": request.env["kol.booking"].sudo()._with_markup(pitch.price),
-                         "verified": bool(account.verified_by), "done": record["done"], "missed": record["missed"], "note": pitch._note_for_brand()})
+                         "verified": bool(account.verified_by), "checked": bool(partner.kol_known_on), "done": record["done"], "missed": record["missed"], "note": pitch._note_for_brand()})
         return rows
 
     @http.route("/brand/c/<int:campaign_id>/pick/<int:pitch_id>", type="http", auth="user", methods=["POST"])

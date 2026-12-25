@@ -59,3 +59,6 @@ access_kol_question_staff,kol.question staff,model_kol_question,group_kol_staff,
 access_kol_case_staff,kol.case staff,model_kol_case,group_kol_staff,1,0,0,0
 access_kol_script_staff,kol.script staff,model_kol_script,group_kol_staff,1,0,0,0
 access_kol_paste_staff,kol.paste staff,model_kol_paste,group_kol_staff,1,0,0,0
+access_kol_identity_manager,kol.identity manager,model_kol_identity,group_kol_manager,1,0,0,0
+access_kol_identity_step_nobody,kol.identity.step nobody,model_kol_identity_step,group_kol_manager,0,0,0,0
+access_kol_identity_picture_nobody,kol.identity.picture nobody,model_kol_identity_picture,group_kol_manager,0,0,0,0

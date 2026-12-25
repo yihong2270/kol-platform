@@ -106,9 +106,9 @@ def main():
     kol.sign_in("creator", *who["creator"])
     brand.sign_in("brand", *who["brand"])
     for name, person, paths in (
-            ("creator", kol, ("/app", "/app/creators", "/app/payouts", "/odoo", "/brand/new", "/instakol/payments.xlsx", "/web/dataset/call_kw", "/web/content/1")),
-            ("brand", brand, ("/app", "/app/campaigns", "/my/kol", "/my/kol/me", "/odoo", "/instakol/payments.xlsx", "/web/content/1")),
-            ("a stranger", anyone, ("/app", "/my/kol", "/brand/new", "/odoo", "/instakol/payments.xlsx", "/account"))):
+            ("creator", kol, ("/app", "/app/creators", "/app/payouts", "/app/identity", "/app/identity/1", "/app/identity/1/1", "/web/image/kol.identity.picture/1/data", "/odoo", "/brand/new", "/instakol/payments.xlsx", "/web/dataset/call_kw", "/web/content/1")),
+            ("brand", brand, ("/app", "/app/campaigns", "/app/identity", "/my/kol", "/my/kol/me", "/my/kol/identity", "/my/kol/identity/see/1", "/web/content/kol.identity.picture/1/data", "/odoo", "/instakol/payments.xlsx", "/web/content/1")),
+            ("a stranger", anyone, ("/app", "/my/kol", "/my/kol/identity", "/my/kol/identity/state", "/my/kol/identity/see/1", "/app/identity", "/brand/new", "/odoo", "/instakol/payments.xlsx", "/account"))):
         for path in paths:
             r = person.get(path)
             check(f"{name} on {path}", r.status_code in (400, 403, 404, 405) or not r.url.split("?")[0].endswith(path) or r.url.split("?")[0].endswith("/login"), f"{r.status_code} {r.url.replace(base, '')}")

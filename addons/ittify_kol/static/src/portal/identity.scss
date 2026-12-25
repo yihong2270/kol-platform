@@ -1,0 +1,89 @@
+// Showing who you are (/my/kol/identity) and the desk where the team compares (/app/identity).
+// What the camera sees lies on ink, with one sentence at a time. Lime is what it has found: a side of the card, a look up.
+// The dark around the card and the circle is a mask, not a shadow.
+
+.ki, .ki-files, .ki-title, .ki-again { &[hidden], [hidden] { display: none !important; } }
+
+.ki-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 22px !important; max-width: 640px;
+    img { display: block; width: 100%; height: auto; border-radius: 10px; } b { display: block; margin-top: 8px; font-size: 16px; line-height: 1.3; } span { display: block; color: $muted; font-size: 14px; line-height: 1.35; } }
+.ki-begin { margin-top: 26px; gap: 18px; .kp-check { color: $ink; } }
+.ki-words { margin: 4px 0 0; > div { padding: 10px 0; & + div { border-top: 1px solid $line; } } dt { font-weight: 600; } dd { margin: 2px 0 0; color: $muted; font-size: 15px; } }
+
+.ki { margin-top: 14px; }
+.ki-title { font-size: 28px; }
+.ki-bars { max-width: none; margin: 0 0 12px; i { height: 6px; border-radius: 3px; } }
+.ki-stage { position: relative; isolation: isolate; overflow: hidden; width: 100%; aspect-ratio: 1 / 1.18; max-height: 72vh; border-radius: 14px; background: $ink; color: #fff; user-select: none;
+    video, .ki-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    &.is-ready video, &.is-ready .ki-frame, &.is-ready .ki-face, &.is-ready .ki-say, &.is-ready .ki-tip, &:not(.is-ready) .ki-open { display: none; }
+    &.is-card .ki-face, &.is-face .ki-frame, &.is-face .ki-lamp { display: none; }
+    &.is-face video { transform: scale(-1.45, 1.45); }  // a mirror, and larger: LARGER in identity.js
+}
+.ki-open { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center;
+    img { width: MIN(240px, 62%); height: auto; border-radius: 12px; } p { max-width: 22em; font-size: 18px; font-weight: 600; } .kp-btn { width: auto; min-width: 220px; } small { font-size: 14px; color: rgba(#fff, .7); } }
+
+// The card's place. Each side turns lime when the camera has found it.
+.ki-frame { position: absolute; left: 50%; top: 47%; width: 88%; aspect-ratio: 1.586; transform: translate(-50%, -50%); border-radius: 14px; box-shadow: 0 0 0 200vmax rgba($ink, .62);
+    .is-page & { aspect-ratio: 1.42; }
+    i { position: absolute; background: rgba(#fff, .9); border-radius: 3px; transition: background .16s, transform .22s; &.is-on { background: $lime; } }
+    .is-t, .is-b { left: 32px; right: 32px; height: 5px; transform: scaleX(.4); &.is-on { transform: none; } } .is-t { top: -2px; } .is-b { bottom: -2px; }
+    .is-l, .is-r { top: 30px; bottom: 30px; width: 5px; transform: scaleY(.4); &.is-on { transform: none; } } .is-l { left: -2px; } .is-r { right: -2px; }
+    svg { display: none; }
+}
+.is-still .ki-frame { box-shadow: 0 0 0 200vmax rgba($ink, .8); } .is-still .ki-shutter, .is-still .ki-lamp { visibility: hidden; } .ki-stage:has(> .ki-turn:not([hidden])) .ki-still { opacity: .16; }
+.ki-say { position: absolute; left: 18px; right: 18px; top: 7%; text-align: center; font: 700 25px/1.12 $display; letter-spacing: -.02em; text-wrap: balance; }
+.ki-tip { position: absolute; left: 18px; right: 18px; bottom: 104px; text-align: center; font-size: 16px; font-weight: 600; color: $lime; text-wrap: balance; }
+.ki-shutter { position: absolute; left: 50%; bottom: 22px; width: 64px; height: 64px; margin-left: -32px; border: 4px solid #fff; border-radius: 50%; background: rgba(#fff, .24); cursor: pointer; transition: transform .12s, background .16s; &:active { transform: scale(.9); background: $lime; } &:focus-visible { outline: 3px solid $lime; outline-offset: 3px; } }
+.ki-lamp { position: absolute; right: 18px; bottom: 34px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(#fff, .18); color: #fff; font: 600 15px/1 $text; cursor: pointer; &[aria-pressed="true"] { background: $lime; color: $ink; } }
+
+// The circle: a mark for every five degrees. They fill on the side somebody looks to.
+.ki-face { position: absolute; left: 50%; top: 42%; width: 66%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: 0 0 0 200vmax $ink;
+    svg { position: absolute; inset: -11%; width: 122%; height: 122%; overflow: visible; }
+    path { stroke: rgba(#fff, .26); stroke-width: 4.5; stroke-linecap: round; transition: stroke .15s; &.is-way { stroke: rgba(#fff, .95); } &.is-now, &.is-on { stroke: $lime; } }
+}
+.is-face .ki-say { top: auto; bottom: 52px; font-size: 27px; } .is-face .ki-tip { bottom: 20px; }
+.is-full .ki-face path { stroke: $lime; stroke-width: 7; }
+
+// The card turns over, to show what to do.
+.ki-turn { position: absolute; left: 50%; top: 47%; width: 52%; aspect-ratio: 1.586; transform: translate(-50%, -50%); perspective: 900px;
+    > div { position: absolute; inset: 0; transform-style: preserve-3d; animation: ki-turn 1.3s .1s cubic-bezier(.6, 0, .2, 1) both; }
+    b { position: absolute; inset: 0; border-radius: 12px; background: $lime; backface-visibility: hidden; &::before { content: ""; position: absolute; right: 9%; top: 24%; width: 26%; height: 54%; border-radius: 6px; background: $ink; } &::after { content: ""; position: absolute; left: 9%; top: 28%; width: 42%; height: 9%; border-radius: 4px; background: $ink; }
+        & + b { background: #fff; transform: rotateY(180deg); &::before { left: 9%; right: 9%; top: 18%; width: auto; height: 17%; border-radius: 4px; } &::after { top: 60%; } } }
+}
+@keyframes ki-turn { from { transform: rotateY(0); } to { transform: rotateY(180deg); } }
+
+.ki-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 16px !important; span { color: $muted; } }
+.ki-else { margin-top: 12px; text-align: center; }
+.ki-check { margin-top: 18px; h2 { font: 700 30px/1.06 $display; letter-spacing: -.028em; } }
+.ki-phone { display: none; }
+.ki-files { margin-top: 20px; } .ki-drop.is-in { border-style: solid; border-color: $ink; background: $lime-soft; .kp-drop-sub { overflow-wrap: anywhere; } }
+.ki-again .kp-sub { font-size: 17px; margin-top: 10px; } .ki-note + .kp-sub { margin-top: 16px; }
+.ki-wait, .ki-done { > .kp-btn { margin-top: 22px; } .kp-sub { max-width: 34em; font-size: 17px; a { color: $ink; font-weight: 600; } } }
+.ki-note { margin-top: 16px !important; padding: 14px 16px !important; border-radius: 10px; background: $surface; border: 1px solid $line; max-width: 36em; }
+.ki-run { position: relative; overflow: hidden; height: 8px; max-width: 320px; margin-top: 24px; border-radius: 4px; background: $line; i { position: absolute; inset: 0 60% 0 0; border-radius: 4px; background: $ink; animation: ki-run 1.4s ease-in-out infinite alternate; } }
+@keyframes ki-run { to { transform: translateX(150%); } }
+.ki-tick { width: 92px; height: 92px; margin: 10px 0 20px; border-radius: 24px; background: $lime; svg { display: block; width: 100%; } path { fill: none; stroke: $ink; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 50; animation: ki-tick .45s .15s ease-out both; } }
+@keyframes ki-tick { from { stroke-dashoffset: 50; } to { stroke-dashoffset: 0; } }
+.ki-pics { display: flex; flex-wrap: wrap; gap: 10px; img { height: 104px; width: auto; border-radius: 8px; background: $paper; } }
+
+@media (min-width: 760px) {
+    .ki-three { gap: 20px; b { font-size: 18px; } span { font-size: 15px; } } .ki-begin { max-width: 640px; .kp-btn { align-self: flex-start; min-width: 200px; } }
+    .ki { position: relative; } .ki-stage { aspect-ratio: 16 / 10.5; }
+    .ki-frame { width: 58%; } .ki-face { width: 40%; } .ki-turn { width: 34%; }
+    .ki-check { max-width: 520px; .kp-btn { width: auto; align-self: flex-start; } }
+}
+@media (min-width: 900px) and (hover: hover) {
+    .ki-phone { display: flex; align-items: center; gap: 18px; margin-top: 22px; padding: 16px 18px; border: 1px solid $line; border-radius: 14px; background: $surface; img { flex: none; border-radius: 6px; } p { max-width: 24em; } }
+}
+@media (prefers-reduced-motion: reduce) { .ki-turn > div, .ki-run i, .ki-tick path { animation: none; } .ki-turn > div { transform: rotateY(180deg); } .ki-run i { inset: 0; opacity: .35; } }
+
+// ------------------------------------------------------------ the desk
+
+.ki-count { margin-top: 30px; & + .ia-table { margin-top: 6px; } }
+.ki-desk { display: grid; gap: 30px 44px; margin-top: 20px; aside { min-width: 0; .kp-form { margin-top: 0; h2 { margin: 0; } } .ia-more { margin-top: 18px; .kp-form { margin-top: 14px; } } .ia-facts { margin-top: 22px; } } }
+.ki-two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; max-width: 620px; figure { min-width: 0; } img, figure > span { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; background: $paper; } figure > span { display: grid; place-items: center; padding: 16px; text-align: center; color: $muted; } figcaption { margin-top: 6px; font-weight: 600; } }
+.ki-parts { margin-top: 20px !important; max-width: 620px; > div { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 4px 14px; padding: 11px 0; border-top: 1px solid $line; } dt { font-weight: 600; } dd { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 4px 12px; align-items: center; > span { font: 700 18px/1 $display; text-align: right; font-variant-numeric: tabular-nums; } ul { grid-column: 1 / -1; font-size: 15px; } } }
+.ki-bar { position: relative; display: block; height: 12px; border-radius: 6px; background: $bar-open; b { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 6px; background: $ink; } u { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: $muted; } &.is-low b { background: $coral; } }
+.ki-only { margin-top: 18px !important; li { padding: 9px 0; border-top: 1px solid $line; } }
+.ki-sheets, .ki-poses { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 22px; a { display: block; text-decoration: none; color: inherit; } img { display: block; border-radius: 8px; background: $paper; } small { display: block; margin-top: 5px; color: $muted; } }
+.ki-sheets a { flex: 1 1 260px; max-width: 420px; } .ki-sheets img { width: 100%; height: auto; } .ki-poses img { height: 120px; width: auto; }
+@media (min-width: 1020px) { .ki-desk { grid-template-columns: minmax(0, 1.5fr) minmax(300px, 1fr); align-items: start; aside { position: sticky; top: 24px; } } }

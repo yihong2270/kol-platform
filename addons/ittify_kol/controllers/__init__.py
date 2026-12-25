@@ -28,3 +28,4 @@ from . import numbers
 from . import sales
 from . import phone
 from . import help
+from . import identity

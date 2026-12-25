@@ -116,7 +116,7 @@ def main():
             scan("proposal Excel", cells)
 
     # Nobody without a staff login reaches staff data.
-    for path in ("/instakol/payments.xlsx", "/instakol/campaign/1/proposal.xlsx", "/instakol/backup/latest"):
+    for path in ("/instakol/payments.xlsx", "/instakol/campaign/1/proposal.xlsx", "/instakol/backup/latest", "/instakol/backup/uploads"):
         reply = outsider.get(base + path, allow_redirects=False)
         checked += 1
         if reply.status_code == 200:

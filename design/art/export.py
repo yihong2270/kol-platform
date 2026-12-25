@@ -8,6 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "nine")]
 import nine_parts as N  # noqa: E402
+import help as scenes  # noqa: E402
 import people  # noqa: E402
 import posts  # noqa: E402
 
@@ -33,6 +34,8 @@ write("box", "0 0 200 240", posts.box())
 write("paw", "0 0 300 150", posts.paw())
 write("hearts", "0 0 120 260", posts.hearts())
 write("sheet", "0 0 460 298", posts.sheet())
+for name, draw in scenes.SMALL.items():
+    write(name, "0 0 200 150", draw())
 for name, color in (("coral", posts.CORAL), ("lime", posts.LIME), ("white", posts.WHITE)):
     write(f"heart-{name}", "-1 -1 26 24", posts.heart(color))
 # Nine, by what is going on (the "Catcha Group mascot" boards): the pounce for a call to action and good news,

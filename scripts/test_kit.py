@@ -54,9 +54,10 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Stripe)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 env = api.Environment(env.cr, SUPERUSER_ID, {"tracking_disable": True, "kol_no_ai": True, "kol_test": True, "queue_job__no_delay": True, "tz": "Asia/Kuala_Lumpur"})  # noqa: F821
 params = env["ir.config_parameter"]
-before = {k: params.get_param(f"ittify_kol.{k}") for k in ("stripe_api_base", "stripe_secret_key")}
+before = {k: params.get_param(f"ittify_kol.{k}") for k in ("stripe_api_base", "stripe_secret_key", "identity_when")}
 params.set_param("ittify_kol.stripe_api_base", f"http://127.0.0.1:{server.server_port}")
 params.set_param("ittify_kol.stripe_secret_key", "sk_test_stage")
+params.set_param("ittify_kol.identity_when", "off")  # scripts/identity_test.py is about that
 bad, stamp, today, MAILS = [], str(int(time.time())), fields.Date.context_today(env["res.users"]), []
 Campaign, Booking, Partner = env["kol.campaign"], env["kol.booking"], env["res.partner"]
 fit = env["kol.language"].create({"name": f"Stage test {stamp}"})  # keeps this test's people to themselves

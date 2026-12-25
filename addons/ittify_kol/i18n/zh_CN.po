@@ -362,7 +362,7 @@ msgid ", paid within"
 msgstr "，将在"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_identity model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid ", sent"
 msgstr "，发送于"
 
@@ -737,6 +737,11 @@ msgid ": we ask for its insights on"
 msgstr "：我们会在此日期请你发送数据截图："
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "<b>Done</b><span>Mostly right away</span>"
+msgstr "<b>完成</b><span>通常马上就好</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_brief
 msgid "<b>In every post</b>"
 msgstr "<b>每篇帖子都要有</b>"
@@ -760,6 +765,16 @@ msgstr "<b>对方会把产品寄给你。</b>"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_brief
 msgid "<b>You go to them.</b>"
 msgstr "<b>你去对方的地点。</b>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "<b>Your IC</b><span>Front, then back</span>"
+msgstr "<b>身份证</b><span>先正面，再背面</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "<b>Your face</b><span>Look up, look down</span>"
+msgstr "<b>你的脸</b><span>往上看，往下看</span>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_report model_terms:ir.ui.view,arch_db:ittify_kol.case_page
@@ -797,6 +812,11 @@ msgid "<small>You don't get offers for these.</small>"
 msgstr "<small>你不会收到这类邀约。</small>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "<small>Your browser asks if we may use it. Say yes.</small>"
+msgstr "<small>浏览器会问你是否允许使用相机，请选择允许。</small>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deals
 msgid "<small>your price</small>"
 msgstr "<small>你的报价</small>"
@@ -822,6 +842,11 @@ msgid "<span class=\"kp-chip is-soon\">Being checked</span>"
 msgstr "<span class=\"kp-chip is-soon\">审核中</span>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "<span class=\"kp-drop-main\">Back of your IC</span><span class=\"kp-drop-sub\" data-ki-name=\"1\">Take or choose a photo</span>"
+msgstr "<span class=\"kp-drop-main\">身份证背面</span><span class=\"kp-drop-sub\" data-ki-name=\"1\">拍照或选择照片</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_draft
 msgid "<span class=\"kp-drop-main\">Choose a video or pictures</span>"
 msgstr "<span class=\"kp-drop-main\">选择视频或图片</span>"
@@ -830,6 +855,16 @@ msgstr "<span class=\"kp-drop-main\">选择视频或图片</span>"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "<span class=\"kp-drop-main\">Choose screenshots</span>"
 msgstr "<span class=\"kp-drop-main\">选择截图</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "<span class=\"kp-drop-main\">Your face</span><span class=\"kp-drop-sub\" data-ki-name=\"1\">Look straight ahead, no sunglasses</span>"
+msgstr "<span class=\"kp-drop-main\">你的脸</span><span class=\"kp-drop-sub\" data-ki-name=\"1\">看正前方，不要戴墨镜</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "<span class=\"kp-drop-sub\" data-ki-name=\"1\">Take or choose a photo</span>"
+msgstr "<span class=\"kp-drop-sub\" data-ki-name=\"1\">拍照或选择照片</span>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
@@ -872,6 +907,11 @@ msgid "<span>I post as</span>"
 msgstr "<span>我是</span>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "<span>IC</span>"
+msgstr "<span>身份证</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.account
 msgid "<span>Let it make changes too, not only look</span>"
 msgstr "<span>也允许它做更改，而不只是查看</span>"
@@ -880,6 +920,11 @@ msgstr "<span>也允许它做更改，而不只是查看</span>"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
 msgid "<span>Money</span>"
 msgstr "<span>收入</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "<span>Passport</span>"
+msgstr "<span>护照</span>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_chrome
@@ -895,6 +940,16 @@ msgstr "<span>想接就接。</span> <span>不接也行。</span>"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.brand_landing model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
 msgid "<span>See it move</span><span hidden=\"hidden\">Keep it still</span>"
 msgstr "<span>看动画版</span><span hidden=\"hidden\">保持静止</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "<span>We can't pay you before that.</span>"
+msgstr "<span>在那之前我们无法付款给你。</span>"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "<span>Yes, InstaKOL may take pictures of my IC or passport and of my face, compare them with its own computer, and keep them.</span>"
+msgstr "<span>我同意 InstaKOL 拍摄我的身份证或护照以及我的脸，用自己的电脑比对，并保存这些照片。</span>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
@@ -1016,6 +1071,11 @@ msgid "A fashion brand"
 msgstr "时尚品牌"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "A few more pictures"
+msgstr "还需要几张照片"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/blind.py:0
 msgid "A finance brand"
@@ -1052,9 +1112,24 @@ msgid "A lifestyle brand"
 msgstr "生活品牌"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "A little further away"
+msgstr "稍微拿远一点"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "A little more"
+msgstr "再多一点"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_script model_terms:ir.ui.view,arch_db:ittify_kol.script_list
 msgid "A morning before work"
 msgstr "上班前的早晨"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "A person looks at it now"
+msgstr "现在由我们的人来看"
 
 #. module: ittify_kol
 #. odoo-python
@@ -1288,6 +1363,12 @@ msgid "All time:"
 msgstr "累计："
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "An IC number has 12 digits."
+msgstr "身份证号码有 12 位数字。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.account
 msgid "An app that asks for a key"
 msgstr "需要密钥的应用"
@@ -1309,7 +1390,7 @@ msgstr "再写一个"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/portal.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_case__answer model:ir.model.fields,field_description:ittify_kol.field_kol_question__answer model:ir.model.fields,field_description:ittify_kol.field_kol_talent_search__answer model_terms:ir.ui.view,arch_db:ittify_kol.app_questions model_terms:ir.ui.view,arch_db:ittify_kol.brand_questions model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_message model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move
+#: code:addons/ittify_kol/controllers/portal.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_case__answer model:ir.model.fields,field_description:ittify_kol.field_kol_question__answer model:ir.model.fields,field_description:ittify_kol.field_kol_talent_search__answer model_terms:ir.ui.view,arch_db:ittify_kol.app_identities model_terms:ir.ui.view,arch_db:ittify_kol.app_questions model_terms:ir.ui.view,arch_db:ittify_kol.brand_questions model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_message model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move
 msgid "Answer"
 msgstr "答复"
 
@@ -1347,6 +1428,12 @@ msgid "As an ad"
 msgstr "作为广告"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "As long as you're on InstaKOL. When you leave, all of it is deleted. If we've paid you, the picture of your card stays with the payment for seven years."
+msgstr "只要你还在 InstaKOL 就会保存。你离开时全部删除。如果我们付过款给你，证件照片会和付款记录一起保存七年。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_payout_run model_terms:ir.ui.view,arch_db:ittify_kol.portal_ask
 msgid "Ask"
 msgstr "提问"
@@ -1357,7 +1444,7 @@ msgid "Ask Claude about your campaigns and creators. In Claude, open Settings, t
 msgstr "向 Claude 询问你的合作活动。在 Claude 中打开 Settings，再到 Connectors，添加自定义连接器并粘贴此地址，然后在这里登录并同意。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deals
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_identity model_terms:ir.ui.view,arch_db:ittify_kol.portal_deals
 msgid "Ask again"
 msgstr "重新申请"
 
@@ -1441,6 +1528,16 @@ msgid "Back to sign in"
 msgstr "返回登录"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "Back to the job"
+msgstr "回到工作页面"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "Back to the start"
+msgstr "回到首页"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_script
 msgid "Bahasa Melayu"
 msgstr "Bahasa Melayu"
@@ -1466,6 +1563,21 @@ msgstr "美妆"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.case_page
 msgid "Before"
 msgstr "之前的"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
+msgid "Before we pay you for the first time"
+msgstr "在我们第一次付款给你之前，"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
+msgid "Before your first yes to a job"
+msgstr "在你第一次接受工作之前，"
+
+#. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_identity__state__checking model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Being checked"
+msgstr "核实中"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_script
@@ -1550,6 +1662,12 @@ msgstr "活动结束于"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Campaign managers at InstaKOL, and every time is written down. Never another company. A brand only reads that we checked you."
+msgstr "InstaKOL 的活动经理，每次查看都有记录。其他公司绝对看不到。品牌只会看到我们已经核实过你。"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/app.py:0 model:ir.actions.act_window,name:ittify_kol.action_kol_campaign model:ir.ui.menu,name:ittify_kol.menu_kol_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.app_brand model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign_new model_terms:ir.ui.view,arch_db:ittify_kol.app_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_creators model_terms:ir.ui.view,arch_db:ittify_kol.app_numbers model_terms:ir.ui.view,arch_db:ittify_kol.brand_calendar model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_company model_terms:ir.ui.view,arch_db:ittify_kol.brand_home model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.brand_worked model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_form_kol model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_form
 msgid "Campaigns"
 msgstr "活动"
@@ -1615,9 +1733,25 @@ msgid "Check my profile"
 msgstr "查看我的资料"
 
 #. module: ittify_kol
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_identity__state__passed model_terms:ir.ui.view,arch_db:ittify_kol.app_identities model_terms:ir.ui.view,arch_db:ittify_kol.app_identity model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Checked"
+msgstr "已核实"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_who model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "Checked on"
+msgstr "核实日期："
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "Checking"
 msgstr "审核中"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Checking who you are"
+msgstr "核实你的身份"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_new_password
@@ -1667,6 +1801,16 @@ msgid "Close your account? Your profile, messages and files are deleted for good
 msgstr "关闭账号？你的个人资料、消息和文件将被永久删除。付款记录和协议会为税务机关保留七年。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Come closer"
+msgstr "靠近一点"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Come closer, until it fills the frame"
+msgstr "靠近一点，让它填满框框"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/app.py:0 code:addons/ittify_kol/controllers/tracking.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_content__comments model:ir.model.fields,field_description:ittify_kol.field_kol_metric_snapshot__comments model:ir.model.fields,field_description:ittify_kol.field_kol_post__comments model:ir.model.fields,field_description:ittify_kol.field_kol_report_post__comments model:ir.model.fields,field_description:ittify_kol.field_kol_submission__comments model_terms:ir.ui.view,arch_db:ittify_kol.account_story model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.portal_numbers model_terms:ir.ui.view,arch_db:ittify_kol.view_kol_submission_form
 msgid "Comments"
@@ -1683,6 +1827,11 @@ msgstr "佣金"
 #: code:addons/ittify_kol/models/sales.py:0
 msgid "Commission on what you sold"
 msgstr "销售佣金"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "Comparing them now"
+msgstr "正在比对"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
@@ -1729,6 +1878,11 @@ msgstr "请现在复制此密钥，之后不会再显示："
 #: code:addons/ittify_kol/controllers/doors.py:0
 msgid "Creator sign-in"
 msgstr "创作者登录"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "Creators who show who they are: pictures of your IC or passport and of your face, your name, number, date of birth and sex as they stand on the card, and your face described in numbers, so that a computer can compare it. We cover what the card says about your faith. This is sensitive information, so we only take it after a yes of its own."
+msgstr "核实身份的创作者：你的身份证或护照以及脸部的照片，证件上的姓名、号码、出生日期和性别，以及用数字描述的脸部特征，让电脑能够比对。证件上的宗教信息会被遮盖。这些属于敏感资料，所以我们只在你另外同意之后才收集。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -1783,7 +1937,23 @@ msgstr "删除"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/writer.py:0
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Delete it in your profile at any time. For new jobs we then have to check you another way, for example on a video call."
+msgstr "随时可以在“我的”页面删除。之后要接新工作，我们需要用其他方式核实，例如视频通话。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_kept
+msgid "Delete my pictures"
+msgstr "删除我的照片"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_kept
+msgid "Delete them and we have to check you again before your next job."
+msgstr "删除后，在接下一份工作之前我们需要重新核实你的身份。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0 code:addons/ittify_kol/controllers/writer.py:0
 msgid "Deleted."
 msgstr "已删除。"
 
@@ -1791,6 +1961,16 @@ msgstr "已删除。"
 #: model:ir.model.fields,field_description:ittify_kol.field_res_partner__kol_ship_to model:ir.model.fields,field_description:ittify_kol.field_res_users__kol_ship_to model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.portal_parcel
 msgid "Delivery address"
 msgstr "收件地址"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity
+msgid "Did we get it wrong? Reply to this email and we'll look again, or meet you on a video call."
+msgstr "是我们弄错了吗？回复这封电邮，我们会再看一次，或和你视频通话。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "Did we get it wrong? Write to"
+msgstr "是我们弄错了吗？请写信到"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed
@@ -1899,6 +2079,11 @@ msgid "Each one signs you in once if you lose your phone. They aren't shown agai
 msgstr "手机丢失时，每个代码可登录一次。之后不会再显示。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Easier with your phone. Scan this and sign in there: this page goes on by itself."
+msgstr "用手机更方便。扫描这个码并在手机上登录，这个页面会自动继续。"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/app.py:0 code:addons/ittify_kol/controllers/portal.py:0 code:addons/ittify_kol/controllers/tracking.py:0 code:addons/ittify_kol/models/explore.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_brand_creator__email model:ir.model.fields.selection,name:ittify_kol.selection__kol_approach__how__email model_terms:ir.ui.view,arch_db:ittify_kol.app_brand model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_creators_add model_terms:ir.ui.view,arch_db:ittify_kol.app_security model_terms:ir.ui.view,arch_db:ittify_kol.brand_creator model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.door model_terms:ir.ui.view,arch_db:ittify_kol.door_forgot model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.view_settings_kol
 msgid "Email"
@@ -1962,6 +2147,11 @@ msgstr "其他资料：直到你关闭账号。"
 #: code:addons/ittify_kol/models/post.py:0
 msgid "Everything for this stage is in already. Remove a link first if it was the wrong one."
 msgstr "这个阶段的链接已经齐了。如果贴错了，请先移除一个。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Eyes open"
+msgstr "睁开眼睛"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
@@ -2078,7 +2268,7 @@ msgid "Forgot your password?"
 msgstr "忘记密码了？"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_creators model_terms:ir.ui.view,arch_db:ittify_kol.app_security model_terms:ir.ui.view,arch_db:ittify_kol.portal_script
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_creators model_terms:ir.ui.view,arch_db:ittify_kol.app_identities model_terms:ir.ui.view,arch_db:ittify_kol.app_security model_terms:ir.ui.view,arch_db:ittify_kol.portal_script
 msgid "From"
 msgstr "来自"
 
@@ -2087,6 +2277,11 @@ msgstr "来自"
 #: code:addons/ittify_kol/models/helper.py:0
 msgid "From the brief: %s"
 msgstr "简报里写道：%s"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "Front of your IC"
+msgstr "身份证正面"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
@@ -2166,6 +2361,11 @@ msgid "Go live by"
 msgstr "请在"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Go where there's light on your face."
+msgstr "请到光线能照到脸的地方。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.help_topic model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "Good to know"
 msgstr "请留意"
@@ -2188,6 +2388,11 @@ msgid "Google Drive, Dropbox, an unlisted video"
 msgstr "Google Drive、Dropbox 或不公开的视频"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Got it"
+msgstr "拍到了"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Hand the job back"
 msgstr "退回这份工作"
@@ -2196,6 +2401,16 @@ msgstr "退回这份工作"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body
 msgid "Have a login already?"
 msgstr "已有账号？"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Have your IC ready, out of its cover."
+msgstr "请准备好身份证，并从卡套里拿出来。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Have your passport ready, open at your photo."
+msgstr "请准备好护照，翻到有照片的一页。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -2215,6 +2430,11 @@ msgid "Hi %(name)s, this is %(me)s from InstaKOL in Kuala Lumpur."
 msgstr "你好 %(name)s，我是吉隆坡 InstaKOL 的 %(me)s。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Hold still"
+msgstr "保持不动"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/app.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_numbers model_terms:ir.ui.view,arch_db:ittify_kol.app_queue model_terms:ir.ui.view,arch_db:ittify_kol.portal_home model_terms:ir.ui.view,arch_db:ittify_kol.portal_shared
 msgid "Home"
@@ -2231,9 +2451,10 @@ msgid "How it works"
 msgstr "怎么运作"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "How long"
-msgstr "时长"
+msgstr "保存多久"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -2272,6 +2493,11 @@ msgid "I can't do this job any more"
 msgstr "我无法再做这份工作"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_kept
+msgid "I have a new IC"
+msgstr "我有新的身份证"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_ad
 msgid "I said yes to it"
 msgstr "我已同意"
@@ -2298,7 +2524,7 @@ msgstr "我已保存"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/portal.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_booking__payout_ic_number model:ir.model.fields,field_description:ittify_kol.field_res_partner__kol_ic_number model:ir.model.fields,field_description:ittify_kol.field_res_users__kol_ic_number model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+#: code:addons/ittify_kol/controllers/portal.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_booking__payout_ic_number model:ir.model.fields,field_description:ittify_kol.field_res_partner__kol_ic_number model:ir.model.fields,field_description:ittify_kol.field_res_users__kol_ic_number model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera model_terms:ir.ui.view,arch_db:ittify_kol.identity_files model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "IC number"
 msgstr "身份证号码"
 
@@ -2342,6 +2568,17 @@ msgstr "即使他们选中你，你仍然可以拒绝。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "If you can't, nothing changes. Answer by"
 msgstr "如果不行，日期就不变。请在此时间前答复："
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "If you change your mind"
+msgstr "如果你改变主意"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "If you don't want a camera or a computer to check who you are, write to us: a person can do it on a video call."
+msgstr "如果你不想用相机或由电脑核实身份，请写信给我们：我们的人可以通过视频通话来核实。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -2420,6 +2657,11 @@ msgid "Invitation"
 msgstr "邀请"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Is this right?"
+msgstr "这样对吗？"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Is this what we agreed?"
 msgstr "这是我们说好的吗？"
@@ -2484,6 +2726,12 @@ msgid "It was paid on %s."
 msgstr "已于 %s 付款。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "It was too dark to see your face. Turn towards a window or a lamp."
+msgstr "太暗了，看不清你的脸。请面向窗户或灯。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_security
 msgid "It wasn't me"
 msgstr "不是我"
@@ -2526,9 +2774,20 @@ msgid "It's on its way, sent on %s."
 msgstr "已在路上，%s 寄出。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "It's quicker with the camera. For that, open this page in Chrome or Safari."
+msgstr "用相机会更快。请用 Chrome 或 Safari 打开此页面。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.case_page
 msgid "It's settled, close this"
 msgstr "已经解决，关闭"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "It's too dark. Go where there's more light."
+msgstr "太暗了，请到更亮的地方。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -2628,6 +2887,12 @@ msgstr "在你的帖子发布之前，请不要透露工作内容，退回之后
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "Keep your eyes open when you look straight ahead."
+msgstr "看正前方时请睁开眼睛。"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/models/post.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_post__content_format__live
 msgid "LIVE"
 msgstr "直播"
@@ -2666,9 +2931,31 @@ msgid "Let"
 msgstr "请"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Let's start this step again."
+msgstr "我们重新做这一步。"
+
+#. module: ittify_kol
 #: model:kol.niche,name:ittify_kol.niche_lifestyle
 msgid "Lifestyle"
 msgstr "生活"
+
+#. module: ittify_kol
+#: model:ir.model.fields,field_description:ittify_kol.field_kol_rate__light model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Light"
+msgstr "补光"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Light shines on it. Tilt it a little"
+msgstr "有反光，请稍微倾斜"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "Light shines on the card. Tilt it a little."
+msgstr "证件上有反光，请稍微倾斜。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -2715,9 +3002,34 @@ msgid "Long video"
 msgstr "长视频"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Look down"
+msgstr "往下看"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
 msgid "Look in your inbox"
 msgstr "请查看收件箱"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Look left"
+msgstr "往左看"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Look right"
+msgstr "往右看"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Look straight ahead"
+msgstr "看正前方"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Look up"
+msgstr "往上看"
 
 #. module: ittify_kol
 #: model:ir.model.fields.selection,name:ittify_kol.selection__kol_question__state__looking model_terms:ir.ui.view,arch_db:ittify_kol.portal_ask
@@ -2845,6 +3157,11 @@ msgid "More help"
 msgstr "更多帮助"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "More light on your face"
+msgstr "脸上需要更多光线"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "More stages: %s"
@@ -2859,6 +3176,11 @@ msgstr "你的活动有新增工作"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "Most of it comes from you. Some comes from public profiles, or from a company that has you on its list."
 msgstr "大部分资料由你提供，部分来自公开主页，或来自把你列入名单的公司。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Move your head, not only your eyes"
+msgstr "请转动头部，不只是眼睛"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -2955,7 +3277,7 @@ msgid "New password again"
 msgstr "再次输入新密码"
 
 #. module: ittify_kol
-#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__move_ok__no model_terms:ir.ui.view,arch_db:ittify_kol.app_connect model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.creator_pick model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__client_said__no model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__move_ok__no model_terms:ir.ui.view,arch_db:ittify_kol.app_connect model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.creator_pick model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "No"
 msgstr "不接"
 
@@ -2980,6 +3302,11 @@ msgstr "不接竞品"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
 msgid "No competitors until"
 msgstr "不接竞品，期限"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "No connection. Trying again."
+msgstr "没有网络，正在重试。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -3031,6 +3358,12 @@ msgstr "目前没有适合你平台的合作。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "No other brands of this kind"
 msgstr "不接这一类的其他品牌"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "No picture arrived. Take it again."
+msgstr "没有收到照片，请再拍一次。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
@@ -3107,6 +3440,11 @@ msgid "Not on InstaKOL yet?"
 msgstr "还没有加入 InstaKOL？"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Not sharp yet. Move back a little"
+msgstr "还不够清楚，请稍微拿远"
+
+#. module: ittify_kol
 #: model:ir.model.fields.selection,name:ittify_kol.selection__kol_pitch__state__passed model_terms:ir.ui.view,arch_db:ittify_kol.brand_wish
 msgid "Not this time"
 msgstr "这次没选上"
@@ -3145,6 +3483,12 @@ msgstr "没有更改。"
 #: code:addons/ittify_kol/models/stages.py:0
 msgid "Nothing goes up on your account."
 msgstr "你的账号上不会出现任何内容。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "Nothing is open here. Load the page again."
+msgstr "这里没有进行中的步骤，请重新加载页面。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -3196,9 +3540,14 @@ msgid "Nothing. The price you set is what you're paid."
 msgstr "不收费。你定多少，就收到多少。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_identity model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns
 msgid "Now"
 msgstr "进行中"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Now the back"
+msgstr "现在拍背面"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked
@@ -3316,6 +3665,22 @@ msgid "One code is missing"
 msgstr "还差一个代码"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "One moment"
+msgstr "请稍等"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "One more picture"
+msgstr "再拍一张"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "One more picture of you or your IC"
+msgstr "再拍一张你或身份证的照片"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "One more stage: %s"
@@ -3337,6 +3702,12 @@ msgid "Only"
 msgstr "只有"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/helper.py:0
+msgid "Only our campaign managers can open the pictures, and you can delete them in your profile."
+msgstr "只有我们的活动经理可以打开这些照片，你也可以在“我的”页面删除。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "Only say what's true. Claims about health, money or results have to come from the brief."
 msgstr "只说真话。涉及健康、金钱或效果的说法必须来自简报。"
@@ -3353,6 +3724,11 @@ msgid "Only whoever reported it can close it."
 msgstr "只有反映问题的一方可以关闭。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Only you in the picture"
+msgstr "画面里只能有你一个人"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_brand_note model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed
 msgid "Open InstaKOL"
 msgstr "打开 InstaKOL"
@@ -3366,6 +3742,11 @@ msgstr "打开"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_ad
 msgid "Open it and say yes in YouTube Studio."
 msgstr "打开邮件，在 YouTube Studio 中同意。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Open the camera"
+msgstr "打开相机"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_moved model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_short model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views
@@ -3428,9 +3809,20 @@ msgid "Or a link to it"
 msgstr "或贴上链接"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Or press the button"
+msgstr "或者按下按钮"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer
 msgid "Other brands"
 msgstr "其他品牌"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Our own computer reads the card and compares the faces. It can say yes. It never says no: when it isn't sure, a person on our team looks."
+msgstr "我们自己的电脑读取证件并比对脸。它可以通过，但从不拒绝：不确定时由我们团队的人来看。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked
@@ -3515,6 +3907,11 @@ msgstr "部分"
 #: code:addons/ittify_kol/models/agreements.py:0
 msgid "Part of the fee for that"
 msgstr "其中这部分的酬劳"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "Passport number"
+msgstr "护照号码"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door
@@ -3652,6 +4049,17 @@ msgstr "已选中"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.case_files
 msgid "Picture that was added"
 msgstr "附上的图片"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "Pictures of your IC and your face: only campaign managers, and every time is logged. They're encrypted on our own server, and no other company compares them. A brand only reads that we checked you."
+msgstr "你的身份证和脸部照片：只有活动经理可以查看，每次查看都有记录。照片加密保存在我们自己的服务器上，没有其他公司参与比对。品牌只会看到我们已经核实过你。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Pictures of your IC or passport, and of your face while you look where we ask."
+msgstr "你的身份证或护照的照片，以及你按提示转头时的脸部照片。"
 
 #. module: ittify_kol
 #: model:ir.model.fields,field_description:ittify_kol.field_kol_campaign__platform_ids model:ir.model.fields,field_description:ittify_kol.field_res_partner__kol_platforms model:ir.model.fields,field_description:ittify_kol.field_res_users__kol_platforms model_terms:ir.ui.view,arch_db:ittify_kol.app_brief_fields model_terms:ir.ui.view,arch_db:ittify_kol.app_numbers model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
@@ -3799,7 +4207,7 @@ msgid "Product page"
 msgstr "产品页面"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_form
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity model_terms:ir.ui.view,arch_db:ittify_kol.portal_me model_terms:ir.ui.view,arch_db:ittify_kol.view_partner_kol_form
 msgid "Profile"
 msgstr "我的"
 
@@ -3847,9 +4255,24 @@ msgid "Put it right: %s"
 msgstr "请处理：%s"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Put the front in the frame"
+msgstr "把正面放进框里"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Put the page with your photo in the frame"
+msgstr "把有照片的一页放进框里"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
 msgid "Put this code anywhere in your bio:"
 msgstr "把这个代码放进你的简介："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Put your face in the circle"
+msgstr "把脸放进圆圈里"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.two_step
@@ -3883,6 +4306,11 @@ msgstr "查看并确认"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Read the brief below. Not for you after all? Hand it back by"
 msgstr "请看下面的资料。不适合你？请在"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Reading your card"
+msgstr "正在读取证件"
 
 #. module: ittify_kol
 #. odoo-python
@@ -4047,6 +4475,12 @@ msgid "Say yes to %s"
 msgstr "确认 %s"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "Say yes to it first, or we can't take any pictures."
+msgstr "请先同意，否则我们不能拍照。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.brand_cases model_terms:ir.ui.view,arch_db:ittify_kol.case_page model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "Say your side by"
 msgstr "请说明你的情况，截止日期："
@@ -4081,6 +4515,11 @@ msgstr "搜索"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_deals
 msgid "See all deals"
 msgstr "查看所有合作"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "See if it's done"
+msgstr "看看好了没有"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold
@@ -4146,9 +4585,25 @@ msgid "See what to do"
 msgstr "看看要做什么"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity
+msgid "See what you can do"
+msgstr "看看可以怎么做"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled
 msgid "See what's left"
 msgstr "查看剩余部分"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "See what's next"
+msgstr "看看下一步"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "See why"
+msgstr "查看原因"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -4159,6 +4614,12 @@ msgstr "查看、更正或下载我们保存的资料，停止不需要的消息
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_report model_terms:ir.ui.view,arch_db:ittify_kol.brand_own model_terms:ir.ui.view,arch_db:ittify_kol.case_page model_terms:ir.ui.view,arch_db:ittify_kol.talk_inbox model_terms:ir.ui.view,arch_db:ittify_kol.talk_thread
 msgid "Send"
 msgstr "发送"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "Send a photo as JPG or PNG, up to 15 MB."
+msgstr "请发送 JPG 或 PNG 格式的照片，最大 15 MB。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -4221,6 +4682,11 @@ msgid "Send my video"
 msgstr "发送我的视频"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Send photos instead"
+msgstr "改为上传照片"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "Send screenshots"
 msgstr "提交截图"
@@ -4246,6 +4712,11 @@ msgid "Send the link again"
 msgstr "重新发送链接"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "Send them"
+msgstr "发送照片"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "Send your draft: %s"
@@ -4266,6 +4737,11 @@ msgstr "请在此日期前发送视频："
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "Send your video: %s"
 msgstr "请发送你的视频：%s"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Sending"
+msgstr "正在发送"
 
 #. module: ittify_kol
 #. odoo-python
@@ -4347,6 +4823,23 @@ msgid "Show that your accounts are yours"
 msgstr "证明账号是你的"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "Show who you are"
+msgstr "核实你的身份"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Show who you are first. It takes two minutes, and you do it once."
+msgstr "请先核实身份。只要两分钟，而且只做一次。"
+
+#. module: ittify_kol
+#: model:mail.template,subject:ittify_kol.mail_template_kol_identity_ask model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity_ask
+msgid "Show who you are, so we can pay you"
+msgstr "核实身份，我们才能付款给你"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.auth_side model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.creator_top model_terms:ir.ui.view,arch_db:ittify_kol.door model_terms:ir.ui.view,arch_db:ittify_kol.door_choose model_terms:ir.ui.view,arch_db:ittify_kol.door_email model_terms:ir.ui.view,arch_db:ittify_kol.help_top model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.login_instakol
 msgid "Sign in"
 msgstr "登录"
@@ -4418,6 +4911,32 @@ msgid "Some questions are answered by InstaKOL itself, from the job's own record
 msgstr "有些问题由 InstaKOL 根据工作记录自动回答。如与你的协议不一致，以协议为准。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "Somebody else was in the picture."
+msgstr "画面里有其他人。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity
+msgid "Somebody on our team compared your pictures and couldn't accept them:"
+msgstr "我们的团队比对了你的照片，但无法通过："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity
+msgid "Somebody on our team compared your pictures, and it's you. You don't have to do it again."
+msgstr "我们的团队比对了你的照片，确认是你本人。以后不用再做一次。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "Somebody on our team compares these, so it takes longer than with the camera."
+msgstr "这些照片由我们的团队人工比对，所以比用相机慢。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity
+msgid "Somebody on our team looked at your pictures and needs a better one:"
+msgstr "我们的团队看了你的照片，需要一张更好的："
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_new_password
 msgid "Someone asked for a new password for"
 msgstr "有人要求重设以下账号的密码："
@@ -4449,6 +4968,12 @@ msgid "Something else"
 msgstr "其他"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Something is missing. Do the open steps first."
+msgstr "还有步骤没完成，请先完成。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.talk_thread
 msgid "Something wrong with this job?"
 msgstr "这份工作有问题吗？"
@@ -4462,6 +4987,12 @@ msgstr "有问题"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled
 msgid "Sorry about that. It doesn't count against you."
 msgstr "很抱歉。这不会影响你的记录。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/app.py:0 code:addons/ittify_kol/controllers/portal.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_practice model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity_ask model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "Start"
+msgstr "开始"
 
 #. module: ittify_kol
 #. odoo-python
@@ -4502,6 +5033,11 @@ msgid "Story"
 msgstr "Story"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Straight ahead again"
+msgstr "再看一次正前方"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.two_step
 msgid "Switch it on"
 msgstr "开启"
@@ -4510,6 +5046,27 @@ msgstr "开启"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_ad
 msgid "Switch on Get partnership ad code and copy the code."
 msgstr "打开 Get partnership ad code 并复制代码。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "Take back your yes to keeping your IC and your face: one button in your profile deletes them. For new jobs we then have to check you again, or another way."
+msgstr "撤回让我们保存身份证和脸部照片的同意：在“我的”页面按一个按钮就能删除。之后要接新工作，我们需要重新核实，或用其他方式核实。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Take it"
+msgstr "去拍照"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity
+msgid "Take it now"
+msgstr "现在就拍"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Take the picture"
+msgstr "拍照"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
@@ -4748,6 +5305,11 @@ msgid "That's too big. Paste a link to it instead."
 msgstr "文件太大。请改为贴上链接。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "That's you"
+msgstr "确认是你本人"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/guard.py:0
 msgid "That’s too big"
@@ -4812,6 +5374,11 @@ msgid "The brief"
 msgstr "简报"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "The camera is off for this page. Switch it on in your browser's settings, or send photos instead."
+msgstr "这个页面不能使用相机。请在浏览器设置里允许，或改为上传照片。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "The campaign is over. Add your link by"
 msgstr "活动已结束。请在此日期前添加链接："
@@ -4827,6 +5394,11 @@ msgstr "活动已结束。若届时没有链接，这份工作将关闭且不付
 #: code:addons/ittify_kol/controllers/connect.py:0
 msgid "The code isn't in @%s's bio yet. Save your profile, wait a minute and check again."
 msgstr "@%s 的简介中还没有代码。请保存资料，等一分钟再检查。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "The computer wasn't sure, and it never says no by itself. Somebody on our team compares your pictures and emails you."
+msgstr "电脑不太确定，而它从不自己拒绝任何人。我们的团队会比对你的照片，并发电邮告诉你结果。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -4897,6 +5469,12 @@ msgstr "新日期已确定"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "The number is hard to read. Hold still, and take it again."
+msgstr "号码看不清楚。请保持不动，再拍一次。"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/cases.py:0 code:addons/ittify_kol/models/cases.py:0 model:ir.model.fields.selection,name:ittify_kol.selection__kol_case__about__numbers
 msgid "The numbers don't look right"
 msgstr "数据看起来不对"
@@ -4905,6 +5483,17 @@ msgstr "数据看起来不对"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled
 msgid "The offer for"
 msgstr "这份邀约："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "The page with your photo"
+msgstr "有你照片的一页"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "The photo on the card is too small or covered. Come closer."
+msgstr "证件上的照片太小或被挡住了，请靠近一点。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -5134,6 +5723,11 @@ msgid "They're already on this campaign."
 msgstr "对方已在此活动中。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "This app doesn't give us the camera. Open this page in Chrome or Safari, or send photos instead."
+msgstr "这个应用不允许我们使用相机。请用 Chrome 或 Safari 打开此页面，或者改为上传照片。"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/cases.py:0
 msgid "This can't be answered any more."
@@ -5182,6 +5776,12 @@ msgstr "这是以下日期的版本："
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "This is what"
 msgstr "以下说明"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "This isn't open yet. We'll email you when it is."
+msgstr "这项功能还没开放，开放后我们会发电邮通知你。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled
@@ -5239,6 +5839,11 @@ msgstr "此帖子已用于另一个活动。每个活动都需要独立的帖子
 #: code:addons/ittify_kol/models/drafts.py:0
 msgid "This stage isn't waiting for a draft."
 msgstr "这个阶段目前不需要草稿。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "This takes a few seconds."
+msgstr "只需要几秒钟。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_reach
@@ -5299,9 +5904,20 @@ msgid "To be put right by %s."
 msgstr "需要在 %s 之前改好。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/helper.py:0
+msgid "To be sure it's you, and that nobody else is paid in your name. It takes two minutes in your profile."
+msgstr "为了确认是你本人，也避免有人冒名领款。在“我的”页面两分钟就能完成。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "To change anything, fill in the form again."
 msgstr "如需更改，请重新填写表格。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "To do"
+msgstr "待完成"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
@@ -5312,6 +5928,17 @@ msgstr "待填写"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "To keep accounts safe and stop misuse."
 msgstr "用于保护账号安全、防止滥用。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "To make sure that a creator is who they say, that nobody else is paid in their name, and that nobody signs up twice. Our own computer compares the card with the face. It can say yes by itself, never no: when it isn't sure, a person on our team looks."
+msgstr "确认创作者就是本人，没有人冒名领款，也没有人重复注册。我们自己的电脑会比对证件和脸。它可以自己通过，但绝不会自己拒绝：不确定时由我们团队的人来看。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "To make sure you are who you say, that nobody else is paid in your name, and that nobody signs up twice."
+msgstr "确认你就是本人，没有人冒名领款，也没有人重复注册。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -5327,6 +5954,11 @@ msgstr "用于向创作者付款、向品牌收款，并按法律要求保存账
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_post_reminder
 msgid "Today is the last day for it."
 msgstr "今天是最后一天。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Too dark. Go where there's more light"
+msgstr "太暗了，请到更亮的地方"
 
 #. module: ittify_kol
 #. odoo-python
@@ -5361,9 +5993,24 @@ msgid "Turn it on"
 msgstr "开启"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Turn it over"
+msgstr "翻到背面"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deals model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "Turn them on"
 msgstr "开启"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "Two minutes, and only once."
+msgstr "两分钟，只做一次。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
+msgid "Two minutes, and only once: your IC and your face. Then you can take this job."
+msgstr "两分钟，只做一次：身份证和你的脸。之后就能接这份工作。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.auth_side
@@ -5568,10 +6215,27 @@ msgid "We can't email a link right now. Write to us from the address you signed 
 msgstr "目前无法通过电邮发送链接。请用注册时的邮箱写信给我们。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "We can't find a camera here. Send photos instead, or open this page on your phone."
+msgstr "这里找不到相机。请改为上传照片，或用手机打开这个页面。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "We can't find the number on it. Get the whole card into the frame."
+msgstr "我们找不到上面的号码。请把整张证件放进框里。"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/verify.py:0
 msgid "We can't read that profile by machine right now, so someone from our team will check it. Leave the code in your bio until then."
 msgstr "目前无法自动读取该资料，我们的团队会人工检查。请先保留简介中的代码。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "We can't read the back. Take it again."
+msgstr "背面看不清楚，请再拍一次。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
@@ -5579,9 +6243,21 @@ msgid "We compare it with the public numbers. If something doesn't fit, a person
 msgstr "我们会与公开数据核对。如有出入，会由我们团队的人员查看。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0 code:addons/ittify_kol/models/identity.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "We couldn't confirm who you are"
+msgstr "我们无法确认你的身份"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_gone
 msgid "We couldn't find your post for"
 msgstr "我们找不到你的帖子："
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "We couldn't see your face."
+msgstr "我们看不到你的脸。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views
@@ -5602,6 +6278,12 @@ msgstr "我们没有收到你的帖子"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed
 msgid "We didn't get your video"
 msgstr "我们没有收到你的视频"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "We didn't see you look where we asked. Turn your head, not only your eyes."
+msgstr "我们没看到你往指定的方向看。请转动头部，不只是眼睛。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_post_reminder
@@ -5651,15 +6333,51 @@ msgid "We have it. They have three days to say their side, then we decide. The p
 msgstr "我们收到了。对方有三天时间说明情况，之后我们作决定。在那之前，付款先暂停。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "We have your pictures already."
+msgstr "我们已经收到你的照片了。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/helper.py:0
+msgid "We know it's you already."
+msgstr "我们已经确认是你本人。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "We know it's you now"
+msgstr "已确认是你本人"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "We may close an account that isn't real, or that keeps missing jobs."
 msgstr "虚假账号或屡次未完成工作的账号，我们可能会关闭。"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "We need another picture"
+msgstr "我们还需要一张照片"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "We need your IC and bank account before we can pay you."
 msgstr "我们需要你的身份证和银行账户才能付款。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/helper.py:0
+msgid "We need your IC number to pay you. Only our campaign managers can open it."
+msgstr "我们需要你的身份证号码才能付款。只有我们的活动经理可以查看。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "We need your bank account before we can pay you."
+msgstr "我们需要你的银行账户才能付款给你。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold
@@ -5692,6 +6410,11 @@ msgid "We read your profile and the numbers of your posts, and nothing else. We 
 msgstr "我们只读取你的主页和帖子数据，绝不会替你发布。你随时可以在个人资料中断开连接，我们会删除密钥。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "We saw you"
+msgstr "看到你了"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email
 msgid "We sent a link to"
 msgstr "我们已发送链接到"
@@ -5712,6 +6435,11 @@ msgstr "有适合你的合作时，我们会发电邮。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_reach
 msgid "We'll remind you once at most."
 msgstr "我们最多再提醒一次。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_money
+msgid "We're checking who you are. We pay once that's done."
+msgstr "我们正在核实你的身份，完成后就付款。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
@@ -5756,7 +6484,7 @@ msgstr "欢迎。你已与 %s 建立连接。"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/models/agreements.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_security model_terms:ir.ui.view,arch_db:ittify_kol.brand_agreement
+#: code:addons/ittify_kol/models/agreements.py:0 model:ir.model.fields,field_description:ittify_kol.field_kol_identity_picture__what model:ir.model.fields,field_description:ittify_kol.field_kol_identity_step__what model_terms:ir.ui.view,arch_db:ittify_kol.app_security model_terms:ir.ui.view,arch_db:ittify_kol.brand_agreement
 msgid "What"
 msgstr "内容"
 
@@ -5775,6 +6503,11 @@ msgstr "你做了什么？"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.creator_landing
 msgid "What do I send in?"
 msgstr "我要提交什么？"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "What do you have with you?"
+msgstr "你手边有哪一种证件？"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
@@ -5797,6 +6530,12 @@ msgid "What does the app say?"
 msgstr "应用显示什么？"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "What for"
+msgstr "用途"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.case_page
 msgid "What happened, from your side?"
 msgstr "从你的角度看，发生了什么？"
@@ -5805,6 +6544,11 @@ msgstr "从你的角度看，发生了什么？"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.case_page model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "What happened?"
 msgstr "发生了什么事？"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "What happens with them<small>Only our campaign managers can open them</small>"
+msgstr "我们会怎么处理<small>只有我们的活动经理可以打开</small>"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.app_report model_terms:ir.ui.view,arch_db:ittify_kol.case_page
@@ -5849,9 +6593,25 @@ msgid "What we keep and why is in the"
 msgstr "我们保存哪些资料以及原因，请看"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "What we keep, and how to delete it"
+msgstr "我们保存了什么，以及如何删除"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_closed
 msgid "What we keep, and why"
 msgstr "我们保留什么，以及原因"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_kept
+msgid "What we keep<small>Encrypted. Only our campaign managers can open it</small>"
+msgstr "我们保存的内容<small>已加密，只有我们的活动经理可以打开</small>"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "What we take"
+msgstr "我们收集什么"
 
 #. module: ittify_kol
 #. odoo-python
@@ -5873,6 +6633,11 @@ msgstr "你的酬劳属于收入，请自行报税。我们可能会为此开具
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
 msgid "What you reported"
 msgstr "你反映的问题"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_kept
+msgid "What you said yes to"
+msgstr "你同意的内容"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
@@ -5970,6 +6735,12 @@ msgid "Who are you?"
 msgstr "你是谁？"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Who decides"
+msgstr "由谁决定"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
 msgid "Who it's for"
 msgstr "品牌是谁"
@@ -5990,9 +6761,15 @@ msgid "Who pays me?"
 msgstr "谁付钱给我？"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "Who sees it"
 msgstr "谁能看到"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Who you are"
+msgstr "你的身份"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -6079,6 +6856,12 @@ msgid "Write to #{talk['who']}"
 msgstr "写给 #{talk['who']}"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/models/identity.py:0
+msgid "Write to us first, so that somebody can look at it with you."
+msgstr "请先写信给我们，我们会有人和你一起看。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_script
 msgid "Write your own"
 msgstr "写你自己的"
@@ -6116,7 +6899,7 @@ msgid "XiaoHongShu"
 msgstr "小红书"
 
 #. module: ittify_kol
-#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__move_ok__yes model_terms:ir.ui.view,arch_db:ittify_kol.creator_pick
+#: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__client_said__yes model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__move_ok__yes model_terms:ir.ui.view,arch_db:ittify_kol.creator_pick
 msgid "Yes"
 msgstr "接"
 
@@ -6134,6 +6917,11 @@ msgstr "好，建立连接"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_email model_terms:ir.ui.view,arch_db:ittify_kol.mail_confirm_email
 msgid "Yes, it's mine"
 msgstr "是的，是我的"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
+msgid "Yes, send it"
+msgstr "对，发送"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking
@@ -6197,9 +6985,19 @@ msgid "You asked for"
 msgstr "你已申请"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "You can say yes to jobs in the meantime. We pay once this is done."
+msgstr "这段时间你可以照常接工作。核实完成后我们才付款。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.oops_403
 msgid "You can’t open this page"
 msgstr "你无法打开此页面"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity_ask
+msgid "You do it once. Your pictures are encrypted, and only our campaign managers can open them."
+msgstr "只需要做一次。你的照片会加密，只有我们的活动经理可以打开。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -6222,6 +7020,11 @@ msgid "You get this because"
 msgstr "你收到此电邮，是因为"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity_ask
+msgid "You get this because a payment to you is on its way. Questions? Reply to this email."
+msgstr "你收到这封电邮，是因为有一笔款项即将付给你。有问题？直接回复这封电邮。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_deals
 msgid "You get this because deal emails are on. Turn them off on the Deals page. Questions? Reply to this email."
 msgstr "你收到此电邮，是因为开启了合作邮件。可在合作页面关闭。有疑问？请回复此电邮。"
@@ -6235,6 +7038,11 @@ msgstr "你收到这封电邮，是因为你在 InstaKOL 提了问题。有疑�
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_accepted
 msgid "You get this because you joined InstaKOL as a creator. Questions? Reply to this email."
 msgstr "你收到此电邮，是因为你以创作者身份加入了 InstaKOL。有疑问？请回复此电邮。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity
+msgid "You get this because you showed InstaKOL who you are. Questions? Reply to this email."
+msgstr "你收到这封电邮，是因为你在 InstaKOL 核实了身份。有问题？直接回复这封电邮。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_insight_request model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_ad_code model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_booked model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_cancelled model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_case model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_code model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_gone model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_message model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_missed model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_moved model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_offer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_open model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_paid model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_short model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_sold model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_wished model_terms:ir.ui.view,arch_db:ittify_kol.mail_post_reminder
@@ -6385,6 +7193,12 @@ msgid "You were signed out to keep the account safe. Sign in again to carry on."
 msgstr "为保护账号，你已退出登录。请重新登录以继续。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "You were too far away. Hold the phone closer."
+msgstr "你离得太远了，请把手机拿近一点。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.never_body
 msgid "You won't hear from us again, and what we had about your profile is deleted. If you ever change your mind, you can"
 msgstr "你不会再收到我们的消息，我们关于你主页的资料也已删除。如果改变主意，随时可以"
@@ -6442,6 +7256,28 @@ msgstr "你已经为这份工作发布过内容，无法在这里退回。请联
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_insight_request
 msgid "Your"
 msgstr "你的"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "Your IC and your face, in pictures and numbers: as long as you're here. What you didn't finish goes after two days, what we couldn't accept after 90. If we've paid you, the front of your card stays with the payments."
+msgstr "你的身份证和脸，包括照片和数字：只要你还在这里就会保存。没有完成的两天后删除，我们无法通过的 90 天后删除。如果我们付过款给你，证件正面会和付款记录一起保存。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "Your IC and your face, two minutes"
+msgstr "身份证和你的脸，两分钟"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Your IC and your face, two minutes. It comes before your first payment."
+msgstr "身份证和你的脸，两分钟。第一次收款前必须完成。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "Your IC and your face, two minutes. It comes before your first yes to a job."
+msgstr "身份证和你的脸，两分钟。第一次接工作前必须完成。"
 
 #. module: ittify_kol
 #: model:mail.template,subject:ittify_kol.mail_template_closed
@@ -6547,6 +7383,12 @@ msgid "Your draft is late"
 msgstr "你的草稿逾期了"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/identity.py:0
+msgid "Your face was blurred. Wipe the lens and move slowly."
+msgstr "你的脸拍得很模糊。请擦一擦镜头，动作慢一点。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
 msgid "Your fee is fixed when you say yes. We pay it to a bank account in your own name within 30 days of your results being approved, or 60 when the offer says so"
 msgstr "你同意时酬劳即确定。数据通过审核后 30 天内（邀约写明 60 天的则为 60 天），我们会付到你本人名下的银行账户"
@@ -6560,6 +7402,11 @@ msgstr "审核后即会发放你的酬劳。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_move
 msgid "Your fee stays the same. Say yes or no by"
 msgstr "你的酬劳不变。请在此时间前答复："
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera model_terms:ir.ui.view,arch_db:ittify_kol.identity_files
+msgid "Your full name"
+msgstr "你的全名"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_script
@@ -6622,6 +7469,11 @@ msgstr "你的付款日是 %s，收到数据之后付款。"
 #: code:addons/ittify_kol/models/helper.py:0
 msgid "Your pay days are %s, each once its results are in."
 msgstr "你的付款日是 %s，每一笔都在收到相应数据之后付款。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_identity_ask
+msgid "Your payment is ready to go, but we don't know for sure who you are yet. It takes two minutes with your phone: your IC, and a look up and down into the camera."
+msgstr "你的款项已经准备好，但我们还没确认你的身份。用手机只要两分钟：拍身份证，再对着相机往上看、往下看。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -6742,7 +7594,7 @@ msgid "account ending"
 msgstr "账户，尾号"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.app_agreement model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.app_case model_terms:ir.ui.view,arch_db:ittify_kol.app_cases model_terms:ir.ui.view,arch_db:ittify_kol.brand_agreement model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_estimate_bar model_terms:ir.ui.view,arch_db:ittify_kol.brand_lists model_terms:ir.ui.view,arch_db:ittify_kol.brand_sheet model_terms:ir.ui.view,arch_db:ittify_kol.brief_first model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_moved model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
+#: model_terms:ir.ui.view,arch_db:ittify_kol.app_agreement model_terms:ir.ui.view,arch_db:ittify_kol.app_campaign model_terms:ir.ui.view,arch_db:ittify_kol.app_case model_terms:ir.ui.view,arch_db:ittify_kol.app_cases model_terms:ir.ui.view,arch_db:ittify_kol.app_identities model_terms:ir.ui.view,arch_db:ittify_kol.brand_agreement model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_estimate_bar model_terms:ir.ui.view,arch_db:ittify_kol.brand_lists model_terms:ir.ui.view,arch_db:ittify_kol.brand_sheet model_terms:ir.ui.view,arch_db:ittify_kol.brief_first model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_answer model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_moved model_terms:ir.ui.view,arch_db:ittify_kol.portal_booking model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "and"
 msgstr "至"
 
@@ -6765,6 +7617,11 @@ msgstr "前退回，不会影响你的记录。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body
 msgid "and the"
 msgstr "和"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity
+msgid "and we'll look again, or meet you on a video call."
+msgstr "，我们会再看一次，或和你视频通话。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.talk_thread
@@ -7272,7 +8129,7 @@ msgid "posts it. Nothing goes up on your account."
 msgstr "来发布。你的账号上不会出现任何内容。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.account model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+#: model_terms:ir.ui.view,arch_db:ittify_kol.account model_terms:ir.ui.view,arch_db:ittify_kol.brand_signup model_terms:ir.ui.view,arch_db:ittify_kol.invited_body model_terms:ir.ui.view,arch_db:ittify_kol.join_body model_terms:ir.ui.view,arch_db:ittify_kol.portal_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "privacy notice"
 msgstr "隐私声明"
 
@@ -7359,7 +8216,7 @@ msgid "types this. It goes to your next pay day once they've paid it. Doesn't lo
 msgstr "填写这个数字。他们付款后，会在你的下一个付款日付给你。觉得不对？请在下面反映。"
 
 #. module: ittify_kol
-#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_identity model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "us"
 msgstr "我们"
 
@@ -7476,6 +8333,11 @@ msgstr "。发布后请加上链接，我们就能开始统计观看量。"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "you post it. You then have"
 msgstr "请你发送数据截图。你有"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
+msgid "you show who you are: your IC or passport, and your face. It has to be you. Nobody works here in somebody else's name, or twice."
+msgstr "你需要核实身份：出示身份证或护照，以及你的脸。必须是你本人。任何人都不能用别人的名字在这里工作，也不能重复注册。"
 
 #. module: ittify_kol
 #: model:mail.template,subject:ittify_kol.mail_template_kol_booked

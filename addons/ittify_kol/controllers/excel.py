@@ -3,10 +3,12 @@
 import io
 import os
 import re
+import tarfile
 from urllib.parse import quote
 
 import xlsxwriter
 from werkzeug.utils import send_file
+from werkzeug.wrappers import Response
 
 from odoo import _, fields, http
 from odoo.http import content_disposition, request
@@ -190,5 +192,41 @@ class KolBackup(http.Controller):
         files = request.env["kol.setup"].sudo()._backup_files()
         if not files:
             raise request.not_found()
+        request.env["kol.security.event"].sudo()._note("export", f"Backup of the database, {os.path.basename(files[0])}", request.env.user.login, alert=True)
         return send_file(files[0], request.httprequest.environ, as_attachment=True,
                          download_name=os.path.basename(files[0]), mimetype="application/octet-stream")
+
+    @http.route("/instakol/backup/uploads", type="http", auth="user")
+    def uploads(self, **kw):
+        """Everything people uploaded, which isn't in the database's copy: screenshots, drafts, pictures. ICs and faces go out the way they lie on the disk,
+        encrypted. One file that's made while it leaves, so it needs no room here. To put it back:
+
+            tar -xf <file> --strip-components=1 -C /var/lib/odoo/filestore/<database>
+        """
+        if not request.env.user.has_group("base.group_system"):
+            raise request.not_found()
+        request.env.cr.execute("SELECT DISTINCT store_fname FROM ir_attachment WHERE store_fname IS NOT NULL AND COALESCE(url, '') NOT LIKE '/web/assets/%%' ORDER BY 1")
+        names, store = [row[0] for row in request.env.cr.fetchall()], request.env["ir.attachment"].sudo()._filestore()
+        request.env["kol.security.event"].sudo()._note("export", f"All uploads: {len(names)} files", request.env.user.login, alert=True)
+        return Response(tarred(store, names), mimetype="application/x-tar", direct_passthrough=True, headers=[
+            ("Content-Disposition", content_disposition(f"instakol-uploads-{fields.Date.context_today(request.env.user)}.tar")), ("Cache-Control", "no-store")])
+
+
+def tarred(folder, names, piece=1 << 18):
+    """The files as a tar, a piece at a time."""
+    for name in names:
+        try:
+            file = open(os.path.join(folder, name), "rb")
+        except OSError:  # deleted since
+            continue
+        with file:
+            about, info = os.fstat(file.fileno()), tarfile.TarInfo(f"filestore/{name}")
+            info.size, info.mtime = about.st_size, int(about.st_mtime)
+            yield info.tobuf()
+            left = info.size
+            while left:
+                part = file.read(min(left, piece)) or b"\0" * min(left, piece)
+                left -= len(part)
+                yield part
+            yield b"\0" * (-info.size % tarfile.BLOCKSIZE)
+    yield b"\0" * 2 * tarfile.BLOCKSIZE

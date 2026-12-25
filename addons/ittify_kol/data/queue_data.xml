@@ -55,6 +55,12 @@
         <field name="is_alert" eval="True"/>
     </record>
 
+    <record id="queue_identity" model="kol.queue">
+        <field name="name">Identities to check</field>
+        <field name="description">The computer wasn't sure. Compare the IC with the face</field>
+        <field name="key">identity</field><field name="section">1_sell</field><field name="sequence">4</field>
+        <field name="is_alert" eval="True"/><field name="manager_only" eval="True"/>
+    </record>
     <record id="queue_applications" model="kol.queue">
         <field name="name">New creators to check</field>
         <field name="description">They signed up themselves. Say yes and brands can book them</field>

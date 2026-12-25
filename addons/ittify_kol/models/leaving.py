@@ -103,7 +103,9 @@ class ResPartnerLeaving(models.Model):
                 self.env["kol.campaign"]._each(partner, lambda p: p._leave())
         old = fields.Date.context_today(self) - relativedelta(years=KEEP_YEARS)
         self.env["kol.agreement"].sudo().search([("signed_at", "<", old)]).unlink()
-        self.sudo().with_context(active_test=False).search([("kol_closed_on", "<", old), ("name", "!=", GONE_NAME)]).write({"name": GONE_NAME, "kol_legal_name": False, "kol_ic_locked": False, "vat": False, "street": False, "kol_tin": False, "kol_sst": False})
+        gone = self.sudo().with_context(active_test=False).search([("kol_closed_on", "<", old), ("name", "!=", GONE_NAME)])
+        gone.kol_identity_ids.unlink()
+        gone.write({"name": GONE_NAME, "kol_legal_name": False, "kol_ic_locked": False, "kol_ic_mark": False, "vat": False, "street": False, "kol_tin": False, "kol_sst": False})
 
     def _leave(self):
         """Take out everything about them. There is no way back."""
@@ -140,7 +142,7 @@ class ResPartnerLeaving(models.Model):
             bank = partner.bank_ids.filtered("active")[:1]
             me += [["City", partner.kol_location], ["Languages", ", ".join(partner.kol_language_ids.mapped("name"))], ["Niches", ", ".join(partner.kol_niche_ids.mapped("name"))], ["Doesn't promote", ", ".join(partner.kol_never_ids.mapped("name"))],
                    ["Under contract for", ", ".join(partner.kol_tied_ids.mapped("name")) + (f", until {partner.kol_tied_until}" if partner.kol_tied_until else "")], ["Delivery address", partner.kol_ship_to],
-                   ["Name as in IC", partner.kol_legal_name], ["IC number", partner.kol_ic_number], ["Bank", bank.bank_id.name], ["Account number", bank.acc_number], ["Account holder", bank.acc_holder_name],
+                   ["Name as in IC", partner.kol_legal_name], ["IC number", partner.kol_ic_number], *self._identity_copy(), ["Bank", bank.bank_id.name], ["Account number", bank.acc_number], ["Account holder", bank.acc_holder_name],
                    ["Joined", when(partner.create_date)], ["Privacy consent for payment details", when(partner.kol_privacy_consent_at)], ["Email about deals", "on" if partner.kol_deal_mail else "off"], ["WhatsApp about jobs", "on" if partner.kol_whatsapp else "off"]]
             states = {"offered": "Offer", "declined": "Ended", "approved": "Booked", "posted": "Posted", "insights_due": "Insights due", "insights_ok": "Results in", "billed": "To be paid", "paid": "Paid"}
             sheets = [
@@ -244,7 +246,8 @@ class ResPartnerLeaving(models.Model):
         for bank in self.bank_ids:
             bank.write({"acc_number": f"closed {bank.id}", "acc_holder_name": False, "active": False})
         self.write({"kol_niche_ids": [(5,)], "kol_language_ids": [(5,)], "kol_bio": False, "kol_location": False, "kol_notes": False, "kol_source": False, "kol_stage": "prospect", "kol_application": False, "kol_reliability": False,
-                    "kol_details_received_at": False, "kol_deal_mail": False, "kol_whatsapp": False, **({} if paid else {"kol_legal_name": False, "kol_ic_locked": False})})
+                    "kol_details_received_at": False, "kol_deal_mail": False, "kol_whatsapp": False, **({} if paid else {"kol_legal_name": False, "kol_ic_locked": False, "kol_ic_mark": False})})
+        self.env["kol.identity"]._forget(self, keep_card=paid)
         self._person_goes()
 
     def _company_leaves(self):

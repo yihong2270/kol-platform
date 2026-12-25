@@ -18,7 +18,7 @@ from .guard import address
 from .life import DELIVERY
 from .reference import TIMEZONE
 
-KINDS = [("join", "Signed up"), ("yes", "Said yes to a job"), ("dates", "Said yes to other dates"), ("order", "Paid for a campaign")]
+KINDS = [("join", "Signed up"), ("yes", "Said yes to a job"), ("dates", "Said yes to other dates"), ("order", "Paid for a campaign"), ("identity", "Let us check who they are")]
 DOCS = [("brand", "Terms for brands"), ("creator", "Terms for creators"), ("privacy", "Privacy notice")]
 
 
@@ -42,7 +42,7 @@ class KolTerms(models.Model):
         """The words as they are today: views/terms_templates.xml with the rules from Settings in them."""
         days = dates.month_days(config.get(self.env, "pay_days"))
         return str(self.env["ir.qweb"].sudo().with_context(lang=lang)._render(f"ittify_kol.terms_{kind}", {
-            "contact": config.contact(self.env), "offer_hours": config.get_int(self.env, "offer_hours", 48), "grace": config.get_int(self.env, "post_grace_days", 3), "look_hours": config.get_int(self.env, "look_hours", 24),
+            "contact": config.contact(self.env), "who": self.env["res.partner"]._identity_when(), "offer_hours": config.get_int(self.env, "offer_hours", 48), "grace": config.get_int(self.env, "post_grace_days", 3), "look_hours": config.get_int(self.env, "look_hours", 24),
             "pay_days": days, "tax": config.get_float(self.env, "service_tax")})).strip()
 
     @api.model

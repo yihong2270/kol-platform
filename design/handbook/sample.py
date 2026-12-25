@@ -65,6 +65,7 @@ PEOPLE = [  # name, city, niches, {platform: (followers, usual views, price)}
 if REST:
     other = random.Random(5)
     PEOPLE = [(name, city, niches, {code: (followers, views, round(price * share, -1)) for code, (followers, views, price) in accounts.items()}) for name, city, niches, accounts in PEOPLE for share in [other.choice((.8, .86, .92, 1.1, 1.18, 1.26))]]
+NOT_KNOWN = ("Vivian Chong", "Joey Wong", "Marcus Lee", "Tiara Zahra", "Hana Yusof")  # they haven't shown who they are yet, so they have no job
 WHO = {}
 for name, city, niches, accounts in PEOPLE:
     handle = name.lower().replace(" ", "")
@@ -172,8 +173,8 @@ for pack in offers(mask):
 
 # a plan that isn't paid yet, with people who asked for the job at their own price
 plan = camp("Glow Serum 30ml", 16000, [MAIN, REVIEWERS], LAUNCH, hide_brand=True, open_deal=True)
-asked = [w for w in WHO.values() if w not in plan.booking_ids.partner_id and plan in [c for c, _good in Campaign._deals_for(w)]]
-for who, price, note in zip(asked, (2900, 340), ("I've used vitamin C for two years and can show my own before and after.", "My followers ask me about serums every week.")):
+asked = [w for w in WHO.values() if w.name not in NOT_KNOWN and w not in plan.booking_ids.partner_id and plan in [c for c, _good in Campaign._deals_for(w)]]
+for who, price, note in zip(asked, (650, 340), ("I've used vitamin C for two years and can show my own before and after.", "My followers ask me about serums every week.")):
     plan._pitch(who, price, note)
 try:
     plan._wish("https://www.instagram.com/dr.lynnskin/")
@@ -299,14 +300,66 @@ for model in ("kol.post", "kol.account"):  # these links don't lead anywhere
 for who in (farah, Users.search([("login", "=", "mei@northstar.example")])):  # they were here today
     env["res.users.log"].with_user(who).sudo().create({})
 
+# ---------------------------------------------------------------- who everybody is: most passed by themselves, two wait for a manager, one is asked again, one is halfway and one hasn't begun
+from odoo.addons.ittify_kol.services import vault  # noqa: E402
+
+Identity, rng = env["kol.identity"], random.Random(3)
+LOOKING, PHOTOS, AGAIN, HALFWAY, NOT_YET = (WHO[n] for n in NOT_KNOWN)
+
+
+def number_of(who):
+    return f"90010100{list(WHO.values()).index(who) + 11:04d}"
+
+
+def check(who, state, days_ago, parts=None, look=(), stills="", **more):
+    """One identity check, the way it is after the computer has looked."""
+    named = {"name": who.name, "number": number_of(who), "typed_name": who.name, "typed_number": number_of(who)}
+    then = fields.Datetime.now() - timedelta(days=days_ago, hours=rng.randint(1, 7))
+    made = Identity.create({"partner_id": who.id, "state": state, "sent_on": then, "tries": 1, "score": min(parts.values()) if parts else 0, "parts": parts, "look": list(look), "read_locked": vault.lock(json.dumps(named)),
+                            "found": {"kind": "ic", "front": {"kind": "ic"}, "back": {}, "live": {}}, **({"decided_on": then} if state != "review" else {}), **more})
+    for what in ("front", "back", "portrait", "best", "straight", "up", "down", "left", "again") if stills else ():
+        path = os.path.join(STILLS, f"{stills}-{what}.png")
+        if os.path.exists(path):
+            env["kol.identity.picture"]._keep(made, what, small(path))
+    if state == "passed":
+        who.write({"kol_identity_id": made.id, "kol_known_on": then.date(), "kol_legal_name": who.name, "kol_ic_number": number_of(who)})
+    return made
+
+
+def small(path):
+    from PIL import Image
+    out, image = io.BytesIO(), Image.open(path).convert("RGB")
+    image.thumbnail((1200, 1200))
+    image.save(out, "JPEG", quality=90)
+    return out.getvalue()
+
+
+params.set_param("ittify_kol.identity_engine", "ok")
+nurin = main[0].partner_id
+for n, who in enumerate(w for w in WHO.values() if w not in (LOOKING | PHOTOS | AGAIN | HALFWAY | NOT_YET)):
+    sure = {"match": rng.randint(84, 99), "person": rng.randint(88, 100), "card": rng.randint(86, 100)}
+    by = {"how": "auto"} if n % 7 != 3 else {"how": "team", "decided_by": aina.id}
+    check(who, "passed", 3 + n, sure if by["how"] == "auto" else {**sure, "match": 74 - n}, stills="nurin" if who == nurin else "", **by)
+looking = check(LOOKING, "review", 0, {"match": 71, "person": 96, "card": 93}, ["match"], "vivian")
+check(PHOTOS, "review", 1, {"match": 88, "person": 50, "card": 90}, ["still"])
+check(AGAIN, "again", 1, {"match": 82, "person": 94, "card": 41}, ["front_shine"], how="team", decided_by=aina.id, said="Light shines on the number. Please take the front again.")
+for who in (LOOKING, PHOTOS, AGAIN, HALFWAY, NOT_YET):
+    who.write({"kol_legal_name": False, "kol_ic_number": False})
+Identity.with_user(Users.search([("login", "=", HALFWAY.email)])).sudo()._begin(HALFWAY)
+nurin.kol_identity_id.agreement_id = env["kol.agreement"]._sign("identity", nurin, "Checking who you are", Identity._words(), env["kol.terms"]._now("privacy", lang="en_US"))
+
 # ---------------------------------------------------------------- where everything is, for shots.py
 open_offer = next((p for p in offers(lip) if p.partner_id != asker.partner_id and p[:1].account_id.platform == "tiktok"), offers(lip)[0])[:1]
 IDS = {**{name: c.id for name, c in (("balm", balm), ("sun", sun), ("lip", lip), ("plan", plan), ("hand", hand), ("live", live), ("sale", sale), ("clips", clips), ("raya", raya), ("practice", practice))}, "client": f"/shortlist/{raya.shortlist_token}", "applied": Partner.search([("name", "=", "Shalini Raj")], limit=1).id, "asker": asker.id, "offer": open_offer.id, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].id,
        **{f"{part}_{n}": b.id for part, pack in zip(("nurin", "aisyah", "jasmine"), main) for n, b in enumerate(pack, 1)}, "parcel": rest[0][:1].id, "case": env["kol.case"].search([], limit=1).id,
        "own": mine[:1].id, "invited": mine.filtered(lambda l: l.state == "invited")[:1].id, "zelora": zelora.id, "adam": adam.id, "last_call": main[0][2].stage_id.id, "reviews": rest[0][:1].stage_id.id, "nadia": nadia.id, "list": f"/brand/creators/lists/{lists[0].id}", "roster": lists[1].id, "run": run.id,
        "report": f"/report/{balm.report_token}", "going": f"/report/{sun.report_token}", "goes_live": live._sellers()[:1].id, "seller": sale._sellers()[:1].id, "film": films[2:3].id, "aisyah": main[1].partner_id.id, "brand": brand.id, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].id, "agreement": env["kol.agreement"].search([("partner_id", "=", main[1].partner_id.id)], limit=1).id,
-       "logins": {"new": "alyaglow@example.com", "dealer": asked[2].email, "pitcher": asked[0].email, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email, "offer": open_offer.partner_id.email, "asker": asker.partner_id.email, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email,
+       "looking": looking.id,
+       "logins": {"new": "alyaglow@example.com", "halfway": HALFWAY.email, "not_yet": NOT_YET.email, "dealer": asked[2].email, "pitcher": asked[0].email, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email, "offer": open_offer.partner_id.email, "asker": asker.partner_id.email, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email,
                                                              "nurin": main[0].partner_id.email, "aisyah": main[1].partner_id.email, "jasmine": main[2].partner_id.email, "parcel": rest[0].partner_id.email, "goes_live": live._sellers()[:1].partner_id.email, "seller": sale._sellers()[:1].partner_id.email, "film": films[2:3].partner_id.email}}
+unknown = {who.email for who in (LOOKING, PHOTOS, AGAIN)} | {HALFWAY.email, NOT_YET.email}
+unknown &= {login for key, login in IDS["logins"].items() if key not in ("halfway", "not_yet")}
+assert not unknown, f"they have a page in the pictures, so they have to be known: {unknown}"
 with open(os.path.join(ROOT, f"design/handbook/out/ids{'-rest' if REST else ''}.json"), "w") as f:
     json.dump(IDS, f, indent=1)
 (sun | balm | live | sale | clips).booking_ids.write({"free_until": fields.Datetime.now() - timedelta(days=9)})  # days() moves dates, not this moment

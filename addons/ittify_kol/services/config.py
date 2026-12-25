@@ -51,6 +51,8 @@ DEFAULTS = {
     "sales_kept": "20",  # %, of the commission a brand pays on sales: creators get the rest
     "views_share": "80",  # %, of a creator's usual views: what they promise when a brand pays by views
     "views_floor": "60",  # %, of the price: what is paid even when hardly anyone watched
+    "identity_when": "yes",  # when creators show who they are: "yes" before their first yes, "pay" before their first payment, "off" never
+    "identity_pass": "80",  # what passes by itself, of 100. Below it a campaign manager looks. 80: one stranger in 10,000 gets it
     "service_tax": "0",  # %, once the company is registered. It is inside the prices brands see
     "max_creators": "12",
     "brand_track_limit": "300",

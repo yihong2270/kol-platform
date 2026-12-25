@@ -23,6 +23,8 @@ CREATOR = [
     ("cancel", r"\bcancel|\bwithdraw|hand (?:it )?back|(?:can't|cannot|can not) (?:do|make) (?:it|this)|back out|say no (?:after|later)", r"\bbatal\w*|tarik diri|tak (?:jadi|dapat buat)", r"取消|退出|不(?:做|接)了|反悔"),
     ("link", r"(?:where|how).{0,30}(?:link|submit|url)|send (?:you )?the link", r"(?:mana|macam ?mana).{0,25}(?:link|pautan|hantar)", r"链接.{0,8}(?:放|交|贴|发|哪)|(?:怎么|哪里).{0,6}(?:提交|交链接|放链接)"),
     ("say", r"what (?:do|should|must) i (?:say|mention|write|tag)|hash ?tags?|\bcaption\b|which (?:tag|account)|talking points?|who (?:do|should) i tag", r"apa.{0,15}(?:cakap|sebut|tulis)|kapsyen|hashtag|tag siapa", r"说什么|写什么|文案|标签|(?:标|@)谁|提到"),
+    ("who_you_are", r"\b(?:why|is|what|how|do|does|who|can|where|must|should)\b.{0,60}\b(?:ic|mykad|passport|identity (?:card|check)|face (?:scan|check))\b", r"\b(?:kenapa|mengapa|perlu|selamat|siapa|apa|boleh|kena|macam ?mana)\b.{0,60}\b(?:ic|mykad|kad pengenalan|pasport|imbas(?:an)? (?:muka|wajah))\b",
+     r"身份证|登记证|护照|人脸识别|刷脸|[一-鿿].{0,12}(?<![A-Za-z])IC(?![A-Za-z])|(?<![A-Za-z])IC(?![A-Za-z]).{0,12}[一-鿿]"),
     ("views", r"(?:how many|minimum|guarantee\w*|promis\w*|target).{0,20}views?", r"(?:berapa|minimum|jamin\w*).{0,20}(?:tontonan|views?)", r"(?:多少|最低|保证).{0,6}(?:播放|观看|浏览)"),
 ]
 BRAND = [

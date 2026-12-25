@@ -20,8 +20,8 @@ SHORT = {"ms_MY": "ms", "zh_CN": "zh"}
 NEAR = {
     "brand": ((r"/calendar$|/add$|/stage/", "calendar"), (r"/choose$", "choose"), (r"/scripts", "scripts"), (r"/talk", "talk"), (r"/problem", "problem"), (r"/brand/(new|c/\d+/edit)", "brief"), (r"/brand/own", "invite"),
               (r"/brand/c/\d+$", "numbers"), (r"/creators/(lists|worked)", "lists"), (r"/brand/creators", "own"), (r"/company/(brands|people)", "brands"), (r"/brand/company", "people")),
-    "creator": ((r"/deals", "deals"), (r"/money", "money"), (r"/kol/(me|details)", "profile"), (r"/talk", "talk"), (r"/problem", "problem"), (r"/script", "script"), (r"/agreement", "agreement"), (r"/booking/", "steps")),
-    "team": ((r"/app/review", "review"), (r"/app/cases", "problems"), (r"/app/payouts", "pay"), (r"/app/queue", "queue"), (r"/app/creators/add", "load"), (r"/app/creators", "creator"), (r"/app/k/", "creator"), (r"/app/tracking", "tracking"), (r"/app/find", "find"),
+    "creator": ((r"/identity", "who"), (r"/deals", "deals"), (r"/money", "money"), (r"/kol/(me|details)", "profile"), (r"/talk", "talk"), (r"/problem", "problem"), (r"/script", "script"), (r"/agreement", "agreement"), (r"/booking/", "steps")),
+    "team": ((r"/app/identity", "identity"), (r"/app/review", "review"), (r"/app/cases", "problems"), (r"/app/payouts", "pay"), (r"/app/queue", "queue"), (r"/app/creators/add", "load"), (r"/app/creators", "creator"), (r"/app/k/", "creator"), (r"/app/tracking", "tracking"), (r"/app/find", "find"),
              (r"/app/lists", "lists"), (r"/app/campaigns/new", "managed"), (r"/app/c/\d+/talk", "talk"), (r"/app/(campaigns|c/)", "campaign"), (r"/app/brands", "brands"), (r"/app/settings", "open"), (r"/app/security", "safe"), (r"/app/practice", "practice"), (r"/app/numbers", "books")),
 }
 

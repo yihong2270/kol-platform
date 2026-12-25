@@ -34,7 +34,7 @@ QUEUE_LINKS = {
     "running": "/app/campaigns?stage=running", "to_report": "/app/campaigns?stage=insights", "review": "/app/review",
     "niches": "/app/creators?flag=niches", "prospects": "/app/creators?stage=prospect",
     "cases": "/app/cases", "questions": "/app/campaigns?stage=all&kind=ask", "applications": "/app/creators?flag=applied", "wished": "/app/creators?flag=wished", "followups": "/app/creators?flag=followups", "no_creators": "/app/campaigns?stage=draft&kind=self",
-    "new_brands": "/app/brands?show=new", "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "on_hold": "/app/campaigns?stage=all&kind=held",
+    "new_brands": "/app/brands?show=new", "pay_soon": "/app/payouts", "to_pay": "/app/payouts", "to_verify": "/app/tracking?verify=1", "identity": "/app/identity", "on_hold": "/app/campaigns?stage=all&kind=held",
     "sales_open": "/app/campaigns?stage=all&kind=sales", "refunds_failed": "/app/campaigns?stage=all&kind=refund", "talks": "/app/campaigns?stage=all&kind=talk", "storage": "/app/settings#storage",
 }
 BOOKING_LABELS = {
@@ -654,7 +654,7 @@ class StaffApp(http.Controller):
         proved = partner._kol_verified()
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
             "record": partner._kol_record(), "reach": self._reach_panel(partner, kw.get("lang") or "") if hasattr(self, "_reach_panel") else None, "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
-            "waits": [] if partner.kol_closed_on or partner.kol_sample else partner._open_ends(), "agreements": request.env["kol.agreement"].search([("partner_id", "=", partner.id)], limit=40), "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
+            "who_when": partner._identity_when(), "waits": [] if partner.kol_closed_on or partner.kol_sample else partner._open_ends(), "agreements": request.env["kol.agreement"].search([("partner_id", "=", partner.id)], limit=40), "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
 
     @http.route("/app/k/<int:partner_id>/save", type="http", auth="user", methods=["POST"])
@@ -749,6 +749,9 @@ class StaffApp(http.Controller):
             if action == "dismiss_niches":
                 partner.action_kol_dismiss_niches()
                 return _("Suggestion dismissed.")
+            if action == "met":
+                request.env["kol.identity"]._team_met(partner, post.get("met_name"), post.get("met_number"), post.get("met_how"))
+                return _("%s is checked.", partner.name)
             if action == "decline":
                 partner.action_kol_decline_application()
                 return _("Declined. They can still sign in, but brands won't see them.")
@@ -878,7 +881,7 @@ class StaffApp(http.Controller):
                         for u in team if not u.login_date and u.partner_id.signup_type},
             "manager_group": MANAGER, "admin_group": ADMIN, "whatsapp_on": messaging.on(env),
             "rules": {k: config.get(env, k) for k in ("default_markup", "min_budget", "offer_hours", "look_hours", "max_creators", "brand_track_limit", "post_grace_days", "pay_days", "ad_extra", "quiet_extra", "sales_kept", "views_share", "views_floor", "service_tax", "reach_daily")},
-            "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
+            "who_rules": env["kol.identity"].sudo()._rules(), "who": config.contact(env), "used": usage.this_month(env), "cap": config.get_int(env, "tikhub_monthly_request_cap", 25000), "team_mail": config.get(env, "team_mail") != "0",
             "last_backup": env["ir.config_parameter"].sudo().get_param("ittify_kol.last_backup"), "disk": env["kol.setup"].sudo()._storage()})
 
     @http.route("/app/settings/whatsapp", type="http", auth="user")
@@ -938,6 +941,13 @@ class StaffApp(http.Controller):
                 env["ir.config_parameter"].sudo().set_param("ittify_kol.pay_days", ", ".join(str(day) for day in found))
                 env["kol.booking"].sudo()._new_pay_days()
                 return _("Rules saved.")
+            if action == "identity":
+                mark = int(roster_csv.number(post.get("mark")))
+                if post.get("when") not in ("yes", "pay", "off") or not 65 <= mark <= 95:
+                    raise UserError(_("Choose when, and a score from 65 to 95."))
+                env["ir.config_parameter"].sudo().set_param("ittify_kol.identity_when", post["when"])
+                env["ir.config_parameter"].sudo().set_param("ittify_kol.identity_pass", str(mark))
+                return _("Saved. It counts from the next check on.")
             if action == "company":
                 email, params = (post.get("email") or "").strip().lower()[:120], env["ir.config_parameter"].sudo()
                 if email and not EMAIL.match(email):

@@ -409,6 +409,8 @@ body textarea { field-sizing: content; max-height: 70vh; }
         }
         &[open] > summary::after { transform: translateY(5px) rotate(225deg); }
     }
+    > a { display: block; position: relative; padding: 16px 48px 16px 20px; font: 600 17px/1.35 $text; text-decoration: none; * + & , & + details { border-top: 1px solid $line; } small { display: block; margin-top: 1px; font-size: 14.5px; font-weight: 400; color: $muted; } .kp-chip { margin-left: 9px; }
+        &::after { content: ""; position: absolute; right: 24px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-right: 2px solid $ink; border-top: 2px solid $ink; transform: rotate(45deg); } &:hover { background: $paper; } }  // something in the list with a page of its own
 }
 .kp-textbtn.is-quiet { color: $muted !important; font-weight: 500; text-decoration-color: transparent; &:hover, &:focus-visible { color: $bad !important; text-decoration-color: currentColor; } }
 .kp-textbtn { border: 0; background: none; padding: 6px 0; font: 600 14px/1.2 $text; color: $ink; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

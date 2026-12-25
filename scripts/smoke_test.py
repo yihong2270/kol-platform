@@ -15,9 +15,11 @@ import io
 import json
 import re
 import sys
+import tarfile
 import time
 
 import requests
+from PIL import Image
 
 PNG = bytes.fromhex("89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d49444154789c63f8cfc0f01f000500"
                     "01ff5cd2e5a90000000049454e44ae426082")
@@ -267,6 +269,56 @@ def main():
     check("invite link", "/web/signup" in r.text and "wa.me" in r.text, flash(r))
     r = staff.post(f"/app/k/{imported}", f"/app/k/{imported}/do", {"action": "rate_add", "platform": "tiktok", "content_format": "video", "price": "RM 900"})
     check("add a rate", "RM 900" in r.text, flash(r))
+
+    print("Who a creator is")
+    me = (re.search(r'/app/k/(\d+)', manager.get("/app/creators", params={"q": args.kol.split(":")[0]}).text) or [0, "0"])[1]
+
+    def met(day):
+        return manager.post(f"/app/k/{me}", f"/app/k/{me}/do", {"action": "met", "met_name": "Aina binti Test", "met_number": f"9001{day:02d}{str(stamp)[-6:]}", "met_how": "Video call, she held her IC next to her face"})
+    if kol.get("/my/kol/identity/state").json()["state"] not in ("", "passed"):  # an earlier run stopped halfway
+        met(29)
+    page = kol.get("/my/kol/identity?anew=1")
+    check("they read what happens with their IC and their face before the first picture", 'name="consent"' in page.text and "What happens with them" in page.text and "seven years" in page.text, page.url)
+    calm("showing who you are", page, words=110)
+    r = kol.post("/my/kol/identity?anew=1", "/my/kol/identity/begin", {"kind": "ic"})
+    check("nothing starts without a yes", "Say yes to it first" in flash(r), flash(r))
+    r = kol.post("/my/kol/identity?anew=1", "/my/kol/identity/begin", {"kind": "ic", "consent": "1"})
+    check("then the camera, or three photos without one", "Open the camera" in r.text and r.text.count('type="file"') == 3 and "identity.js" in r.text.partition("</head>")[0], flash(r))
+    calm("the camera", r)
+    rules = {path: kol.get(path).headers for path in ("/my/kol/identity", "/my/kol")}
+    check("only that page may use a camera, and nothing from elsewhere", "camera=(self)" in rules["/my/kol/identity"]["Permissions-Policy"] and "camera=()" in rules["/my/kol"]["Permissions-Policy"]
+          and "wasm-unsafe-eval" in rules["/my/kol/identity"]["Content-Security-Policy"] and "wasm" not in rules["/my/kol"]["Content-Security-Policy"])
+    parts = {p: kol.get(f"/ittify_kol/static/lib/vision/{p}", stream=True) for p in ("vision_bundle.mjs", "vision_wasm_internal.js", "vision_wasm_internal.wasm", "face_landmarker.task")}
+    check("what looks at the face comes from here", all(p.status_code == 200 for p in parts.values()) and "javascript" in parts["vision_bundle.mjs"].headers["Content-Type"] and "wasm" in parts["vision_wasm_internal.wasm"].headers["Content-Type"],
+          {p: (r.status_code, r.headers.get("Content-Type")) for p, r in parts.items()})
+    photo = io.BytesIO()
+    Image.effect_noise((900, 600), 60).convert("RGB").save(photo, "JPEG")
+    r = kol.s.post(base + "/my/kol/identity/look", data={"csrf_token": Person.token(kol.get("/my/kol/identity").text)}).json()
+    check("the first look is straight ahead, and the rest isn't told", r == {"next": "straight", "of": 5}, r)
+    r = kol.s.post(base + "/my/kol/identity/look", data={"csrf_token": Person.token(kol.get("/my/kol/identity").text), "step": "up"}, files={"frame": ("a.jpg", photo.getvalue(), "image/jpeg")}).json()
+    check("another one than asked is refused", "start this step again" in r.get("error", ""), r)
+    r = kol.post("/my/kol/identity", "/my/kol/identity/send", {"name": "Aina", "number": "900101-14-5678"}, files={"front": ("x.jpg", b"%PDF-1.4 not a photo", "image/jpeg")})
+    check("a file that isn't a photo is refused", "JPG or PNG" in flash(r), flash(r))
+    r = kol.post("/my/kol/identity", "/my/kol/identity/send", {"name": "Aina", "number": "900101-14-5678"}, files={k: ("x.jpg", photo.getvalue(), "image/jpeg") for k in ("front", "back_side", "selfie")})
+    check("three photos are in", "/my/kol/identity" in r.url and "error" not in r.url, flash(r))
+    for _i in range(60):  # its job reads them: nobody is on them, so they're asked for again, or a person looks when there is no engine here
+        state = kol.get("/my/kol/identity/state").json()["state"]
+        if state != "checking":
+            break
+        time.sleep(1)
+    check("noise doesn't pass", state in ("again", "review"), state)
+    r = admin.get("/instakol/backup/uploads")
+    with tarfile.open(fileobj=io.BytesIO(r.content)) as tar:
+        begins = [tar.extractfile(one).read(4) for one in tar.getmembers()]
+    check("an administrator can take the uploads home, with ICs and faces still locked", r.headers["Content-Type"] == "application/x-tar" and b"IKP1" in begins, (r.status_code, len(begins)))
+    check("and nobody else", manager.get("/instakol/backup/uploads").status_code == 404)
+    look = manager.get("/app/identity")
+    check("the team has its list", "Identities" in look.text and look.url.endswith("/app/identity"), look.url)
+    check("staff who aren't managers don't", not staff.get("/app/identity").url.split("?")[0].endswith("/app/identity") if args.staff != args.manager else True)
+    r = met(int(stamp) % 28 + 1)
+    check("a manager can check it another way", "is checked" in flash(r), (me, flash(r)))
+    check("and the creator reads that it's done", "That's you" in html.unescape(kol.get("/my/kol/identity").text))
+    check("a stranger gets nowhere near", all(not Person(base, args.db).get(p).url.endswith(p) for p in ("/my/kol/identity", "/app/identity")))
 
     print("Run a campaign")
     today = datetime.date.today()
@@ -561,10 +613,11 @@ def main():
     check("asks for it at her own price", "RM 800" in r.text and hint in r.text, flash(r))
     r = boss.get(f"/brand/c/{ask}")
     check("the brand reads why, without a number or a fee", "I made a video about serum" in r.text and "7654321" not in r.text and "RM 800" not in words_in(r), words_in(r)[:300])
+    check("and that InstaKOL has checked who she is, nothing more", "ID checked" in r.text and "IC number" not in r.text and "/identity" not in r.text, words_in(r)[:300])
     calm("choosing from who asked", r)
     pitch = (re.search(rf"/brand/c/{ask}/pick/(\d+)", r.text) or [0, "0"])[1]
     r = boss.post(f"/brand/c/{ask}", f"/brand/c/{ask}/pick/{pitch}")
-    check("adds her, still without a name", "Creator A" in r.text and "1 picked" in words_in(r), flash(r))
+    check("adds her, still without a name", "Creator A" in r.text and "1 picked" in words_in(r) and "ID checked" in r.text, flash(r))
     off = re.search(rf"/brand/c/{ask}/remove/(\d+)", r.text)
     r = boss.post(f"/brand/c/{ask}", f"/brand/c/{ask}/remove/{off[1]}") if off else r
     r = boss.post(f"/brand/c/{ask}", f"/brand/c/{ask}/pass/{pitch}")

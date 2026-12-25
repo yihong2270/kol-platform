@@ -42,6 +42,8 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `models/ads.py` | Running a post as an ad: what it adds to a price, the codes, giving that part back |
 | `models/whatsapp.py`, `services/messaging.py` | WhatsApp next to the emails: six approved texts in three languages (`MOMENTS`) |
 | `models/leaving.py` | A copy of someone's details, closing an account, and what stays for seven years |
+| `models/identity.py`, `controllers/identity.py`, `views/identity_templates.xml`, `static/src/portal/identity.{js,scss}` | Who a creator is: `/my/kol/identity` (tick, IC, a look up and down, name and number) and `/app/identity` (the desk for managers). `kol.identity`, one row per step (`kol.identity.step`: a job reads one while the creator is at the next), encrypted pictures (`kol.identity.picture`). `_identity_needed("yes"/"pay")` is what the rest asks |
+| `identity/`, `services/identity.py`, `odoo/identity-requirements.txt` | The engine: a program of its own (`engine.py` talks in lines of JSON; `card.py`, `read.py`, `face.py`, `score.py`), with its models, without Odoo, keys or network. `design/identity/measure.py` says how good it is |
 | `models/numbers.py`, `controllers/numbers.py` | `/app/numbers`: the year for campaign managers, and as Excel |
 | `models/sales.py`, `controllers/sales.py`, `views/sales_templates.xml` | Commission: a code for each creator, what was sold with it, what the brand pays and the creator gets. The money is bookings of its own (`is_sales`), which aren't a job |
 | `controllers/help.py`, `services/guide.py`, `guide_brand.py`, `guide_creator.py`, `guide_team.py`, `views/help_templates.xml`, `static/src/portal/help.{scss,js}` | Help for each door. The words are data, read by the pages and by the handbooks. `NEAR` says which subject belongs to which page |
@@ -113,6 +115,13 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 41. The brand reads what it pays of a sale (`sales_percent`), the creator what they get (`sales_share`), and neither the other's. What was paid can't be typed lower afterwards. Anything that goes through jobs skips `is_sales`.
 42. A new button name, page or rule changes the help too: `services/guide_*.py`, then `shots.py` for the pictures, then `book.py`. `scripts/guide_test.py` says what's missing. The repository is public: no sentence or picture says what is added to a fee.
 43. A client's answer on its page is to the price and the work that stood there: change either and it's asked again (`write` and `_client_now()` in `models/client_page.py`). It books nobody by itself, the team confirms.
+
+44. In an identity check the computer only ever says yes. Whatever it isn't sure of, or can't do, goes to a Campaign manager (`HOLD_BACK` in `models/identity.py`), and nobody is turned down by a score.
+45. Pictures of an IC or a face are written with `kol.identity.picture._keep()` and read with `_open()`, never any other way, and shown to the team only by `/app/identity/<id>/<picture>`, which writes who is looking across them. Opening the desk is logged. No list, export, email, report, job name or connected app has them, or the marks of a face.
+46. What somebody agrees to before the first picture (`_words()`), the privacy notice and the creators' terms say the same, in three languages. A new use of these pictures needs all three changed, and a new yes.
+47. Only models and packages that a company may use (`identity/models/LICENSES.txt`), each with its checksum. No InsightFace. The engine never gets a key, the database or the network.
+48. A new model, or another way to cut out a face, needs `design/identity/measure.py` again, and its numbers in `face.py`: 80 has to stay one stranger in 10,000.
+49. A card in a test, a picture or a handbook says TEST CARD and has a number nobody can have (00 where the state stands). No real card or face goes into this repository.
 
 ## Look and voice
 
@@ -205,6 +214,11 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - The heading font on the site has one weight, 700 (`design/fonts.py` cuts it out of the full one). The families "Text Before" and "Heading Before" are fonts a phone already has, stretched to the width of ours: measure them again when a font changes.
 - Browsers fetch pages ahead. Opening a talk marks it as read, so `/*/talk/*` is left out of the speculation rules and answers 503 to `Sec-Purpose: prefetch`. Do the same for any page that changes something by being opened.
 
+- MediaPipe for Python from 0.10.33 and for the web from 0.10.22 on report home. Stay with the pinned ones (`odoo/identity-requirements.txt`, `static/lib/vision`), and keep the face model the same file for both.
+- The camera is off on every page but `/my/kol/identity` (`Permissions-Policy` in `models/guard.py`), and only that page may run WebAssembly. A browser gives a camera to `https` and `localhost` only.
+- What the browser finds in the camera's picture only picks good moments. Whatever counts is looked at again by the server.
+- Without `/opt/identity` (a computer without the engine) every check goes to a manager and Settings says why. To try the real thing locally set `IDENTITY_PYTHON` and `IDENTITY_LIB`.
+
 ## Test before pushing
 
 Pushing to `main` deploys to Railway. On a local database (never the live one):
@@ -226,6 +240,7 @@ odoo shell -d test --no-http < scripts/reach_test.py     # the same: writing to 
 odoo shell -d test --no-http < scripts/roster_test.py    # the same: lists, asking the same creators first, a brand that chooses for itself
 odoo shell -d test --no-http < scripts/case_test.py      # the same: answers from the record, questions before a yes, one message to everyone, problems and their money
 odoo shell -d test --no-http < scripts/writer_test.py    # the same: briefs from a link, scripts, with stand-ins for a shop and Claude
+odoo shell -d test --no-http < scripts/identity_test.py  # the same: who a creator is, with a stand-in for the engine and the real score
 odoo shell -d test --no-http < scripts/clients_test.py   # the same: agencies, their brands, and people who only see some of them
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...
 python3 scripts/check_client_privacy.py --url http://localhost:8069 --db test --user ... --password ... --brand-user ... --brand-password ... --kol-user ... --kol-password ...

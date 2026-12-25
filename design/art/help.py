@@ -256,6 +256,32 @@ def prove():
     return ground(INK) + face("mei", 164, 108, 76, CORAL) + g(236, 160, shape(badge, LIME), 1.05) + stroke("M221 160 L232 171 L252 149", INK, 8)
 
 
+def card(x, y, who, s=1, r=0, on=CORAL, color=WHITE):
+    """Any card with a portrait on it. Not anybody's identity card: no arms, no flag, no number."""
+    i = next(_n)
+    return g(x, y, box(0, 0, 172, 108, color, 11) + word(14, 16, 64, INK, 10) + words(14, 40, (76, 58, 66), STONE, 17, 8) + box(14, 88, 34, 8, LEAF, 4)
+             + f'<clipPath id="h{i}"><rect x="106" y="22" width="54" height="66" rx="6"/></clipPath><rect x="106" y="22" width="54" height="66" rx="6" fill="{on}"/><g clip-path="url(#h{i})">{g(133 - 100 * .4, 60 - 92 * .4, PEOPLE[who](), .4)}</g>', s, r)
+
+
+def ring(x, y, r, lit=lambda a: True, color=LIME, rest=STONE, marks=48, long=.13, w=4):
+    """A mark all around for every few degrees: 0 is up. `lit` says which ones have the colour."""
+    out = []
+    for i in range(marks):
+        a = i * 360 / marks
+        s, c = math.sin(math.radians(a)), -math.cos(math.radians(a))
+        out.append(stroke(f"M{x + r * s:.1f} {y + r * c:.1f} L{x + r * (1 + long) * s:.1f} {y + r * (1 + long) * c:.1f}", color if lit(a) else rest, w))
+    return "".join(out)
+
+
+def updown(a): return min(a, 360 - a) <= 46 or abs(a - 180) <= 46
+
+
+def identity():
+    """A card, and the same face in the circle that asks for a look up and a look down."""
+    return (ground(INK) + card(20, 64, "aisyah", .92, -7) + dot(254, 110, 86, INK) + face("aisyah", 254, 110, 62, CORAL) + ring(254, 110, 70, updown, LIME, "#5A554E", 60)
+            + stroke("M242 20 L254 9 L266 20", LIME, 6) + stroke("M242 200 L254 211 L266 200", LIME, 6))
+
+
 def profile():
     return (ground(LIME) + box(44, 30, 176, 160, WHITE, 14) + face("priya", 92, 78, 32, CORAL) + word(136, 62, 62, INK, 10) + word(136, 80, 42, STONE, 8) + "".join(box(62 + i * 48, 128, 40, 14, c, 7) for i, c in enumerate((INK, STONE, INK))) + "".join(box(62 + i * 48, 150, 40, 14, c, 7) for i, c in enumerate((STONE, INK, STONE)))
             + tag(202, 92, .96, 10, CORAL))
@@ -351,6 +377,17 @@ def review():
     return ground(MIST) + phone(70, 14, word(14, 18, 44, INK, 9) + words(14, 42, (34, 42, 30, 38, 32, 40), INK, 24, 8) + "".join(word(62, 42 + i * 24, 18, STONE, 8) for i in range(6)), h=230) + lens(224, 96, 48, WHITE, g(224, 96, stroke("M-26 -22 V-2 L-14 -22 V-2", INK, 0) + chart(-34, -34, (18, 32, 26, 48), 13, 5, INK, CORAL, 60)))
 
 
+def compare():
+    """The portrait on a card next to the face of today."""
+    return (ground(LIME) + g(40, 38, box(0, 0, 118, 144, WHITE, 12) + box(12, 12, 94, 104, CORAL, 7) + word(12, 124, 58, STONE, 8)) + g(202, 38, box(0, 0, 118, 144, INK, 12) + box(12, 12, 94, 104, WHITE, 7) + word(12, 124, 40, LIME, 8))
+            + _half("mei", 52, 50, 94, 104, .74) + _half("mei", 214, 50, 94, 104, .74) + dot(180, 110, 27, INK) + stroke("M169 103 H191 M169 117 H191", LIME, 7))
+
+
+def _half(who, x, y, w, h, s):
+    i = next(_n)
+    return f'<clipPath id="h{i}"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="7"/></clipPath><g clip-path="url(#h{i})">{g(x + w / 2 - 100 * s, y + h * .56 - 96 * s, PEOPLE[who](), s)}</g>'
+
+
 def keys():
     return ground(INK) + stroke("M126 78 A44 44 0 1 0 170 34", STONE, 9) + key(150, 116, 62, 1.02, LIME, INK) + key(178, 104, 22, 1.02, CORAL, INK) + key(184, 74, -16, 1.02, WHITE, INK)
 
@@ -401,6 +438,11 @@ def shield():
     return ground(INK) + g(122, 20, shape("M58 0 L116 20 V84 Q112 146 58 178 Q4 146 0 84 V20Z", LIME) + f'<path d="M58 0 L116 20 V84 Q112 146 58 178Z" fill="{LEAF}" opacity=".28"/>') + lock(148, 66, .72, INK, LIME, INK)
 
 
+def locked():
+    """A card and a face that nobody opens without the key."""
+    return ground(CORAL) + card(34, 50, "mei", 1.16, -5, LIME) + dot(262, 122, 78, CORAL) + lock(204, 56, 1.24, INK, LIME, INK)
+
+
 def tools():
     return (ground(LIME) + stroke("M136 74 V54 Q136 40 150 40 H210 Q224 40 224 54 V74", INK, 13) + box(62, 72, 236, 116, INK, 14) + box(62, 112, 236, 15, CORAL, 0) + box(160, 98, 40, 42, WHITE, 7) + dot(180, 120, 6, INK)
             + g(96, 66, box(-7, -50, 14, 56, WHITE, 3) + box(-14, -62, 28, 20, STONE, 4), 1, -14) + g(262, 66, box(-6, -44, 12, 50, CORAL, 4) + box(-3, -66, 6, 24, WHITE, 2), 1, 13) + box(62, 72, 236, 20, INK, 8))
@@ -417,6 +459,14 @@ def sees():
 
 def rows():
     return ground(INK) + "".join(box(60, 26 + i * 44, 240, 34, WHITE if i != 1 else LIME, 8) + word(98, 39 + i * 44, w, INK, 9) + dot(80, 43 + i * 44, 8, c) for i, (w, c) in enumerate(((92, CORAL), (128, INK), (74, STONE), (106, STONE)))) + shape("M286 92 L286 134 L296 125 L303 140 L311 136 L304 122 L317 121Z", WHITE) + shape("M289 99 L289 127 L296 120 L304 135 L307 133 L300 118 L310 118Z", INK)
+
+
+# Three small ones for the page where somebody shows who they are, 200 by 150 (static/img/art, written by export.py)
+SMALL = {
+    "who-card": lambda: box(0, 0, 200, 150, MIST, 0) + card(16, 22, "aisyah", .98, -4),
+    "who-face": lambda: box(0, 0, 200, 150, INK, 0) + face("aisyah", 100, 75, 41, CORAL) + ring(100, 75, 47, updown, LIME, "#5A554E", 48, .13, 3.2) + stroke("M91 16 L100 8 L109 16 M91 134 L100 142 L109 134", LIME, 4.5),
+    "who-done": lambda: box(0, 0, 200, 150, LIME, 0) + face("aisyah", 88, 80, 48, CORAL) + tick(134, 112, 24, INK, LIME),
+}
 
 
 ART = {name: draw for name, draw in list(globals().items()) if callable(draw) and getattr(draw, "__module__", "") == __name__ and draw.__code__.co_argcount == 0}

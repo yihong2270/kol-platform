@@ -53,6 +53,34 @@ A company says at sign-up whether it is a brand or an agency. A brand that sells
 
 Creators prove an account is theirs in **Profile**, one of three ways: sign in with TikTok, Instagram or YouTube; put a short code in their bio and press Check; or a person on the team looks at the bio. Brands and staff see a Verified mark. Creators who sign in with Instagram don't need to send screenshots: reach, saves and shares come from Instagram itself. Keys are stored encrypted and deleted when they disconnect. A Story is read while it is up and once more in its last hour, because Instagram gives its numbers for 24 hours only. A Story link that comes later needs a screenshot.
 
+## Who a creator is
+
+Before their first yes to a job a creator shows who they are, once, at `/my/kol/identity`. It takes about two minutes on a phone, in English, Malay or Chinese. On a computer a code to scan moves it to the phone.
+
+1. **They say yes to it,** in plain words, with a tick of its own. The words are kept as an agreement.
+2. **Their IC,** front and back (the old and the new MyKad, MyPR, MyKAS), or a passport. The page finds the card by itself, says what is wrong (too dark, shine, not sharp) and takes the picture.
+3. **Their face:** straight ahead, then up, down and to one side. The order is another one every time, and the next look is only told once the last one is in.
+4. **Name and number,** read from the card. They put right what was misread.
+
+This server then gives each of three parts a score of 0 to 100: is it a card whose numbers fit together, is somebody really there, and are the two one person. The lowest one counts. **From 80 they pass by themselves:** one stranger in 10,000 gets that far. Below it, and whenever something is odd (a number or a face that another creator has, photos instead of the camera, a camera that is a program, under 18), a Campaign manager compares them under **Creators > Identities**, and says yes, asks for new pictures, or says no with a reason. The computer never turns anybody down.
+
+- **When it's asked** and the score are in **Settings > Identity checks**: before the first yes to a job (the default), before the first payment, or never. Nobody is paid before it's through. A creator who can't use a camera sends photos, or is seen on a video call: **I checked it another way** on their page.
+- **What is kept:** the card, the face and its marks, encrypted one by one with a key made from `DATA_KEY`. Only Campaign managers can open them, their login stands across each picture, and every time is in the security log. A line about faith is covered before the card is kept. Creators see and delete theirs in their profile. When somebody leaves all of it goes, except the front of the card of those who were paid: seven years, with the payment.
+- **Nothing goes to another company.** The engine (`addons/ittify_kol/identity`) is a program of its own that gets no keys and no database, and never uses the network. It starts when there's something to look at, takes about 1.5 seconds a picture and 700 MB, and ends after 5 quiet minutes. Where it can't run, everybody goes to a manager.
+
+It's put together from open-source models a company may use: YuNet finds faces, SFace and an Intel model compare them, MediaPipe reads where a head turns (in the browser too), two MiniFASNet models look for screens and prints, and PP-OCR reads the card. What is on top of them is ours: the random looks, the test whether a face is flat like a photo, the checks of the number, and one scale that says how many strangers would get as far.
+
+How good that is, measured with `design/identity/measure.py`: of 1,134 people in two public sets, with one picture made as small and pale as the portrait on a card, this many are recognised when one stranger in 10,000 gets through.
+
+| | 700 people from Indonesia, pictures often decades apart | 434 people from everywhere | All |
+| --- | --- | --- | --- |
+| SFace alone | 65% | 84% | 75% |
+| **Both together, as here** | **69%** | **88%** | **77%** |
+
+With the mark at 80, 71 of 100 of all these people pass by themselves, and 3 strangers in 100,000. On the untouched Indonesian pictures, and as strict as one in 10,000, the well-known `face_recognition` library finds 32% of the pairs that belong together, SFace alone 87%, this 90%. Everybody else goes to a manager, so a low number means more work, not somebody turned away.
+
+**Before you rely on it:** it was tried with made-up cards and with films of two people, never with a real MyKad or somebody's own phone. Try yours first, and keep an eye on what lands under Identities in the first weeks. No camera check stops a good mask or a film that is fed straight into a phone. What a computer reads from a face is sensitive personal data under Malaysian law: **Help > For your lawyer** in the staff app has what a lawyer needs to look at it.
+
 ## Use it from Claude (MCP)
 
 The server address is `https://<your domain>/mcp`. In Claude: **Settings > Connectors > Add custom connector**, paste the address, sign in to InstaKOL, say yes. It works for all three kinds of login and shows each one what its own pages show:
@@ -183,7 +211,7 @@ To make them again after a change: `design/handbook/sample.py` (a made-up world 
 
 ## Leaving, and personal data
 
-Under **Password and security** brands and creators can download what InstaKOL has about them as Excel, or close their account. It closes at once, or by itself as soon as open jobs and payments are settled. Names and IC numbers of people who were paid, payments, receipts and agreements stay for seven years, because tax law asks for them. Everything else goes for good. The team can do the same for someone who asks by email (**Delete their details** on a creator or a company), and a creator who left can't be put back on a list by a company.
+Under **Password and security** brands and creators can download what InstaKOL has about them as Excel, or close their account. It closes at once, or by itself as soon as open jobs and payments are settled. Names and IC numbers of people who were paid, payments, receipts and agreements stay for seven years, because tax law asks for them. The picture of the front of their IC stays with the payments too. Everything else goes for good, faces first of all. The team can do the same for someone who asks by email (**Delete their details** on a creator or a company), and a creator who left can't be put back on a list by a company.
 
 ## Staff app
 
@@ -196,6 +224,7 @@ Under **Password and security** brands and creators can download what InstaKOL h
 | Problems | Under Campaigns: what a brand or a creator reported, both sides, everything on record, and the decision |
 | Review | Screenshots beside the public numbers. Correct and approve, or send back with a reason |
 | Tracking, Find new creators | Under Creators: every account's numbers side by side, odd ones flagged, and a search of TikTok, Instagram, YouTube and XiaoHongShu for people not on file |
+| Identities | Campaign managers only, under Creators: the portrait on an IC next to the face of today, what the computer noticed, and yes, ask again or no |
 | Payouts | Campaign managers only: who is paid on which pay day, payment runs, approval, Excel for finance, mark as paid, and a sales file per month for the books |
 | Numbers | Campaign managers only: a year of sales, fees and margin by month, which brands come back, which creators and platforms bring views, how many people get from sign-up to paying. Also as Excel |
 | Security | Administrators only: what is protected, the log, blocked visitors, reset someone's two-step sign-in |
@@ -204,7 +233,7 @@ Under **Password and security** brands and creators can download what InstaKOL h
 | | Campaign staff | Campaign manager | Administrator |
 | --- | --- | --- | --- |
 | Campaigns, creators, review, client links | Yes | Yes | Yes |
-| IC numbers, bank accounts, payouts, the year's numbers, unlock a fee | No | Yes | Yes |
+| IC numbers, bank accounts, identity checks, payouts, the year's numbers, unlock a fee | No | Yes | Yes |
 | Settings, team, Odoo underneath | No | No | Yes |
 
 ## What clients and KOLs can never see
@@ -224,7 +253,8 @@ Creator fees, margins and markups stay inside the staff app.
 - **Separate sign-ins** for brands, creators and the team. The team must use two-step sign-in and is signed out after 2 idle hours or 12 in all. Brands and creators can switch it on.
 - **Limits** on sign-in, sign-up, uploads, estimates, searches and downloads. Too many wrong passwords lock the login for 15 minutes. Passwords found in known leaks are refused.
 - **Scrapers:** scripts and AI crawlers are turned away, a hidden trap page blocks whoever opens it, guessing private links ends in a block, and budget estimates give totals only.
-- **IC numbers and creators' platform keys** are encrypted with `DATA_KEY` before they reach the database. **Never lose or change `DATA_KEY`**: without it they can't be read again.
+- **IC numbers, pictures of ICs and faces, and creators' platform keys** are encrypted with `DATA_KEY` before they reach the database or the disk. **Never lose or change `DATA_KEY`**: without it they can't be read again.
+- **The camera** is allowed on one page only, the one where creators show who they are.
 - **Payments** need two people and are confirmed only by Stripe's signature.
 - **Log:** sign-ins, blocks, exports, opened bank details, payment runs and connected apps, under Security in the staff app.
 - **Email addresses** are confirmed with a link once Brevo is connected. Until then nobody can pay or invite people in that name. A lost password gets the same answer whether or not the account exists, and every change to a login sends its owner an email.
@@ -251,7 +281,7 @@ Creator fees, margins and markups stay inside the staff app.
    - `ODOO_DB_NAME`: `ittify`
    - `ODOO_ADMIN_PASSWORD`: the `admin` login's password, set on every start
    - `PORT`: `8069`
-   - `DATA_KEY`: a long random string that encrypts IC numbers and creators' platform keys. Keep a copy somewhere safe
+   - `DATA_KEY`: a long random string that encrypts IC numbers, pictures of ICs and faces, and creators' platform keys. Keep a copy somewhere safe. Without it nobody can be asked to show who they are
    - `PUBLIC_URL`: the address people use, for links in emails and sign-ins
    - `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`: Cloudflare's person check on the forms
    - API keys, any of: `ANTHROPIC_API_KEY`, `YOUTUBE_API_KEY`, `TIKHUB_API_KEY`, `META_ACCESS_TOKEN`, `META_IG_USER_ID`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`. 
@@ -262,7 +292,7 @@ Creator fees, margins and markups stay inside the staff app.
 
 How a start works (`odoo/start.sh`): install the module if the database is new, otherwise update it, run the setup step (company in Malaysia and MYR, theme, portal languages, admin password), then start three programs: Caddy on `$PORT`, Odoo's worker processes that only answer people, and a second Odoo that does everything in the background (jobs, timed work, email). A slow answer from Claude or TikHub holds up a thread there, never somebody's page. When a key was added or changed, that second Odoo tries it out by itself and Settings shows the result. Railway only switches to a new deploy once `/web/health` answers, so a broken build never replaces a working one.
 
-**Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. **Settings** in the staff app shows the last one, with **Back up now** and **Download the latest**. A second copy is made just before every update (the newest 3, in `/var/lib/odoo/before-update`). All of these sit on Railway, so download one now and then, or move the Railway workspace to the Pro plan and switch on its own volume backups. When the volume is almost full, administrators see it on Home and in the morning email. When nothing more fits, creators can only send drafts as links.
+**Backups:** a full database dump is written to the Odoo volume every night and the newest 7 are kept. **Settings** in the staff app shows the last one, with **Back up now** and **Download the latest**. A second copy is made just before every update (the newest 3, in `/var/lib/odoo/before-update`). That is the database: what people uploaded (screenshots, drafts, the pictures of ICs and faces, which stay locked) comes with **Download the uploads**, and goes back with `tar -xf <file> --strip-components=1 -C /var/lib/odoo/filestore/ittify` and the same `DATA_KEY`. All of it sits on Railway, so download both now and then, or move the Railway workspace to the Pro plan and switch on its own volume backups. When the volume is almost full, administrators see it on Home and in the morning email. When nothing more fits, creators can only send drafts as links.
 
 ## First day
 
@@ -273,7 +303,7 @@ The staff home page shows an administrator what is still missing before you open
 3. **Settings > Team**: add people and send each their invite link.
 4. Add the API keys as Railway variables and redeploy. **Settings > Connections** then shows whether each one really works: it is used once, the way the daily work does it (a profile, its latest posts, one post by itself, a search, a test screenshot), and says what came back, so you can hold it against the app on your phone. **Test connections** does it again. In **Settings > Your company**, fill in the name, registration number and how to reach you: it goes on every page, the terms and receipts.
 5. **Settings > Selling rules**: the markup, the pay days, what ads add, and service tax. The tax is 0% to start with. Once the company is registered for it, type the rate and your SST number: it's inside the prices brands see, and on their receipts and in the sales file by itself.
-6. Read `/brand/terms`, `/creator/terms` and `/privacy` with a lawyer before taking the first payment. They describe what the system does, in plain words. They are a draft, not legal advice.
+6. Read `/brand/terms`, `/creator/terms`, `/privacy` and **Help > For your lawyer: ICs and faces** with a lawyer before taking the first payment. They describe what the system does, in plain words. They are a draft, not legal advice.
 7. For WhatsApp, **Settings > WhatsApp** has the six texts to have approved, ready to copy.
 
 ## Accounts you need
@@ -293,7 +323,7 @@ The staff home page shows an administrator what is still missing before you open
 
 ## Open-source parts
 
-Odoo Community 18 (LGPL), MuK backend theme (LGPL), OCA `queue_job` (LGPL), Caddy (Apache-2.0), Bricolage Grotesque and Instrument Sans (OFL). Details in [THIRD_PARTY.md](THIRD_PARTY.md). Nine is Catcha Group's mascot and is not open source. The two SQL views in `metabase/` are for ad-hoc analysis only.
+Odoo Community 18 (LGPL), MuK backend theme (LGPL), OCA `queue_job` (LGPL), Caddy (Apache-2.0), for the identity checks ONNX Runtime (MIT), OpenCV and MediaPipe (Apache-2.0) and [seven models](addons/ittify_kol/identity/models/README.md) (MIT and Apache-2.0), Bricolage Grotesque and Instrument Sans (OFL). Details in [THIRD_PARTY.md](THIRD_PARTY.md). Nine is Catcha Group's mascot and is not open source. The two SQL views in `metabase/` are for ad-hoc analysis only.
 
 ## What was tested
 
@@ -315,6 +345,8 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/writer_test.py`: which addresses are never opened, reading a product's page, briefs from a link and from notes, an outline for every kind of post and length in three languages, scripts with a stand-in for Claude, who reads which one, and what is taken out of them.
 - `scripts/clients_test.py`: brands of one company and their rules, whose name each side reads, people who only see some brands, competitors inside one agency, and who hears what.
 - `scripts/kinds_test.py`: TikTok LIVEs and videos the brand posts itself from the price to the payment, and commission: codes, what was typed, what the brand pays and each creator gets, and that no ringgit is lost.
+- `scripts/identity_test.py`: an identity check from the tick to the answer, with a stand-in for the engine and the real rules for the score: what passes, what is asked again, what goes to a manager and what they can do, one IC or one face used twice, photos instead of the camera, yes and payments that wait, who can open what, that nothing readable is on the disk, and what stays when somebody leaves.
+- The identity engine by itself: old and new cards, passports, blur, shine and darkness; two people on film with their own card and with the other's; and twelve tricks (a photo held up, tilted or cut out, a film on a screen, another order, somebody else halfway), none of which passes. In Chrome, with a film as the camera, from the tick to the answer in three languages, on a phone's and a laptop's window. The server's part in a clean Ubuntu, the way the Dockerfile builds it.
 - `scripts/guide_test.py`: every button, picture and address in the help and the handbooks is really there, in every language, and every page has a subject.
 - `scripts/deal_test.py`: pay days with weekends and holidays, service tax, ads and their codes, what each side's agreement says, what is taken out of messages, WhatsApp, closing an account, the year's numbers, and the same through a connected app.
 - Campaigns that were running when the calendar came in: a copy of the version before it, updated, then run to their end.
@@ -328,4 +360,4 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/check_client_privacy.py`: no fee, margin or early creator name in any brand, client or creator page, or in the Excel.
 - Every page on a laptop and a phone, in a browser, with no errors.
 
-Not tested against the real services, because the keys aren't set yet: real Stripe payments and disputes, Claude, Meta, YouTube, TikHub, creators signing in with TikTok, Instagram and Google, WhatsApp and email delivery.
+Not tested with a real MyKad, a real phone's camera, or more than two people on film. Not tested against the real services, because the keys aren't set yet: real Stripe payments and disputes, Claude, Meta, YouTube, TikHub, creators signing in with TikTok, Instagram and Google, WhatsApp and email delivery.

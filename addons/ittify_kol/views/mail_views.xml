@@ -213,6 +213,19 @@
         <p style="margin: 0 0 12px;">Brands can now book you on InstaKOL. When one does, you get an email with the brief, the dates and your fee. Add your bank details now so your first payment isn't held up.</p></t>
     </template>
 
+    <template id="mail_kol_identity" name="Email: KOL: what came of their identity check">
+        <t t-set="moment" t-value="ctx.get('moment')"/><t t-call="ittify_kol.mail_frame"><t t-set="title" t-value="ctx.get('identity_title')"/><t t-set="link" t-value="'/my/kol' if moment == 'passed' else '/my/kol/identity'"/><t t-set="label"><t t-if="moment == 'passed'">See what's next</t><t t-elif="moment == 'again'">Take it now</t><t t-else="">See what you can do</t></t><t t-set="why">You get this because you showed InstaKOL who you are. Questions? Reply to this email.</t>
+        <p t-if="moment == 'passed'" style="margin: 0 0 12px;">Somebody on our team compared your pictures, and it's you. You don't have to do it again.</p>
+        <t t-elif="moment == 'again'"><p style="margin: 0 0 12px;">Somebody on our team looked at your pictures and needs a better one:</p><p style="margin: 0 0 12px; padding: 12px 16px; background: #F3F2EE; white-space: pre-line;" t-out="object.said or ''"/></t>
+        <t t-else=""><p style="margin: 0 0 12px;">Somebody on our team compared your pictures and couldn't accept them:</p><p style="margin: 0 0 12px; padding: 12px 16px; background: #F3F2EE; white-space: pre-line;" t-out="object.said or ''"/><p style="margin: 0 0 12px;">Did we get it wrong? Reply to this email and we'll look again, or meet you on a video call.</p></t></t>
+    </template>
+
+    <template id="mail_kol_identity_ask" name="Email: KOL: show who you are before a payment">
+        <t t-call="ittify_kol.mail_frame"><t t-set="title">Show who you are, so we can pay you</t><t t-set="link" t-value="'/my/kol/identity'"/><t t-set="label">Start</t><t t-set="why">You get this because a payment to you is on its way. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">Your payment is ready to go, but we don't know for sure who you are yet. It takes two minutes with your phone: your IC, and a look up and down into the camera.</p>
+        <p style="margin: 0 0 12px;">You do it once. Your pictures are encrypted, and only our campaign managers can open them.</p></t>
+    </template>
+
     <template id="mail_kol_brand_invite" name="Email: KOL: a company invites them">
         <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-out="object.brand_id.name"/> wants to work with you</t><t t-set="link" t-value="object._invite_url()"/><t t-set="label">See the invitation</t><t t-set="why">You get this because <t t-out="object.brand_id.name"/> gave us your email. Not you, or not interested? Ignore it and nothing happens.</t>
         <p style="margin: 0 0 12px;">Hi <t t-out="(object.name or '').split(' ')[0]"/>, <strong t-out="object.brand_id.name"/> runs its creator campaigns on InstaKOL and would like you on them.</p>

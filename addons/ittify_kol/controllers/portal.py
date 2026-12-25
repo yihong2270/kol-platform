@@ -215,6 +215,7 @@ class KolPortal(CustomerPortal):
                 add("post", booking, (_("Post it and add the link: %s", job) if job else _("Add your post link")), _("Add post link"), here or "post", last if over else due, None if due else 99,
                     "late" if over and last < today else "soon" if over or stage and (due - today).days <= 1 else "normal",
                     (_("Its time is over. Without a link by then, what's missing isn't paid.") if booking.post_ids else _("Its time is over. Without a link by then, it closes without payment.")) if over else False)
+        todos += self._who_todo(partner, bookings)
         if partner.kol_account_ids and not partner._kol_verified() and not partner.kol_account_ids.filtered("verify_asked"):
             todos.append({
                 "kind": "verify", "booking": False, "url": "/my/kol/me#verify",
@@ -226,10 +227,27 @@ class KolPortal(CustomerPortal):
                 "kind": "details", "booking": False, "url": "/my/kol/me#payment",
                 "title": _("Add your payment details"), "cta": _("Add payment details"),
                 "due": False, "days": 99, "urgency": "normal",
-                "note": _("We need your IC and bank account before we can pay you."),
+                "note": _("We need your bank account before we can pay you.") if partner._identity_when() != "off" else _("We need your IC and bank account before we can pay you."),
             })
         order = {"late": 0, "soon": 1, "normal": 2}
         return sorted(todos, key=lambda t: (order[t["urgency"]], t["days"]))
+
+    @staticmethod
+    def _who_todo(partner, bookings):
+        """Showing who they are, when something waits for it. A company's own creators are its own business."""
+        jobs = bookings.filtered(lambda b: not b.is_own)
+        if not (jobs or partner.kol_application == "new") or not partner._identity_needed("pay"):
+            return []
+        check, first = partner._identity(), partner._identity_when() == "yes"
+        if check.state in ("checking", "review"):
+            return []
+        out = {"kind": "identity", "booking": False, "url": "/my/kol/identity", "due": False, "days": 0 if jobs else 97, "urgency": "soon" if jobs else "normal"}
+        if check.state == "refused":
+            return [{**out, "title": _("We couldn't confirm who you are"), "cta": _("See why"), "note": check.said}]
+        if check.state == "again":
+            return [{**out, "title": _("One more picture of you or your IC"), "cta": _("Take it"), "note": check.said or False, "urgency": "soon"}]
+        return [{**out, "title": _("Show who you are"), "cta": _("Start"),
+                 "note": _("Your IC and your face, two minutes. It comes before your first yes to a job.") if first else _("Your IC and your face, two minutes. It comes before your first payment.")}]
 
     def _prepare_home_portal_values(self, counters):
         values = super()._prepare_home_portal_values(counters)
@@ -324,7 +342,7 @@ class KolPortal(CustomerPortal):
             "banks": MALAYSIAN_BANKS,
             "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env)),
             "symbol": request.env.company.currency_id.symbol, "whatsapp_on": messaging.on(request.env), "can_connect": connect.ready(request.env),
-            "niches": request.env["kol.niche"].sudo().search([]), "touchy": request.env["kol.touchy"].sudo().search([]), "talk": request.env["kol.language"].sudo().search([]),
+            "who": partner._identity_when(), "check": partner._identity(), "niches": request.env["kol.niche"].sudo().search([]), "touchy": request.env["kol.touchy"].sudo().search([]), "talk": request.env["kol.language"].sudo().search([]),
             "codes": {a.id: a._code() for a in partner.with_context(active_test=False).kol_account_ids if not a.verified_by},
         })
 
@@ -362,13 +380,13 @@ class KolPortal(CustomerPortal):
     def _validate_details(self, post):
         errors = []
         required = {
-            "legal_name": _("Legal name"), "ic_number": _("IC number"), "email": _("Email"), "phone": _("Phone"),
-            "bank_name": _("Bank"), "acc_number": _("Account number"), "acc_holder": _("Account holder"),
+            **({} if request.env.user.partner_id.sudo()._identity_when() != "off" else {"legal_name": _("Legal name"), "ic_number": _("IC number")}),  # these come from their card
+            "email": _("Email"), "phone": _("Phone"), "bank_name": _("Bank"), "acc_number": _("Account number"), "acc_holder": _("Account holder"),
         }
         for key, label in required.items():
             if not (post.get(key) or "").strip():
                 errors.append(_("%s is required.", label))
-        if post.get("ic_number") and not IC_PATTERN.match(post["ic_number"].strip()):
+        if "ic_number" in required and post.get("ic_number") and not IC_PATTERN.match(post["ic_number"].strip()):
             errors.append(_("IC number should be 12 digits, for example 900101-14-5678."))
         if post.get("acc_number") and not re.fullmatch(r"[0-9\- ]{6,20}", post["acc_number"].strip()):
             errors.append(_("Account number should contain only digits."))
@@ -379,8 +397,7 @@ class KolPortal(CustomerPortal):
     def _save_details(self, partner, post):
         now = fields.Datetime.now()
         partner.write({
-            "kol_legal_name": post["legal_name"].strip(),
-            "kol_ic_number": re.sub(r"\D", "", post["ic_number"]),
+            **({} if partner._identity_when() != "off" else {"kol_legal_name": post["legal_name"].strip(), "kol_ic_number": re.sub(r"\D", "", post["ic_number"])}),
             "email": post["email"].strip(),
             "phone": post["phone"].strip(),
             "kol_details_received_at": now,
@@ -439,6 +456,8 @@ class KolPortal(CustomerPortal):
             return request.redirect("/my/kol?error=" + quote(_("This offer is no longer open.")))
         booking = booking._offer()[:1]
         if answer == "accept":
+            if not booking.is_own and not booking.campaign_id.is_practice and booking.partner_id._identity_needed("yes"):
+                return request.redirect("/my/kol/identity?back=" + quote(f"/my/kol/booking/{booking.id}"))
             if booking.campaign_id.delivery == "ship" and not booking._parcel_booking().ship_state:
                 if len((kw.get("ship_to") or "").strip()) < 12:
                     return request.redirect(f"/my/kol/booking/{booking.id}?error=" + quote(_("Add the address the product should go to, then accept.")) + "#offer")

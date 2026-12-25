@@ -55,6 +55,7 @@
         "views/case_templates.xml",
         "views/writer_templates.xml",
         "views/sales_templates.xml",
+        "views/identity_templates.xml",
         "views/app_templates.xml",
         "views/login_templates.xml",
         "views/door_templates.xml",
@@ -72,6 +73,7 @@
             "ittify_kol/static/src/portal/app.scss",
             "ittify_kol/static/src/portal/auth.scss",
             "ittify_kol/static/src/portal/help.scss",
+            "ittify_kol/static/src/portal/identity.scss",
         ],
         "web.assets_frontend": ["ittify_kol/static/src/scss/frontend.scss"],
         "web.assets_backend": [

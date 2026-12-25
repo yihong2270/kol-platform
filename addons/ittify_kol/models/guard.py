@@ -40,7 +40,7 @@ ENGLISH = ("/brand", "/app", "/team", "/report", "/shortlist")  # pages with one
 CLOSED = ("/web/database", "/xmlrpc", "/jsonrpc", "/web/session/authenticate", "/web/session/get_lang_list", "/web/become")
 TEAM_ONLY = ("/app", "/odoo", "/team", "/scoped_app", "/websocket", "/web/dataset", "/web/action", "/web/webclient")
 WEBHOOK = "/brand/stripe/webhook"
-FORM_PAGE = re.compile(r"/(?:brand/c|brand/creators|my/kol/booking|my/kol/deals|app/c|app/k|app/brands|app/payouts)/\d+")  # pages whose forms are sent to an address below them
+FORM_PAGE = re.compile(r"/(?:brand/c|brand/creators|my/kol/booking|my/kol/deals|app/c|app/k|app/brands|app/payouts|app/identity)/\d+")  # pages whose forms are sent to an address below them
 TOO_MANY = '<!doctype html><html lang="en"><title>Slow down a moment</title><p>That was a lot of requests in a short time. Wait a minute, then try again.</p></html>'
 APPS = ("/mcp", "/oauth/token", "/oauth/register", "/oauth/revoke", "/.well-known/oauth-protected-resource", "/.well-known/oauth-authorization-server")
 SCRIPTS = ("python-", "scrapy", "curl/", "wget", "go-http", "aiohttp", "httpx", "okhttp", "java/", "libwww", "httpclient", "phantomjs",
@@ -55,7 +55,7 @@ KINDS = [
     ("wrong_door", "Used the wrong sign-in page"), ("sign_up", "Signed up"), ("too_fast", "Slowed down"), ("bot", "Script or bot turned away"),
     ("blocked", "Blocked for an hour"), ("two_step", "Two-step sign-in changed"), ("password", "Password changed"),
     ("export", "Payment file downloaded"), ("private", "IC or bank details opened"), ("payment", "Payment alert"),
-    ("app", "Connected app"),
+    ("app", "Connected app"), ("identity", "Identity check"),
 ]
 _speed = OrderedDict()   # (address, minute) -> requests seen by this worker
 _blocks = {"read": 0.0, "until": {}}
@@ -353,7 +353,7 @@ class IrHttp(models.AbstractModel):
             return rule, args
         except werkzeug.exceptions.MethodNotAllowed:
             path = request.httprequest.path
-            page = FORM_PAGE.match(path) or re.match(r"/(?:my/kol|app|brand|account)(?=/)", path)
+            page = FORM_PAGE.match(path) or re.match(r"/(?:my/kol/identity|my/kol|app|brand|account)(?=/)", path)
             if request.httprequest.method != "GET" or not page:
                 raise
             werkzeug.exceptions.abort(request.redirect(page.group(0)))
@@ -461,7 +461,8 @@ class IrHttp(models.AbstractModel):
         path, headers = request.httprequest.path, response.headers
         headers["X-Content-Type-Options"] = "nosniff"
         headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
-        headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
+        camera = "(self)" if path == "/my/kol/identity" else "()"  # the one page that looks at an IC and a face
+        headers["Permissions-Policy"] = f"camera={camera}, microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()"
         if starts(path, ("/odoo", "/web", "/scoped_app")) and not starts(path, ("/web/login", "/web/reset_password", "/web/signup")):
             headers.setdefault("X-Frame-Options", "SAMEORIGIN")
             return

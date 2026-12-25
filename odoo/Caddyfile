@@ -29,9 +29,9 @@
 
 	# Never needed from outside: Odoo's database manager and remote calls, the job runner, and the paths attackers try first.
 	@never path /web/database* /xmlrpc* /jsonrpc* /queue_job* /.env* /.git* /.aws* /wp-* /phpmyadmin* *.php *.sql *.bak
-	# Ten insight screenshots of 15 MB each, a draft video, or pictures of what went wrong; nothing else is that big.
-	@upload path_regexp ^/(my/kol/booking/\d+/(upload|draft|problem)|(brand|app)/c/\d+/problem/\d+)$
-	@small not path_regexp ^/(my/kol/booking/\d+/(upload|draft|problem)|(brand|app)/c/\d+/problem/\d+)$
+	# Ten insight screenshots of 15 MB each, a draft video, pictures of what went wrong, or of an IC and a face; nothing else is that big.
+	@upload path_regexp ^/(my/kol/(booking/\d+/(upload|draft|problem)|identity/(picture|look|send))|(brand|app)/c/\d+/problem/\d+)$
+	@small not path_regexp ^/(my/kol/(booking/\d+/(upload|draft|problem)|identity/(picture|look|send))|(brand|app)/c/\d+/problem/\d+)$
 	request_body @upload {
 		max_size 160MB
 	}

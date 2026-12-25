@@ -71,6 +71,7 @@
             <li>Keep what you read about a job to yourself until your post is up, also when you hand it back.</li>
             <li>Say in your profile what you never promote and which brands you're under contract with. Only take jobs you're free to take.</li>
             <li>You are 18 or older, and the accounts you add are yours.</li>
+            <li t-if="who != 'off'"><t t-if="who == 'yes'">Before your first yes to a job</t><t t-else="">Before we pay you for the first time</t> you show who you are: your IC or passport, and your face. It has to be you. Nobody works here in somebody else's name, or twice.</li>
             <li>Can't do it after all? Hand it back on the job's page as early as you can.</li>
             <li>If the brand stops the campaign before you've posted, the job ends and nothing is owed. What you have posted is still paid.</li>
         </ul>
@@ -125,6 +126,7 @@
         <ul>
             <li>Brands: your name, company, email, phone, tax number, briefs, campaigns and payments. Stripe handles your card. We never see or store its number.</li>
             <li>Creators: your name, email, phone, profile links, prices, posts and results, drafts and videos you send here, a code a brand gives you and what was sold with it, scripts you write here, what you never promote, contracts you tell us about, IC number, bank account, and a delivery address when a brand sends you something.</li>
+            <li t-if="who != 'off'">Creators who show who they are: pictures of your IC or passport and of your face, your name, number, date of birth and sex as they stand on the card, and your face described in numbers, so that a computer can compare it. We cover what the card says about your faith. This is sensitive information, so we only take it after a yes of its own.</li>
             <li>Everybody: messages and questions you send here, problems you report and the pictures with them, what you agreed to, and when and from which address you signed in.</li>
             <li>Public profiles: name, followers and numbers of posts that anyone can see on TikTok, Instagram, YouTube, Facebook and XiaoHongShu, also of people who haven't joined, when a company tracks them or we look for creators. Also an email address, phone number or link you put there for people to reach you.</li>
         </ul>
@@ -136,8 +138,9 @@
             <li>To answer questions about a job, and to decide when a brand and a creator disagree.</li>
             <li>To pay creators, take payments from brands, and keep the books the law asks for.</li>
             <li>To keep accounts safe and stop misuse.</li>
+            <li t-if="who != 'off'">To make sure that a creator is who they say, that nobody else is paid in their name, and that nobody signs up twice. Our own computer compares the card with the face. It can say yes by itself, never no: when it isn't sure, a person on our team looks.</li>
         </ul>
-        <p>You don't have to give us any of it. But without an email there is no login, and without an IC number and bank account we can't pay you.</p>
+        <p>You don't have to give us any of it. But without an email there is no login, and without an IC number and bank account we can't pay you.<t t-if="who != 'off'"> If you don't want a camera or a computer to check who you are, write to us: a person can do it on a video call.</t></p>
         <h2>Who sees it</h2>
         <ul>
             <li>A brand sees a creator's name, public profile and results once the creator accepts, and an address and phone number when it sends something. Never an IC number, bank account or fee.</li>
@@ -146,6 +149,7 @@
             <li>A brand that asks for a creator by name hears whether they want to. Nothing else, and never their contacts.</li>
             <li>Whoever has the link to a list of creators sees their names, public profiles and public numbers.</li>
             <li>On our team, only campaign managers can open IC numbers and bank accounts, and every time is logged. Our finance team gets a list to pay from.</li>
+            <li t-if="who != 'off'">Pictures of your IC and your face: only campaign managers, and every time is logged. They're encrypted on our own server, and no other company compares them. A brand only reads that we checked you.</li>
             <li>Services that work for us, each only for its own part: Railway (hosting, Singapore), Stripe (payments), Anthropic's Claude (reads briefs, uploaded lists, screenshots and questions, and writes scripts), Brevo (email), Meta (WhatsApp messages), TikHub (public numbers) and Cloudflare (protection). They may keep it outside Malaysia.</li>
             <li>Authorities, when the law says we must.</li>
         </ul>
@@ -155,6 +159,7 @@
             <li>Drafts: a month after the stage they were for. Videos a brand posts itself: 90 days after it has them. Delivery addresses: six weeks after the campaign.</li>
             <li>How to reach somebody who hasn't joined: a year after we last wrote, or until they say no.</li>
             <li>When and from where you signed in: six months.</li>
+            <li t-if="who != 'off'">Your IC and your face, in pictures and numbers: as long as you're here. What you didn't finish goes after two days, what we couldn't accept after 90. If we've paid you, the front of your card stays with the payments.</li>
             <li>Payments and what you agreed to: seven years, for the tax authorities.</li>
             <li>Everything else: until you close your account.</li>
         </ul>
@@ -163,6 +168,7 @@
         <h2>What you can ask</h2>
         <ul>
             <li>See, correct or get a copy of what we keep, stop messages you don't need, or close your account and have your details deleted. Most of it you can do by yourself under Password and security.</li>
+            <li t-if="who != 'off'">Take back your yes to keeping your IC and your face: one button in your profile deletes them. For new jobs we then have to check you again, or another way.</li>
             <li>If a company tracks your public profile, or we wrote to you, and you don't want that, tell us and we stop.</li>
             <li>Write to <t t-if="contact['email']" t-out="contact['email']"/><t t-else="">us</t><t t-if="contact['address']">, <t t-out="contact['address']"/></t>. We answer within 21 days.</li>
         </ul>
@@ -190,7 +196,7 @@
             <h1 class="kp-title">Your agreement</h1>
             <p class="kp-sub"><t t-out="a.name"/>, <t t-out="day(a.signed_at, 'd MMM y')"/></p>
             <t t-call="ittify_kol.agreement_rows"><t t-set="rows" t-value="a.rows"/></t>
-            <p class="kp-hint">Agreed by <t t-out="a.who"/> on <t t-out="when"/><t t-if="a.terms_ids">, with the <t t-foreach="a.terms_ids" t-as="t"><a t-attf-href="/terms/#{t.id}" target="_blank">terms for creators</a></t> of that day</t>.</p>
+            <p class="kp-hint">Agreed by <t t-out="a.who"/> on <t t-out="when"/><t t-if="a.terms_ids">, with the <t t-foreach="a.terms_ids" t-as="t"><a t-attf-href="/terms/#{t.id}" target="_blank"><t t-if="t.kind == 'privacy'">privacy notice</t><t t-else="">terms for creators</t></a></t> of that day</t>.</p>
             <p class="kx-do"><button type="button" class="kp-btn kp-btn-quiet" data-print="1" hidden="hidden">Print or save as PDF</button></p>
         </t>
     </template>

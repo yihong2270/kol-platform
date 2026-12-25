@@ -33,6 +33,7 @@ QUEUES = {
     "niches": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_niche_pending", "=", True)],
                "Niche tags to confirm", "list,form", {"list_view": "ittify_kol.view_partner_kol_niche_list",
                                                       "form_view": "ittify_kol.view_partner_kol_form"}),
+    "identity": ("kol.identity", lambda env, today: [("state", "=", "review")], "Identities to check", "list,form", {}),
     "applications": ("res.partner", lambda env, today: [("is_kol", "=", True), ("kol_application", "=", "new")],
                      "Creators who applied", "list,form", {"list_view": "ittify_kol.view_partner_kol_list",
                                                            "form_view": "ittify_kol.view_partner_kol_form"}),

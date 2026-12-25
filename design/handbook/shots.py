@@ -9,6 +9,7 @@ Masters go to design/handbook/out/shots (not in git). The small ones the pages u
 handbook/team (the team's: only somebody who is signed in for the team can open them). A dot is drawn on the page itself, next to what the step is about.
 """
 import argparse
+import base64
 import datetime
 import json
 import os
@@ -117,6 +118,9 @@ creator("c-prove", "offer", "/my/kol/me", "#verify", open=["#verify"])
 creator("c-me", "nurin", "/my/kol/me")
 creator("c-about", "nurin", "/my/kol/me", "#about", open=["#about"])
 creator("c-bank", "nurin", "/my/kol/me", "#payment", open=["#payment"])
+creator("c-who", "not_yet", "/my/kol/identity")
+for step, words in (("card", "tiara-front"), ("face", "tiara-up"), ("check", "Tiara Zahra|900101-00-0016")):
+    creator(f"c-who-{step}", "halfway", "/my/kol/identity", stage=(step, words))
 creator("c-numbers", "nurin", "/my/kol/me", "#numbers", open=["#numbers"])
 creator("c-offers", "offer", "/my/kol")
 creator("c-offer", "offer", "/my/kol/booking/{offer}")
@@ -164,6 +168,10 @@ team("t-creators", "/app/creators", "main h1", "main > :last-child", cut=560)
 team("t-applied", "/app/creators?flag=applied", "main h1", "main > :last-child", cut=560)
 team("t-add", "/app/creators/add", "main h1", "main > :last-child")
 team("t-creator", "/app/k/{aisyah}", "main h1", "main > :last-child", cut=360)
+team("t-identities", "/app/identity", "main h1", "main > :last-child", cut=560)
+team("t-identity", "/app/identity/{looking}", ".ia-head", ".ki-desk", cut=880, dots=[(1, ".ki-two", "tl"), (2, ".ki-parts", "tl"), (3, "button[value=pass]", "tl")])
+team("t-id-again", "/app/identity/{looking}", "details:has(#id-said)", open=["details:has(#id-said)"], fill={"#id-said": "Take your glasses off, and go where there's light on your face."})
+team("t-id-rules", "/app/settings", "#identity", who="adm", open=["#identity details"])
 team("t-reach", "/app/k/{nadia}", "main .ia-block h2", ".rc-ways", dots=[(1, ".rc-ways form button, .rc-ways button", "tl")])
 team("t-find", "/app/find", "main h1", "main > :last-child")
 team("t-lists", "/app/lists/{roster}", "main h1", "main > :last-child")
@@ -209,6 +217,20 @@ def find(page, where):
 
 DOT = """([e,n,at])=>{const r=e.getBoundingClientRect(),d=document.createElement('i');d.className='hb-dot';d.textContent=n;const c={tl:[r.left-4,r.top-4],tr:[r.right+4,r.top-4],l:[r.left-18,r.top+r.height/2],r:[r.right+18,r.top+r.height/2],bl:[r.left-4,r.bottom+4],br:[r.right+4,r.bottom+4]}[at];
 d.style.cssText=`position:absolute;left:${c[0]+scrollX-15}px;top:${c[1]+scrollY-15}px;width:30px;height:30px;border-radius:50%;background:#1A1918;color:#fff;border:2.5px solid #fff;box-sizing:border-box;font:600 14px/25px "Instrument Sans",sans-serif;text-align:center;z-index:9999;font-style:normal`;document.body.append(d)}"""
+
+
+# The camera of /my/kol/identity without a camera: a drawn card or face where the film would be, and what the page says at that moment.
+STAGE = """async([what,src])=>{const q=s=>document.querySelector('[data-ki] '+s),stage=q('[data-ki-stage]'),still=q('.ki-still'),word=k=>q('[data-w="'+k+'"]').textContent.trim(),title=document.querySelector('.ki-title');
+if(title)title.hidden=true;const at={card:0,face:2,check:3}[what];[...q('.ki-bars').children].forEach((b,i)=>{b.className=i<at?'is-done':i===at?'is-now':''});
+if(what==='check'){const f=q('[data-ki-check]'),[name,number]=src.split('|');stage.hidden=q('.ki-else').hidden=true;f.hidden=false;f.elements.name.value=name;f.elements.number.value=number;return}
+stage.classList.remove('is-ready');stage.classList.add('is-'+what);still.hidden=false;
+const s=stage.getBoundingClientRect(),box=(what==='card'?q('.ki-frame'):q('.ki-face')).getBoundingClientRect(),x=box.left-s.left+box.width/2,y=box.top-s.top+box.height/2,pen=still.getContext('2d');
+still.width=s.width*3;still.height=s.height*3;const image=await createImageBitmap(new Blob([Uint8Array.from(atob(src),c=>c.charCodeAt(0))],{type:'image/png'}));
+pen.scale(3,3);pen.fillStyle=what==='card'?'#B7B0A4':'#CBC6BC';pen.fillRect(0,0,s.width,s.height);
+if(what==='card'){const w=box.width*.985,h=w*image.height/image.width;pen.translate(x,y);pen.rotate(-.008);pen.beginPath();pen.roundRect(-w/2,-h/2,w,h,13);pen.clip();pen.drawImage(image,-w/2,-h/2,w,h);
+ q('.ki-say').textContent=word('still');document.querySelectorAll('.ki-frame i').forEach(i=>i.classList.add('is-on'));q('[data-ki-take]').hidden=false}
+else{const h=box.height*1.6,w=h*image.width/image.height;pen.drawImage(image,x-w/2,y-h*.42,w,h);q('.ki-say').textContent=word('up');
+ q('.ki-face svg').querySelectorAll('path').forEach((p,i)=>{const a=i*5,up=Math.min(a,360-a);p.setAttribute('class',Math.abs(a-180)<=48?'is-on':up<=33?'is-now':up<=48?'is-way':'')})}}"""
 
 
 # addresses on a page are those of the server the picture was taken on: in a handbook they're InstaKOL's
@@ -271,6 +293,9 @@ def take(page, s, base, ids, lang, out):
         page.evaluate("s=>document.querySelectorAll(s).forEach(d=>d.open=true)", where)
     for where in s.get("shut", ()):
         page.evaluate("s=>document.querySelectorAll(s).forEach(d=>d.open=false)", where)
+    if s.get("stage"):
+        step, what = s["stage"]
+        page.evaluate(STAGE, [step, what if step == "check" else base64.b64encode((HERE / f"out/stills/{what}.png").read_bytes()).decode()])
     page.evaluate("document.activeElement&&document.activeElement.blur()")
     if page.evaluate(HERE_IS):
         print("     its address was changed", flush=True)

@@ -235,6 +235,24 @@
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_accepted"/></field>
         </record>
+        <record id="mail_template_kol_identity" model="mail.template">
+            <field name="name">KOL: what came of their identity check</field>
+            <field name="model_id" ref="model_kol_identity"/>
+            <field name="subject">{{ ctx.get('identity_title') }}</field>
+            <field name="partner_to">{{ object.partner_id.id }}</field>
+            <field name="lang">{{ object.partner_id.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_identity"/></field>
+        </record>
+        <record id="mail_template_kol_identity_ask" model="mail.template">
+            <field name="name">KOL: show who you are before a payment</field>
+            <field name="model_id" ref="base.model_res_partner"/>
+            <field name="subject">Show who you are, so we can pay you</field>
+            <field name="partner_to">{{ object.id }}</field>
+            <field name="lang">{{ object.lang }}</field>
+            <field name="auto_delete" eval="True"/>
+            <field name="body_html" type="html"><t t-call="ittify_kol.mail_kol_identity_ask"/></field>
+        </record>
         <record id="mail_template_kol_brand_invite" model="mail.template">
             <field name="name">KOL: a company invites them</field>
             <field name="model_id" ref="model_kol_brand_creator"/>

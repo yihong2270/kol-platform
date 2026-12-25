@@ -12,6 +12,7 @@
         <t t-call="ittify_kol.phone_head"><t t-set="door" t-value="'creator'"/></t>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
         <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/portal.js?v=#{static_v}"/>
+        <script t-if="own_script" defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/#{own_script}.js?v=#{static_v}"/>
     </head>
     <body class="kp">
         <t t-call="ittify_kol.portal_chrome"/>
@@ -249,13 +250,15 @@
                     <div t-if="not known"><dt>Who it's for</dt><dd>You see it right after your yes<p t-if="looks_left">The brand, the product and the whole brief. If it isn't for you, you have a day to hand it back.</p><p t-else="">The brand, the product and the whole brief. You've handed a few back lately, so this time it counts.</p></dd></div>
                 </dl>
                 <div t-if="known" class="kp-next-note"><t t-call="ittify_kol.portal_brief"/><t t-foreach="offer.filtered(lambda b: b.stage_id.words)" t-as="job"><p><b t-out="job.stage_id.name"/></p><p class="kp-lines" t-out="job.stage_id.words"/></t></div>
+                <t t-set="unknown" t-value="not first.is_own and not practice and partner._identity_needed('yes')"/>
                 <form method="post" t-attf-action="/my/kol/booking/#{first.id}/answer" class="kp-form">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <div t-if="campaign.delivery == 'ship' and not parcel.ship_state" class="kp-field"><label for="kp-ship">Where should they send the product?</label>
+                    <t t-if="unknown"><a class="kp-btn kp-btn-hot" t-attf-href="/my/kol/identity?back=/my/kol/booking/#{first.id}">Show who you are</a><p class="kx-terms">Two minutes, and only once: your IC and your face. Then you can take this job.</p></t>
+                    <div t-if="not unknown and campaign.delivery == 'ship' and not parcel.ship_state" class="kp-field"><label for="kp-ship">Where should they send the product?</label>
                         <textarea id="kp-ship" name="ship_to" rows="3" maxlength="600" autocomplete="street-address" placeholder="Name, street, postcode, city, state"><t t-out="partner.kol_ship_to or ''"/></textarea>
                         <small><t t-if="known">Only <t t-out="who"/> sees this, and only if you accept.</t><t t-else="">Only the brand sees this, and only if you accept.</t></small></div>
-                    <button class="kp-btn kp-btn-hot" type="submit" name="answer" value="accept"><t t-if="len(offer) == 1 and jobs">Accept it</t><t t-elif="len(offer) == 1">Accept the job</t><t t-else="">Accept all <t t-out="len(offer)"/> stages</t></button>
-                    <p class="kx-terms">Your yes makes it an agreement, with the <a href="/creator/terms" target="_blank">terms for creators</a>.</p>
+                    <button t-if="not unknown" class="kp-btn kp-btn-hot" type="submit" name="answer" value="accept"><t t-if="len(offer) == 1 and jobs">Accept it</t><t t-elif="len(offer) == 1">Accept the job</t><t t-else="">Accept all <t t-out="len(offer)"/> stages</t></button>
+                    <p t-if="not unknown" class="kx-terms">Your yes makes it an agreement, with the <a href="/creator/terms" target="_blank">terms for creators</a>.</p>
                     <details class="kp-decline">
                         <summary>Decline</summary>
                         <input name="reason" placeholder="Optional: why not (dates, fit, fee)" maxlength="200"/>
@@ -581,6 +584,8 @@
                 We pay to your <t t-out="bank.bank_id.name"/> account ending <t t-out="(bank.acc_number or '')[-4:]"/>. <a href="/my/kol/me#payment">Change</a>
             </p>
             <p t-elif="pending"><a class="kp-btn kp-btn-quiet" href="/my/kol/me#payment">Add payment details</a></p>
+            <t t-if="pending and partner._identity_needed('pay')"><p t-if="partner._identity().state in ('checking', 'review')" class="kp-hint">We're checking who you are. We pay once that's done.</p>
+                <p t-else="" class="ki-ask"><a class="kp-btn" href="/my/kol/identity">Show who you are</a><span>We can't pay you before that.</span></p></t>
 
             <div t-if="not pending and not paid and not direct" class="kp-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><p>Payments for your campaigns will show here.</p></div>
             <section t-if="pending" class="kp-block">
@@ -680,6 +685,7 @@
                             <small>For products brands send you. A brand sees it only after you accept its job.</small></div>
                         <button class="kp-btn" type="submit">Save</button>
                     </form></details>
+                <a t-if="who != 'off'" id="who" href="/my/kol/identity">Who you are<span t-if="partner.kol_known_on" class="kp-chip is-ok">Checked</span><span t-elif="check.state in ('checking', 'review')" class="kp-chip">Being checked</span><span t-else="" class="kp-chip is-soon">To do</span><small t-if="partner.kol_known_on">What we keep, and how to delete it</small><small t-else="">Your IC and your face, two minutes</small></a>
                 <t t-set="paid_to" t-value="partner.kol_details_received and bank"/>
                 <details id="payment" t-att-open="'open' if errors else None"><summary>Payment details<span t-if="not paid_to" class="kp-chip is-soon">To fill in</span><small t-if="paid_to">Saved. We pay to <t t-out="bank.bank_id.name"/> account ending <t t-out="bank_tail"/>.</small></summary>
                 <p t-if="paid_to" class="kp-hint">To change anything, fill in the form again.</p>
@@ -688,14 +694,14 @@
                 </ul>
                 <form class="kp-form" method="post" action="/my/kol/me#payment">
                     <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
-                    <div class="kp-field">
+                    <t t-if="who == 'off'"><div class="kp-field">
                         <label for="f-legal">Full name as in your IC</label>
                         <input id="f-legal" name="legal_name" required="required" autocomplete="name"/>
                     </div>
                     <div class="kp-field">
                         <label for="f-ic">IC number</label>
                         <input id="f-ic" name="ic_number" required="required" inputmode="numeric" placeholder="900101-14-5678" autocomplete="off"/>
-                    </div>
+                    </div></t>
                     <div class="kp-pair">
                         <div class="kp-field">
                             <label for="f-email">Email</label>

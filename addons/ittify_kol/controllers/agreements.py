@@ -70,7 +70,7 @@ class PortalAgreements(KolPortal):
     @http.route("/my/kol/agreement/<int:agreement_id>", type="http", auth="user")
     def agreement(self, agreement_id, **kw):
         partner = self._kol_partner()
-        found = request.env["kol.agreement"].sudo().search([("id", "=", agreement_id), ("partner_id", "=", partner.id if partner else 0), ("kind", "in", ("yes", "dates"))], limit=1)
+        found = request.env["kol.agreement"].sudo().search([("id", "=", agreement_id), ("partner_id", "=", partner.id if partner else 0), ("kind", "in", ("yes", "dates", "identity"))], limit=1)
         if not found:
             return request.redirect("/my/kol")
         job = found.booking_ids[:1]

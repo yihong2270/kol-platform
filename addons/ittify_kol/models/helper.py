@@ -67,6 +67,11 @@ class KolBookingHelper(models.Model):
             return _("Keep it up for at least %s days. After that it's yours to decide.", campaign.stay_days or 30)
         if topic == "product":
             return self._knows_product(jobs, campaign, known)
+        if topic == "who_you_are" and not own:
+            who = main.partner_id.sudo()
+            if who._identity_when() == "off":
+                return _("We need your IC number to pay you. Only our campaign managers can open it.")
+            return (_("We know it's you already.") if who.kol_known_on else _("To be sure it's you, and that nobody else is paid in your name. It takes two minutes in your profile.")) + " " + _("Only our campaign managers can open the pictures, and you can delete them in your profile.")
         if topic == "cancel":
             return _("At the bottom of the job's page: I can't do this job any more. Say it as early as you can.") if main.state in ("approved",) else _("Say no on the job's page. It doesn't count against you.") if main.state == "offered" else ""
         if topic == "link":

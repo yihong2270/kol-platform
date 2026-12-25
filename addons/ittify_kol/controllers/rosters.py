@@ -130,7 +130,7 @@ class BrandLists(Workspace):
                 top = accounts.sorted("followers", reverse=True)[:1]
                 others.append({"key": campaign._choice(group, option), "name": partner.name if partner in worked else "", "codes": [(a.platform, labels.get(a.platform)) for a in accounts], "place": partner.kol_location or "",
                                "tags": ", ".join(partner.kol_niche_ids.mapped("name")[:2] + partner.kol_language_ids.mapped("name")[:2]), "followers": compact(top.followers) if top.followers else "",
-                               "views": compact(max(accounts.mapped("median_views"))) if any(accounts.mapped("median_views")) else "", "er": f"{top.engagement_rate:.1f}%" if top.engagement_rate else "", "price": option[1], "verified": bool(accounts.filtered("verified_by"))})
+                               "views": compact(max(accounts.mapped("median_views"))) if any(accounts.mapped("median_views")) else "", "er": f"{top.engagement_rate:.1f}%" if top.engagement_rate else "", "price": option[1], "verified": bool(accounts.filtered("verified_by")), "checked": bool(partner.kol_known_on)})
             parts.append({"g": group, "on": [c for c in on if c["group"] == group.id and c["state"] == "shortlisted"], "others": others})
         return self._render("ittify_kol.brand_choose", {"campaign": campaign, "parts": parts, "total": sum(c["price"] for part in parts for c in part["on"]), "n": sum(len(part["on"]) for part in parts), "everybody": bool(post.get("all")) or not campaign.niche_ids})
 

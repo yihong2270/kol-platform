@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================================================ a creator shows who they are -->
+    <template id="portal_identity" name="KOL portal: who you are">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Who you are</t><t t-set="own_script" t-value="'identity' if state in ('open', 'again', 'checking') else ''"/>
+            <a class="kp-back" t-att-href="back or '/my/kol/me'"><t t-if="back">Back to the job</t><t t-else="">Profile</t></a>
+
+            <!-- before it starts -->
+            <t t-if="not state">
+                <h1 class="kp-title">Show who you are</h1><p class="kp-sub">Two minutes, and only once.</p>
+                <ol class="ki-three">
+                    <li><img t-attf-src="/ittify_kol/static/img/art/who-card.svg?v=#{static_v}" alt="" width="200" height="150"/><b>Your IC</b><span>Front, then back</span></li>
+                    <li><img t-attf-src="/ittify_kol/static/img/art/who-face.svg?v=#{static_v}" alt="" width="200" height="150"/><b>Your face</b><span>Look up, look down</span></li>
+                    <li><img t-attf-src="/ittify_kol/static/img/art/who-done.svg?v=#{static_v}" alt="" width="200" height="150"/><b>Done</b><span>Mostly right away</span></li>
+                </ol>
+                <p t-if="not ready" class="kp-flash">This isn't open yet. We'll email you when it is.</p>
+                <form t-else="" method="post" action="/my/kol/identity/begin" class="kp-form ki-begin">
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="back" t-att-value="back"/>
+                    <fieldset><legend>What do you have with you?</legend><div class="ia-chips"><label><input type="radio" name="kind" value="ic" checked="checked"/><span>IC</span></label><label><input type="radio" name="kind" value="passport"/><span>Passport</span></label></div></fieldset>
+                    <label class="kp-check"><input type="checkbox" name="consent" value="1" required="required"/><span>Yes, InstaKOL may take pictures of my IC or passport and of my face, compare them with its own computer, and keep them.</span></label>
+                    <button class="kp-btn kp-btn-hot" type="submit">Start</button>
+                    <details class="kb-fold"><summary>What happens with them<small>Only our campaign managers can open them</small></summary><t t-call="ittify_kol.identity_words"/></details>
+                </form>
+            </t>
+
+            <!-- taking the pictures -->
+            <t t-elif="state in ('open', 'again')">
+                <section t-if="state == 'again'" class="ki-again"><h1 class="kp-title"><t t-if="len(wants) == 1">One more picture</t><t t-else="">A few more pictures</t></h1>
+                    <p t-if="check.said" class="ki-note" t-out="check.said"/>
+                    <t t-foreach="wants" t-as="w"><p t-if="steps.get(w) and steps[w]['words'] and not check.said" class="kp-sub" t-out="steps[w]['words']"/></t></section>
+                <h1 t-else="" class="kp-title ki-title">Show who you are</h1>
+                <t t-call="ittify_kol.identity_camera"/>
+                <t t-call="ittify_kol.identity_files"/>
+            </t>
+
+            <!-- they're done -->
+            <section t-elif="state == 'checking'" class="ki-wait" data-ki-wait="checking"><h1 class="kp-title">Comparing them now</h1><p class="kp-sub" role="status">This takes a few seconds.</p><div class="ki-run" aria-hidden="true"><i/></div>
+                <noscript><p class="kp-hint"><a t-attf-href="/my/kol/identity?back=#{back}">See if it's done</a></p></noscript></section>
+
+            <section t-elif="state == 'review'" class="ki-wait"><h1 class="kp-title">A person looks at it now</h1>
+                <p class="kp-sub">The computer wasn't sure, and it never says no by itself. Somebody on our team compares your pictures and emails you.</p>
+                <p class="ki-note">You can say yes to jobs in the meantime. We pay once this is done.</p>
+                <a class="kp-btn" t-att-href="back or '/my/kol'"><t t-if="back">Back to the job</t><t t-else="">Back to the start</t></a>
+                <t t-call="ittify_kol.identity_kept"/></section>
+
+            <section t-elif="state == 'passed'" class="ki-done"><div class="ki-tick" aria-hidden="true"><svg viewBox="0 0 60 60"><path d="M15 31.500 26 42 46 19"/></svg></div>
+                <h1 class="kp-title">That's you</h1><p class="kp-sub" t-out="partner.kol_legal_name or partner.name"/><p class="kp-hint">Checked on <t t-out="day(partner.kol_known_on, 'd MMM y')"/></p>
+                <a class="kp-btn kp-btn-hot" t-att-href="back or '/my/kol'"><t t-if="back">Back to the job</t><t t-else="">See what's next</t></a>
+                <t t-call="ittify_kol.identity_kept"/></section>
+
+            <section t-else="" class="ki-wait"><h1 class="kp-title">We couldn't confirm who you are</h1><p t-if="check.said" class="ki-note" t-out="check.said"/>
+                <p class="kp-sub">Did we get it wrong? Write to <a t-if="contact['email']" t-attf-href="mailto:#{contact['email']}" t-out="contact['email']"/><t t-else="">us</t> and we'll look again, or meet you on a video call.</p>
+                <t t-call="ittify_kol.identity_kept"/></section>
+        </t>
+    </template>
+
+    <template id="identity_words" name="KOL portal: what happens with an IC and a face">
+        <dl class="ki-words"><div t-foreach="words" t-as="row"><dt t-out="row[0]"/><dd t-out="row[1]"/></div></dl>
+    </template>
+
+    <!-- With a camera. The script (identity.js) shows it; without one the three files below stay. -->
+    <template id="identity_camera" name="KOL portal: the camera">
+        <section class="ki" data-ki="1" hidden="hidden" t-att-data-wants="' '.join(wants)" t-att-data-kind="check.kind" t-attf-data-lib="/ittify_kol/static/lib/vision" t-att-data-v="static_v" t-att-data-csrf="request.csrf_token()">
+            <div class="kp-track ki-bars" aria-hidden="true"/>
+            <div class="ki-stage is-ready" data-ki-stage="1">
+                <video playsinline="playsinline" muted="muted" autoplay="autoplay" aria-hidden="true"/><canvas class="ki-still" hidden="hidden"/>
+                <div class="ki-frame" aria-hidden="true"><i class="is-t"/><i class="is-r"/><i class="is-b"/><i class="is-l"/><svg viewBox="0 0 86 54"><path/></svg></div>
+                <div class="ki-face" aria-hidden="true"><svg viewBox="0 0 400 400"/></div>
+                <div class="ki-turn" aria-hidden="true" hidden="hidden"><div><b/><b/></div></div>
+                <p class="ki-say" role="status" aria-live="assertive"/><p class="ki-tip" aria-live="polite"/>
+                <div class="ki-open"><img t-attf-src="/ittify_kol/static/img/art/#{'who-face' if wants == ['live'] else 'who-card'}.svg?v=#{static_v}" alt="" width="200" height="150"/>
+                    <p><t t-if="wants == ['live']">Go where there's light on your face.</t><t t-elif="check.kind == 'passport'">Have your passport ready, open at your photo.</t><t t-else="">Have your IC ready, out of its cover.</t></p>
+                    <button type="button" class="kp-btn kp-btn-hot" data-ki-open="1">Open the camera</button><small>Your browser asks if we may use it. Say yes.</small></div>
+                <button type="button" class="ki-shutter" data-ki-take="1" aria-label="Take the picture" hidden="hidden"/>
+                <button type="button" class="ki-lamp" data-ki-lamp="1" hidden="hidden" aria-pressed="false">Light</button>
+            </div>
+            <form method="post" action="/my/kol/identity/send" class="kp-form ki-check" data-ki-check="1" hidden="hidden">
+                <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="back" t-att-value="back"/>
+                <h2>Is this right?</h2>
+                <div class="kp-field"><label for="ki-name">Your full name</label><input id="ki-name" name="name" type="text" required="required" maxlength="120" autocomplete="off"/></div>
+                <div class="kp-field"><label for="ki-number"><t t-if="check.kind == 'passport'">Passport number</t><t t-else="">IC number</t></label><input id="ki-number" name="number" type="text" required="required" maxlength="20" autocomplete="off" t-att-inputmode="None if check.kind == 'passport' else 'numeric'"/></div>
+                <button class="kp-btn kp-btn-hot" type="submit">Yes, send it</button>
+            </form>
+            <p class="ki-else"><button type="button" class="kp-textbtn" data-ki-plain="1">Send photos instead</button></p>
+            <aside t-if="wants != ['live']" class="ki-phone"><img src="/my/kol/identity/qr" alt="" width="104" height="104" loading="lazy"/><p>Easier with your phone. Scan this and sign in there: this page goes on by itself.</p></aside>
+            <div hidden="hidden">
+                <p data-w="front">Put the front in the frame</p><p data-w="back">Now the back</p><p data-w="passport">Put the page with your photo in the frame</p>
+                <p data-w="still">Hold still</p><p data-w="got">Got it</p><p data-w="turn">Turn it over</p><p data-w="nearer">Come closer, until it fills the frame</p><p data-w="shine">Light shines on it. Tilt it a little</p>
+                <p data-w="dark">Too dark. Go where there's more light</p><p data-w="blur">Not sharp yet. Move back a little</p><p data-w="tap">Or press the button</p>
+                <p data-w="loading">One moment</p><p data-w="straight">Look straight ahead</p><p data-w="up">Look up</p><p data-w="down">Look down</p><p data-w="left">Look left</p><p data-w="right">Look right</p><p data-w="again">Straight ahead again</p>
+                <p data-w="circle">Put your face in the circle</p><p data-w="close">Come closer</p><p data-w="far">A little further away</p><p data-w="light">More light on your face</p><p data-w="alone">Only you in the picture</p><p data-w="eyes">Eyes open</p>
+                <p data-w="head">Move your head, not only your eyes</p><p data-w="more">A little more</p><p data-w="seen">We saw you</p>
+                <p data-w="reading">Reading your card</p><p data-w="sending">Sending</p>
+                <p data-w="refused">The camera is off for this page. Switch it on in your browser's settings, or send photos instead.</p><p data-w="nocamera">We can't find a camera here. Send photos instead, or open this page on your phone.</p>
+                <p data-w="inside">This app doesn't give us the camera. Open this page in Chrome or Safari, or send photos instead.</p>
+                <p data-w="offline">No connection. Trying again.</p>
+            </div>
+        </section>
+    </template>
+
+    <!-- Without a camera or a script: three files. Nobody looked up or down, so a person compares them. -->
+    <template id="identity_files" name="KOL portal: photos instead">
+        <form method="post" action="/my/kol/identity/send" enctype="multipart/form-data" class="kp-form ki-files" data-ki-files="1">
+            <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="hidden" name="back" t-att-value="back"/>
+            <p class="kp-hint">Somebody on our team compares these, so it takes longer than with the camera.</p>
+            <p class="kp-hint" data-ki-app="1" hidden="hidden">It's quicker with the camera. For that, open this page in Chrome or Safari.</p>
+            <label t-if="'front' in wants" class="kp-drop ki-drop"><span class="kp-drop-main"><t t-if="check.kind == 'passport'">The page with your photo</t><t t-else="">Front of your IC</t></span><span class="kp-drop-sub" data-ki-name="1">Take or choose a photo</span><input type="file" name="front" accept="image/jpeg,image/png,image/webp" capture="environment" required="required"/></label>
+            <label t-if="'back' in wants" class="kp-drop ki-drop"><span class="kp-drop-main">Back of your IC</span><span class="kp-drop-sub" data-ki-name="1">Take or choose a photo</span><input type="file" name="back_side" accept="image/jpeg,image/png,image/webp" capture="environment" required="required"/></label>
+            <label t-if="'live' in wants" class="kp-drop ki-drop"><span class="kp-drop-main">Your face</span><span class="kp-drop-sub" data-ki-name="1">Look straight ahead, no sunglasses</span><input type="file" name="selfie" accept="image/jpeg,image/png,image/webp" capture="user" required="required"/></label>
+            <t t-if="'front' in wants">
+                <div class="kp-field"><label for="kf-name">Your full name</label><input id="kf-name" name="name" type="text" required="required" maxlength="120" autocomplete="name" t-att-value="card.get('typed_name') or card.get('was_name')"/></div>
+                <div class="kp-field"><label for="kf-number"><t t-if="check.kind == 'passport'">Passport number</t><t t-else="">IC number</t></label><input id="kf-number" name="number" type="text" required="required" maxlength="20" autocomplete="off" t-att-value="dashed(card.get('typed_number') or card.get('was_number')) or None"/></div></t>
+            <button class="kp-btn" type="submit">Send them</button>
+        </form>
+    </template>
+
+    <!-- What we have of them: they may see it, and have it deleted. -->
+    <template id="identity_kept" name="KOL portal: what we keep">
+        <div class="kp-folds" t-if="kept"><details><summary>What we keep<small>Encrypted. Only our campaign managers can open it</small></summary>
+            <p class="ki-pics"><t t-foreach="kept" t-as="p"><img t-attf-src="/my/kol/identity/see/#{p.id}" loading="lazy" alt=""/></t></p>
+            <t t-call="ittify_kol.identity_words"/>
+            <p class="kp-hint"><t t-if="check.agreement_id"><a t-attf-href="/my/kol/agreement/#{check.agreement_id.id}">What you said yes to</a> </t><a t-if="state == 'passed'" href="/my/kol/identity?anew=1">I have a new IC</a></p>
+            <form method="post" action="/my/kol/identity/forget"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><p class="kp-hint">Delete them and we have to check you again before your next job.</p><button class="kp-textbtn is-quiet" type="submit">Delete my pictures</button></form></details></div>
+    </template>
+
+    <!-- ============================================================ the team compares -->
+    <template id="app_identities" name="Staff app: identities">
+        <t t-call="ittify_kol.app_shell">
+            <h1 class="ia-title">Creators</h1><t t-call="ittify_kol.app_creator_tabs"><t t-set="sub" t-value="'identity'"/></t>
+            <h2 t-if="waiting" class="ia-h2 ki-count"><t t-out="len(waiting)"/> to check</h2>
+            <table t-if="waiting" class="ia-table is-short"><thead><tr><th>Creator</th><th>What the computer noticed</th><th class="n">Score</th><th>Waiting since</th></tr></thead><tbody><tr t-foreach="waiting" t-as="i">
+                <td><a t-attf-href="/app/identity/#{i.id}"><strong t-out="i.partner_id.name"/></a><small t-out="cards.get((i.found or {}).get('front', {}).get('kind') or i.kind)"/></td>
+                <td data-label=""><t t-set="seen" t-value="[noticed[w][1] for w in (i.look or []) if w in noticed]"/><t t-out="'. '.join(seen[:2]) or 'Nothing in particular'"/><small t-if="len(seen) &gt; 2">and <t t-out="len(seen) - 2"/> more</small></td>
+                <td data-label="Score" class="n" t-out="i.score"/><td data-label="Since" t-out="day(i.sent_on)"/></tr></tbody></table>
+            <div t-else="" class="ia-loaf"><img t-attf-src="/ittify_kol/static/img/art/nine-loaf.svg?v=#{static_v}" alt="" width="382" height="240"/><div><h2>Nobody to check</h2><p>From <t t-out="mark"/> of 100 a check passes by itself. What stays below lands here.</p></div></div>
+            <section t-if="done" class="ia-block"><h2 class="ia-h2">Decided</h2>
+                <table class="ia-table is-short"><thead><tr><th>Creator</th><th>Answer</th><th class="n">Score</th><th>When</th></tr></thead><tbody><tr t-foreach="done" t-as="i">
+                    <td><a t-attf-href="/app/identity/#{i.id}"><strong t-out="i.partner_id.name"/></a></td>
+                    <td data-label=""><span t-attf-class="kp-chip#{' is-ok' if i.state == 'passed' else ' is-late' if i.state == 'refused' else ' is-soon'}"><t t-if="i.state == 'passed'">Checked</t><t t-elif="i.state == 'refused'">Not accepted</t><t t-else="">Asked again</t></span><small><t t-if="i.how == 'auto'">by itself</t><t t-else="">by <t t-out="i.decided_by.name"/></t></small></td>
+                    <td data-label="Score" class="n"><t t-if="i.how != 'met'" t-out="i.score"/></td><td data-label="When" t-out="day(i.decided_on)"/></tr></tbody></table>
+                <p t-if="done_count &gt; len(done)" class="ia-quiet"><a href="/app/identity?show=all">Show all <t t-out="done_count"/></a></p></section>
+            <p t-if="without" class="ia-quiet"><t t-out="without"/> creators haven't shown who they are yet. They're asked <t t-if="when == 'pay'">before we pay them</t><t t-else="">before their first yes to a job</t>.</p>
+        </t>
+    </template>
+
+    <template id="app_identity" name="Staff app: compare an IC with a face">
+        <t t-call="ittify_kol.app_shell">
+            <a class="kp-back" href="/app/identity">Identities</a>
+            <div class="ia-head"><div><h1 class="ia-title" t-out="k.name"/><p class="ia-sub"><a t-attf-href="/app/k/#{k.id}">Their page</a>, <t t-out="cards.get((found.get('front') or {}).get('kind') or check.kind)"/><t t-if="check.sent_on">, sent <t t-out="day(check.sent_on)"/></t></p></div>
+                <span class="ia-stage"><t t-if="check.state == 'review'">To check</t><t t-elif="check.state == 'passed'">Checked</t><t t-elif="check.state == 'refused'">Not accepted</t><t t-elif="check.state == 'checking'">Being compared</t><t t-else="">Waiting for them</t></span></div>
+            <div class="ki-desk"><div>
+                <div class="ki-two"><figure><img t-if="pictures.get('portrait')" t-attf-src="/app/identity/#{check.id}/#{pictures['portrait']}" alt="The portrait on the card"/><span t-else="">No portrait found</span><figcaption>On the card</figcaption></figure>
+                    <figure><img t-if="pictures.get('best') or pictures.get('selfie')" t-attf-src="/app/identity/#{check.id}/#{pictures.get('best') or pictures.get('selfie')}" alt="Their face now"/><span t-else="">No face found</span><figcaption>Now</figcaption></figure></div>
+                <dl t-if="parts" class="ki-parts"><div t-foreach="[('match', 'Same person'), ('person', 'Really there'), ('card', 'The card')]" t-as="p"><dt t-out="p[1]"/><dd><i t-attf-class="ki-bar#{'' if parts.get(p[0], 0) &gt;= mark else ' is-low'}"><b t-attf-style="width:#{parts.get(p[0], 0)}%"/><u t-attf-style="left:#{mark}%"/></i><span t-out="parts.get(p[0], 0)"/>
+                    <ul t-if="[n for n in noticed if n[0] == p[0]]"><li t-foreach="[n for n in noticed if n[0] == p[0]]" t-as="n" t-out="n[1]"/></ul></dd></div></dl>
+                <ul t-elif="noticed" class="ki-only"><li t-foreach="noticed" t-as="n" t-out="n[1]"/></ul>
+                <p t-if="check.twin_id" class="ia-warn"><b>Look at both.</b> <a t-attf-href="/app/k/#{check.twin_id.id}" t-out="check.twin_id.name"/> may be the same person or have the same number.<t t-if="check.twin_id._identity().state == 'refused'"> We didn't accept them.</t></p>
+                <div class="ki-sheets"><a t-foreach="[w for w in ('front', 'back') if w in pictures]" t-as="w" t-attf-href="/app/identity/#{check.id}/#{pictures[w]}" target="_blank" rel="noopener"><img t-attf-src="/app/identity/#{check.id}/#{pictures[w]}" t-attf-alt="#{looked[w]} of the card"/><small t-out="looked[w]"/></a></div>
+                <div t-if="poses" class="ki-poses"><a t-foreach="poses" t-as="p" t-attf-href="/app/identity/#{check.id}/#{p[1]}" target="_blank" rel="noopener"><img t-attf-src="/app/identity/#{check.id}/#{p[1]}" alt=""/><small t-out="looked[p[0]]"/></a></div>
+            </div>
+            <aside>
+                <form t-if="check.state in ('review', 'refused', 'again')" method="post" t-attf-action="/app/identity/#{check.id}/do" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <h2 class="ia-h2">Is it them?</h2>
+                    <div class="kp-field"><label for="id-name">Name on the card</label><input id="id-name" name="name" type="text" required="required" maxlength="120" t-att-value="card.get('typed_name') or card.get('name') or ''"/><small t-if="card.get('name') and card.get('typed_name') and card['name'].lower() != card['typed_name'].lower()">Read as <t t-out="card['name']"/></small></div>
+                    <div class="kp-field"><label for="id-number">Number on the card</label><input id="id-number" name="number" type="text" required="required" maxlength="20" t-att-value="dashed(card.get('typed_number') or card.get('number'))"/><small t-if="card.get('number') and card.get('typed_number') and card['number'] != card['typed_number']">Read as <t t-out="dashed(card['number'])"/></small></div>
+                    <t t-set="doubt" t-value="bool(check.twin_id) or bool(parts) and parts.get('match', 0) &lt; 45"/>
+                    <button t-attf-class="kp-btn#{'' if doubt else ' kp-btn-hot'}" name="action" value="pass" t-att-data-ia-confirm="'Are you sure? The computer thinks it is somebody else.' if doubt else None">Yes, it's them</button></form>
+                <details t-if="check.state in ('review', 'refused')" class="ia-more"><summary>Ask for new pictures</summary>
+                    <form method="post" t-attf-action="/app/identity/#{check.id}/do" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                        <fieldset><legend>Which ones?</legend><div class="ia-chips"><label t-foreach="steps" t-as="s"><input type="checkbox" name="redo" t-att-value="s[0]" t-att-checked="s[0] in redo or None"/><span t-out="s[1]"/></label></div></fieldset>
+                        <div class="kp-field"><label for="id-said">What should they do differently? They read this.</label><textarea id="id-said" name="said" rows="3" required="required" minlength="5" maxlength="600" placeholder="Take your IC out of its cover, so the number can be read."/></div>
+                        <button class="kp-btn" name="action" value="again">Ask again</button></form></details>
+                <details t-if="check.state in ('review', 'passed', 'again')" class="ia-more"><summary><t t-if="check.state == 'passed'">Take it back</t><t t-else="">Not them</t></summary>
+                    <form method="post" t-attf-action="/app/identity/#{check.id}/do" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                        <div class="kp-field"><label for="id-why">Why? They read this.</label><textarea id="id-why" name="said" rows="3" required="required" minlength="5" maxlength="600"/></div>
+                        <button class="kp-btn kp-btn-quiet" name="action" value="refuse">Don't accept it</button></form></details>
+                <dl class="ia-facts" t-if="check.state == 'passed' or check.said"><div t-if="check.state == 'passed'"><dt>Name</dt><dd t-out="k.kol_legal_name"/></div><div t-if="check.decided_on"><dt>Decided</dt><dd><t t-if="check.how == 'auto'">By itself</t><t t-else="" t-out="check.decided_by.name"/>, <t t-out="day(check.decided_on)"/></dd></div><div t-if="check.said"><dt>We told them</dt><dd t-out="check.said"/></div></dl>
+                <p class="ia-quiet">Every time somebody opens this page it's written in the security log.<t t-if="following"> <a t-attf-href="/app/identity/#{following.id}">Next: <t t-out="following.partner_id.name"/></a></t></p>
+            </aside></div>
+        </t>
+    </template>
+
+    <!-- On a creator's page in the staff app. -->
+    <template id="app_who" name="Staff app: whether we know who a creator is">
+        <t t-set="i" t-value="k.sudo()._identity()"/>
+        <section class="ia-block" id="identity"><details class="ia-fold" t-att-open="'open' if i.state == 'review' else None"><summary><h2 class="ia-h2">Identity</h2><small><t t-if="k.sudo().kol_known_on">Checked on <t t-out="day(k.sudo().kol_known_on)"/></t><t t-elif="i.state == 'review'">Somebody has to look</t><t t-elif="i.state == 'refused'">Not accepted</t><t t-elif="i.state in ('checking',)">Being compared</t><t t-elif="i">Started, not finished</t><t t-else="">Not shown yet</t></small></summary>
+            <div t-if="i and is_manager and i.state in ('review', 'passed', 'refused', 'again') and i.how != 'met'" class="ia-do"><a t-attf-class="kp-btn#{'' if i.state == 'review' else ' kp-btn-quiet'}" t-attf-href="/app/identity/#{i.id}"><t t-if="i.state == 'review'">Compare them</t><t t-else="">Open the pictures</t></a></div>
+            <p t-elif="i.how == 'met' and k.sudo().kol_known_on" class="ia-quiet"><t t-out="i.decided_by.name"/> checked it another way: <t t-out="i.said"/></p>
+            <p t-elif="not k.sudo().kol_known_on" class="ia-quiet">They show an IC and their face in their portal<t t-if="who_when == 'pay'">, before we pay them</t><t t-elif="who_when == 'yes'">, before their first yes</t>.</p>
+            <details t-if="is_manager and not k.sudo().kol_known_on" class="ia-more"><summary>I checked it another way</summary>
+                <form method="post" t-attf-action="/app/k/#{k.id}/do" class="kp-form"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <div class="kp-pair"><div class="kp-field"><label for="mt-name">Name on the card</label><input id="mt-name" name="met_name" type="text" required="required" maxlength="120"/></div><div class="kp-field"><label for="mt-number">IC or passport number</label><input id="mt-number" name="met_number" type="text" required="required" maxlength="20"/></div></div>
+                    <div class="kp-field"><label for="mt-how">How did you check it?</label><input id="mt-how" name="met_how" type="text" required="required" minlength="5" maxlength="300" placeholder="Video call on 4 January, she held her IC next to her face"/></div>
+                    <button class="kp-btn" name="action" value="met">Mark as checked</button></form></details>
+        </details></section>
+    </template>
+</odoo>
