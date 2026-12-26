@@ -613,13 +613,11 @@
                 <form method="post" t-attf-action="/app/k/#{k.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn" name="action" value="accept_niches">Accept</button><button class="kp-btn kp-btn-quiet" name="action" value="dismiss_niches">Dismiss</button></form></div>
 
             <t t-if="p">
-                <section class="kv-team" aria-label="What a brand sees of them"><t t-call="ittify_kol.creator_head"><t t-set="team" t-value="True"/></t>
-                    <t t-if="wall" t-call="ittify_kol.creator_wall"/></section>
+                <section class="kv-team" aria-label="What a brand sees of them"><t t-call="ittify_kol.creator_who"><t t-set="team" t-value="True"/></t>
+                    <div t-if="hangs" class="kv-hang"><t t-call="ittify_kol.creator_grid"/></div></section>
                 <p t-if="counting or uncounted" class="ia-quiet"><t t-if="counting">Counting every post on <t t-out="' and '.join(platform_names.get(a.platform) for a in counting)"/> now. Refresh in a minute.</t><t t-elif="uncounted.filtered('reels_error')">Counting didn't work: <t t-out="uncounted.filtered('reels_error')[0].reels_error"/></t><t t-else="">Nobody has counted <t t-out="' and '.join(platform_names.get(a.platform) for a in uncounted)"/> yet. Refresh numbers goes through every post.</t></p>
                 <form t-if="page_url" id="page" method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-shares"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <div><label for="page-link">Link to show</label><input id="page-link" type="text" readonly="readonly" t-att-value="page_url"/><button type="button" data-ia-copy="page-link">Copy</button><a t-att-href="page_url" target="_blank" rel="noopener">Open</a><button name="action" value="page_off" class="is-quiet" data-ia-confirm="Take the link back? Whoever has it can't open the page any more.">Take it back</button></div></form>
-                <section class="ia-block"><details class="ia-fold" t-att-open="None if wall else 'open'"><summary><h2 class="ia-h2">The rest of their page</h2><small t-out="rest"/></summary>
-                    <div class="kv-team"><t t-if="wall" t-call="ittify_kol.creator_walls"/><t t-call="ittify_kol.creator_figures"><t t-set="team" t-value="True"/></t></div></details></section>
             </t>
             <section class="ia-block" t-if="stories"><details class="ia-fold" t-att-open="None if p else 'open'"><summary><h2 class="ia-h2">Every number</h2><small>Likes, comments, shares and saves of each account, and its last posts</small></summary>
                 <t t-foreach="stories" t-as="story"><t t-call="ittify_kol.account_story"/></t></details></section>

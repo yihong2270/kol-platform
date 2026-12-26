@@ -277,7 +277,7 @@ def main():
 
     print("A creator's own page")
     own = f"/app/k/{imported}"
-    check("on top of the team's page: what kind of creator it is", "kv-team" in r.text and re.search(r"(?:Nano|Micro|Mid-size|Macro) [\w ,]*creator", r.text), re.findall(r'class="kv-kind">([^<]*)', r.text))
+    check("on top of the team's page: what kind of creator it is", "kv-team" in r.text and re.search(r"(?:Nano|Micro|Mid-tier|Macro) creator for \w", r.text), re.findall(r'class="kv-kind">([^<]*)', r.text))
     r = staff.post(own, f"{own}/do", {"action": "page_on"})
     link = (re.search(r'id="page-link"[^>]*value="[^"]*?(/shortlist/creator/[\w-]+)"', r.text) or [0, "/shortlist/creator/none"])[1]
     seen = visitor.get(link)
@@ -288,11 +288,12 @@ def main():
     rpc("kol.content", "create", [{"account_id": their, "external_id": f"{kind}{n}x{stamp}", "url": f"https://www.instagram.com/{'reel' if kind == 'reel' else 'p'}/{kind}{n}x{stamp}/", "kind": kind, "caption": f"Raya look {n}", "views": (9_000 + 700 * n) * (kind == "reel"), "likes": 800 + n,
                                    "posted_at": str(up - datetime.timedelta(days=2 * n + 5))[:19]} for kind, many in (("reel", 16), ("photo", 6)) for n in range(many)])
     full = visitor.get(link)
-    tiles = re.findall(r'<li class="kv-tile.*?</li>', full.text, re.S)
-    check("then their Reels and photo posts hang there, and each opens the post itself", len(tiles) > 12 and all(re.search(r'target="_blank" rel="noopener noreferrer" href="https://www\.instagram\.com/', t) for t in tiles) and "Photo posts" in full.text and "Most watched" in full.text, (len(tiles), tiles[:1]))
-    check("the team has the same on top of its page", staff.get(own).text.count('class="kv-tile') == len(tiles))
-    calm("somebody new", seen, words=60)
-    calm("somebody with 22 posts", full, words=260)
+    hangs = lambda page: re.findall(r"<li.*?</li>", (re.findall(r'<ol class="kv-grid.*?</ol>', page.text, re.S) or [""])[0], re.S)  # noqa: E731
+    tiles = hangs(full)
+    check("then their best Reels and photo posts hang there, and each opens the post itself", len(tiles) == 4 and all(re.search(r'target="_blank" rel="noopener noreferrer" href="https://www\.instagram\.com/', t) for t in tiles) and all(f"{kind}</span></a>" in "".join(tiles) for kind in ("Reel", "Photo")), (len(tiles), tiles[:1]))
+    check("the team has the same on top of its page", len(hangs(staff.get(own))) == len(tiles))
+    calm("somebody new", seen, words=40)
+    calm("somebody with 22 posts", full, words=80)
     check("an address like it opens nothing", visitor.get(link[:-1] + ("a" if link[-1] != "a" else "b")).status_code == 404 and visitor.get("/shortlist/creator/" + "é" * 24).status_code == 404)
     r = staff.post(own, f"{own}/do", {"action": "page_off"})
     check("taken back, it opens nothing either", visitor.get(link).status_code == 404 and "page-link" not in r.text and "page_on" in r.text, flash(r))
@@ -380,6 +381,9 @@ def main():
     check("the client has to choose somebody", "Tick who you want" in r.text and len(keys) == 2 and not set(keys) & set(bids), keys)
     r = client.post(theirs, theirs, {"who": "Pick Tan", "yes": keys[0], "note": "Can they come by on Friday?"})
     check("and can answer on its page, without a login", "Thank you, Pick Tan" in r.text and "1 of 2" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", r.text)), r.url)
+    ways = [m[1] for m in (re.search(r'class="kp-btn kp-btn-hot" href="([^"]+\?tick=[^"]+)"', client.get(p).text) for p in people) if m]
+    ticked = client.get(ways[0].partition("#")[0]).text if ways else ""
+    check("whoever it didn't choose has a button for that on their own page: it ticks them, and sends nothing yet", len(ways) == len(people) - 1 and ticked.count('checked="checked"') == 2 and "1 of 2" in re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", ticked)) and f'id="{ways[0].partition("#")[2]}"' in ticked, (len(people), ways))
     r = staff.get(f"/app/c/{cid}")
     check("the team reads who it wants", "The client answered" in r.text and "Friday?" in r.text and r.text.count("Client: yes") == 1 and r.text.count("Client: no") == 1 and "Clients who answered" in staff.get("/app").text)
     changed = bids[r.text.split("Client: yes")[0].count('name="fee_') - 1]

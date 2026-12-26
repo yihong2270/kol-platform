@@ -139,7 +139,7 @@ def read_account(env, platform, access, who):
                   **platforms._metrics(None, m.get("like_count"), m.get("comments_count"))} for m in data.get("data") or []]
         for post in posts:  # what a Reel was watched stands nowhere else in what a sign-in gives
             post.update({k: v for k, v in instagram_insights(env, post["external_id"], access).items() if k in ("views", "shares", "saves")})
-    return {"followers": me["followers"], "total_likes": me.get("total_likes"), "posts_count": me.get("posts_count"), "portrait": me["portrait"], "posts": posts}
+    return {"handle": me["handle"], "followers": me["followers"], "total_likes": me.get("total_likes"), "posts_count": me.get("posts_count"), "portrait": me["portrait"], "posts": posts}
 
 
 def instagram_stories(env, access, who):

@@ -138,7 +138,17 @@ check("and it's verified", tt.verified_by == "login" and tt.partner_id == mei an
 check("the key is written encrypted", "tt-access" not in (tt.link_access or "x") and vault.unlock(tt.link_access).startswith("tt-access") and vault.unlock(tt.link_refresh) == "tt-refresh")
 World.tiktok_name = f"mei.new.{stamp}"
 again = sign_in(mei, "tiktok")
-check("another name later: still the same account", again == tt and tt.handle == World.tiktok_name, (again, tt, tt.handle))
+check("another name later: still the same account, and nothing leads to the old name any more", again == tt and tt.handle == World.tiktok_name and tt.profile_url == f"https://www.tiktok.com/@{World.tiktok_name}", (again, tt, tt.handle, tt.profile_url))
+World.tiktok_name = f"mei.third.{stamp}"
+tt._track()
+check("a name they changed meanwhile comes with the next read", tt.handle == World.tiktok_name and tt._live() == f"https://www.tiktok.com/@{World.tiktok_name}", (tt.handle, tt.profile_url))
+somebody = Account.create({"partner_id": creator("Has The Name").id, "platform": "tiktok", "handle": f"@Mei.Fourth.{stamp}", "followers": 5})
+World.tiktok_name, was = f"mei.fourth.{stamp}", tt.handle
+tt._track()
+check("unless we know somebody else by it", tt.handle == was and not tt.last_error and tt.followers == 55_555, (tt.handle, tt.last_error))
+somebody.unlink()
+tt._track()
+check("then it waits until that is cleared up", tt.handle == World.tiktok_name, tt.handle)
 tt.link_until = now() + timedelta(minutes=5)
 World.calls.clear()
 tt._track()

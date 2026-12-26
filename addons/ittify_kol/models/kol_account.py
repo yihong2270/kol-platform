@@ -11,6 +11,7 @@ from .reference import PLATFORMS
 _logger = logging.getLogger(__name__)
 
 TIER_DAYS = {"live": 1, "active": 7, "rest": 30}
+HIDDEN = "It has posts, but none came back. The account may be private."
 
 
 class KolAccount(models.Model):
@@ -102,16 +103,20 @@ class KolAccount(models.Model):
             self.write({"last_error": str(exc)[:250], "last_tracked": fields.Datetime.now(), "misses": self.misses + 1 if exc.retry else 0})
             return False
         posts = data.get("posts") or []
-        values = {"last_error": False, "last_tracked": fields.Datetime.now(), "misses": 0}
+        hidden = bool(data.get("posts_count")) and not posts  # private by now, or the platform had a bad moment: tomorrow again
+        values = {"last_error": HIDDEN if hidden else False, "last_tracked": fields.Datetime.now(), "misses": self.misses + 1 if hidden else 0}
         if data.get("followers") is not None:
             values["followers"] = data["followers"]
         if data.get("external_id"):
             values["external_id"] = data["external_id"]
         if posts:
-            values["median_views"] = platforms.median_views(platforms.watched(self.platform, posts)) or self.median_views  # XiaoHongShu shows none: what somebody told us stays
-            values["engagement_rate"] = platforms.engagement_rate(posts, data.get("followers") or self.followers)
+            latest, _since = platforms.in_a_row(posts, data.get("posts_count"))  # an old hit that is pinned to the profile isn't a usual one
+            values["median_views"] = platforms.median_views(platforms.watched(self.platform, latest)) or self.median_views  # XiaoHongShu shows none: what somebody told us stays
+            values["engagement_rate"] = platforms.engagement_rate(latest, data.get("followers") or self.followers)
             values["recent_captions"] = "\n".join(p.get("caption") or "" for p in posts if p.get("caption"))[:6000]
         self.write(values)
+        if hidden:  # what we know of its posts stays as it is, and so does the day they were read: after a while nobody outside is shown them any more
+            return False
         if posts:
             self.env["kol.content"]._store(self, posts, data.get("posts_count"))
         self.env["kol.metric.snapshot"].create({

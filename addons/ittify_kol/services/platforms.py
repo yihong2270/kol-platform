@@ -8,6 +8,7 @@ import re
 import time
 from datetime import datetime, timezone
 from types import SimpleNamespace
+from urllib.parse import urlencode
 
 import requests
 
@@ -171,6 +172,13 @@ def watched(platform, posts):
     return moving if platform == "instagram" or platform == "tiktok" and len(moving) >= 5 else posts
 
 
+def in_a_row(posts, ever=None):
+    """(the latest posts of an answer, since when it has every one). Up to three old ones can stand on top of it, pinned to the profile: those aren't among the latest, unless the answer has all there are (`ever`, how many the platform says)."""
+    row = posts if ever and len(posts) >= ever else posts[PINNED:]
+    since = min(filter(None, (parse_time(p.get("posted_at")) for p in row)), default=None)
+    return [p for p in posts if not since or (parse_time(p.get("posted_at")) or since) >= since], since
+
+
 def median_views(posts):
     views = sorted(p["views"] for p in posts if p.get("views"))
     if not views:
@@ -247,7 +255,7 @@ COVER = {"instagram": ("image_versions2", "image_versions", "display_resources",
 PORTRAIT = {"instagram": ("hd_profile_pic_url_info", "hd_profile_pic_versions", "profile_pic_url_hd", "profile_pic_url"),
             "tiktok": ("avatarLarger", "avatar_larger", "avatarMedium", "avatar_medium", "avatarThumb", "avatar_thumb"), "xhs": ("imageb", "images", "avatar", "image")}
 SEVERAL = ("images", "images_list", "image_list")  # different pictures. Any other list has the same one in different sizes
-BIG = 400  # pixels wide are enough: on a phone three of them stand next to each other
+BIG = 540  # pixels wide are enough: on a phone two of them stand next to each other (WIDE in pictures.py)
 UNREADABLE = re.compile(r"\.hei[cf]\b|format/(?:heif|reif|avif)", re.I)
 
 
@@ -530,7 +538,8 @@ def _tikhub_posts(payload, platform, who, limit=20):
         if when and when > 10 ** 11:
             when //= 1000
         when = _stamp(when) if when else _instagram_time(str(ident)) if platform == "instagram" else None
-        posts.append({"external_id": str(ident), "url": POST_LINK[platform].format(who=who, id=ident), "caption": _caption(row, platform),
+        pass_on = _find(row, ("xsec_token", "xsecToken")) if platform == "xhs" else ""  # in a browser a note only opens with it (links.py keeps it too)
+        posts.append({"external_id": str(ident), "url": POST_LINK[platform].format(who=who, id=ident) + (f"?{urlencode({'xsec_token': pass_on, 'xsec_source': 'pc_user'})}" if pass_on else ""), "caption": _caption(row, platform),
                       "posted_at": when, "kind": _row_kind(row, platform, when), "cover": picture_links(row, COVER[platform]), **_counts(row)})
     return posts
 

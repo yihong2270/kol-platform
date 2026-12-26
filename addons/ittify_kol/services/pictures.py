@@ -10,8 +10,7 @@ from PIL import Image, ImageOps, WebPImagePlugin  # noqa: F401  Odoo keeps Pillo
 
 from . import shop
 
-WIDE = 480  # pixels: sharp where three stand next to each other on a phone
-LARGE = 720  # and where one hangs as large as four
+WIDE = 540  # pixels: sharp where two stand next to each other on a phone, and three on a laptop
 TALL = 2.2  # times as high as wide at most: the rest of a long screenshot isn't a cover
 BYTES, PIXELS = 8_000_000, 40_000_000
 FORMATS = ("JPEG", "PNG", "WEBP")

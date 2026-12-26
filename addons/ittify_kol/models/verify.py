@@ -3,11 +3,13 @@ import logging
 import re
 import secrets
 from datetime import timedelta
+from urllib.parse import quote
 
 from odoo.addons.queue_job.job import identity_exact
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools.sql import escape_psql
 
 from ..services import connect, links, notes, platforms, vault
 from .reference import TIMEZONE
@@ -78,7 +80,7 @@ class KolAccountVerified(models.Model):
                 account.partner_id = partner
         if not account:
             account = Account.create({"partner_id": partner.id, "platform": platform, "handle": me["handle"], "followers": me.get("followers") or 0})
-        values = {"handle": me["handle"], "link_error": False, "link_id": me.get("link_id") or False}
+        values = {"handle": me["handle"], "profile_url": links.page_of(platform, quote(me["handle"])), "link_error": False, "link_id": me.get("link_id") or False}
         if me.get("external_id"):
             values["external_id"] = me["external_id"]
         if me.get("followers"):
@@ -119,10 +121,19 @@ class KolAccountVerified(models.Model):
         access = self._access()
         if access:
             try:
-                return connect.read_account(self.env, self.platform, access, self.sudo().link_id)
+                data = connect.read_account(self.env, self.platform, access, self.sudo().link_id)
+                self._called(data["handle"])
+                return data
             except connect.ConnectError as exc:
                 self.link_error = str(exc)[:200]
         return platforms.fetch_account(self.env, self)
+
+    def _called(self, name):
+        """The platform says what its owner calls the account now. The old name may be somebody else's by tomorrow, so nothing leads there any more."""
+        me, like = self.sudo(), escape_psql(name)
+        if name.lower() != (me.handle or "").strip().lstrip("@").lower() and not me.with_context(active_test=False).search_count([
+                ("platform", "=", me.platform), ("id", "!=", me.id), "|", ("handle", "=ilike", like), ("handle", "=ilike", f"@{like}")]):
+            me.write({"handle": name, "profile_url": links.page_of(me.platform, quote(name))})
 
     @api.model
     def _cron_renew(self):

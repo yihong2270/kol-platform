@@ -147,8 +147,8 @@ class ResPartnerLeaving(models.Model):
                    ["Link to your page", "yes" if partner.kol_page_token else "no"], ["Pictures of your profile and posts, copied small from the platforms", len(partner.kol_account_ids.cover_ids.filtered("wide")) or "none"]]
             states = {"offered": "Offer", "declined": "Ended", "approved": "Booked", "posted": "Posted", "insights_due": "Insights due", "insights_ok": "Results in", "billed": "To be paid", "paid": "Paid"}
             sheets = [
-                ("Accounts", ["Platform", "Name", "Link", "Followers", "Usual views", "Reels or Shorts", "Views of them all", "The first one", "Year by year", "Your prices"], [
-                    [platforms.get(a.platform), a._shown(), a.profile_url, a.followers, a.median_views, a.reels or "", a.reels_views or "", str(a.reels_since or ""), ", ".join(f"{year}: {n}" for year, n, _usual in a.reels_years or []), ", ".join(f"{r.content_format}: {r.price:,.0f}" for r in partner.kol_rate_ids if r.platform == a.platform)] for a in partner.kol_account_ids]),
+                ("Accounts", ["Platform", "Name", "Link", "Followers", "Usual views", "Reels or Shorts", "Views of them all", "The first one", "Your prices"], [
+                    [platforms.get(a.platform), a._shown(), a.profile_url, a.followers, a.median_views, a.reels or "", a.reels_views or "", str(a.reels_since or ""), ", ".join(f"{r.content_format}: {r.price:,.0f}" for r in partner.kol_rate_ids if r.platform == a.platform)] for a in partner.kol_account_ids]),
                 ("Your public posts", ["Platform", "Link", "Posted", "What it says", "Views", "Likes", "Comments"], [
                     [platforms.get(a.platform), row["url"], str(row["on"] or ""), row["caption"], row["views"], row["likes"], row["comments"]] for a in partner.kol_account_ids for row in a._all_kept()]),
                 ("Jobs", ["Campaign", "For", "What", "From", "To", "Status", "Fee", "Paid on", "Your code", "Sold with it"], [
@@ -243,7 +243,7 @@ class ResPartnerLeaving(models.Model):
         (accounts - used).unlink()
         for account in accounts & used:
             account.write({"handle": f"closed-{account.id}", "profile_url": False, "external_id": False, "recent_captions": False, "followers": 0, "median_views": 0, "engagement_rate": 0, "link_access": False,
-                           "reels": 0, "reels_more": False, "reels_since": False, "reels_views": 0, "reels_best": False, "reels_years": False, "reels_upto": False, "reels_last": False, "kept_since": False, "reels_on": False, "reels_error": False, "covers_on": False,
+                           "reels": 0, "reels_more": False, "reels_since": False, "reels_views": 0, "reels_best": False, "reels_upto": False, "reels_last": False, "kept_since": False, "reels_on": False, "reels_error": False, "covers_on": False,
                            "link_refresh": False, "link_until": False, "link_id": False, "link_error": False, "verify_code": False, "verify_asked": False, "active": False})
         for post in bookings.post_ids:  # its numbers belong to the brand's report, the way to the person doesn't
             post.write({"url": HOMES.get(post.platform, "https://instagram.com/"), "external_id": False, "last_error": False, "ad_code": False})

@@ -349,10 +349,11 @@ say("xhs_post", {"detail": {"message": "This is a video note"}}, status=400)
 say("xhs_video", {"data": [{**note, "liked_count": "1.2万"}]}, note_id=note["id"])
 check("a video note has an address of its own, and 1.2万 is 12,000", post("xhs", f"https://www.xiaohongshu.com/explore/{note['id']}")["likes"] == 12000)
 say("xhs_profile", {"data": {"desc": "KL 护肤 IK-7H2KQM", "fans": 12034, "liked": 80211, "collected": 100, "ndiscovery": 88, "share_info_v2": {"title": "小红", "content": "x"}}}, user_id="61b46d790000000010008153")
-say("xhs_posts", {"data": {"notes": [{"id": f"65{i:022d}", "type": "video" if i == 1 else "normal", "images_list": [{"type": "x"}], "display_title": f"笔记{i}", "likes": 300 + i, "collected_count": 80, "comments_count": 12, "share_count": 4, "create_time": 1766400000 - 86400 * i, "user": {"userid": "61b"}} for i in range(4)]}})
+say("xhs_posts", {"data": {"notes": [{"id": f"65{i:022d}", "type": "video" if i == 1 else "normal", "images_list": [{"type": "x"}], "display_title": f"笔记{i}", "likes": 300 + i, "collected_count": 80, "comments_count": 12, "share_count": 4, "create_time": 1766400000 - 86400 * i, "user": {"userid": "61b"}, **({"xsec_token": "AB=1"} if i == 1 else {})} for i in range(4)]}})
 found = account("xhs", "小红", "61b46d790000000010008153")
 check("the profile and its notes", (found["followers"], found["posts_count"], len(found["posts"]), found["posts"][3]["likes"], found["posts"][0]["caption"]) == (12034, 88, 4, 303, "笔记0"), found)
 
+check("a note's address is its own, and what the platform gives along with it to open it in a browser stays on it", [p["url"] for p in found["posts"][:2]] == ["https://www.xiaohongshu.com/explore/65" + "0" * 22, "https://www.xiaohongshu.com/explore/65" + "0" * 21 + "1?xsec_token=AB%3D1&xsec_source=pc_user"], [p["url"] for p in found["posts"][:2]])
 check("notes with a video and notes with pictures", [p["kind"] for p in found["posts"]] == ["photo", "video", "photo", "photo"], [p["kind"] for p in found["posts"]])
 
 print("The connection test")

@@ -129,7 +129,7 @@
             <p class="kr-dates" t-if="dates" t-out="dates"/>
             <p class="kr-headline">
                 <t t-if="decided">These are the creators confirmed for this campaign.</t>
-                <t t-elif="answered">Thank you, <t t-out="who"/>. You chose <t t-out="chosen or 'nobody'"/><t t-if="chosen"> of <t t-out="len(rows)"/>, <t t-out="chosen_total"/> in all</t>.</t>
+                <t t-elif="answered">Thank you, <t t-out="who"/>. You chose <t t-out="said or 'nobody'"/><t t-if="said"> of <t t-out="len(rows)"/>, <t t-out="said_total"/> in all</t>.</t>
                 <t t-else="">We propose <t t-out="len(rows)"/> <t t-if="len(rows) == 1">creator</t><t t-else="">creators</t> for this campaign<t t-if="total">, <t t-out="total"/> in all</t>.</t>
             </p>
             <p class="kr-note" t-if="answered"><t t-out="campaign.user_id.name or company.name"/> has your answer and books them next. You can still change it below.</p>
@@ -139,7 +139,7 @@
             <p t-if="error" class="kr-error" role="alert" t-out="error"/>
 
             <section class="kr-people">
-                <article t-foreach="rows" t-as="row" t-att-class="'kr-person is-off' if decided and not row['approved'] else 'kr-person'">
+                <article t-foreach="rows" t-as="row" t-att-id="row['at'] or None" t-att-class="'kr-person is-off' if decided and not row['approved'] else 'kr-person'">
                     <header>
                         <h2><a t-if="row['page']" t-att-href="row['page']" t-out="row['name']"/><t t-else="" t-out="row['name']"/></h2>
                         <span class="kr-person-price" t-out="row['price']"/>

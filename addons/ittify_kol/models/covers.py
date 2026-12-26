@@ -1,6 +1,6 @@
 """The pictures on a creator's page: the photo on their profile and the covers of their posts, as small copies of what everybody can see on the platform.
 
-A platform's own address for a picture works for hours or days. So a copy is made right after a read, of what the page shows and nothing else: the latest posts, the best ones, and the photo.
+A platform's own address for a picture works for hours or days. So a copy is made right after a read, of what the page shows and nothing else: the best posts of each kind, and the photo.
 Only of creators who are on the roster or asked to join. Somebody we only found, or that a company follows, has none. What no page needs any more goes at night (`_tidy()`).
 """
 import base64
@@ -12,8 +12,8 @@ from urllib.parse import urlsplit
 
 from odoo import api, fields, models
 
-from ..services import makes, pictures, platforms
-from .creator_page import BEST, FACE, LATEST, same
+from ..services import pictures, platforms
+from .creator_page import FACE, KEPT, same
 
 _logger = logging.getLogger(__name__)
 AGAIN = timedelta(days=7)  # a cover that didn't come isn't asked for again before that
@@ -37,8 +37,7 @@ class KolCover(models.Model):
     picture = fields.Binary(attachment=True)
     wide = fields.Integer(help="In pixels. 0: it didn't come.")
     high = fields.Integer()
-    large = fields.Boolean(help="Asked for at the size of one that hangs as large as four.")
-    came_from = fields.Char(help="The name of its file, for the photo on a profile: another name is another photo.")
+    came_from = fields.Char(help="The name of the file we asked for last, for the photo on a profile: another name is another photo.")
     key = fields.Char(required=True, index=True, copy=False, default=lambda self: secrets.token_urlsafe(18), help="What stands for it in an address. A new picture has a new one, so nobody's browser shows the old.")
     tried_on = fields.Datetime(required=True, default=fields.Datetime.now)
 
@@ -55,7 +54,7 @@ class KolCover(models.Model):
         """Every night: what isn't on a page any more, and what belonged to somebody who isn't with us."""
         me = self.sudo().with_context(active_test=False)
         for account, covers in me._read_group([], ["account_id"], ["id:recordset"]):
-            needed = {FACE, *account._needs()} if account._pictured() else ()
+            needed = {FACE, *account._needs()} if account._pictured() and account._in_sight() else ()
             covers.filtered(lambda c: c.post not in needed).unlink()
             if not needed:
                 account.covers_on = False  # should they come back
@@ -82,74 +81,82 @@ class KolAccountCovers(models.Model):
         return mine - mine._brought()
 
     def _needs(self, best=None):
-        """{what stands for a post a page can show: whether it hangs large there}. The best ever (`best`, when they were only just counted), the best of those we keep, and the latest.
-        Large are the very best one and, among the long videos of a channel, the best of the latest."""
+        """What stands for each post whose picture a page can show: the best of every kind of work, with a few more that move up when one of those is taken down. `best`: when they were only just counted."""
         self.ensure_one()
-        posts = self.env["kol.content"].sudo().search([("account_id", "=", self.id), ("missed", "=", False)])
-        ranked = posts.sorted(lambda p: (p.views if makes.in_public(self.platform, p.kind or "") else 0, p.likes), reverse=True)
-        ever, top, latest = [b["url"] for b in (self.reels_best if best is None else best) or []], ranked[:BEST].mapped("url"), posts[:LATEST]
-        long = ranked.filtered(lambda p: p.kind == "video" and p in latest)[:1].mapped("url") if self.platform == "youtube" else []
-        large = {same(link) for link in [*ever[:1], *top[:1], *long] if link}
-        return {same(link): same(link) in large for link in [*ever, *top, *latest.mapped("url")] if link}
+        rows = self._rows()
+        return list(dict.fromkeys(same(r["url"]) for kind in self._kinds(rows, best) for r in self._best(rows, kind, KEPT, best)[0] if r["url"]))
+
+    def _disk_full(self):
+        """The disk is almost full: that room is for drafts and backups, and a post without a picture has its words."""
+        return self.env["kol.setup"].sudo()._storage()["low"]
+
+    def _bare(self):
+        """Those whose best posts of all time have no picture, though they were counted: before our yes, or while the disk was full. Where a picture is comes with another count only."""
+        def bare(account):
+            rows, fresh = account._rows(), fields.Datetime.now() - AGAIN
+            have = {c.post for c in account.cover_ids if c.wide or c.tried_on > fresh}
+            ever = {same(old["url"]) for old in account._ever(rows)}
+            return any(same(r["url"]) in ever - have for kind in account._kinds(rows) for r in account._best(rows, kind)[0])
+        counted = self._pictured().filtered("reels_best")
+        return counted.filtered(bare) if counted and not self._disk_full() else counted.browse()
 
     def _ask_covers(self, posts, portrait=(), best=None):
-        """Right after a read or a count, while the addresses in its answer work: get what is missing, in the background. `posts` and `portrait` as services/platforms.py gives them.
-        None while the disk is almost full: that room is for drafts and backups, and a post without a picture has its words."""
+        """Right after a read or a count, while the addresses in its answer work: get what is missing, in the background. `posts` and `portrait` as services/platforms.py gives them."""
         self.ensure_one()
         have, now = {c.post: c for c in self.sudo().cover_ids}, fields.Datetime.now()
         links, needs = {same(p.get("url")): p["cover"] for p in posts if p.get("cover")}, self._needs(best)
-
-        def done(cover, large):
-            return cover and (cover.large or not large if cover.wide else cover.tried_on > now - AGAIN)
-        wanted = {post: links[post] for post, large in needs.items() if post in links and not done(have.get(post), large)}
+        wanted = {post: links.get(post) or [] for post in needs if (post in links or best is not None and post not in have) and not (post in have and (have[post].wide or have[post].tried_on > now - AGAIN))}
         face = have.get(FACE)
         if best is None and (not face or (portrait and file_name(portrait[0]) != face.came_from) or face.tried_on < now - FACE_AGAIN):
             wanted[FACE] = list(portrait)
-        if wanted and not self.env["kol.setup"].sudo()._storage()["low"]:
-            self.with_delay(priority=11, channel="root.count", identity_key=f"kol-covers-{self.id}-{'latest' if best is None else 'best'}", description=f"Pictures of {self.display_name}")._get_covers(wanted, [post for post in wanted if needs.get(post)])
+        if wanted:
+            self.with_delay(priority=11, channel="root.count", identity_key=f"kol-covers-{self.id}-{'latest' if best is None else 'best'}", description=f"Pictures of {self.display_name}")._get_covers(wanted, counted=best is not None)
 
-    def _get_covers(self, wanted, large=()):
-        """Get them, one after the other: {what stands for a post: [where its picture may be]}, and which of them hang large. When the account changed meanwhile, this runs again from here: somebody who left in that minute has none."""
+    def _get_covers(self, wanted, counted=False):
+        """Get them, one after the other: {what stands for a post: [where its picture may be]}. When the account changed meanwhile, this runs again from here: somebody who left in that minute has none.
+        `counted`: their addresses came with a count, and the next one may be a month away. So what didn't come is written down too, or `_bare()` would have everything counted again tomorrow."""
         self.ensure_one()
         self = self.sudo()
         if not self.exists() or not self._pictured():
             return
+        came = {c.post for c in self.cover_ids if c.wide} - {FACE}  # a read and a count can ask for the same ones. Another copy would only have another address, and pages that are open would lose theirs
+        wanted = {post: links for post, links in wanted.items() if post not in came}
         start, found, tried = time.monotonic(), {}, 0
         for post, links in sorted(wanted.items(), key=lambda row: row[0] != FACE):
             if time.monotonic() - start > LONG or tried >= STOP and not any(found.values()):
                 break
-            links = links or platforms.portrait(self.env, self)
-            found[post] = pictures.fetch(links, pictures.LARGE if post in large else pictures.WIDE)
+            links = links or (platforms.portrait(self.env, self) if post == FACE else [])
+            found[post] = pictures.fetch(links)
             wanted[post], tried = links, tried + bool(links)
         self.env.cr.execute("SELECT 1 FROM kol_account WHERE id = %s FOR SHARE", [self.id])
-        have = {c.post: c for c in self.cover_ids}
-        for post, picture in found.items():
-            values = {"tried_on": fields.Datetime.now(), "large": post in large}
+        have, left = {c.post: c for c in self.cover_ids}, {post: links for post, links in wanted.items() if post not in found}
+        goes_on = left and any(found.values())
+        for post, picture in {**found, **dict.fromkeys(left if counted and not goes_on else ())}.items():
+            values = {"tried_on": fields.Datetime.now(), "came_from": file_name(wanted[post][0]) if post == FACE and wanted[post] else False}
             if picture:
-                values.update(picture=base64.b64encode(picture[0]), wide=picture[1], high=picture[2], key=secrets.token_urlsafe(18), came_from=file_name(wanted[post][0]) if post == FACE else False)
+                values.update(picture=base64.b64encode(picture[0]), wide=picture[1], high=picture[2], key=secrets.token_urlsafe(18))
             if post in have:
                 have[post].write(values)
             else:
                 self.env["kol.cover"].create({"account_id": self.id, "post": post, **values})
-        left = {post: links for post, links in wanted.items() if post not in found}
-        if left and any(found.values()):
-            self.with_delay(priority=11, channel="root.count", description=f"More pictures of {self.display_name}")._get_covers(left, [post for post in left if post in large])
+        if goes_on:
+            self.with_delay(priority=11, channel="root.count", description=f"More pictures of {self.display_name}")._get_covers(left, counted)
         elif not any(found.values()):
             _logger.info("No pictures of %s: none of %s came.", self.display_name, tried)
 
     def _learn(self, data):
         super()._learn(data)
-        if self._pictured():
+        if self._pictured() and not self._disk_full():
             self.covers_on = fields.Date.context_today(self)
             self._ask_covers(data.get("posts") or [], data.get("portrait") or [])
 
     def _due_for_tracking(self, limit):
         """Creators on the roster whose pictures nobody asked for yet are read tonight, not next month."""
         due = super()._due_for_tracking(limit)
-        if len(due) < limit:
+        if len(due) < limit and not self._disk_full():
             ready = [p for p in ("instagram", "tiktok", "youtube", "xhs") if platforms.can_read(self.env, p)]
             due |= self.search([("platform", "in", ready), ("covers_on", "=", False), ("last_error", "in", (False, "")), ("last_tracked", "<", fields.Datetime.now() - timedelta(hours=20)),
-                                ("partner_id.is_kol", "=", True), ("partner_id.kol_stage", "=", "roster"), ("partner_id.kol_sample", "=", False)], limit=limit - len(due))
+                                ("partner_id.is_kol", "=", True), ("partner_id.active", "=", True), ("partner_id.kol_stage", "=", "roster"), ("partner_id.kol_sample", "=", False)])._pictured()[:limit - len(due)]
         return due
 
     def _shown_as(self):
@@ -162,7 +169,7 @@ class ResPartnerCovers(models.Model):
 
     def _page_ready(self, first=False):
         """Somebody outside is about to see their pages: whoever has no pictures yet is read again now, because the addresses of the last read may have stopped working."""
-        bare = self.filtered(lambda p: p._page_open())._page_accounts().filtered(lambda a: not a.covers_on and not a.last_error and platforms.can_read(self.env, a.platform))
-        for account in bare:
+        accounts = self.filtered(lambda p: p._page_open())._page_accounts()
+        for account in accounts.filtered(lambda a: not a.covers_on and not a.last_error and platforms.can_read(self.env, a.platform)) if not accounts._disk_full() else ():
             account.with_delay(priority=10 if first else 12, identity_key=f"kol-first-look-{account.id}", description=f"Read {account.display_name} for its pictures")._track()
         return super()._page_ready(first)

@@ -96,10 +96,10 @@ MADE = {"Aisyah Rahman": (312, 5.8), "Chloe Tan": (148, 3.1), "Jasmine Lee": (50
 
 
 @functools.lru_cache(None)
-def copy_of(name, large=False):
+def copy_of(name):
     """A drawing, made small the way a cover from a platform is."""
     path = os.path.join(STILLS, f"{name}.png")
-    return os.path.exists(path) and pictures.small(open(path, "rb").read(), pictures.LARGE if large else pictures.WIDE)
+    return os.path.exists(path) and pictures.small(open(path, "rb").read(), pictures.WIDE)
 
 
 def lately(account, name, topic):
@@ -130,19 +130,28 @@ def lately(account, name, topic):
                    "posts_30d": len(account.content_ids.filtered(lambda p: p.posted_at > now - timedelta(days=30)))})
     if code in ("instagram", "youtube"):
         account._count_in(posts)
-    hung, needs = HUNG[about].split(), account._needs()
-    drawn = {same(p["url"]): f"cover-{hung[i % len(hung)]}" for i, p in enumerate(posts)}
-    for post, file in {FACE: f"photo-{PHOTO.get(name.split()[0], 'aisyah')}", **{post: drawn[post] for post in needs}}.items():
-        if picture := copy_of(file, needs.get(post, False)):
-            env["kol.cover"].create({"account_id": account.id, "post": post, "picture": base64.b64encode(picture[0]), "wide": picture[1], "high": picture[2], "large": needs.get(post, False)})
-    account.covers_on = today
     for ago in range(56, -1, -7):
         env["kol.metric.snapshot"].create({"account_id": account.id, "source": "public", "followers": round(account.followers * (1 - account.growth_30d / 100 * ago / 30)), "captured_at": now - timedelta(days=ago, minutes=5)})
+
+
+def hang(who, topic):
+    """Their photo, and a drawing for every post that can hang on their page. What hangs there first, four of what they mainly make and the others in turn, has no drawing twice."""
+    accounts = who.kol_account_ids.filtered("content_ids")
+    main, *others = [[same(r["url"]) for r in s["best"]] for a in who._page()["accounts"] for s in a["shelves"] if s["best"]]
+    needs = {post: account for account in accounts for post in account._needs()}
+    kinds = {account: HUNG["xhs" if account.platform == "xhs" else topic if topic in LINES else "Beauty"].split() for account in accounts}
+    covers = [(needs[post], post, f"cover-{kinds[needs[post]][i % len(kinds[needs[post]])]}") for i, post in enumerate(dict.fromkeys([*main[:4], *(post for row in zip(*others) for post in row), *needs]))]
+    for account, post, file in [*((account, FACE, f"photo-{PHOTO.get(who.name.split()[0], 'aisyah')}") for account in accounts), *covers]:
+        if picture := copy_of(file):
+            env["kol.cover"].create({"account_id": account.id, "post": post, "picture": base64.b64encode(picture[0]), "wide": picture[1], "high": picture[2]})
+    accounts.covers_on = today
 
 
 for name, _city, niches, _accounts in PEOPLE:
     for account in WHO[name].kol_account_ids.filtered(lambda a: a.platform != "facebook"):
         lately(account, name, niches.split(",")[0])
+    if WHO[name].kol_account_ids.content_ids:
+        hang(WHO[name], niches.split(",")[0])
 
 
 def bank(who, n):
@@ -321,6 +330,7 @@ for name, handle, platform, followers, views, price, city in (("Alya Batrisyia",
     new = Partner.create({"name": name, "is_kol": True, "kol_stage": "prospect", "kol_application": "new", "email": f"{handle.replace('.', '')}@example.com", "kol_location": city, "kol_niche_ids": [(6, 0, [NICHES["Beauty" if platform == "tiktok" else "Food"]])]})
     theirs = env["kol.account"].create({"partner_id": new.id, "platform": platform, "handle": handle, "followers": followers, "median_views": views, "engagement_rate": 5.2, "last_tracked": fields.Datetime.now()})
     lately(theirs, name, "Beauty" if platform == "tiktok" else "Food")
+    hang(new, "Beauty" if platform == "tiktok" else "Food")
     env["kol.rate"].create({"partner_id": new.id, "platform": platform, "content_format": "Video" if platform == "tiktok" else "Reel", "price": price})
 login(Partner.search([("name", "=", "Alya Batrisyia")]), "alyaglow@example.com")
 found = env["kol.talent.search"]._add({"platform": "tiktok", "handle": "nadia.skin", "external_id": "", "name": "Nadia Zulkifli", "url": "https://www.tiktok.com/@nadia.skin", "followers": 18400, "bio": "Skincare murah tapi power"}, "Search: skincare")

@@ -17,7 +17,7 @@ from odoo.http import root as site
 from odoo.modules import get_module_path
 
 exec(open(os.path.join(get_module_path("ittify_kol"), "..", "..", "scripts", "test_kit.py")).read())  # noqa: F821
-from odoo.addons.ittify_kol.controllers.creator_page import _note, _places, drawn, fill, roughly, tile, wall
+from odoo.addons.ittify_kol.controllers.creator_page import drawn, initials, many, short
 from odoo.addons.ittify_kol.models import covers
 from odoo.addons.ittify_kol.models.creator_page import behind, reaches, same
 from odoo.addons.ittify_kol.models.reference import day_of
@@ -54,6 +54,21 @@ def post(ident, days, views=0, kind="reel", likes=None, words="", url=""):
             "views": views or None, "likes": views // 20 if likes is None else likes, "comments": 3, "shares": None, "saves": None}
 
 
+def about(who, account=0, kind=0):
+    """A kind of work on somebody's page: the first one is what it's about. `who`: they, or what their page says."""
+    return (who._page() if hasattr(who, "_page") else who)["accounts"][account]["shelves"][kind]
+
+
+def hung(who):
+    """What the templates get. A date is written the same whoever looks."""
+    return drawn(who._page() if hasattr(who, "_page") else who, lambda date, _pattern=None: str(date))
+
+
+def said_by(who):
+    """The numbers of every kind: [(what it's called, how many, how many views or likes a usual one gets)]."""
+    return [(s["made"] and s["made"]["what"], s["made"] and s["made"]["n"], s["usual"] and s["usual"]["n"]) for a in (who._page() if hasattr(who, "_page") else who)["accounts"] for s in a["shelves"]]
+
+
 def read(account, posts, ever=None, followers=68_000):
     SAID[account.id] = {"followers": followers, "posts_count": ever, "posts": posts}
     account._track()
@@ -73,21 +88,18 @@ older[200] = post("o200", 650, 412_000, words="The one everybody saw")
 ALL[insta.id] = ([p for p in latest if p["kind"] == "reel"] + older, True)
 check("somebody wants to know", insta._ask_count(again=30) and insta.reels == 310, insta.reels)
 check("since the first one, with everybody who watched", insta.reels_since == day_of(now - timedelta(days=50 + 3 * 294)) and insta.reels_views == sum(p["views"] for p in ALL[insta.id][0]), (insta.reels_since, insta.reels_views))
-check("every year has its own, and together they're all of them", sum(n for _year, n, _usual in insta.reels_years) == 310 and all(usual > 15_000 for _year, _n, usual in insta.reels_years), insta.reels_years)
-check("the best of all time is kept with it", len(insta.reels_best) == 6 and insta.reels_best[0]["caption"] == "The one everybody saw" and insta.reels_best[0]["views"] == 412_000, insta.reels_best[:1])
+check("the best of all time is kept with it, and a few to take the place of one that's taken down", len(insta.reels_best) == 10 and insta.reels_best[0]["caption"] == "The one everybody saw" and insta.reels_best[0]["views"] == 412_000, insta.reels_best[:1])
 ASKED.clear()
 check("not again within the month", not insta._ask_count(again=30) and not ASKED)
 fresh = [post("n1", 0.2, 900), post("n2", 0.1, 100, "photo")]
 read(insta, fresh + latest[:18])
 check("a new one counts from the next read on, a photo doesn't", insta.reels == 311 and not ASKED, insta.reels)
-check("and goes to its year", sum(n for _year, n, _usual in insta.reels_years) == 311, insta.reels_years)
 read(insta, fresh + latest[:18])
 check("once", insta.reels == 311, insta.reels)
 insta._count_in([p for p in ALL[insta.id][0] if platforms.parse_time(p["posted_at"]) < now - timedelta(days=100)])
 had = insta.reels
 read(insta, latest)
 check("so many new ones that some may be missing: the pages are turned back to the last one we knew, and no further", ASKED == [(insta.id, "since")] and had < 300 and insta.reels == 310 and insta.reels_views == sum(p["views"] for p in ALL[insta.id][0]), (ASKED, had, insta.reels, insta.reels_views))
-check("each in its year again", sum(n for _year, n, _usual in insta.reels_years) == 310, insta.reels_years)
 insta._count_in([p for p in ALL[insta.id][0] if platforms.parse_time(p["posted_at"]) < now - timedelta(days=100)])
 whole_of_it, ALL[insta.id] = ALL[insta.id], platforms.PlatformError("busy", retry=True)
 read(insta, latest)
@@ -148,8 +160,8 @@ hit = post("hit", 1, 3_100_000, words="Everybody saw this")
 read(hits, [hit] + again[:19], ever=62)
 check("one that everybody saw is among the best ever", hits.reels_best[0]["views"] == 3_100_000 and hits.reels == 61, hits.reels_best[:1])
 hits.content_ids.filtered(lambda p: p.external_id == "hit").unlink()
-said = hits.partner_id._page()
-check("out of all of them, and it says so", said["best"][0]["words"] == "Everybody saw this" and said["best_of"] == {"n": 61, "which": "all", "what": "Reels"}, (said["best"][0], said["best_of"]))
+said = about(hits.partner_id)
+check("and on the page, though it isn't among the last ones any more", said["best"][0]["words"] == "Everybody saw this" and len(said["best"]) == 8 and said["know"] > 20, (said["best"][0], said["know"]))
 read(hits, again[1:20] + again[:1], ever=62)  # another order, the same posts
 check("another order of the same posts changes nothing", hits.reels_best[0]["views"] == 3_100_000 and hits.reels == 61, hits.reels_best[:1])
 sum_then = hits.reels_views
@@ -158,8 +170,8 @@ check("an answer from a few days ago: what came since isn't missing", hits.reels
 
 
 def on_page(ident):
-    said = hits.partner_id._page()
-    return any(f"/{ident}/" in r["url"] for r in said["latest"] + said["best"])
+    """Whether it's among those that can hang there."""
+    return any(f"/{ident}/" in r["url"] for r in hits._rows() + about(hits.partner_id)["best"])
 
 
 hits.reels_best = hits._top(hits.reels_best, [{**again[3], "views": 5_000_000}])
@@ -170,14 +182,14 @@ check("only out of sight for a while: it's back, and nothing was lost", hits.ree
 hits.reels_best = hits._top(hits.reels_best, [{**again[3], "views": 5_000_000}])
 for _again in range(2):
     read(hits, again[:3] + again[4:20], ever=60)
-check("missing twice: taken down, so it's gone from the count, from its year and from the sum", hits.reels == sum(n for _y, n, _u in hits.reels_years) == 60 and hits.reels_views == sum_then - again[3]["views"] and "k3" not in hits.content_ids.mapped("external_id") and not on_page("k3"), (hits.reels, hits.reels_views, sum_then))
+check("missing twice: taken down, so it's gone from the count and from the sum", hits.reels == 60 and hits.reels_views == sum_then - again[3]["views"] and "k3" not in hits.content_ids.mapped("external_id") and not on_page("k3"), (hits.reels, hits.reels_views, sum_then))
 Content.create({"account_id": hits.id, "external_id": "18005550000000009", "url": "https://www.instagram.com/reel/k5/", "posted_at": hits.content_ids.filtered(lambda p: p.external_id == "k5").posted_at, "kind": "reel", "views": 20_000})
 sum_then = hits.reels_views
 read(hits, again[:3] + again[4:20], ever=60)
 check("the same post kept twice, from before we knew it by its link: one goes, and the count stays", hits.reels == 60 and hits.reels_views == sum_then and len(hits.content_ids.filtered(lambda p: "/k5/" in p.url)) == 1, (hits.reels, hits.reels_views - sum_then))
 ALL[hits.id] = (counted[:3] + counted[4:], True)
 hits._count_reels()
-check("and out of its year", sum(n for _y, n, _u in hits.reels_years) == hits.reels == 59, hits.reels_years)
+check("one that a count doesn't find any more, and that nobody kept", hits.reels == 59, hits.reels)
 hits.reels_last, hits.reels_upto = ["k0"], platforms.parse_time(counted[0]["posted_at"]) - timedelta(minutes=2)
 read(hits, again[:3] + again[4:20], ever=60)
 check("the newest one we counted isn't new because it went up a minute after it was uploaded", hits.reels == 59, hits.reels)
@@ -206,23 +218,22 @@ read(sent, daily(0.1)[2:14], ever=320)
 was = sent.reels
 for _again in range(2):
     read(sent, daily(0.1)[:12], ever=320)
-check("nor do those that came since, when an answer was two days old and the pages were turned back for them", ASKED == [(sent.id, "since")] and was == sent.reels == sum(n for _y, n, _u in sent.reels_years) == 68, (ASKED, was, sent.reels, sent.reels_years))
+check("nor do those that came since, when an answer was two days old and the pages were turned back for them", ASKED == [(sent.id, "since")] and was == sent.reels == 68, (ASKED, was, sent.reels))
 
 old = [post(f"top{i}", 1_500 + i, 2_400_000, words="Pinned") for i in range(3)]
-many = creator("Many Page", 80_000, instagram=(20_000, 700)).kol_account_ids
+many_reels = creator("Many Page", 80_000, instagram=(20_000, 700)).kol_account_ids
 row = [post(f"m{i}", 1 + 4 * i, 20_000 + i) for i in range(400)]
-many._count_in(old[:2] + row[:200], whole=False)
-last = day_of(platforms.parse_time(row[199]["posted_at"])).year
-check("where counting stopped, that year isn't whole, and what is pinned to the top doesn't say where that was", many.reels_years and min(y for y, _n, _u in many.reels_years) == last + 1 and many.reels_more, (many.reels_years, last))
-check("so its best ones are out of so many: neither all of them, nor the last ones, because old ones that are pinned to the top were among them", many._best([])[1] == {"n": 202, "which": "", "what": "Reels"}, many._best([])[1])
+many_reels._count_in(old[:2] + row[:200], whole=False)
+said = many_reels.partner_id._page()
+check("where counting stopped there are more, and nobody says since when", about(said)["made"]["more"] and said["ever"] is None and hung(said)["numbers"][0] == ("202+", "Reels"), (about(said)["made"], said["ever"]))
 
 notes_only = creator("Notes Page", xhs=(300, 200)).kol_account_ids
 first = [post(f"x{i}", 40 + i, 0, "photo", 100 + i, url=f"https://www.xiaohongshu.com/explore/x{i}") for i in range(12)]
 read(notes_only, first, ever=12)
-check("where nobody can turn the pages, a creator with few posts is counted from one answer", notes_only.reels_on == today and notes_only.partner_id._page()["best_of"]["which"] == "all", notes_only.reels_on)
+check("where nobody can turn the pages, a creator with few posts is counted from one answer", notes_only.reels_on == today and about(notes_only.partner_id)["know"] == 12, notes_only.reels_on)
 read(notes_only, [post(f"y{i}", 1 + i, 0, "photo", 9_000 if i == 19 else 200, url=f"https://www.xiaohongshu.com/explore/y{i}") for i in range(20)], ever=52)
-said = notes_only.partner_id._page()
-check("and once an answer can't go on where the last one ended, nobody says that these are the best of all", not notes_only.reels_on and said["best_of"]["which"] == "the last" and said["best"][0]["likes"] == 9_000, said["best_of"])
+said = about(notes_only.partner_id)
+check("and once an answer can't go on where the last one ended, it isn't counted any more", not notes_only.reels_on and said["know"] == 20 and said["best"][0]["likes"] == 9_000, said["know"])
 leaver = creator("Leaver Page", 20_000, instagram=(9_000, 300)).kol_account_ids
 read(leaver, [post(f"l{i}", 1 + i, 9_000) for i in range(20)], ever=60)
 counted_then = leaver._sum_up([post(f"l{i}", 1 + i, 9_000) for i in range(60)])
@@ -239,14 +250,14 @@ early = creator("Early Page", 30_000, instagram=(9_000, 300)).kol_account_ids
 read(early, [post(f"e{i}", 1_100 + i if i < 3 else 2 * i, 2_000_000 if i < 3 else 20_000) for i in range(20)], ever=300)
 early.kept_since = False
 Content._give_since()
-check("posts from before anybody kept that: the three oldest may be pinned ones", early.kept_since == now.replace(microsecond=0) - timedelta(days=38) and len(early.partner_id._page()["latest"]) == 17, early.kept_since)
+check("posts from before anybody kept that: the three oldest may be pinned ones", early.kept_since == now.replace(microsecond=0) - timedelta(days=38) and len(early._rows()) == 17 and about(early.partner_id)["best"][0]["views"] == 20_000, early.kept_since)
 env.cr.execute("UPDATE kol_content SET write_date = write_date - interval '9 days' WHERE account_id = %s AND posted_at < %s", (early.id, now - timedelta(days=13)))
 early.kept_since = False
 Content._give_since()
 check("only the last answer says it: between that one and the one before there may be a gap", early.kept_since == now.replace(microsecond=0) - timedelta(days=6), early.kept_since)
 early.write({"kept_since": False, "posts_count": len(early.content_ids)})
 Content._give_since()
-check("whoever has no more posts than we keep has no gaps, and all of them on the page", not early.kept_since and len(early.partner_id._page()["latest"]) == 20, (early.kept_since, len(early.partner_id._page()["latest"])))
+check("whoever has no more posts than we keep has no gaps, and the best of all of them on the page", not early.kept_since and len(early._rows()) == 20 and about(early.partner_id)["best"][0]["views"] == 2_000_000, (early.kept_since, len(early._rows())))
 pins = creator("Pins Page", 60_000, tiktok=(20_000, 700)).kol_account_ids
 
 
@@ -256,16 +267,17 @@ def clip(ident, days, views=20_000, **kw):
 
 old, row = [clip(f"9{i}", 900 + i, 2_400_000) for i in range(3)], [clip(f"1{i:02}", 1 + i) for i in range(60)]
 read(pins, old + row[20:37], ever=500)
-said = pins.partner_id._page()
-check("three from years ago are pinned to the top: they aren't among the last ones, nor the best of those", len(said["latest"]) == 17 and said["best"][0]["views"] == 20_000 and said["best_of"] == {"n": 17, "which": "the last", "what": "videos"}, (len(said["latest"]), said["best_of"]))
+said = about(pins.partner_id)
+check("three from years ago are pinned to the top: they aren't among the last ones, nor the best of those", len(pins._rows()) == 17 and said["best"][0]["views"] == 20_000 and said["know"] == 17, (len(pins._rows()), said["know"]))
+check("nor do they make a usual one better than it is", pins.median_views == 20_000 and said["usual"]["n"] == 20_000, (pins.median_views, said["usual"]))
 read(pins, old + row[10:27], ever=510)
-check("read again before they had made that many: together it's all of them since then", len(pins.partner_id._page()["latest"]) == 24 and len(pins.content_ids) == 30, (len(pins.partner_id._page()["latest"]), len(pins.content_ids)))
+check("read again before they had made that many: together it's all of them since then", len(pins._rows()) == 27 and len(pins.content_ids) == 30, (len(pins._rows()), len(pins.content_ids)))
 read(pins, old + row[:8], ever=520)
-said = pins.partner_id._page()
-check("read again too late, so some are missing in between: only those we have in a row", len(said["latest"]) == 8, len(said["latest"]))
+check("read again too late, so some are missing in between: only those we have in a row", len(pins._rows()) == 8, len(pins._rows()))
 few = creator("Few Page", 6_000, tiktok=(20_000, 700)).kol_account_ids
 read(few, old[:1] + row[:4], ever=5)
-check("whoever made five has all five on the page, pinned or not", len(few.partner_id._page()["latest"]) == 5)
+said = about(few.partner_id)
+check("whoever made five has all five on the page, pinned or not", len(said["best"]) == said["know"] == 5 and said["best"][0]["views"] == 2_400_000, said["best"])
 
 print("How often")
 now_read = now - timedelta(minutes=1)
@@ -283,22 +295,24 @@ check("four say nothing yet", steady(*[21_000] * 4) is None)
 print("A usual one")
 mixed = creator("Mixed Page", 60_000, tiktok=(20_000, 700)).kol_account_ids
 read(mixed, [clip(f"2{i:02}", 1 + i, 4_000 + i, kind="photo") for i in range(12)] + [clip(f"3{i:02}", 20 + i, 30_000 + i) for i in range(8)], ever=20)
-said = mixed.partner_id._page()
+said = about(mixed.partner_id)
 facebook = creator("Shared Page", facebook=(8_400, 300)).kol_account_ids
 facebook.write({"followers": 9_000, "median_views": 8_400})
-check("views that were typed where nobody outside can see any aren't on the page", facebook.partner_id._page()["usual"] is None or facebook.partner_id._page()["usual"]["of"] != "views", facebook.partner_id._page()["usual"])
+check("views that were typed where nobody outside can see any aren't on the page", (about(facebook.partner_id)["usual"] or {}).get("of") != "views", about(facebook.partner_id)["usual"])
 check("a usual video isn't mixed up with pictures that go by with music, here or on any other page", said["usual"]["n"] == mixed.median_views == 30_003, (said["usual"], mixed.median_views))
-hung = wall(said)
-check("the page is about their videos, also where they post more pictures. Those have a wall of their own", said["kind"] == "reel" and {r["kind"] for r in hung["latest"]} == {"reel"} and [(w["title"], {r["kind"] for r in w["tiles"]}) for w in hung["walls"]] == [("Photo posts", {"photo"})], (said["kind"], hung["walls"]))
+check("TikTok has videos and pictures in one place, and counts them together. So has the page", [s["kind"] for s in mixed.partner_id._page()["accounts"][0]["shelves"]] == [""] and said["made"]["n"] == 20 and said["best"][0]["views"] == 30_007 and mixed._shows(mixed._rows()) == "reel", said)
+silent = creator("Silent Page", 60_000, tiktok=(20_000, 700)).kol_account_ids
+read(silent, [clip(f"4{i:02}", 1 + i, 4_000 + i, kind="photo") for i in range(12)] + [clip(f"6{i:02}", 20 + i, 30_000 + i) for i in range(3)], ever=20)
+check("where there are hardly any videos, a usual post is what they make there", about(silent.partner_id)["usual"]["n"] == silent.median_views == 4_007 and silent.partner_id._page()["accounts"][0]["shelves"][0]["usual"]["what"] == "TikTok", (about(silent.partner_id)["usual"], silent.median_views))
 owner = creator("Owner Page", 60_000, instagram=(20_000, 700)).kol_account_ids
 read(owner, [post(f"q{i}", 1 + i, 30_000 + i if i % 2 else 4_000 + i, "reel" if i % 2 else "photo", 700) for i in range(20)], ever=300)
-said = owner.partner_id._page()
-check("what only the owner sees of a picture isn't on the page, nor in the usual number", said["usual"]["n"] == owner.median_views == 30_010 and [(m["what"], m["usual"]["of"]) for m in said["others"].values()] == [("photo posts", "likes")] and not any(r["views"] for r in said["latest"] if r["kind"] == "photo"), (said["usual"], said["others"]))
+said = said_by(owner.partner_id)
+check("what only the owner sees of a picture isn't on the page, nor in the usual number", said == [(None, None, owner.median_views), (None, None, 700)] and owner.median_views == 30_010 and about(owner.partner_id, kind=1)["usual"]["of"] == "likes" and not any(r["views"] for r in about(owner.partner_id, kind=1)["best"]), said)
 read(owner, [{**post(f"q{i}", 1 + i, 0, "reel" if i % 2 else "photo", 700)} for i in range(20)], ever=300)
-check("an answer that says nothing about views doesn't take them away", owner.partner_id._page()["latest"][1]["views"] == 30_001, owner.partner_id._page()["latest"][1])
+check("an answer that says nothing about views doesn't take them away", about(owner.partner_id)["best"][0]["views"] == 30_019, about(owner.partner_id)["best"][0])
 four = creator("Four Page", 6_000, instagram=(20_000, 700)).kol_account_ids
 read(four, [post(f"f{i}", 1 + i, 9_000 + i) for i in range(4)], ever=4)
-check("four Reels aren't enough to call one usual", four.partner_id._page()["usual"] is None and four.partner_id._page()["count"]["n"] == 4)
+check("four Reels aren't enough to call one usual", about(four.partner_id)["usual"] is None and about(four.partner_id)["made"]["n"] == 4)
 
 print("The same post, read in two ways")
 mine = creator("Two Ways", 20_000, instagram=(9_000, 300)).kol_account_ids
@@ -320,69 +334,67 @@ insta.reels_upto = False
 ALL[insta.id] = ([p for p in latest if p["kind"] == "reel"] + older, True)
 read(insta, sorted(latest, key=lambda p: p["posted_at"], reverse=True), ever=420)
 insta._ask_count()
-env["kol.account"].create({"partner_id": aina.id, "platform": "tiktok", "handle": f"ainapage{stamp}", "followers": 54_400, "median_views": 27_000, "posts_count": 540, "engagement_rate": 5.8, "growth_30d": 4.6, "verified_by": "staff"})
-said = aina._page()
-check("what kind of creator: size, subject, city", (said["size"], said["means"], said["niches"], said["city"]) == ("Mid-size", "100K to 500K followers", ["Beauty"], "Kuala Lumpur"), said)
-check("how many Reels, since when, and how often they were watched", (said["count"]["n"], said["count"]["what"], said["count"]["one_by_one"], said["count"]["views"]) == (307, "Reels", True, sum(views) + sum(p["views"] for p in older)) and said["count"]["since"], said["count"])
-check("and what they made elsewhere", [(a["platform_name"], m["n"], m["what"]) for a in said["accounts"][1:] for m in a["made"]] == [("TikTok", 540, "TikToks")], said["accounts"])
-check("a usual Reel is the one in the middle, the same number as on every other page", said["usual"] == {"n": insta.median_views, "of": "views", "what": "Reel"} and 30_000 < insta.median_views < 32_000, said["usual"])
+env["kol.account"].create({"partner_id": aina.id, "platform": "tiktok", "handle": f"ainapage{stamp}", "followers": 54_400, "median_views": 27_000, "posts_count": 540, "engagement_rate": 5.8, "verified_by": "staff"})
+said, reels, photos, tiktok = aina._page(), about(aina), about(aina, kind=1), about(aina, 1)
+check("what kind of creator: size, subject, city", (said["size"], said["means"], said["niches"], said["city"]) == ("Micro", "10K to 100K followers", ["Beauty"], "Kuala Lumpur"), said)
+check("how many Reels, and ever since when they were watched how often", (reels["made"]["n"], reels["made"]["what"], reels["made"]["every"], said["ever"]["views"], said["ever"]["what"]) == (307, "Reels", False, sum(views) + sum(p["views"] for p in older), "Reels") and said["ever"]["since"], (reels["made"], said["ever"]))
+check("and what they made elsewhere, with their own numbers there", [(a["platform_name"], a["main"], len(a["shelves"])) for a in said["accounts"]] == [("Instagram", True, 2), ("TikTok", False, 1)] and (tiktok["made"]["n"], tiktok["made"]["what"], tiktok["usual"]["n"], tiktok["best"]) == (540, "TikToks", 27_000, []), said["accounts"])
+check("a usual Reel is the one in the middle, the same number as on every other page", reels["usual"] == {"n": insta.median_views, "of": "views", "what": "Reel"} and 30_000 < insta.median_views < 32_000, reels["usual"])
 check("how steady they are, without the one from this morning", said["steady"] == {"n": 9, "of": 10, "over": 20_000} or said["steady"] == {"n": 10, "of": 10, "over": 20_000}, said["steady"])
 check("how often", said["pace"] in ({"n": 2, "what": "Reels", "per": "week"}, {"n": 3, "what": "Reels", "per": "week"}), said["pace"])
-check("the newest first, with what each is", (said["latest"][0]["what"], said["latest"][1]["what"], said["latest"][0]["young"], said["latest"][3]["young"]) == ("Reel", "photo post", True, False), said["latest"][:4])
-check("the best ones, from everything they ever made", [r["views"] for r in said["best"][:2]] == [412_300, 412_000] and said["best"][1]["words"] == "The one everybody saw" and said["best_of"] == {"n": 307, "which": "all", "what": "Reels"}, (said["best"], said["best_of"]))
-check("hashtags stay away", said["best"][0]["words"] == "Look 2", said["best"][0])
-check("what else they make, and nothing usual about four photos", [(r["what"], r["n"], r["usual"]) for r in said["others"].values()] == [("photo posts", 4, None)], said["others"])
-check("each platform with its own numbers", [(a["platform"], a["followers"], a["usual"]["n"], a["growth"], a["theirs"]) for a in said["accounts"]] == [("instagram", 68_000, insta.median_views, 0, False), ("tiktok", 54_400, 27_000, 4.6, True)], said["accounts"])
+check("the best ones, from everything they ever made", [r["views"] for r in reels["best"][:2]] == [412_300, 412_000] and reels["best"][1]["words"] == "The one everybody saw" and len(reels["best"]) == 8, reels["best"])
+check("hashtags stay away", reels["best"][0]["words"] == "Look 2", reels["best"][0])
+check("their photos are all there, and there is nothing usual about four", (photos["kind"], photos["usual"], photos["know"], [r["likes"] for r in photos["best"]]) == ("photo", None, 4, [2_003, 2_002, 2_001, 2_000]), photos)
+check("each platform with its own followers", [(a["platform"], a["followers"], a["read"]) for a in said["accounts"]] == [("instagram", 68_000, True), ("tiktok", 54_400, False)], said["accounts"])
 check("nothing finished here yet, so nothing is said about it", said["work"] is None and said["checked"])
-check("the same number under every heading", said["usual"] == said["accounts"][0]["usual"])
+check("nobody's fans are added up: whoever follows them twice would count twice", "followers" not in said)
 aina.kol_location = "KL, WhatsApp 012-777 8888"
-check("a city with a way to reach them in it isn't there", aina._page()["city"] == "" and drawn(aina._page())["kind_line"] == "Mid-size beauty creator", drawn(aina._page())["kind_line"])
+check("a city with a way to reach them in it isn't there", aina._page()["city"] == "" and "777" not in str(hung(aina)), hung(aina)["from_line"])
 aina.kol_location = "Kuala Lumpur"
-check("three numbers next to the name", drawn(aina._page())["stats"] == [("307", "Reels"), ("30.6K", "usual views"), ("122K", "followers")], drawn(aina._page())["stats"])
+check("three numbers", hung(aina)["numbers"] == [("307", "Reels"), ("30K", "views per Reel"), ("68K", "followers")], hung(aina)["numbers"])
 insta._count_in(ALL[insta.id][0], whole=False)
-check("more than we could turn the pages of: more than, and no first day", aina._page()["count"]["more"] and not aina._page()["count"]["since"])
+check("more than we could turn the pages of: more than, and no first day", about(aina)["made"]["more"] and aina._page()["ever"] is None and hung(aina)["numbers"][0] == ("307+", "Reels"), hung(aina)["numbers"])
 insta.write({"reels_on": False, "reels": 0, "reels_best": False})
 said = aina._page()
-check("not counted yet: no guess, and engagement takes that place", said["count"] is None and said["years"] == [] and said["best_of"] == {"n": 16, "which": "the last", "what": "posts"} and [what for _n, what in drawn(said)["stats"]] == ["usual views", "followers"] + ["engagement"] * bool(insta.engagement_rate), (said["count"], drawn(said)["stats"], said["best_of"]))
+check("not counted yet: no guess, and the followers say where they are", about(said)["made"] is None and said["ever"] is None and hung(said)["numbers"] == [("30K", "views per Reel"), ("68K", "Instagram followers")], (about(said)["made"], hung(said)["numbers"]))
 
 qing = creator("Qing Page", 18_200, xhs=(0, 600)).kol_account_ids
 qing.handle = f"61b46d79{int(stamp):016x}"
 read(qing, [post(f"x{i}", 1 + 2 * i, 0, "photo" if i % 3 else "video", 400 + 100 * i, f"护肤日记{i}", f"https://www.xiaohongshu.com/explore/{i}") for i in range(9)], ever=88, followers=18_200)
 said = qing.partner_id._page()
-check("XiaoHongShu shows nobody the views, so it's likes", said["usual"] == {"n": 800, "of": "likes", "what": "note"} and said["count"]["n"] == 88 and said["count"]["what"] == "notes" and said["steady"] is None, (said["usual"], said["count"]))
+check("XiaoHongShu shows nobody the views, so it's likes", about(said)["usual"] == {"n": 800, "of": "likes", "what": "note"} and (about(said)["made"]["n"], about(said)["made"]["what"]) == (88, "notes") and said["steady"] is None, about(said))
 check("and its long number only stands in the address of its profile, never where somebody reads it", said["accounts"][0]["at"] == "" and said["face"]["url"].endswith(qing.handle) and "61b46d79" not in str({k: v for k, v in said.items() if k not in ("accounts", "face")}), said["face"])
-check("picture notes and video notes hang together", said["others"] == {} and {r["what"] for r in said["latest"]} == {"picture note", "video note"} and wall(said)["shape"] == "note" and not wall(said)["walls"], said["latest"])
+check("picture notes and video notes hang together", len(said["accounts"][0]["shelves"]) == 1 and {r["kind"] for r in about(said)["best"]} == {"photo", "video"}, about(said)["best"])
 
 tube = creator("Tube Page", 92_000, youtube=(20_000, 1500)).kol_account_ids
 clips = [post(f"y{i}", 2 + 3 * i, 36_000 + i if i % 3 else 13_000 + i, "reel" if i % 3 else "video", url=f"https://www.youtube.com/watch?v=y{i}") for i in range(15)]
-ALL[tube.id] = (clips + [post("z1", 900, 9_000_000, "video", url="https://www.youtube.com/watch?v=z1"), post("live", 901, 5, None, url="https://www.youtube.com/watch?v=live")], True)
+ALL[tube.id] = (clips + [post("z1", 900, 9_000_000, "video", url="https://www.youtube.com/watch?v=z1"), post("live", 901, 5, None, url="https://www.youtube.com/watch?v=live")] + [post(f"z{i}", 900 + i, 100 * i, "video", url=f"https://www.youtube.com/watch?v=z{i}") for i in range(2, 6)], True)
 read(tube, clips, ever=374, followers=92_000)
 tube._ask_count()
 said = tube.partner_id._page()
-check("Shorts are counted, the rest are long videos", (said["count"]["n"], said["count"]["what"]) == (10, "Shorts") and [(r["n"], r["what"]) for r in said["accounts"][0]["made"]] == [(10, "Shorts"), (364, "long videos")], (said["count"], said["accounts"]))
-check("a usual Short isn't mixed up with a usual long video", said["usual"]["n"] == 36_007 and said["others"]["video"]["usual"]["n"] == 13_006, (said["usual"], said["others"]))
+check("Shorts are counted, the rest are long videos, and a usual one isn't mixed up with the other", said_by(said) == [("Shorts", 10, 36_007), ("long videos", 364, 13_006)], said_by(said))
 env.cr.execute("UPDATE kol_content SET kind = NULL WHERE account_id = %s", (tube.id,))
 env.invalidate_all()
 counted_then = tube.read(["reels", "reels_on", "reels_best", "reels_upto"])[0]
 tube.write({"reels": 0, "reels_on": False, "reels_best": False, "reels_upto": False})
 as_it_was = tube.partner_id._page()
-check("posts from before anybody asked YouTube what they are: videos, neither short nor long", (as_it_was["usual"]["what"], as_it_was["others"], as_it_was["pace"]["what"], as_it_was["count"]["what"]) == ("video", {}, "videos", "videos"), as_it_was)
+check("posts from before anybody asked YouTube what they are: videos, neither short nor long", (said_by(as_it_was), as_it_was["pace"]["what"]) == ([("videos", 374, about(as_it_was)["usual"]["n"])], "videos"), said_by(as_it_was))
 counted_then.pop("id")
 tube.write(counted_then)
 tube._ask_count()
-check("and a count says it", set(tube.content_ids.mapped("kind")) == {"reel", "video"} and tube.partner_id._page()["usual"] == said["usual"], tube.content_ids.mapped("kind"))
-check("their best one ever, whatever it was", said["best"][0]["views"] == 9_000_000 and said["best"][0]["what"] == "long video" and said["best_of"] == {"n": 374, "which": "all", "what": "videos"}, (said["best"][0], said["best_of"]))
+check("and a count says it", set(tube.content_ids.mapped("kind")) == {"reel", "video"} and said_by(tube.partner_id) == said_by(said), said_by(tube.partner_id))
+check("each kind with its best one ever", [(s["best"][0]["views"], s["kind"]) for s in said["accounts"][0]["shelves"]] == [(36_014, "reel"), (9_000_000, "video")], [s["best"][0] for s in said["accounts"][0]["shelves"]])
 
-said = none.partner_id._page()
-check("somebody with photos only", said["count"]["what"] == "post" and said["usual"] is None and said["others"] == {} and said["latest"][0]["likes"] == 200, (said["count"], said["usual"], said["others"]))
+said = about(none.partner_id)
+check("somebody with photos only", said["kind"] == "photo" and said["made"]["what"] == "post" and said["usual"] is None and said["best"][0]["likes"] == 200, said)
 said = hana.partner_id._page()
-check("somebody new: two or three Reels, and nothing that needs more than that", said["count"]["n"] == 3 and said["steady"] is None and said["pace"] is None and said["size"] == "Nano", said)
+check("somebody new: two or three Reels, and nothing that needs more than that", about(said)["made"]["n"] == 3 and said["steady"] is None and said["pace"] is None and said["size"] == "Nano", said)
 check("one is one", Account.new({"platform": "instagram", "reels": 1, "reels_on": today})._made() == [{"n": 1, "what": "Reel", "more": False, "kind": "reel", "every": False}])
 empty = creator("Empty Page")
 check("nobody without an account has a page", empty._page() is None)
 only = creator("Typed Page", 7_000, facebook=(1_500, 200))
 said = only._page()
-check("numbers somebody typed: the page says those, and no day it was read on", said["followers"] == 7_000 and said["read_on"] is None and said["count"] is None and said["latest"] == [], said)
+check("numbers somebody typed: the page says those, and no day it was read on", said["accounts"][0]["followers"] == 7_000 and said["read_on"] is None and not said["accounts"][0]["read"] and about(said)["made"] is None and about(said)["best"] == [], said)
 
 print("Words under a post")
 for caption, wanted in (("Raya glam #raya #glam\n\nmore", "Raya glam"), ("#ootd #kl\nToday's look", "Today's look"), ("🌸🌸\n防晒测评", "防晒测评"), ("Order at 012-345 6789 now", ""), ("Collab: hello@aina.my\nNew in", "New in"), ("", ""), (None, ""),
@@ -414,7 +426,7 @@ new.kol_closed_on = False
 new._page_share()
 env["kol.account"].create({"partner_id": new.id, "platform": "tiktok", "handle": f"newtik{stamp}", "followers": 900_000, "median_views": 5, "active": False})
 new.kol_application = "new"
-check("somebody on the roster adds an account: that one waits for our yes, the link goes on working", new._page_open() and [a["platform"] for a in new._page()["accounts"]] == ["instagram"] and new._page()["followers"] == 50_000, new._page()["accounts"])
+check("somebody on the roster adds an account: that one waits for our yes, the link goes on working", new._page_open() and [(a["platform"], a["followers"]) for a in new._page()["accounts"]] == [("instagram", 50_000)], new._page()["accounts"])
 new.kol_stage = "prospect"
 check("who isn't on the roster any more: a link from before doesn't open either", not new._page_open())
 lost = creator("Lost Page", instagram=(9_000, 300), tiktok=(4_000, 300))
@@ -423,15 +435,19 @@ read(gone, [post(f"g{i}", 60 + i, 9_000) for i in range(12)], ever=300, follower
 env["kol.metric.snapshot"].search([("account_id", "=", gone.id)]).captured_at = now - timedelta(days=50)
 check("read fifty days ago, and tried since: shown", len(lost._page()["accounts"]) == 2)
 gone.write({"last_error": "This account is private.", "last_tracked": now})
-check("nobody outside can see it any more: not shown, and not among the followers", [a["platform"] for a in lost._page()["accounts"]] == ["tiktok"] and lost._page()["followers"] == stays.followers, lost._page()["accounts"])
+check("nobody outside can see it any more: not shown", [a["platform"] for a in lost._page()["accounts"]] == ["tiktok"], lost._page()["accounts"])
+gone.last_error = False
+SAID[gone.id] = {"followers": 9_500, "posts_count": 300, "posts": []}
+gone._track()
+check("an answer that says there are posts and has none is what a private one looks like: also not shown, and tried again tomorrow", gone.last_error and gone.misses == 1 and gone.followers == 9_500 and len(gone.content_ids) == 12 and [a["platform"] for a in lost._page()["accounts"]] == ["tiktok"], (gone.last_error, gone.misses, gone.followers))
+read(gone, [], ever=0, followers=9_500)
+check("somebody who has no posts was read all the same", not gone.last_error and len(lost._page()["accounts"]) == 2, gone.last_error)
+env["kol.metric.snapshot"].search([("account_id", "=", gone.id)]).captured_at = now - timedelta(days=50)
 gone.last_error = "TikHub monthly cap of 25000 requests reached."
 check("when it's us who couldn't look, it stays", len(lost._page()["accounts"]) == 2)
 read(stays, [clip(f"5{i:02}", 1 + i) for i in range(12)], ever=300, followers=4_000)
 said = lost._page()
-check("the day it was read is the day of what the page is about, and one that was read later doesn't need a day of its own", said["platform"] == "instagram" and said["read_on"] == day_of(now - timedelta(days=50)) and not said["accounts"][1]["read_on"], (said["read_on"], said["accounts"]))
-last_read = lambda a, when: env["kol.metric.snapshot"].search([("account_id", "=", a.id)]).write({"captured_at": when})  # noqa: E731
-last_read(gone, now), last_read(stays, now - timedelta(days=10))
-check("one that was read more than a week earlier says so", lost._page()["accounts"][1]["read_on"] == day_of(now - timedelta(days=10)), lost._page()["accounts"][1])
+check("the day it was read is the day of what the page is about", said["accounts"][0]["platform"] == "instagram" and said["read_on"] == day_of(now - timedelta(days=50)), (said["read_on"], said["accounts"]))
 typed = creator("Theirs Page", instagram=(9_000, 300))
 ours = env["kol.account"].create({"partner_id": typed.id, "platform": "facebook", "handle": f"ours{stamp}", "followers": 3_000})
 farah = env["res.users"].create({"name": "Farah", "login": f"page.{stamp}@example.com", "partner_id": person.id, "groups_id": [(6, 0, [env.ref("base.group_portal").id])]})
@@ -499,69 +515,80 @@ did = [env["kol.post"].create({"booking_id": work.id, "url": f"https://www.insta
 check("a job that isn't done says nothing", aina._page()["work"] is None)
 work.state = "paid"
 did[0].views = 16_700
-check("while one of the posts has no number yet, there is no sum", aina._page()["work"] == {"campaigns": 1, "posts": 3, "views": 0, "seen": 2}, aina._page()["work"])
+check("while one of the posts has no number yet, there is no sum", aina._page()["work"] == {"campaigns": 1, "views": 0}, aina._page()["work"])
 did[1].views = 40_000
-check("then there is. Nobody outside can count a Story, so it isn't waited for", aina._page()["work"] == {"campaigns": 1, "posts": 3, "views": 56_700, "seen": 2}, aina._page()["work"])
+check("then there is. Nobody outside can count a Story, so it isn't waited for", aina._page()["work"] == {"campaigns": 1, "views": 56_700}, aina._page()["work"])
 did += [env["kol.post"].create({"booking_id": work.id, "url": f"https://www.instagram.com/p/X{stamp}{n}/", "platform": "instagram", "content_format": "post", "posted_on": today, "views": 9_999}) for n in range(2)]
-check("nor a picture, whatever the creator sent us about it. Two out of five say too little about all of it", aina._page()["work"] == {"campaigns": 1, "posts": 5, "views": 0, "seen": 2}, aina._page()["work"])
+check("nor a picture, whatever the creator sent us about it. Two out of five say too little about all of it", aina._page()["work"] == {"campaigns": 1, "views": 0}, aina._page()["work"])
 
 print("How it hangs")
-def made(ident, days, views=20_000, kind="reel", likes=900, pic=None, url=None):
+HOME = {"instagram": "https://www.instagram.com/aina/", "tiktok": "https://www.tiktok.com/@aina", "youtube": "https://www.youtube.com/@aina?si=x", "xhs": ""}
+
+
+def made(ident, views=20_000, kind="reel", likes=900, words="", pic=True, url=""):
     """One post, the way _page() gives it."""
-    return {"url": url or f"https://www.instagram.com/reel/{ident}/", "at": now - timedelta(days=days), "on": today - timedelta(days=days), "kind": kind, "what": "Reel" if kind == "reel" else "photo post", "words": f"Post {ident}", "views": views if kind != "photo" else 0,
-            "likes": likes, "comments": 0, "young": days < 3, "pic": pic}
+    return {"url": url or f"https://www.instagram.com/reel/{ident}/", "at": now, "kind": kind, "words": words or f"Post {ident}", "views": 0 if kind == "photo" else views, "likes": likes, "pic": {"src": f"/{ident}", "wide": 540, "high": 960} if pic else None}
 
 
-def page(latest, best=(), others=None, count=None, platform="instagram", kind="reel", url="https://www.instagram.com/aina/", usual=20_000, more=()):
-    """What _page() says of somebody with these posts."""
-    usual = {"n": usual, "of": "views", "what": "Reel"} if usual else None
-    home = {"platform": platform, "platform_name": dict(env["kol.account"]._fields["platform"].selection)[platform], "at": "@aina", "url": url, "main": True, "usual": usual, "made": [], "kind": kind, "latest": latest, "engagement": 5.3, "followers": 9_000, "growth": 0, "likes": 0, "last": today, "read_on": False}
-    return {"kind": kind, "latest": latest, "best": list(best), "best_of": {"n": 312, "which": "all", "what": "Reels"} if best else None, "count": count, "usual": usual, "others": others or {}, "accounts": [home, *more], "years": [], "followers": 9_000, "read_on": today}
+def shelf(kind, best, n=0, usual=0, of="views", what="Reels", more=False, every=False, know=0):
+    return {"kind": kind, "best": best, "know": know or len(best), "made": {"n": n, "what": what, "more": more, "kind": kind, "every": every} if n else None, "usual": {"n": usual, "of": of, "what": what.removesuffix("s")} if usual else None}
 
 
-usual = {"n": 20_000, "of": "views"}
-check("a number is as large as it's good: four times a usual one is twice as tall, so it has four times the ink", tile(made("a", 9, 80_000), usual)["x"] == 2 and tile(made("a", 9, 20_000), usual)["x"] == 1, tile(made("a", 9, 80_000), usual)["x"])
-check("within limits, also for one that everybody saw and one that nobody did", tile(made("a", 9, 90_000_000), usual)["x"] == 5 and tile(made("a", 9, 3), usual)["x"] == 0.316, (tile(made("a", 9, 90_000_000), usual)["x"], tile(made("a", 9, 3), usual)["x"]))
-check("lime is for those above it, not for one that is as good as on it", [tile(made("a", 9, n), usual)["over"] for n in (19_000, 20_000, 20_300, 21_000)] == [False, False, False, True])
-check("likes aren't measured by views, and without a usual one nothing is", tile(made("a", 9, kind="photo"), usual)["x"] == 1 and not tile(made("a", 9, 90_000), None)["over"])
-check("only the large one says how many times the usual it is, and only from twice on", [tile(made("a", 9, n), usual, first)["times"] for n, first in ((90_000, True), (90_000, False), (39_000, True))] == [4, 0, 0])
-check("the large one has its words below it, unless they stand in its place because there is no picture", [tile(made("a", 9, pic=pic), usual, first)["title"] for pic, first in (({"src": "/x"}, True), (None, True), ({"src": "/x"}, False))] == [True, False, False])
-door, row = {"words": "All 312 Reels", "url": "https://www.instagram.com/aina/reels/"}, [made(f"n{i}", i) for i in range(40)]
-rows = {n: fill(row[:n], door, 12) for n in range(41)}
-check("full rows, with the way to all the others in the last place", all(way == door and (len(posts) + 1) % 3 == 0 and len(posts) <= 11 for n, (posts, way) in rows.items() if n >= 5), {n: len(posts) for n, (posts, _way) in rows.items()})
-check("never fewer than there's room for", [len(rows[n][0]) for n in (5, 7, 8, 11, 40)] == [5, 5, 8, 11, 11], {n: len(posts) for n, (posts, _way) in rows.items()})
-check("a handful is all there is, so nothing is behind a door", all(rows[n] == (row[:n], None) for n in range(5)) and fill(row, None, 12) == (row[:12], None))
-best = [made("top", 200, 400_000), made("n1", 1, 90_000), made("two", 300, 80_000)]
-pictures_, tik = [made(f"p{i}", 3 * i, kind="photo", url=f"https://www.instagram.com/p/p{i}/") for i in range(4)], {"platform": "tiktok", "platform_name": "TikTok", "at": "@aina", "url": "https://www.tiktok.com/@aina", "main": False, "usual": None, "made": [{"n": 540, "what": "TikToks", "more": False, "kind": "", "every": True}], "kind": "reel", "latest": [made(f"t{i}", i, url=f"https://www.tiktok.com/@aina/video/{i}") for i in range(9)], "engagement": 0, "followers": 0, "growth": 0, "likes": 0, "last": today, "read_on": False}
-said = page(row[:14] + pictures_, best, {"photo": {"what": "photo posts", "n": 4, "usual": None}}, {"n": 312, "what": "Reels", "more": False, "kind": "reel", "since": False, "views": 0}, more=[tik])
-hung = wall(said)
-check("the three best ones, the first of them large", [(r["views"], r["first"]) for r in hung["best"]] == [(400_000, True), (90_000, False), (80_000, False)] and (hung["by"], hung["of"]) == ("watched", "of all 312"), (hung["by"], hung["of"]))
-everything_ = [*hung["best"], *hung["latest"], *(r for w in hung["walls"] for r in w["tiles"])]
-check("nothing hangs twice", len({r["url"] for r in everything_}) == len(everything_) and "https://www.instagram.com/reel/n1/" not in [r["url"] for r in hung["latest"]])
-check("every picture opens its own post", all(r["live"] and r["url"].startswith("https://") for r in everything_))
-check("then the latest, their photo posts and the other platform, each with a door to the rest where there is more", (len(hung["latest"]), hung["door"], [(w["title"], len(w["tiles"]), w["door"] and w["door"]["words"], w["strip"]) for w in hung["walls"]]) == (11, door, [("Photo posts", 4, None, False), ("The latest on TikTok", 5, "All 540 TikToks", True)]), (len(hung["latest"]), hung["door"], hung["walls"]))
-check("the same in few words, for the team", drawn({**said, "name": "Aina", "niches": [], "size": "", "city": ""})["rest"] == "Photo posts, TikTok, followers and engagement", drawn({**said, "name": "Aina", "niches": [], "size": "", "city": ""})["rest"])
-said["count"]["more"] = True
-check("more than we could count: the door doesn't say how many", wall(said)["door"]["words"] == "More on Instagram", wall(said)["door"])
-check("two Reels lately and nine photos: then the latest are whatever they are", {r["kind"] for r in wall(page(row[:2] + pictures_ + [made(f"q{i}", 20 + i, kind="photo", url=f"https://www.instagram.com/p/q{i}/") for i in range(5)], best, {"photo": {"what": "photo posts", "n": 9, "usual": None}}))["latest"]} == {"reel", "photo"})
-new_one = wall(page(row[:2], row[:2]))
-check("somebody with two posts: both hang there, and neither is the best of anything", new_one["best"] == [] and len(new_one["latest"]) == 2 and new_one["few"] and new_one["door"] is None, new_one)
-check("nobody can click on a post we have no address of", not wall(page([made("a", 1, url="none"), *row[:4]]))["latest"][0]["live"])
-check("no posts, no wall", wall(page([])) is None and wall(only._page()) is None)
-check("without a single picture the tiles are lower: they only hold words", wall(said)["bare"] and not wall({**said, "best": [{**best[0], "pic": {"src": "/x", "wide": 1, "high": 1}}, *best[1:]]})["bare"])
-long_ones = [made(f"v{i}", 5 * i, 1_000 * i, "video", url=f"https://www.youtube.com/watch?v=v{i}") for i in range(12)]
-tube_page = wall(page(row[:8] + long_ones, best, {"video": {"what": "long videos", "n": 12, "usual": None}}, {"n": 164, "what": "Shorts", "more": False, "kind": "reel"}, "youtube", url="https://www.youtube.com/@aina?si=x"))
-check("long videos lie down, the most watched one is large, and Shorts and videos each have a page of their own", (tube_page["door"]["url"], tube_page["walls"][0]["shape"], [r["views"] for r in tube_page["walls"][0]["tiles"]], tube_page["walls"][0]["door"]["url"]) == ("https://www.youtube.com/@aina/shorts", "long", [11_000, 10_000, 9_000, 8_000], "https://www.youtube.com/@aina/videos"), tube_page["walls"])
-check("only some of the long videos hang there, the best ones: that's said", tube_page["walls"][0]["note"] == "best of the last 12" and _note({"n": 45_000, "of": "views"}, 9) == "best of the last 9, usually 45K views" and _note(None) == "", tube_page["walls"][0]["note"])
-home_ = {**said["accounts"][0], "made": [{"n": 312, "what": "Reels", "more": False}, {"n": 96, "what": "photo posts", "more": False}]}
-asleep = {**tik, "likes": 1_200_000, "last": today - timedelta(days=90)}
-lines = [a["line"] for a in _places({**said, "accounts": [home_, asleep, {**asleep, "made": [], "likes": 0, "last": today - timedelta(days=100), "read_on": today - timedelta(days=60)}]}, say=str)["rows"]]
-check("an account says how many there are, and when the last one was only after a month without any", lines == ["312 Reels, 96 photo posts", f"540 TikToks, 1.2M likes in all, last post {asleep['last']}", f"Last post {today - timedelta(days=100)}, read {today - timedelta(days=60)}"], lines)
-check("the bars of the years have two digits: 27,684 is 28K", [roughly(n) for n in (0, 7, 99, 412, 7_140, 27_684, 999_999)] == [0, 7, 99, 410, 7_100, 28_000, 1_000_000], [roughly(n) for n in (0, 7, 99, 412, 7_140, 27_684, 999_999)])
-ten = [{"year": 2017 + i, "n": 20 + i, "usual": 1_000 * i} for i in range(10)]
-bars = drawn({**said, "name": "Aina", "niches": [], "size": "", "city": "", "years": ten})["years"]
-check("the last seven years, the best of them as high as there is room", [y["year"] for y in bars["rows"]] == list(range(2020, 2027)) and bars["rows"][-1]["high"] == 1 and bars["rows"][0]["high"] == round(3 / 9, 3), bars)
-check("years without a usual one say how many there were", drawn({**said, "name": "Aina", "niches": [], "size": "", "city": "", "years": [{"year": 2025, "n": 4, "usual": 0}, {"year": 2026, "n": 8, "usual": 0}]})["years"]["of"] == "n")
+def account(platform, *shelves, main=True, followers=9_000, **more):
+    return {"platform": platform, "platform_name": dict(Account._fields["platform"].selection)[platform], "at": "@aina", "url": HOME[platform], "main": main, "followers": followers, "engagement": 5.3, "read": True, "shelves": list(shelves), **more}
+
+
+def page(*accounts, **more):
+    """What _page() says of somebody with these."""
+    return {"name": "Aina Page", "first": "Aina", "city": "", "niches": [], "languages": [], "size": "", "means": "", "checked": False, "accounts": list(accounts), "ever": None, "pace": None, "steady": None, "work": None, "read_on": today,
+            "face": {"pic": None, "url": "", "platform_name": ""}, **more}
+
+
+reels = shelf("reel", [made(f"r{i}", 90_000 - 1_000 * i) for i in range(8)], 312, 31_940, know=312)
+photos = shelf("photo", [made(f"p{i}", kind="photo", likes=3_000 - i) for i in range(8)], usual=2_510, of="likes", what="photo posts", know=40)
+tiks = shelf("", [made(f"t{i}", 88_600 - i, url=f"https://www.tiktok.com/@aina/video/{i}") for i in range(8)], 499, 27_600, what="TikToks", every=True, know=25)
+said = page(account("instagram", reels, photos, followers=68_400), account("tiktok", tiks, main=False, followers=54_000), city="Kuala Lumpur", niches=["Beauty", "Food", "Travel", "Tech"], languages=["English", "Malay"], size="Micro", means="10K to 100K followers")
+seen = hung(said)
+grid = seen["hangs"][0]
+check("one grid: half of it is what they mainly make, the others take turns", len(seen["hangs"]) == 1 and sorted(t["what"] for t in grid) == ["Photo"] * 2 + ["Reel"] * 4 + ["TikTok"] * 2, [t["what"] for t in grid])
+check("what was watched most comes first, wherever that was, and what only shows its likes at the end", [(t["what"], t["n"], t["of"]) for t in grid] == [("Reel", 90_000, "views"), ("Reel", 89_000, "views"), ("TikTok", 88_600, "views"), ("TikTok", 88_599, "views"), ("Reel", 88_000, "views"), ("Reel", 87_000, "views"), ("Photo", 3_000, "likes"), ("Photo", 2_999, "likes")], [(t["what"], t["n"], t["of"]) for t in grid])
+check("a phone has six of them, two of each kind, in the same order", [t["what"] for t in grid if not t["wide"]] == ["Reel"] * 2 + ["TikTok"] * 2 + ["Photo"] * 2, [(t["what"], t["wide"]) for t in grid])
+check("what a post is, is only said where it isn't clear", seen["mixed"] and not hung(page(account("tiktok", tiks)))["mixed"])
+again = shelf("", [made("t9", 99_000, words="Post r0", url="https://www.tiktok.com/@aina/video/9"), *tiks["best"]], 499, what="TikToks", every=True)
+check("what was posted on two platforms hangs once", [t["words"] for t in hung(page(account("instagram", reels), account("tiktok", again, main=False)))["hangs"][0]].count("Post r0") == 1)
+alone = lambda n, **more: hung(page(account("instagram", shelf("reel", [made(f"s{i}", words="Day in my life", **more) for i in range(n)]))))  # noqa: E731
+check("two with the same words in one place are two posts, and rows are full", [len(alone(n)["hangs"][0]) for n in range(1, 9)] == [1, 2, 3, 4, 4, 6, 6, 8], [len(alone(n)["hangs"][0]) for n in range(1, 9)])
+check("while nobody has their pictures it's one row of words", len(alone(8, pic=False)["hangs"][0]) == 4)
+check("what leads nowhere doesn't hang, nor what has no number to show", alone(2, url="none")["hangs"] == alone(2, views=0, likes=0)["hangs"] == [])
+some = lambda n: hung(page(account("instagram", shelf("reel", [made(f"s{i}", 9_000 - i, pic=i % 2 or i > 7 - n) for i in range(8)]))))["hangs"][0]  # noqa: E731
+check("as soon as there is a row of pictures, nothing without one hangs between them", [(len(some(n)), all(t["pic"] for t in some(n))) for n in (0, 4)] == [(4, True), (6, True)] and [bool(t["pic"]) for t in hung(page(account("instagram", shelf("reel", [made(f"s{i}", 9_000 - i, pic=i < 3) for i in range(8)]))))["hangs"][0]] == [True] * 3 + [False] * 5, [(len(some(n)), all(t["pic"] for t in some(n))) for n in (0, 4)])
+check("the best ones are only called that where there are more", seen["top"] and not alone(2)["top"])
+both_ways = lambda pic=True: hung(page(account("youtube", shelf("reel", [made(f"s{i}", 5_000 - i, pic=pic) for i in range(8)], 164, what="Shorts"), shelf("video", [made(f"v{i}", 9_000 - i, "video", pic=pic) for i in range(8)], 41, what="long videos"))))  # noqa: E731
+tube_page = both_ways()
+check("long videos lie down, in a grid of their own", [(len(g), g[0]["lies"], g[0]["what"]) for g in tube_page["hangs"]] == [(4, False, "Short"), (4, True, "Video")], [(len(g), g[0]["lies"], g[0]["what"]) for g in tube_page["hangs"]])
+few = lambda n, m: [len(g) for g in hung(page(account("youtube", shelf("reel", [made(f"s{i}", 5_000 - i) for i in range(n)]), shelf("video", [made(f"v{i}", 9_000 - i, "video") for i in range(m)]))))["hangs"]]  # noqa: E731
+check("two stand next to each other in each of them, and one alone has no grid", [few(8, 3), few(3, 1), few(1, 1)] == [[4, 2], [2], [1, 1]], [few(8, 3), few(3, 1), few(1, 1)])
+check("without pictures there is nothing to lie down: one row of words, of both", [[t["what"] for t in g] for g in both_ways(pic=False)["hangs"]] == [["Video"] * 2 + ["Short"] * 2], [[t["what"] for t in g] for g in both_ways(pic=False)["hangs"]])
+check("what kind of creator, and from where", (seen["kind_line"], seen["from_line"]) == ("Micro creator for beauty, food, travel and tech", "Kuala Lumpur, posts in English and Malay") and hung({**said, "city": ""})["from_line"] == "Posts in English and Malay", (seen["kind_line"], seen["from_line"]))
+check("with as many subjects as they ticked, or none", [hung({**said, **more})["kind_line"] for more in ({"niches": ["Beauty", "Food", "Home and living", "Parenting", "Travel"]}, {"niches": []}, {"niches": [], "size": ""}, {"niches": ["Tech"], "size": ""})] == ["Micro creator for beauty, food, home and living, parenting, and travel", "Micro creator", "Creator", "Creator for tech"])
+check("three numbers, all of the account the page is about", seen["numbers"] == [("312", "Reels"), ("31K", "views per Reel"), ("68K", "followers")], seen["numbers"])
+check("of what a number is stands next to it, whatever they make", [hung(page(account(where, shelf(kind, reels["best"], 9, 700, of, what))))["numbers"][1] for where, kind, of, what in (("youtube", "video", "views", "long videos"), ("instagram", "photo", "likes", "photo posts"), ("xhs", "", "likes", "notes"))] == [("700", "views per video"), ("700", "likes per post"), ("700", "likes per note")])
+check("short ones, and never more than there are", [short(n) for n in (7, 999, 1_000, 3_190, 9_999, 31_940, 999_999, 1_250_000, 23_400_000)] == ["7", "999", "1K", "3.1K", "9.9K", "31K", "999K", "1.2M", "23M"], [short(n) for n in (7, 999, 1_000, 3_190, 9_999, 31_940, 999_999, 1_250_000, 23_400_000)])
+check("how many there are, to the last one below ten thousand", [many({"n": n, "more": more}) for n, more in ((312, False), (1_240, False), (12_900, False), (5_000, True))] == ["312", "1,240", "12K", "5,000+"])
+way = lambda *accounts: hung(page(*accounts))["see"]  # noqa: E731
+check("one button leads to all of them, on the platform itself", way(account("instagram", reels)) == {"words": "See all Reels on Instagram", "url": "https://www.instagram.com/aina/reels/"} and way(account("tiktok", tiks)) == {"words": "See all on TikTok", "url": HOME["tiktok"]}, way(account("instagram", reels)))
+check("where nobody counted them all it doesn't say all", [way(account("instagram", {**reels, "made": m}))["words"] for m in (None, {**reels["made"], "more": True})] == ["See more on Instagram"] * 2)
+check("a number of every video leads to the channel, not to its Shorts", way(account("youtube", shelf("reel", reels["best"], 412, what="videos", every=True))) == {"words": "See all videos on YouTube", "url": HOME["youtube"]}, way(account("youtube", shelf("reel", reels["best"], 412, what="videos", every=True))))
+check("where all of them hang here it leads to them, and where none do it says where they are", [way(account("instagram", shelf("reel", reels["best"][:n], n)))["words"] for n in (2, 0)] == ["See Aina on Instagram", "See Aina's posts on Instagram"])
+check("and where nobody knows their profile there is none", way(account("xhs", shelf("", reels["best"], 90, what="notes", every=True))) is None)
+check("the line says what is behind it", [hung(page(*of))["behind_it"] for of in ((account("instagram", reels), account("tiktok", tiks, main=False)), (account("instagram", reels),), (account("instagram", reels, engagement=0),), (account("instagram", reels, engagement=.04),))] == ["2 platforms, 5.3% engagement", "5.3% engagement", "", ""])
+check("behind it: every account in plain words", [(a["name"], a["theirs"], a["lines"]) for a in seen["places"]] == [("Instagram", False, ["312 Reels, usually 31K views", "Photo posts, usually 2.5K likes", "68K followers, 5.3% engagement"]), ("TikTok", False, ["499 TikToks, usually 27K views", "54K followers, 5.3% engagement"])], seen["places"])
+check("and what else there is to know", hung({**said, "pace": {"n": 4, "what": "Reels", "per": "week"}, "steady": {"n": 9, "of": 10, "over": 20_000}, "ever": {"views": 6_390_000, "what": "Reels", "since": today}, "work": {"campaigns": 1, "views": 0}, "checked": True})["facts"]
+      == ["About 4 Reels a week", "9 of the last 10 got over 20K views", f"6.3M views on Reels since {today}", "1 campaign with InstaKOL", "ID checked by InstaKOL"] and seen["facts"] == [])
+check("what their size means, and whose numbers these are", seen["means"] == f"Micro means 10K to 100K followers. Public numbers, read on {today}." and hung({**said, "read_on": None})["means"].endswith("The creator gave us these numbers."), seen["means"])
+bare = hung(only._page())
+check("somebody without a post we know of has a page too, with what we do know", bare["hangs"] == [] and bare["numbers"] == [("7K", "Facebook followers")] and bare["see"]["words"].endswith("'s posts on Facebook"), (bare["numbers"], bare["see"]))
+check("two letters where a photo would be", [initials(n) for n in ("Aina Page", "Hana", "'Alya binti Mohd", "")] == ["AP", "H", "BM", ""], [initials(n) for n in ("Aina Page", "Hana", "'Alya binti Mohd", "")])
 
 print("Where a click goes")
 at = lambda platform, handle, **more: Account.new({"platform": platform, "handle": handle, **more})._live()  # noqa: E731
@@ -573,9 +600,14 @@ both = creator("Both Page", instagram=(9_000, 300), xhs=(0, 300))
 gram, note = (both.kol_account_ids.filtered(lambda a: a.platform == p) for p in ("instagram", "xhs"))
 read(gram, [post(f"bg{i}", 1 + i, 9_000) for i in range(8)], ever=300, followers=40_000)
 read(note, [post(f"bn{i}", 1 + i, 0, "photo", 700, url=f"https://www.xiaohongshu.com/explore/bn{i}") for i in range(8)], ever=90, followers=60_000)
-check("the page is about the Reels, though more people follow them on XiaoHongShu, where nobody sees what is watched", both._page()["platform"] == "instagram", both._page()["platform"])
+check("the page is about the Reels, though more people follow them on XiaoHongShu, where nobody sees what is watched", both._page()["accounts"][0]["platform"] == "instagram", both._page()["accounts"])
 note.followers = 400_000
-check("unless nearly everybody is there", both._page()["platform"] == "xhs", both._page()["platform"])
+check("unless nearly everybody is there", both._page()["accounts"][0]["platform"] == "xhs", both._page()["accounts"])
+
+pair = creator("Few Notes", xhs=(0, 300)).kol_account_ids
+read(pair, [post(f"fn{i}", 1 + i, 0, "photo", 700, url=f"https://www.xiaohongshu.com/explore/fn{i}") for i in range(3)], ever=2)
+check("a platform that says two where three hang isn't believed", about(pair.partner_id)["made"] is None and len(about(pair.partner_id)["best"]) == 3, about(pair.partner_id)["made"])
+check("a note is the same one whatever its address has behind it, a video isn't", same("https://www.xiaohongshu.com/explore/65a?xsec_token=1") == same("https://www.xiaohongshu.com/explore/65a?xsec_token=2") != same("https://www.xiaohongshu.com/explore/65b") and same("https://www.youtube.com/watch?v=a") != same("https://www.youtube.com/watch?v=b"))
 
 print("The pictures")
 CAME, GOT = {}, []  # what is behind an address, and which were asked for
@@ -609,7 +641,7 @@ real_get, shop.get, plain = shop.get, got, photo()
 turned = Image.Exif()
 turned[0x0112], turned[0x8825] = 6, {1: "N", 2: (3.0, 8.0, 0.0)}  # held upright, with where that was
 found = pictures.small(photo(1920, 1080, exif=turned))
-check("a copy is small, upright, and doesn't say where it was taken", found[1:] == (480, 853) and not dict(Image.open(io.BytesIO(found[0])).getexif()) and Image.open(io.BytesIO(found[0])).format == "WEBP", found[1:])
+check("a copy is small, upright, and doesn't say where it was taken", found[1:] == (540, 960) and not dict(Image.open(io.BytesIO(found[0])).getexif()) and Image.open(io.BytesIO(found[0])).format == "WEBP", found[1:])
 check("what isn't a picture, or only half of one, isn't one", pictures.small(b"<html>") is None and pictures.small(plain[:9_000]) is None and pictures.small(b"") is None)
 out = io.BytesIO()
 Image.new("1", (30_000, 30_000)).save(out, "PNG")
@@ -619,58 +651,104 @@ disk, Setup._storage = Setup._storage, lambda self: ROOM  # however full this co
 mira = creator("Mira Covers", 90_000, instagram=(20_000, 700))
 album = mira.kol_account_ids
 stack = [post(f"c{i}", 2 * i + 1, 15_000 + 100 * i, "photo" if i % 6 == 5 and i < 24 else "reel") for i in range(30)]
-stack[28] = post("c28", 60, 900_000)  # the best one, and not among the latest 24 any more
+stack[28] = post("c28", 60, 900_000)  # the best one
 SAID[album.id] = {"followers": 90_000, "posts_count": 400, "posts": in_sight(stack), "portrait": behind_it("mira")}
 album._track()
 have = album.cover_ids
-check("after a read there is a picture of the latest 24, of the best six, and of her", len(have) == 24 + 6 + 1 and {"profile", same(stack[28]["url"])} <= set(have.mapped("post")) and all(have.mapped("wide")), (len(have), len(GOT)))
-check("her photo first", GOT[0] == "https://cdn.example.com/mira_n.jpg?oh=a", GOT[:1])
+check("after a read there is a picture of the ten best Reels, of the four photos, and of her", len(have) == 10 + 4 + 1 and {"profile", same(stack[28]["url"]), same(stack[5]["url"])} <= set(have.mapped("post")) and all(have.mapped("wide")), (len(have), len(GOT)))
+check("her photo first, then what hangs first", GOT[:2] == ["https://cdn.example.com/mira_n.jpg?oh=a", "https://cdn.example.com/c28_n.jpg?oh=a"], GOT[:2])
 said = mira._page()
-check("the page has them: every post its own", said["face"]["pic"]["wide"] == 480 and all(r["pic"]["high"] == 853 for r in said["latest"]) and len({r["pic"]["src"] for r in said["latest"]}) == 24, said["face"])
-check("the best one hangs as large as four, so its copy is larger", [r["pic"]["wide"] for r in said["best"]] == [720, 480, 480], [r["pic"] for r in said["best"]])
+hangs = [r for shelf in said["accounts"][0]["shelves"] for r in shelf["best"]]
+check("the page has them: every post its own", said["face"]["pic"]["wide"] == 540 and len(hangs) == 12 and all(r["pic"]["high"] == 960 for r in hangs) and len({r["pic"]["src"] for r in hangs}) == 12, said["face"])
 GOT.clear()
-SAID[album.id].update(posts=in_sight([post("c-new", 0.1, 90)] + stack[:29], sign="b"), portrait=behind_it("mira", sign="b"))
+SAID[album.id].update(posts=in_sight([post("c-low", 0.2, 90), post("c-new", 0.1, 50_000)] + stack[:28], sign="b"), portrait=behind_it("mira", sign="b"))
 key = have.filtered(lambda c: c.post == "profile").key
 album._track()
-check("the next read only gets what is new, though every address is another one", GOT == ["https://cdn.example.com/c-new_n.jpg?oh=b"], GOT)
+check("the next read only gets what is new and good enough to hang there, though every address is another one", GOT == ["https://cdn.example.com/c-new_n.jpg?oh=b"], GOT)
 GOT.clear()
 SAID[album.id]["portrait"] = behind_it("mira-with-glasses")
 album._track()
 check("another photo on her profile takes the place of the old one, at another address", len(GOT) == 1 and album.cover_ids.filtered(lambda c: c.post == "profile").key != key, GOT)
 GOT.clear()
-star, _photo, other = SAID[album.id]["posts"][5:8]
+SAID[album.id]["portrait"] = ["https://cdn.example.com/no-face.jpg"]
+face = album.cover_ids.filtered(lambda c: c.post == "profile")
+key = face.key
+album._track(), album._track()
+check("one that doesn't come is asked for once, and the old one stays", len(GOT) == 1 and face.key == key and face.wide, GOT)
+GOT.clear()
+star = SAID[album.id]["posts"][2]
 star["views"] = 2_000_000
 album._track(), album._track()
-check("one that becomes the best is got again, larger, and only once", GOT == star["cover"] and album.cover_ids.filtered(lambda c: c.post == same(star["url"])).wide == 720, GOT)
+check("one that everybody watches later gets its picture then, and only once", GOT == star["cover"] and about(mira)["best"][0]["pic"], GOT)
 GOT.clear()
-other.update(views=3_000_000, cover=["https://cdn.example.com/gone-too.jpg"])
-album._track(), album._track()
-check("when that doesn't come any more the small one stays, and nobody asks every night", len(GOT) == 1 and album.cover_ids.filtered(lambda c: c.post == same(other["url"])).wide == 480 and mira._page()["best"][0]["pic"]["wide"] == 480, GOT)
-GOT.clear()
-SAID[album.id]["posts"] = [{**post("c-lost", 0.05, 80), "cover": ["https://cdn.example.com/gone.jpg"]}] + SAID[album.id]["posts"][:29]
+SAID[album.id]["posts"] = [{**post("c-lost", 0.05, 70_000), "cover": ["https://cdn.example.com/gone.jpg"]}] + SAID[album.id]["posts"][:29]
 album._track(), album._track()
 lost = album.cover_ids.filtered(lambda c: not c.wide)
 check("one that doesn't come is left alone for a week", len(GOT) == 1 and lost.post == same("https://www.instagram.com/p/c-lost/"), (GOT, lost.mapped("post")))
-check("and the page says its words instead", next(r for r in mira._page()["latest"] if r["words"] == "Post c-lost")["pic"] is None)
+check("and the page says its words instead", next(r for r in about(mira)["best"] if r["words"] == "Post c-lost")["pic"] is None)
 lost.tried_on = now - timedelta(days=8)
 CAME["https://cdn.example.com/gone.jpg"] = plain
 album._track()
-check("then it's tried again", lost.wide == 480 and len(GOT) == 2, GOT)
+check("then it's tried again", lost.wide == 540 and len(GOT) == 2, GOT)
 GOT.clear()
 ROOM["low"] = True
-SAID[album.id]["posts"] = in_sight([post("c-tight", 0.02, 70)]) + SAID[album.id]["posts"][:29]
+album.covers_on = False
+SAID[album.id]["posts"] = in_sight([post("c-tight", 0.02, 80_000)]) + SAID[album.id]["posts"][:29]
 album._track()
-check("none are made while the disk is almost full: that room is for drafts and backups", not GOT and any(r["words"] == "Post c-tight" for r in mira._page()["latest"]), GOT)
+check("none are made while the disk is almost full: that room is for drafts and backups", not GOT and not album.covers_on and any(r["words"] == "Post c-tight" for r in about(mira)["best"]), (GOT, album.covers_on))
 ROOM["low"] = False
 album._track()
-check("and they come with the next read once there's room again", GOT == ["https://cdn.example.com/c-tight_n.jpg?oh=a"], GOT)
+check("and they come with the next read once there's room again", GOT == ["https://cdn.example.com/c-tight_n.jpg?oh=a"] and album.covers_on == today, GOT)
 env["kol.cover"]._tidy()
-check("at night what no page shows any more goes", len(album.cover_ids) == len(set(album._needs())) + 1 and "profile" in album.cover_ids.mapped("post"), (len(album.cover_ids), len(album._needs())))
+check("at night what no page shows any more goes", len(album.cover_ids) == len(album._needs()) + 1 and "profile" in album.cover_ids.mapped("post"), (len(album.cover_ids), len(album._needs())))
+down = same(about(mira)["best"][0]["url"])
+SAID[album.id]["posts"] = [p for p in SAID[album.id]["posts"] if same(p["url"]) != down]
+GOT.clear()
+album._track()
+check("when the best one is taken down the next one moves up, and has its picture already. Another one is got to wait in its place", len(GOT) == 1 and len(about(mira)["best"]) == 8 and all(r["pic"] and same(r["url"]) != down for r in about(mira)["best"]) and not any(platforms._instagram_shortcode(r["url"]) in GOT[0] for r in about(mira)["best"]), GOT)
+
+print("The best of all time, and their pictures")
+nadia = creator("Nadia Counted", 90_000, instagram=(20_000, 700))
+her = nadia.kol_account_ids
+nadia.kol_stage = "prospect"
+ever = in_sight([post(f"N{i}", 1 + 3 * i, 9_000 + 1_000 * (i % 90)) for i in range(200)])
+ALL[her.id] = (ever, True)
+SAID[her.id] = {"followers": 90_000, "posts_count": 400, "posts": ever[:20], "portrait": behind_it("nadia")}
+her._track(), her._ask_count()
+nadia.kol_stage = "roster"
+check("counted before we said yes: nobody has the pictures of her best ones", her.reels == 200 and not her.cover_ids and her._bare() == her and not about(nadia)["best"][0]["pic"], her.cover_ids)
+ASKED.clear()
+ROOM["low"] = True
+check("nor does anybody get them while there is no room", not her._ask_count(again=30) and not ASKED, ASKED)
+ROOM["low"] = False
+check("otherwise the next one who asks gets them counted again with their pictures, on the same day too", her._ask_count(again=30) and ASKED == [her.id] and all(r["pic"] for r in about(nadia)["best"]) and not her._bare(), (ASKED, her._bare()))
+ASKED.clear()
+check("and from then on once a month", not her._ask_count(again=30) and not ASKED, ASKED)
+her.cover_ids.filtered(lambda c: c.post != "profile").unlink()
+her.covers_on = today
+check("since we keep her pictures, those that are missing wait for tomorrow", her._bare() == her and not her._ask_count(again=30) and not ASKED, ASKED)
+her.reels_on = today - timedelta(days=1)
+check("and are got then", her._ask_count(again=30) and ASKED == [her.id] and not her._bare(), ASKED)
+her.cover_ids.filtered(lambda c: c.post != "profile").write({"wide": 0, "tried_on": now})
+check("those that the platform doesn't give us aren't a reason to count all over again", not her._bare(), her._bare())
+her.cover_ids.unlink()
+CAME.clear()
+GOT.clear()
+her._count_reels()
+check("also when none of the first four came, and nobody asked for the others", len(GOT) == 4 and not any(her.cover_ids.mapped("wide")) and not her._bare(), (GOT, her._bare()))
+
+twice = creator("Asked Twice", 60_000, instagram=(20_000, 700)).kol_account_ids
+wanted = {same(p["url"]): p["cover"] for p in in_sight([post(f"w{i}", i + 1, 9_000) for i in range(5)])}
+GOT.clear()
+twice._get_covers(dict(wanted))
+keys = twice.cover_ids.mapped("key")
+twice._get_covers(dict(wanted), counted=True)
+check("a read and a count that both ask for a picture get it once, so a page that is open keeps its own", len(GOT) == 5 and twice.cover_ids.mapped("key") == keys, (len(GOT), len(twice.cover_ids)))
 
 channel = creator("Short And Long", 70_000, youtube=(9_000, 300)).kol_account_ids
 SAID[channel.id] = {"followers": 70_000, "posts_count": 50, "posts": [post(f"y{i}", i + 1, 9_000 + 100 * i, "video" if i % 3 == 0 else "reel", url=f"https://www.youtube.com/watch?v=y{i}") for i in range(12)]}
 channel._track()
-check("on a channel the best of its long videos hangs large too", [one for one, large in channel._needs().items() if large] == [same("https://www.youtube.com/watch?v=y11"), same("https://www.youtube.com/watch?v=y9")], channel._needs())
+check("on a channel Shorts and long videos each have theirs", len(channel._needs()) == 12 and channel._needs()[0] == same("https://www.youtube.com/watch?v=y11"), channel._needs())
 GOT.clear()
 closed = creator("Nobody Gives", 40_000, tiktok=(9_000, 300))
 clips = closed.kol_account_ids
@@ -735,7 +813,7 @@ sheets = {name: rows for name, _heads, rows in mira._my_copy(env.user)}
 check("the copy of her details says how many we keep", str(len(album.cover_ids.filtered("wide"))) in str([row for row in sheets["You"] if "icture" in row[0]]), sheets["You"])
 mira._leave()
 env.invalidate_all()
-check("when she leaves, every picture goes with her", len(files) > 20 and not files.exists() and not env["kol.cover"].search_count([("account_id", "=", album.id)]), len(files.exists()))
+check("when she leaves, every picture goes with her", len(files) > 9 and not files.exists() and not env["kol.cover"].search_count([("account_id", "=", album.id)]), len(files.exists()))
 album.exists()._get_covers({"late": behind_it("late")}) if album.exists() else None
 check("also the one that was on its way", not env["kol.cover"].search_count([("post", "=", "late")]))
 shop.get = real_get
@@ -771,20 +849,19 @@ key = lina._page_share()
 env.cr.commit()  # pages are drawn by a connection of their own
 web, phone = Client(site, Response), {"User-Agent": "Mozilla/5.0 (page test) Chrome/140 Safari/537.36"}
 seen = web.get(f"/shortlist/creator/{key}", headers=phone)
-tiles = re.findall(r'<li class="kv-tile.*?</li>', seen.text, re.S)
+tiles = re.findall(r'<li.*?</li>', re.search(r'<ol class="kv-grid.*?</ol>', seen.text, re.S)[0], re.S)
 opens = [re.search(r'<a target="_blank" rel="noopener noreferrer" href="([^"]+)"', t) for t in tiles]
-hung = wall(lina._page())
-urls = [r["url"] for r in [*hung["best"], *hung["latest"], *(r for w in hung["walls"] for r in w["tiles"])]]
+urls = [t["url"] for grid in hung(lina)["hangs"] for t in grid]
 check("it opens without a login", seen.status_code == 200 and "Lina Opens" in seen.text and "noindex" in seen.headers["X-Robots-Tag"], seen.status_code)
-check("every picture is a link to the post itself, in a new tab", len(tiles) > 20 and all(opens) and [o[1] for o in opens if o[1] in urls] == urls, (len(tiles), [o and o[1] for o in opens][:5]))
-check("the others lead to all of them on the platform", [o[1] for o in opens if o[1] not in urls] == ["https://www.instagram.com/%s/reels/" % gram.handle.lstrip("@"), "https://www.tiktok.com/@%s" % tik.handle.lstrip("@")], [o[1] for o in opens if o[1] not in urls])
+check("every picture is a link to the post itself, in a new tab", len(tiles) == 8 and [o and o[1] for o in opens] == urls, (len(tiles), [o and o[1] for o in opens][:5]))
+check("one button leads to the rest of them on the platform", re.findall(r'<a class="kp-btn[^"]*"[^>]*href="([^"]+)"', seen.text) == ["https://www.instagram.com/%s/reels/" % gram.handle.lstrip("@")], re.findall(r'<a class="kp-btn[^"]*"[^>]*>', seen.text))
 check("her photo leads to her profile", re.search(r'<a class="kv-face" target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/[^"]+"', seen.text), re.findall(r'<a class="kv-face"[^>]*>', seen.text))
 shown = list(dict.fromkeys(re.findall(r'src="(/shortlist/picture/[^"]+)"', seen.text)))
 first = web.get(shown[0], headers=phone)
 check("each with its picture, and the photo above them", len(shown) == len(urls) + 1 and all(web.get(s, headers=phone).status_code == 200 for s in shown), (len(shown), len(urls)))
 check("small ones, which a browser keeps for a day and no other site may count", first.headers["Content-Type"] == "image/webp" and first.headers["Cache-Control"] == "private, max-age=86400" and len(first.data) < 200_000, (dict(first.headers), len(first.data)))
 check("nothing on it comes from anywhere else", not re.findall(r'<(?:img|script|link)[^>]+(?:src|href)="(?:https?:)?//', seen.text), re.findall(r'<(?:img|script|link)[^>]+(?:src|href)="(?:https?:)?//[^"]*', seen.text))
-check("what somebody wrote under a post is only ever words", "Line 3 &lt;b&gt;" in seen.text and "Line 3 <b>" not in seen.text)
+check("what somebody wrote under a post is only ever words", "Line 23 &lt;b&gt;" in seen.text and "Line 23 <b>" not in seen.text)
 check("a wrong address has no picture", web.get("/shortlist/picture/" + "x" * 24, headers=phone).status_code == 404 and web.get("/shortlist/picture/1", headers=phone).status_code == 404)
 lina.write({"kol_stage": "prospect"})
 env.cr.commit()

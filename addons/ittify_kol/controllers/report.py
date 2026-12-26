@@ -41,8 +41,8 @@ class KolClientReport(http.Controller):
             ("Content-Type", "image/png"), ("Cache-Control", "public, max-age=3600")])
 
     @http.route("/shortlist/<string:token>", type="http", auth="public", methods=["GET", "POST"], sitemap=False)
-    def client_shortlist(self, token, who="", note="", **kw):
-        """The client's page of a campaign the team runs: who we propose, their numbers, what they'd deliver, the client price. It ticks who it wants."""
+    def client_shortlist(self, token, who="", note="", tick="", **kw):
+        """The client's page of a campaign the team runs: who we propose, their numbers, what they'd deliver, the client price. It ticks who it wants. `tick`: whose own page it comes from, where it pressed "Tick Aisyah"."""
         self._slow()
         campaign = request.env["kol.campaign"].sudo().search([("shortlist_token", "=", token)], limit=1) \
             if len(token) >= 20 else None
@@ -66,10 +66,11 @@ class KolClientReport(http.Controller):
             partner = booking.partner_id
             accounts = partner.kol_account_ids.sorted("followers", reverse=True)
             key = campaign._client_key(booking) if asked else ""
+            at = pages.get(partner, "")
             rows.append({
                 "key": key, "open": booking.state in ("shortlisted", "proposed"), "cost": booking.client_price or 0,
-                "yes": key in ticked if ticked is not None else booking.client_said == "yes", "fresh": again and booking in again,
-                "name": partner.name, "page": f"/shortlist/{token}/{pages[partner]}" if partner in pages else "", "location": partner.kol_location or "",
+                "said": booking.client_said == "yes", "yes": key in ticked if ticked is not None else booking.client_said == "yes" or bool(at) and at == tick, "fresh": again and booking in again,
+                "name": partner.name, "at": at, "page": f"/shortlist/{token}/{at}" if at else "", "location": partner.kol_location or "",
                 "approved": booking.state not in ("shortlisted", "proposed"),
                 "accounts": [{"code": a.platform, "name": labels.get(a.platform), "handle": a._shown(instead=""),
                               "url": a.profile_url or "", "followers": compact(a.followers) if a.followers else "",
@@ -81,10 +82,10 @@ class KolClientReport(http.Controller):
                 "why": client_safe(booking.match_reason),
             })
         total, money = sum(bookings.mapped("client_price")), lambda amount: f"{currency.symbol} {amount:,.0f}"
-        chosen = [r for r in rows if r["yes"] or not r["open"]]
+        chosen, saved = ([r for r in rows if r[what] or not r["open"]] for what in ("yes", "said"))  # what is ticked now, and what it told us before
         return request.render("ittify_kol.client_shortlist", {
             "campaign": campaign, "company": env.company.sudo(), "rows": rows, "asked": asked, "error": error,
-            "answered": asked and not error and not again and campaign.client_answered_on, "again": again, "chosen": len(chosen), "chosen_total": money(sum(r["cost"] for r in chosen)), "symbol": currency.symbol,
+            "answered": asked and not error and not again and campaign.client_answered_on, "again": again, "chosen": len(chosen), "chosen_total": money(sum(r["cost"] for r in chosen)), "said": len(saved), "said_total": money(sum(r["cost"] for r in saved)), "symbol": currency.symbol,
             "who": who or campaign.client_answered_by or "", "note": note if ticked is not None else campaign.client_note or "",
             "dates": " to ".join(format_date(env, d, date_format="d MMM y") for d in (campaign.start_date, campaign.end_date) if d),
             "total": f"{currency.symbol} {total:,.0f}" if total else "",

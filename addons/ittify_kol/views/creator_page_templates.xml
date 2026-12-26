@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- One creator: what kind, how many Reels, and what those look like. Everything they made hangs here as a picture, and each one opens the post itself.
-         What it says is _page() in models/creator_page.py, which picture hangs where comes from drawn() in controllers/creator_page.py.
-         creator_page is what opens behind a secret link. The team has the same parts on top of /app/k/<id>, where `team` is set. -->
+    <!-- One creator, like a profile in a portfolio: a banner, who it is, three numbers, and one grid of what they made. Every picture opens the post itself. Whatever a few people still want to know is behind one line.
+         What it says is _page() in models/creator_page.py, what hangs in the grid is work() in controllers/creator_page.py.
+         creator_page is what opens behind a secret link. The team has the same parts on top of /app/k/<id>. -->
 
     <template id="creator_page" name="A creator's page">&lt;!DOCTYPE html&gt;
 <html lang="en">
@@ -14,84 +14,45 @@
     </head>
     <body class="kp kr kv">
         <a class="kp-skip" href="#more">Skip to content</a>
-        <div t-attf-class="kv-page#{' is-full' if len(p['accounts']) &gt; 3 else ''}">
-            <header class="kv-top"><div class="kv-in"><img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL" width="104" height="26"/><a t-if="back" class="kv-back" t-att-href="back['url']"><span t-out="back['name']"/></a><button type="button" class="kr-print" data-print="1">Save as PDF</button></div></header>
-            <main id="more">
-                <t t-call="ittify_kol.creator_head"/>
-                <t t-if="wall"><t t-call="ittify_kol.creator_wall"/><t t-call="ittify_kol.creator_walls"/></t>
-                <t t-call="ittify_kol.creator_figures"/>
-                <section class="kv-next"><div class="kv-in"><h2>Want <t t-out="p['first']"/>?</h2>
-                    <div><p t-if="not back or not back['pick']">Answer the message this link came in.</p><a t-if="back" class="kv-back" t-att-href="back['url']"><span><t t-if="back['pick']">Tick them on</t><t t-else="">Back to</t> <t t-out="back['name']"/></span></a><button type="button" class="kr-print" data-print="1">Save as PDF</button></div></div></section>
+        <div class="kv-page">
+            <header t-attf-class="kv-top#{' has-back' if back else ''}"><div class="kv-bar"><a t-if="back" class="kv-back" t-att-href="back['url']"><span t-out="back['name']"/></a><img class="kr-logo" t-attf-src="/ittify_kol/static/img/logo.svg?v=#{static_v}" alt="InstaKOL" width="374" height="77"/></div></header>
+            <main id="more" t-attf-class="kv-in#{'' if hangs else ' is-bare'}">
+                <t t-call="ittify_kol.creator_who"/>
+                <section t-if="hangs" class="kv-work"><h2 t-out="'Top posts' if top else 'Posts'"/><t t-call="ittify_kol.creator_grid"/></section>
+                <div class="kv-rest">
+                    <a t-if="back and back['pick']" class="kp-btn kp-btn-hot" t-att-href="back['pick']">Tick <t t-out="p['first']"/> on <t t-out="back['name']"/></a>
+                    <a t-if="see" class="kp-btn kp-btn-quiet" t-att-href="see['url']" target="_blank" rel="noopener noreferrer" t-out="see['words']"/>
+                    <details class="kv-more"><summary><span>More about <t t-out="p['first']"/> <small t-if="behind_it" t-out="behind_it"/></span></summary><t t-call="ittify_kol.creator_more"/><button type="button" class="kr-print" data-print="1">Save as PDF</button></details>
+                </div>
             </main>
-            <footer t-if="p['read_on'] or p['means'] or p['checked']" class="kv-fine"><div class="kv-in"><p><t t-if="p['read_on']">Public numbers, read on <t t-out="day(p['read_on'], 'd MMMM y')"/>.</t><t t-if="p['usual'] and wall"> Usual: half of the latest got more, half got less<t t-if="years and years['of'] == 'usual'">, and the same for each year</t>. A lime number is more than usual.</t><t t-if="p['means']"> <t t-out="p['size']"/> means <t t-out="p['means']"/>.</t><t t-if="p['checked']"> InstaKOL checked <t t-out="p['first']"/>'s ID.</t></p></div></footer>
         </div>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/report.js?v=#{static_v}"/>
     </body>
 </html>
     </template>
 
-    <template id="creator_head" name="A creator: who they are, and three numbers">
-        <div class="kv-head"><div class="kv-in">
-            <div class="kv-who">
-                <a class="kv-face" t-att-href="p['face']['url'] or None" target="_blank" rel="noopener noreferrer"><t t-set="face" t-value="p['face']['pic']"/>
-                    <img t-if="face" t-att-src="face['src']" t-attf-alt="#{p['name']}" t-att-width="face['wide']" t-att-height="face['high']" fetchpriority="high"/><img t-else="" class="is-art" t-attf-src="/ittify_kol/static/img/art/post-#{p['drawing']}.svg?v=#{static_v}" t-att-alt="p['name'] if p['face']['url'] else ''" width="90" height="160"/><span t-if="p['face']['url']" class="kp-sr"> on <t t-out="p['face']['platform_name']"/></span><t t-if="p['face']['url']" t-call="ittify_kol.creator_out"/></a>
-                <div><h1 t-if="not team" t-attf-class="#{'is-long' if len(p['name']) &gt; 20 else ''}" dir="auto" t-att-lang="tongue(p['name'])" t-out="p['name']"/>
-                    <p class="kv-kind" t-att-lang="tongue(kind_line)" t-out="kind_line"/>
-                    <p t-if="p['languages'] or p['checked']" class="kv-say"><t t-out="said(p['languages'])"/> <span t-if="p['checked']" class="ws-true" title="They showed InstaKOL an IC and their face.">ID checked</span></p></div>
-            </div>
-            <ul t-if="stats" class="kv-stats"><li t-foreach="stats" t-as="row"><b t-out="row[0]"/> <t t-out="row[1]"/></li></ul>
-        </div></div>
+    <template id="creator_who" name="A creator: who it is, and three numbers">
+        <header class="kv-who">
+            <a class="kv-face" t-att-href="p['face']['url'] or None" target="_blank" rel="noopener noreferrer"><t t-set="face" t-value="p['face']['pic']"/>
+                <span aria-hidden="true" t-out="initials"/><img t-if="face" t-att-src="face['src']" alt="" t-att-width="face['wide']" t-att-height="face['high']" fetchpriority="high"/><span class="kp-sr"><t t-out="p['name']"/><t t-if="p['face']['url']"> on <t t-out="p['face']['platform_name']"/></t></span></a>
+            <h1 t-if="not team" t-attf-class="#{'is-long' if len(p['name']) &gt; 20 else ''}" dir="auto" t-att-lang="tongue(p['name'])" t-out="p['name']"/>
+            <p class="kv-kind"><t t-out="kind_line"/><span t-if="from_line" t-att-lang="tongue(from_line)" t-out="from_line"/></p>
+            <ul t-if="numbers" class="kv-nums"><li t-foreach="numbers" t-as="row"><b t-out="row[0]"/> <t t-out="row[1]"/></li></ul>
+        </header>
     </template>
 
-    <template id="creator_wall" name="A creator: the best posts, and the latest">
-        <div t-attf-class="kv-wall is-#{wall['shape']}#{' has-best' if wall['best'] else ''}#{' is-few' if wall['few'] else ''}#{' is-bare' if wall['bare'] else ''}#{'' if wall['walls'] else ' is-last'}"><div class="kv-in">
-            <p class="kp-sr">Every picture opens the post itself, in a new tab.</p>
-            <section t-if="wall['best']" class="kv-best"><h2>Most <t t-out="wall['by']"/><small t-if="wall['of']" t-out="wall['of']"/></h2>
-                <ol class="kv-grid"><t t-foreach="wall['best']" t-as="r"><t t-call="ittify_kol.creator_tile"><t t-set="eager" t-value="True"/></t></t></ol></section>
-            <section t-if="wall['latest']" class="kv-latest"><h2>The latest<small t-if="p['pace']">about <t t-out="p['pace']['n']"/> a <t t-out="p['pace']['per']"/></small></h2>
-                <ol class="kv-grid"><t t-foreach="wall['latest'][:6]" t-as="r"><t t-call="ittify_kol.creator_tile"><t t-set="eager" t-value="True"/></t></t><t t-if="wall['door'] and len(wall['latest']) &lt; 6" t-call="ittify_kol.creator_door"><t t-set="door" t-value="wall['door']"/></t></ol></section>
-            <ol t-if="len(wall['latest']) &gt; 6 or wall['door'] and len(wall['latest']) == 6" class="kv-grid kv-rest" aria-label="The ones before"><t t-foreach="wall['latest'][6:]" t-as="r"><t t-call="ittify_kol.creator_tile"/></t><t t-if="wall['door']" t-call="ittify_kol.creator_door"><t t-set="door" t-value="wall['door']"/></t></ol>
-            <p t-if="p['steady']" class="kv-steady"><span aria-hidden="true"><i t-foreach="range(p['steady']['of'])" t-as="i" t-att-class="'is-on' if i &lt; p['steady']['n'] else None"/></span><span><b><t t-if="p['steady']['n'] == p['steady']['of']">All</t><t t-else="" t-out="p['steady']['n']"/> of the last <t t-out="p['steady']['of']"/></b> got over <t t-out="compact(p['steady']['over'])"/> views</span></p>
-        </div></div>
+    <!-- A post: its picture, or its first words where nobody has got one. Below it how often it was watched, or liked where nobody outside sees that, and what it is when there's more than one kind.
+         The signs are the ones everybody knows from Instagram, and say that something plays when it's pressed. -->
+    <template id="creator_grid" name="A creator: the best of their work">
+        <ol t-foreach="hangs" t-as="grid" t-attf-class="kv-grid is-#{len(grid)}#{' is-lying' if grid[0]['lies'] else ''}#{'' if any(r['pic'] for r in grid) else ' is-words'}"><li t-foreach="grid" t-as="r" t-att-class="'is-wide' if r['wide'] else None"><a target="_blank" rel="noopener noreferrer" t-att-href="r['url']">
+            <span class="kv-pic"><span t-if="r['words'] or not r['pic']" class="kv-words" dir="auto" t-att-lang="tongue(r['words'])" t-out="r['words'] or r['what']"/><img t-if="r['pic']" t-att-src="r['pic']['src']" alt="" t-att-width="r['pic']['wide']" t-att-height="r['pic']['high']" decoding="async" t-att-loading="'lazy' if r['wide'] or grid_index or r_index &gt; 3 else None"/></span>
+            <span class="kv-did"><b><svg viewBox="0 0 12 12" aria-hidden="true"><path t-att-d="'M2.4 1v10L11 6z' if r['of'].startswith('view') else 'M6 11 1.5 6.6a2.8 2.8 0 0 1 0-4 2.8 2.8 0 0 1 4 0l.5.5.5-.5a2.8 2.8 0 0 1 4 4z'"/></svg><t t-out="short(r['n'])"/><span class="kp-sr"> <t t-out="r['of']"/></span></b> <t t-if="mixed" t-out="r['what']"/></span></a></li></ol>
     </template>
 
-    <template id="creator_walls" name="A creator: what else they make, and where else they post">
-        <div t-if="wall['walls']" t-attf-class="kv-wall kv-walls#{' is-bare' if wall['bare'] else ''}"><div class="kv-in">
-            <section t-foreach="wall['walls']" t-as="w"><h2><t t-out="w['title']"/><small t-if="w['note']" t-out="w['note']"/></h2>
-                <ol t-attf-class="kv-grid is-#{w['shape']}#{' is-strip' if w['strip'] else ''}#{' is-five' if w['shape'] == 'long' and len(w['tiles']) + bool(w['door']) == 5 else ''}"><t t-foreach="w['tiles']" t-as="r"><t t-call="ittify_kol.creator_tile"/></t><t t-if="w['door']" t-call="ittify_kol.creator_door"><t t-set="door" t-value="w['door']"/></t></ol></section>
-        </div></div>
-    </template>
-
-    <!-- A post: its cover, or its first words until that's there. Below it how often it was watched, or liked where nobody outside sees that. -->
-    <template id="creator_tile" name="A creator: one post on the wall">
-        <li t-attf-class="kv-tile#{' is-first' if r['first'] else ''}#{' is-over' if r['over'] else ''}#{' is-young' if r['young'] else ''}" t-attf-style="--x:#{r['x']}"><a target="_blank" rel="noopener noreferrer" t-att-href="r['url'] if r['live'] else None">
-            <span class="kv-pic"><span class="kv-words" dir="auto" t-att-lang="tongue(r['words'])" t-out="r['words'] or r['what'][:1].upper() + r['what'][1:]"/><img t-if="r['pic']" t-att-src="r['pic']['src']" alt="" t-att-width="r['pic']['wide']" t-att-height="r['pic']['high']" decoding="async" t-att-loading="None if eager else 'lazy'" t-att-fetchpriority="'high' if r['first'] else None"/><span t-if="r['first'] and r['live']" t-attf-class="kv-watch#{'' if r['of'] == 'views' else ' is-open'}"><t t-if="r['of'] == 'views'">Watch</t><t t-else="">Open</t></span>
-                <span class="kv-tip" aria-hidden="true"><b t-if="r['words'] and not r['title']" dir="auto" t-att-lang="tongue(r['words'])" t-out="r['words']"/><t t-out="day(r['on'])"/><t t-if="r['views'] and r['likes']">, <t t-out="compact(r['likes'])"/> <t t-out="'like' if r['likes'] == 1 else 'likes'"/></t></span></span>
-            <span t-if="r['title']" class="kv-title" aria-hidden="true" dir="auto" t-att-lang="tongue(r['words'])" t-out="r['words']"/>
-            <span class="kv-num"><b t-if="r['n']"><svg t-if="r['of'] == 'views'" viewBox="0 0 10 12" aria-hidden="true"><path fill="currentColor" d="M0 0l10 6-10 6z"/></svg><svg t-else="" viewBox="0 0 14 12" aria-hidden="true"><path fill="currentColor" d="M7 12C2.5 8.700 0 6.300 0 3.600 0 1.500 1.600 0 3.600 0 5 0 6.300.8 7 2 7.700.8 9 0 10.400 0 12.400 0 14 1.500 14 3.600 14 6.300 11.500 8.700 7 12z"/></svg><t t-out="compact(r['n'])"/><span class="kp-sr"> <t t-out="r['of'] if r['n'] != 1 else r['of'][:-1]"/></span></b><em t-if="r['young'] and r['n'] and not r['times']">so far</em><span t-if="r['times']"><t t-out="r['times']"/> times <br/>the usual<t t-if="r['young']"> <br/>so far</t></span><span class="kp-sr">, <t t-out="day(r['on'])"/></span></span></a></li>
-    </template>
-
-    <!-- The last place on a wall: all the others, on the platform itself. -->
-    <template id="creator_door" name="A creator: the way to the rest of them">
-        <li class="kv-tile kv-door"><a target="_blank" rel="noopener noreferrer" t-att-href="door['url']"><span class="kv-pic"><span class="kv-words" t-out="door['words']"/><t t-call="ittify_kol.creator_out"/></span></a></li>
-    </template>
-
-    <template id="creator_out" name="A creator: the arrow of what opens somewhere else">
-        <svg class="kv-out" viewBox="0 0 20 20" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" d="M3 1.500h15.500V17M18 2L2 18"/></svg>
-    </template>
-
-    <template id="creator_figures" name="A creator: every year, and every platform">
-        <div class="kv-figures"><div t-attf-class="kv-in#{'' if years else ' is-one'}">
-            <section t-if="years" class="kv-years"><h2><t t-if="p['count']['since']">Since <t t-out="day(p['count']['since'], 'MMMM y')"/></t><t t-else="">Year by year</t><small t-if="p['count']['views']"><t t-out="compact(p['count']['views'])"/> views in all</small></h2>
-                <table><tr class="is-bars"><th scope="row"><t t-if="years['of'] == 'usual'">Usual views</t><t t-else="" t-out="p['count']['what']"/></th><td t-foreach="years['rows']" t-as="y"><t t-if="y['bar']"><b t-out="compact(y['bar'])"/><i t-attf-style="--high:#{y['high']}"/></t></td></tr>
-                    <tr class="is-year"><td/><th t-foreach="years['rows']" t-as="y" scope="col" t-out="y['year']"/></tr>
-                    <tr t-if="years['of'] == 'usual'"><th scope="row" t-out="p['count']['what']"/><td t-foreach="years['rows']" t-as="y" t-out="y['n']"/></tr></table></section>
-            <section class="kv-where"><h2>Where <t t-out="p['first']"/> posts</h2>
-                <table role="table" t-attf-class="#{'is-single' if len(places['rows']) == 1 else ''}" t-attf-style="--n:#{len(places['heads'])}"><thead role="rowgroup"><tr role="row"><td/><th t-foreach="places['heads']" t-as="head" scope="col" role="columnheader" t-out="head"/></tr></thead>
-                    <tbody role="rowgroup"><tr t-foreach="places['rows']" t-as="a" role="row"><th scope="row" role="rowheader"><span t-attf-class="kp-plat is-#{a['platform']}" t-out="a['platform_name']"/> <a t-if="a['url']" class="kv-at" t-att-href="a['url']" target="_blank" rel="noopener noreferrer" t-out="a['at'] or 'Open the profile'"/><span t-elif="a['at']" class="kv-at" t-out="a['at']"/>
-                        <small t-if="a['line'] or a['theirs']"><t t-out="a['line']"/> <span t-if="a['theirs']" class="ws-true" title="This account is theirs.">Verified</span></small></th>
-                        <td t-foreach="places['heads']" t-as="head" role="cell" t-att-data-label="head" t-att-class="None if a['cells'][head][0] else 'is-nil'"><t t-out="a['cells'][head][0]"/><small t-if="a['cells'][head][1]" t-out="a['cells'][head][1]"/></td></tr></tbody></table>
-                <p t-if="p['work'] and not team" class="kv-work"><b><t t-out="p['work']['campaigns']"/> <t t-out="'campaign' if p['work']['campaigns'] == 1 else 'campaigns'"/> with InstaKOL</b><t t-if="p['work']['posts']">, <t t-out="p['work']['posts']"/> <t t-out="'post' if p['work']['posts'] == 1 else 'posts'"/></t><t t-if="p['work']['views']">, <t t-out="compact(p['work']['views'])"/> views<t t-if="p['work']['seen'] &lt; p['work']['posts']"> on <t t-out="p['work']['seen']"/> of them</t></t></p></section>
-        </div></div>
+    <template id="creator_more" name="A creator: every account in a few lines, and what else somebody may want to know">
+        <ul class="kv-places"><li t-foreach="places" t-as="a"><a t-if="a['url']" t-att-href="a['url']" target="_blank" rel="noopener noreferrer"><b t-out="a['name']"/> <t t-out="a['at']"/></a><p t-else=""><b t-out="a['name']"/> <t t-out="a['at']"/></p>
+            <span t-foreach="a['lines']" t-as="line" t-out="line"/><span t-if="a['theirs']">Numbers given by the creator</span></li></ul>
+        <ul t-if="facts" class="kv-facts"><li t-foreach="facts" t-as="fact" t-out="fact"/></ul>
+        <p class="kv-means" t-out="means"/>
     </template>
 </odoo>

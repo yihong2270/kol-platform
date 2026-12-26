@@ -10,7 +10,11 @@ document.querySelectorAll("[data-print]").forEach((button) => {
         window.print();
     });
 });
-window.addEventListener("beforeprint", load);
+// What is folded away is on paper too.
+const fold = document.querySelector(".kv-more");
+let shut = false;
+window.addEventListener("beforeprint", () => { load(); shut = Boolean(fold && !fold.open); if (shut) fold.open = true; });
+window.addEventListener("afterprint", () => { if (shut) fold.open = false; });
 
 // A picture on a creator's page that doesn't come: then the words below it are what there is to see. Who it is stands next to their photo.
 const without = (picture) => picture.closest?.(".kv-pic, .kv-face") && picture.remove();
@@ -35,6 +39,13 @@ if (pick) {
         had.forEach(([key, what, on]) => ticks.filter((t) => t.value === key && about(t) === what).forEach((t) => { t.checked = on; }));
         wrote.forEach(([name, value]) => typed.filter((f) => f.name === name).forEach((f) => { f.value = value; }));
     } catch { /* the same */ }
+    // "Tick Aisyah" on her own page: the server has ticked her, and what was kept above knew nothing of it yet. Said once, so taking it back again stays that way.
+    const pressed = new URLSearchParams(location.search).get("tick"), now = pressed && document.getElementById(pressed)?.querySelector("input[form=kr-pick]");
+    if (now) {
+        now.checked = true;
+        keep();
+        history.replaceState(null, "", location.pathname + location.hash);
+    }
     ticks.forEach((t) => t.addEventListener("change", () => { show(); keep(); }));
     pick.addEventListener("input", keep);
     pick.addEventListener("submit", () => { try { sessionStorage.removeItem(place); } catch { /* the same */ } });

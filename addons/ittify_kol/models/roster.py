@@ -64,8 +64,7 @@ class KolContent(models.Model):
             if old:
                 old.write(values)
             here |= old or self.create({"account_id": account.id, "external_id": key, **values})
-        row = posts if ever and len(posts) >= ever else posts[platforms.PINNED:]  # an answer is the latest in a row, below some old ones that are pinned to the top
-        since = min(filter(None, (platforms.parse_time(p.get("posted_at")) for p in row)), default=False)
+        _latest, since = platforms.in_a_row(posts, ever)
         if since:
             account.kept_since = min(account.kept_since, since) if account.kept_since and newest and since <= newest else since  # further back when it goes on where the last answer ended
         codes, last = {platforms._instagram_shortcode(p.url) for p in here} - {None}, max(filter(None, here.mapped("posted_at")), default=False)

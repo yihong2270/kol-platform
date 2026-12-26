@@ -85,6 +85,7 @@ body.kr { background: #fff; padding-bottom: 0; -webkit-print-color-adjust: exact
 // Client shortlist: one block per proposed creator.
 .kr-people { border-top: 2px solid $ink; }
 .kr .kr-person {
+    scroll-margin-top: 16px;
     padding: 22px 0; border-bottom: 1px solid $line; break-inside: avoid;
     > header { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
     h2 { margin: 0; font-size: 26px; a { text-decoration: underline; text-decoration-color: $lime; text-decoration-thickness: 4px; text-underline-offset: 5px; &:hover { text-decoration-color: $ink; } } }  // opens the page about them
