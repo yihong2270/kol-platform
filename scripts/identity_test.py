@@ -43,7 +43,7 @@ class Stand:
         self.here, self.card, self.face, self.asked, self.back = True, {}, {}, [], None
 
     def ready(self):
-        return {"ok": self.here, "why": "" if self.here else "gone"}
+        return {"ok": self.here, "alone": True, "why": "" if self.here else "gone"}
 
     def picture(self, text):
         return base64.b64decode(text)

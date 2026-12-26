@@ -413,6 +413,8 @@ class KolIdentity(models.Model):
     def _try(self):
         """In a job, after every start: whether the engine runs on this server. Settings shows it."""
         said = engine.ready()
+        if said.get("ok") and not said.get("alone"):
+            _logger.warning("InstaKOL identity engine: this server lets it use the network, though nothing in it does")
         state = "ok" if said.get("ok") else str(said.get("what") or said.get("why") or "?")[:200]
         self.env["ir.config_parameter"].sudo().set_param("ittify_kol.identity_engine", state)
         _logger.info("InstaKOL identity engine: %s", state)  # the deploy log is where it's looked for first

@@ -11,6 +11,7 @@ import json
 import os
 import resource
 import select
+import struct
 import sys
 import time
 import types
@@ -18,14 +19,63 @@ import types
 HERE = os.path.dirname(os.path.abspath(__file__))
 MODELS = os.path.join(HERE, "models") + os.sep
 MOST, BIGGEST, IDLE = 2000, 120_000_000, 300  # longest side we keep, most points a picture may have, seconds without a question
+THREADS, MEMORY = 4, 6 * 1024 ** 3  # for one model at most, and what this process may take of the address space
 NEED = {"up": 9, "down": 9, "left": 12, "right": 12}  # degrees
 
+
+def at_most(what, most):
+    """A limit for this process, never above what the host allows. 0 is for good."""
+    try:
+        hard = resource.getrlimit(what)[1]
+        resource.setrlimit(what, (most if hard == resource.RLIM_INFINITY else min(most, hard), hard if most else 0))
+    except (OSError, ValueError):
+        pass
+
+
+def shut_in():
+    """Less than an ordinary process may do: nobody to talk to, no files written, no endless memory. This has to come before the libraries, because a process
+    that already has threads can't be cut off from the network any more, and because of what is said below about memory."""
+    at_most(resource.RLIMIT_CORE, 0)
+    at_most(resource.RLIMIT_FSIZE, 0)
+    # Some libraries start a thread for every core they see, and every thread reserves memory. On a server with 24 cores or more that alone went over the limit
+    # Odoo hands down to whatever it starts, and this process was gone before it said a word. So: our own limit first, one thread here, a few for each model.
+    at_most(resource.RLIMIT_AS, MEMORY)
+    os.environ.update({"OPENBLAS_NUM_THREADS": "1", "OMP_NUM_THREADS": "1"})
+    try:
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.mallopt(-8, 2)  # M_ARENA_MAX: or each thread takes a stretch of memory of its own
+        if libc.unshare(0x10000000 | 0x40000000):  # a network of its own, with nothing in it. Without a namespace for users only root may
+            libc.unshare(0x40000000)
+        no_sockets(libc)
+    except (OSError, AttributeError):
+        pass
+
+
+def no_sockets(libc):
+    """And where the host doesn't allow a network of its own: the kernel says no to every new connection, whoever asks for one in here."""
+    machine, socket = {"x86_64": (0xC000003E, 41), "aarch64": (0xC00000B7, 198)}.get(os.uname().machine, (0, 0))
+    if not machine:
+        return
+    look, same, more, end = 0x20, 0x15, 0x35, 0x06  # load a number, equal to, at least, the answer: "how many steps to skip" if so and if not
+    steps = [(look, 0, 0, 4), (same, 0, 5, machine),  # another kind of program than this one
+             (look, 0, 0, 0), (more, 3, 0, 0x40000000), (same, 2, 0, socket), (same, 1, 0, 425),  # the number of the call: the old way in, a socket, io_uring
+             (end, 0, 0, 0x7FFF0000), (end, 0, 0, 0x00050000 | 13)]  # go on, or "permission denied"
+    rules = ctypes.create_string_buffer(b"".join(struct.pack("HBBI", *step) for step in steps))
+    program = ctypes.create_string_buffer(struct.pack("@HP", len(steps), ctypes.addressof(rules)))
+    long = ctypes.c_ulong
+    if libc.prctl(38, long(1), long(0), long(0), long(0)) == 0:  # no more rights than now, from here on
+        libc.prctl(22, long(2), ctypes.c_void_p(ctypes.addressof(program)), long(0), long(0))
+
+
+# The libraries look at these once, while they are loaded.
+os.environ.update({"ORT_DISABLE_TELEMETRY": "1",  # from 1.29 on ONNX Runtime tells Microsoft what it runs on
+                   "GLOG_minloglevel": "3", "TF_CPP_MIN_LOG_LEVEL": "3", "OPENCV_LOG_LEVEL": "SILENT", "OPENCV_IO_MAX_IMAGE_PIXELS": str(BIGGEST)})
 if __name__ == "__main__":
+    shut_in()
     lib = sys.argv[sys.argv.index("--lib") + 1] if "--lib" in sys.argv else ""
     sys.path[:0] = [HERE] + ([lib] if lib else [])
     for name in ("matplotlib", "matplotlib.pyplot"):  # mediapipe only wants it to draw
         sys.modules.setdefault(name, types.ModuleType(name))
-os.environ.update({"GLOG_minloglevel": "3", "TF_CPP_MIN_LOG_LEVEL": "3", "OPENCV_LOG_LEVEL": "SILENT", "OPENCV_IO_MAX_IMAGE_PIXELS": str(BIGGEST)})
 
 import cv2  # noqa: E402
 import numpy as np  # noqa: E402
@@ -34,6 +84,8 @@ import card  # noqa: E402
 import face  # noqa: E402
 import read  # noqa: E402
 import score  # noqa: E402
+
+cv2.setNumThreads(THREADS)
 
 
 class Bad(Exception):
@@ -78,7 +130,8 @@ class Engine:
         import onnxruntime
         how = onnxruntime.SessionOptions()
         how.log_severity_level, how.enable_cpu_mem_arena = 3, False
-        how.intra_op_num_threads = min(4, os.cpu_count() or 1)
+        how.intra_op_num_threads = min(THREADS, os.cpu_count() or 1)
+        how.inter_op_num_threads = 1
         return onnxruntime.InferenceSession(MODELS + name, how, providers=["CPUExecutionProvider"])
 
     # ------------------------------------------------------------ the card
@@ -222,22 +275,19 @@ def _plain(value):
     return value.isoformat() if hasattr(value, "isoformat") else value
 
 
-def shut_in():
-    """Less than an ordinary process may do: no network where the host allows it, no files written, no endless memory."""
+def alone():
+    """Whether there really is no way out of here. Nothing is sent: this only asks for a way."""
+    import socket
     try:
-        ctypes.CDLL(None, use_errno=True).unshare(0x10000000 | 0x40000000)  # a network of its own, with nothing in it
-    except (OSError, AttributeError):
-        pass
-    for what, most in ((resource.RLIMIT_CORE, 0), (resource.RLIMIT_FSIZE, 0), (resource.RLIMIT_AS, 6 * 1024 ** 3)):
-        try:
-            resource.setrlimit(what, (most, resource.getrlimit(what)[1] if most else 0))
-        except (OSError, ValueError):
-            pass
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as way:
+            way.connect(("192.0.2.1", 9))
+    except OSError:
+        return True
+    return False
 
 
 def main():
     out, sys.stdout = os.fdopen(os.dup(1), "w", buffering=1), sys.stderr  # nothing a library prints gets between the answers
-    shut_in()
     engine, began = None, time.time()
     while select.select([sys.stdin], [], [], IDLE)[0]:
         line = sys.stdin.readline()
@@ -249,7 +299,7 @@ def main():
             what = asked.pop("do")
             if what == "hello":
                 engine.faces.points(np.zeros((240, 240, 3), np.uint8))  # its library only shows up here when it's missing
-                answer = {"ok": True, "ready": round(time.time() - began, 1), "cv2": cv2.__version__, "passing": score.PASS}
+                answer = {"ok": True, "ready": round(time.time() - began, 1), "cv2": cv2.__version__, "passing": score.PASS, "alone": alone()}
             elif what in ("front", "back", "live", "judge"):
                 answer = {"ok": True, **getattr(engine, what)(**asked)}
             else:

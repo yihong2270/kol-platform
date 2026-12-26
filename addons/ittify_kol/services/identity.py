@@ -16,6 +16,7 @@ _logger = logging.getLogger(__name__)
 
 HERE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "identity", "engine.py")
 PATIENCE = 90  # seconds for one question, the first start included
+AROUND = {"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LANG": "C.UTF-8"}  # all it gets to know: where programs are. No key, no password and no address of ours
 _lock, _box = threading.Lock(), {}
 
 
@@ -30,9 +31,7 @@ def _command():
 
 
 def _start():
-    """A new process. It gets no key, no password and no address of ours: only where programs are."""
-    return subprocess.Popen(_command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env={"PATH": "/usr/bin:/bin", "HOME": "/tmp", "LANG": "C.UTF-8"},
-                            cwd="/", start_new_session=True, bufsize=0)
+    return subprocess.Popen(_command(), stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=AROUND, cwd="/", start_new_session=True, bufsize=0)
 
 
 def stop():
@@ -101,4 +100,16 @@ def ready():
     try:
         return ask("hello")
     except NotHere as exc:
+        _logger.warning("Identity engine doesn't start: %s", _last_words())
         return {"ok": False, "why": str(exc)}
+
+
+def _last_words():
+    """Where it stops when it can't start. What it prints is only listened to here, where no picture is in the question."""
+    command = _command()
+    try:
+        done = subprocess.run([command[0], "-X", "faulthandler", *command[1:]], input=b'{"do": "hello"}\n', capture_output=True, env=AROUND, cwd="/", timeout=PATIENCE, check=False)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return type(exc).__name__
+    said = [line.strip() for line in done.stderr.decode(errors="replace").splitlines() if line.strip()]
+    return f"code {done.returncode} on {os.cpu_count()} cores. {' | '.join(said[:14])[:1500]}"

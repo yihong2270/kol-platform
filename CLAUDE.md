@@ -227,6 +227,9 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - The camera is off on every page but `/my/kol/identity` (`Permissions-Policy` in `models/guard.py`), and only that page may run WebAssembly. A browser gives a camera to `https` and `localhost` only.
 - What the browser finds in the camera's picture only picks good moments. Whatever counts is looked at again by the server.
 - A look is photographed on the way past, and that very picture is measured (`follow()` in `identity.js`): a quick head on a slow phone is gone a moment later. No face at all means "too far, come back", not "further".
+- What stands before the imports in `identity/engine.py` (`shut_in()`, `os.environ`) has to stay there. Libraries look at it once, a process with threads can't be cut off from the network any more, and OpenBLAS starts a thread for every core: the website's server has so many that the engine died there at once (code -11) and never here. ONNX Runtime from 1.29 on reports to Microsoft unless `ORT_DISABLE_TELEMETRY` is set.
+- The deploy log says `InstaKOL identity engine: ok` a minute after a start. If it doesn't, the line above it says where it stopped (`_last_words()`).
+- The engine may not write files, its own output included: try it through a pipe (`| cat`), never with `> file`.
 - Without `/opt/identity` (a computer without the engine) every check goes to a manager and Settings says why. To try the real thing locally set `IDENTITY_PYTHON` and `IDENTITY_LIB`.
 
 ## Test before pushing
@@ -238,6 +241,7 @@ python3 scripts/plan_test.py                             # no Odoo needed
 python3 scripts/reader_test.py                           # the same: what TikTok, Instagram, XiaoHongShu and Claude send
 python3 scripts/brief_test.py                            # the same: old briefs in three languages, sorted without Claude
 python3 scripts/guide_test.py                            # the same: the help and the handbooks say what the product has
+python3 scripts/engine_test.py                           # the same: the identity engine on a server with many cores, and that it can't reach the network. After any change to its packages
 odoo -d test -u ittify_kol --stop-after-init
 odoo shell -d test --no-http < scripts/pick_test.py
 odoo shell -d test --no-http < scripts/money_test.py     # with no server running on that database
