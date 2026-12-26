@@ -427,6 +427,7 @@ body textarea { field-sizing: content; max-height: 70vh; }
 
 // Proving an account.
 .kp-proof details { border-top: 1px solid $line; padding: 12px 0; summary { cursor: pointer; font-weight: 600; } ol { list-style: decimal; padding-left: 20px; margin: 10px 0 14px; li { padding: 3px 0; } } } .kp-proof > .kp-proof-go { margin-top: 4px; margin-bottom: 14px; }
+.kp-proof .kp-hint + details { margin-top: 16px; }
 .kp-proof-go { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; .kp-btn { width: auto; } }
 // Right after a yes: who the job is for, and until when it can be handed back freely.
 .kp-open { margin-top: 16px; padding: 18px 20px; border-radius: 14px; background: $lime; h2 { font-size: 23px; } p { margin-top: 7px; font-size: 15.5px; } .kp-hint { font-size: 14.5px; color: $ink; } }

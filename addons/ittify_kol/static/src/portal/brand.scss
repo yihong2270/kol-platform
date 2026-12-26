@@ -176,6 +176,8 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 // Creators signing up.
 .kj-lang { display: flex; gap: 4px; margin: -14px 0 18px -9px; a { padding: 5px 9px; border-radius: 7px; text-decoration: none; font-weight: 600; font-size: 14px; color: $muted !important; } a[aria-current] { background: $paper; color: $ink !important; } }
 .kj-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; @media (max-width: 560px) { grid-template-columns: 1fr 1fr; > :last-child { grid-column: 1 / -1; } } }
+.kj-three.is-two { grid-template-columns: 1fr 1fr; > :last-child { grid-column: auto; } }
+.kj-own { margin-top: 18px; }
 .kj-more { summary { cursor: pointer; font-weight: 600; } > .kp-field { margin-top: 18px; } > .kj-three { margin-top: 14px; } }
 .kj-trap { position: absolute; left: -9999px; }
 .is-join .kp-form > .kb-h { margin-top: 18px; font-size: 21px; }

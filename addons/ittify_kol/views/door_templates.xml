@@ -17,6 +17,7 @@
         <script t-if="turnstile" src="https://challenges.cloudflare.com/turnstile/v0/api.js" async="async" defer="defer"/>
         <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/brand.js?v=#{static_v}"/>
         <script defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/app.js?v=#{static_v}"/>
+        <script t-if="own_script" defer="defer" blocking="render" t-attf-src="/ittify_kol/static/src/portal/#{own_script}.js?v=#{static_v}"/>
     </head>
     <body t-attf-class="kp ka is-#{kind or 'none'}">
         <header t-attf-class="ka-side #{'has-picture' if picture else ''}">

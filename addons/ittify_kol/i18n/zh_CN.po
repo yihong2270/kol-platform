@@ -155,6 +155,12 @@ msgstr "%s 可以要求修改一次。"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "%s can't be reached right now. Try again in a minute."
+msgstr "现在连不上 %s，请过一分钟再试。"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "%s is required."
 msgstr "请填写%s。"
@@ -206,6 +212,12 @@ msgstr "%s 会自己付款给你，请在这里问他们。"
 #: code:addons/ittify_kol/models/stages.py:0
 msgid "%s posts"
 msgstr "%s 篇帖子"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "%s said no. Try again in a minute."
+msgstr "%s 拒绝了这次请求，请过一分钟再试。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -972,6 +984,11 @@ msgid "<span>on the way</span>"
 msgstr "<span>待付款</span>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "<span>reading your numbers</span>"
+msgstr "<span>正在读取你的数据</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_choose
 msgid "<strong>I'm a brand</strong>"
 msgstr "<strong>我是品牌</strong>"
@@ -986,18 +1003,6 @@ msgstr "<strong>我是创作者</strong>"
 #: code:addons/ittify_kol/models/verify.py:0
 msgid "@%s is already connected to another login. Write to us if that isn't you."
 msgstr "@%s 已连接到另一个登录账号。如果不是你，请联系我们。"
-
-#. module: ittify_kol
-#. odoo-python
-#: code:addons/ittify_kol/controllers/join.py:0
-msgid "@%s is already with us. Sign in, or ask us for your invite link."
-msgstr "@%s 已在我们这里登记。请登录，或向我们索取邀请链接。"
-
-#. module: ittify_kol
-#. odoo-python
-#: code:addons/ittify_kol/controllers/connect.py:0
-msgid "@%s is connected and verified."
-msgstr "@%s 已连接并通过验证。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -1859,6 +1864,18 @@ msgid "Confirm your email to finish signing up. We sent a link to"
 msgstr "请确认电邮以完成注册。我们已发送链接到"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/connect.py:0
+msgid "Connected and verified: %s."
+msgstr "已连接并验证：%s。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/connect.py:0
+msgid "Connected and verified: %s. Now add your price."
+msgstr "已连接并验证：%s。现在请填上你的报价。"
+
+#. module: ittify_kol
 #: model:ir.model,name:ittify_kol.model_kol_mcp_client model:ir.model.fields.selection,name:ittify_kol.selection__kol_security_event__kind__app
 msgid "Connected app"
 msgstr "已连接的应用"
@@ -2195,8 +2212,14 @@ msgstr "目前无法接收文件。请改为贴上链接。"
 #. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/join.py:0
-msgid "Fill in followers, usual views and your price for @%s."
-msgstr "请填写 @%s 的粉丝数、平均观看数和报价。"
+msgid "Fill in followers, usual views and your price for %s."
+msgstr "请填写 %s 的粉丝数、平时的观看次数和报价。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/join.py:0
+msgid "Fill in your price for %s."
+msgstr "请填写 %s 的报价。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
@@ -2235,6 +2258,11 @@ msgstr "健身"
 #: code:addons/ittify_kol/controllers/tracking.py:0 code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model:ir.model.fields,field_description:ittify_kol.field_kol_account__message_follower_ids model:ir.model.fields,field_description:ittify_kol.field_kol_booking__message_follower_ids model:ir.model.fields,field_description:ittify_kol.field_kol_campaign__message_follower_ids model:ir.model.fields,field_description:ittify_kol.field_kol_metric_snapshot__followers model:ir.model.fields,field_description:ittify_kol.field_kol_submission__message_follower_ids model_terms:ir.ui.view,arch_db:ittify_kol.account_story model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_creators model_terms:ir.ui.view,arch_db:ittify_kol.app_list model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_choose model_terms:ir.ui.view,arch_db:ittify_kol.brand_list model_terms:ir.ui.view,arch_db:ittify_kol.brand_people model_terms:ir.ui.view,arch_db:ittify_kol.join_account model_terms:ir.ui.view,arch_db:ittify_kol.portal_numbers model_terms:ir.ui.view,arch_db:ittify_kol.view_kol_campaign_form
 msgid "Followers"
 msgstr "粉丝数"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.join_account
+msgid "Followers and views<small>We read them from your profile</small>"
+msgstr "粉丝和观看次数<small>我们会从你的主页读取</small>"
 
 #. module: ittify_kol
 #: model:kol.niche,name:ittify_kol.niche_food
@@ -2666,6 +2694,17 @@ msgstr "InstaKOL，运营方："
 #: model_terms:ir.ui.view,arch_db:ittify_kol.talk_thread
 msgid "InstaKOL, from the record. Only you see this"
 msgstr "InstaKOL 根据记录回答，只有你看得到"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "Instagram didn't share your username. It needs a Creator or Business account."
+msgstr "Instagram 没有提供你的用户名。必须是创作者或商业账号。"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
+msgid "Instagram needs a Creator or Business account in a Meta business portfolio. Both are free, and you send no more screenshots."
+msgstr "Instagram 要求使用创作者或商业账号，并加入 Meta 业务组合。两者都免费，之后也不用再发截图。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.invited
@@ -3312,6 +3351,12 @@ msgstr "再次输入新密码"
 #: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__client_said__no model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__move_ok__no model_terms:ir.ui.view,arch_db:ittify_kol.app_connect model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.creator_pick model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "No"
 msgstr "不接"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "No Instagram account was shared. Choose yours when Instagram asks. It has to be a Creator or Business account."
+msgstr "没有共享任何 Instagram 账号。Instagram 询问时请选择你的账号，而且必须是创作者或商业账号。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
@@ -5215,6 +5260,12 @@ msgstr "谢谢。所有人答复后我们会通知你。"
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "That Google account has no YouTube channel."
+msgstr "那个 Google 账号没有 YouTube 频道。"
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/doors.py:0
 msgid "That code didn't match. Wait for the next one and try again."
 msgstr "代码不正确。请等下一个代码再试。"
@@ -5792,6 +5843,12 @@ msgid "They're already on this campaign."
 msgstr "对方已在此活动中。"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/join.py:0
+msgid "This account is already with us: %s. Sign in, or ask us for your invite link."
+msgstr "这个账号已经在我们这里了：%s。请登录，或向我们索取你的邀请链接。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
 msgid "This app doesn't give us the camera. Open this page in Chrome or Safari, or send photos instead."
 msgstr "这个应用不允许我们使用相机。请用 Chrome 或 Safari 打开此页面，或者改为上传照片。"
@@ -5930,6 +5987,12 @@ msgstr "我们只提醒这一次。"
 #: code:addons/ittify_kol/controllers/brand.py:0 code:addons/ittify_kol/controllers/connect.py:0 code:addons/ittify_kol/controllers/doors.py:0 code:addons/ittify_kol/controllers/join.py:0 code:addons/ittify_kol/controllers/reset.py:0
 msgid "Tick the box to show you're a person, then try again."
 msgstr "请勾选方框证明你是真人，然后重试。"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "TikTok didn't share your username. Tick every box when it asks."
+msgstr "TikTok 没有提供你的用户名。它询问时请勾选所有选项。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
@@ -6180,6 +6243,11 @@ msgid "Use PNG or JPEG screenshots, or an MP4 recording, under 15 MB each."
 msgstr "请使用 PNG 或 JPEG 截图，或 MP4 录屏，每个文件不超过 15 MB。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
+msgid "Use a code in your bio:"
+msgstr "在简介里放一个代码："
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/guard.py:0
 msgid "Use a password of at least 10 characters."
@@ -6344,6 +6412,11 @@ msgid "We couldn't find your post for"
 msgstr "我们找不到你的帖子："
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "We couldn't read this profile. Is the link right? Add it again with your numbers."
+msgstr "我们读不到这个主页。链接对吗？请重新添加，并填上你的数据。"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/identity.py:0
 msgid "We couldn't see your face."
@@ -6491,8 +6564,8 @@ msgstr "付款日："
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
-msgid "We read your numbers and never post anything. With Instagram connected you don't need to send screenshots. Paste a Story's link while it's still up."
-msgstr "我们只读取你的数据，绝不发帖。连接 Instagram 后就不用再发截图。Story 的链接请在它还没消失时贴上。"
+msgid "We read your followers and views, keep them up to date, and never post anything."
+msgstr "我们会读取你的粉丝和观看次数，并保持更新，绝不会发布任何内容。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -8132,7 +8205,7 @@ msgstr "是这部分的酬劳"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/app.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_job model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
+#: code:addons/ittify_kol/controllers/app.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "on"
 msgstr "，日期："
 

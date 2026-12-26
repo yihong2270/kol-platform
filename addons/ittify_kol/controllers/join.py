@@ -11,7 +11,7 @@ from odoo import _, fields, http
 from odoo.http import request
 
 from ..models.guard import address
-from ..services import config, dates, links, notes, turnstile
+from ..services import config, dates, links, notes, platforms, turnstile
 from ..services.roster_csv import number
 from . import steps
 from .brand import EMAIL, ints
@@ -22,7 +22,8 @@ PRICES = 100.0, 10_000.0  # where the slider on the front page starts and ends
 
 
 def read_accounts(post):
-    """The account rows of a form: ([(found, followers, views, price)], [what is wrong])."""
+    """The account rows of a form: ([(found, followers, views, price)], [what is wrong]). Followers and views left empty are 0 when we can read them ourselves.
+    `own_1` in the form says that the first account's have to be filled in after all."""
     accounts, errors, seen = [], [], set()
     Account = request.env["kol.account"].sudo().with_context(active_test=False)
     typed = [(i, (post.get(f"link_{i}") or "").strip()) for i in range(1, ROWS + 1)]
@@ -40,11 +41,14 @@ def read_accounts(post):
         seen.add(key)
         held = Account.search([("platform", "=", found[0]), ("handle", "=ilike", found[1])], limit=1)
         if held and not held.partner_id._kol_claimable():
-            errors.append(_("@%s is already with us. Sign in, or ask us for your invite link.", found[1]))
+            errors.append(_("This account is already with us: %s. Sign in, or ask us for your invite link.", links.called(found[0], found[1])))
             continue
         followers, views, price = (number(post.get(f"{name}_{i}")) for name in ("followers", "views", "price"))
-        if not (0 < followers <= 500_000_000 and 0 < views <= 500_000_000 and 0 < price <= 1_000_000):
-            errors.append(_("Fill in followers, usual views and your price for @%s.", found[1]))
+        ours = platforms.can_read(request.env, found[0])
+        known = all(0 < typed <= 500_000_000 or ours and not (post.get(f"{name}_{i}") or "").strip() for name, typed in (("followers", followers), ("views", views)))
+        if not (known and 0 < price <= 1_000_000):
+            post[f"own_{i}"], who = not known, links.called(found[0], found[1])
+            errors.append(_("Fill in your price for %s.", who) if known else _("Fill in followers, usual views and your price for %s.", who))
             continue
         accounts.append((found, followers, views, price))
     return accounts, errors
@@ -167,7 +171,7 @@ class CreatorJoin(http.Controller):
                     "name": name, "login": email, "password": post["password"], "partner_id": partner.id, "lang": lang, "kol_email_unsure": True,
                     "groups_id": [(6, 0, [env.ref("base.group_portal").id])],
                 })._kol_ask_email()
-                notes.post(partner, "Signed up at /join. The numbers and prices are the creator's own: check them before saying yes.")
+                notes.post(partner, f"Signed up at /join. The {'numbers and prices' if any(f or v for _a, f, v, _p in accounts) else 'prices'} are the creator's own: check them before saying yes.")
                 env.cr.commit()
                 request.session.authenticate(request.db, {"login": email, "password": post["password"], "type": "password"})
                 env["kol.security.event"].sudo()._note("sign_up", "creator", email)
@@ -177,6 +181,7 @@ class CreatorJoin(http.Controller):
         return request.render("ittify_kol.join_page", {
             "errors": errors, "st_at": steps.first(errors), "form": post, "rows": range(1, ROWS + 1), "page_class": "is-join",
             "niches": env["kol.niche"].sudo().search([]), "niche_ids": ints(chosen.getlist("niche")) or known.get("niches", []),
+            "reads": platforms.by_itself(env), "own_script": "numbers",
             "talk": env["kol.language"].sudo().search([]), "talk_ids": ints(chosen.getlist("language")) or known.get("talk", []), "known": bool(known),
             "languages": active.items(), "current_lang": lang, "symbol": env.company.currency_id.symbol, "turnstile": turnstile.site_key(env),
         })
@@ -194,13 +199,13 @@ class CreatorJoin(http.Controller):
                 return request.redirect(back % ("error", quote(errors[0] if errors else _("Add at least one account."))))
             for found, followers, views, price in accounts:
                 partner._kol_add_account(found, followers, views, price)
-                notes.post(partner, f"Added @{found[1]} in the portal. The numbers are the creator's own: check them.")
+                notes.post(partner, f"Added @{found[1]} in the portal." + (" The numbers are the creator's own: check them." if followers or views else ""))
             if partner.kol_application != "new":
                 partner.kol_application = "new"
             return request.redirect(back % ("message", quote(_("Account added. We'll check it."))))
         changed = 0
         for more in KolPortal._more_prices(partner):
-            price, name = number(post.get(more["key"])), {"story": "Story", "photo": "Photo post", "short": "Short", "live": "LIVE, one hour", "clip": "Video for the brand"}[more["key"]]
+            price, name = number(post.get(more["key"])), {"story": "Story", "photo": "Photo post", "short": "Short", "live": "LIVE, one hour", "clip": "Video for the brand"}.get(more["key"]) or more["name"]
             if 0 < price <= 1_000_000:
                 request.env["kol.rate"].sudo().create({"partner_id": partner.id, "platform": more["on"], "content_format": name, "price": price})
                 notes.post(partner, f"Price for a {name} added in the portal: {price:,.0f}.")

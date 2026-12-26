@@ -4,7 +4,7 @@
 
 `--url` is the server of the brands' world, `--rest` the one for creators and the team.
 
-The server needs TEAM_TWO_STEP=0 and any value for the Stripe, TikTok, Instagram and Google keys, so the pages look the way they do once those are in.
+The server needs TEAM_TWO_STEP=0 and any value for the Stripe, TikHub, TikTok, Meta and Google keys, so the pages look the way they do once those are in.
 Masters go to design/handbook/out/shots (not in git). The small ones the pages use go to static/img/help (brands, creators in three languages) and to
 handbook/team (the team's: only somebody who is signed in for the team can open them). A dot is drawn on the page itself, next to what the step is about.
 """

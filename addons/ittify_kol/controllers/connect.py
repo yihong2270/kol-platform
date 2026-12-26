@@ -43,12 +43,20 @@ class CreatorProof(KolPortal):
         if not code or waiting.get("platform") != platform or not hmac.compare_digest(waiting.get("state") or "-", state or ""):
             return self._to(error=_("%s wasn't connected. Try again when you're ready.", PLATFORM_NAMES[platform]))
         try:
-            me = connect.finish(request.env, platform, code[:2000], self._connect_back(platform))
-            with request.env.cr.savepoint():
-                account = request.env["kol.account"].sudo()._linked(partner.sudo(), platform, me)
-        except (connect.ConnectError, UserError) as exc:
+            shared, linked, wrong = connect.finish(request.env, platform, code[:2000], self._connect_back(platform)), [], ""
+        except connect.ConnectError as exc:
             return self._to(error=str(exc.args[0]))
-        return self._to(message=_("@%s is connected and verified.", account.handle.lstrip("@")))
+        for me in shared:
+            try:
+                with request.env.cr.savepoint():
+                    linked.append(request.env["kol.account"].sudo()._linked(partner.sudo(), platform, me))
+            except UserError as exc:
+                wrong = str(exc.args[0])
+        if not linked:
+            return self._to(error=wrong)
+        names = ", ".join(account._shown("@") for account in linked)
+        unpriced = any(more["key"] == f"usual_{platform}" for more in self._more_prices(partner.sudo()))
+        return self._to(message=_("Connected and verified: %s. Now add your price.", names) if unpriced else _("Connected and verified: %s.", names))
 
     @http.route("/my/kol/verify", type="http", auth="user", methods=["POST"])
     def verify(self, action="", **kw):

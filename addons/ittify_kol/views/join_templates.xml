@@ -3,11 +3,13 @@
 <odoo>
     <template id="join_account" name="Join: one account">
         <div class="kp-field"><label t-attf-for="j-link-#{i}">Link to your profile</label><input t-attf-id="j-link-#{i}" t-attf-name="link_#{i}" type="text" inputmode="url" autocapitalize="none" placeholder="tiktok.com/@yourname" t-att-required="'required' if i == 1 and must else None" t-att-value="form.get('link_%s' % i)"/></div>
-        <div class="kj-three">
-            <div class="kp-field"><label t-attf-for="j-fol-#{i}">Followers</label><input t-attf-id="j-fol-#{i}" t-attf-name="followers_#{i}" type="text" inputmode="text" placeholder="12k" t-att-value="form.get('followers_%s' % i)"/></div>
-            <div class="kp-field"><label t-attf-for="j-view-#{i}">Usual views</label><input t-attf-id="j-view-#{i}" t-attf-name="views_#{i}" type="text" inputmode="text" placeholder="5k" t-att-value="form.get('views_%s' % i)"/></div>
-            <div class="kp-field"><label t-attf-for="j-price-#{i}">Price per post (<t t-out="symbol"/>)</label><input t-attf-id="j-price-#{i}" t-attf-name="price_#{i}" type="text" inputmode="numeric" placeholder="800" t-att-value="form.get('price_%s' % i)"/></div>
-        </div>
+        <t t-set="theirs"><div class="kp-field"><label t-attf-for="j-fol-#{i}">Followers</label><input t-attf-id="j-fol-#{i}" t-attf-name="followers_#{i}" type="text" inputmode="text" placeholder="12k" t-att-value="form.get('followers_%s' % i)"/></div>
+            <div class="kp-field"><label t-attf-for="j-view-#{i}">Usual views</label><input t-attf-id="j-view-#{i}" t-attf-name="views_#{i}" type="text" inputmode="text" placeholder="5k" t-att-value="form.get('views_%s' % i)"/></div></t>
+        <t t-set="charge"><div class="kp-field"><label t-attf-for="j-price-#{i}">Price per post (<t t-out="symbol"/>)</label><input t-attf-id="j-price-#{i}" t-attf-name="price_#{i}" type="text" inputmode="numeric" placeholder="800" t-att-value="form.get('price_%s' % i)"/></div></t>
+        <div t-if="not reads" class="kj-three"><t t-out="theirs"/><t t-out="charge"/></div>
+        <t t-else=""><t t-out="charge"/>
+            <details class="kb-fold kj-own" t-att-data-own="'j-link-%s' % i" t-att-data-hosts="reads" t-att-open="'open' if form.get('own_%s' % i) or not known and (form.get('followers_%s' % i) or form.get('views_%s' % i)) else None"><summary>Followers and views<small>We read them from your profile</small></summary>
+                <div class="kj-three is-two"><t t-out="theirs"/></div></details></t>
     </template>
 
     <!-- What it is, without a word of explanation: an offer with a price, a yes and a no, and money that came in. -->

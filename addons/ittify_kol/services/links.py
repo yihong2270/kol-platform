@@ -114,6 +114,12 @@ def page_of(platform, handle):
     return base[platform] % handle
 
 
+def called(platform, handle, at="@"):
+    """What people call an account. The address of a XiaoHongShu profile only holds a long number: then it's the platform's name."""
+    name = (handle or "").lstrip("@")
+    return "XiaoHongShu" if platform == "xhs" and re.fullmatch(r"[0-9a-fA-F]{20,}", name) else at + name
+
+
 def profile(link):
     """(platform, handle, the platform's own id or False, tidy link) of a person's page, or None when the link is something else."""
     found = _split(link)
