@@ -4,7 +4,8 @@
 
 `--url` is the server of the brands' world, `--rest` the one for creators and the team.
 
-The server needs TEAM_TWO_STEP=0 and any value for the Stripe, TikHub, TikTok, Meta and Google keys, so the pages look the way they do once those are in.
+The server needs TEAM_TWO_STEP=0 and any value for the Stripe, TikHub, TikTok, Meta (INSTAGRAM_CONFIG_ID too) and Google keys, so the pages look the way they do once those are in:
+without them Find new says that it isn't connected. With ODOO_QUEUE_JOB_CHANNELS=root:0 nothing calls out. Look at the pictures that changed, and take back those that had no reason to.
 Masters go to design/handbook/out/shots (not in git). The small ones the pages use go to static/img/help (brands, creators in three languages) and to
 handbook/team (the team's: only somebody who is signed in for the team can open them). A dot is drawn on the page itself, next to what the step is about.
 """
@@ -167,7 +168,7 @@ team("t-case", "/app/cases/{case}", ".ia-head", ".kq-desk", cut=700, hide=[".kq-
 team("t-creators", "/app/creators", "main h1", "main > :last-child", cut=560)
 team("t-applied", "/app/creators?flag=applied", "main h1", "main > :last-child", cut=560)
 team("t-add", "/app/creators/add", "main h1", "main > :last-child")
-team("t-creator", "/app/k/{aisyah}", "main h1", ".kv-latest .kv-grid", w=1240, dots=[(1, ".kv-face", "tl"), (2, ".kv-stats > :nth-child(1)", "tl"), (3, ".kv-stats > :nth-child(2)", "tl"), (4, ".kv-tile", "tl")])
+team("t-creator", "/app/k/{aisyah}", "main h1", ".kv-latest .kv-grid", w=1240, dots=[(1, ".kv-face", "tl"), (2, ".kv-stats > :nth-child(1)", "l"), (3, ".kv-stats > :nth-child(2)", "l"), (4, ".kv-tile", "tl")])
 team("t-page", "{page}", view=(960, 1000), who="none")
 team("t-identities", "/app/identity", "main h1", "main > :last-child", cut=560)
 team("t-identity", "/app/identity/{looking}", ".ia-head", ".ki-desk", cut=880, dots=[(1, ".ki-two", "tl"), (2, ".ki-parts", "tl"), (3, "button[value=pass]", "tl")])

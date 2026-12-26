@@ -17,7 +17,7 @@ class KolAccount(models.Model):
     _name = "kol.account"
     _description = "KOL social account"
     _inherit = ["mail.thread"]
-    _order = "followers desc"
+    _order = "followers desc, id"
     _rec_name = "display_label"
 
     partner_id = fields.Many2one("res.partner", string="KOL", required=True, ondelete="cascade",

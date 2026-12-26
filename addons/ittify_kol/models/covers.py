@@ -37,6 +37,7 @@ class KolCover(models.Model):
     picture = fields.Binary(attachment=True)
     wide = fields.Integer(help="In pixels. 0: it didn't come.")
     high = fields.Integer()
+    large = fields.Boolean(help="Asked for at the size of one that hangs as large as four.")
     came_from = fields.Char(help="The name of its file, for the photo on a profile: another name is another photo.")
     key = fields.Char(required=True, index=True, copy=False, default=lambda self: secrets.token_urlsafe(18), help="What stands for it in an address. A new picture has a new one, so nobody's browser shows the old.")
     tried_on = fields.Datetime(required=True, default=fields.Datetime.now)
@@ -81,27 +82,34 @@ class KolAccountCovers(models.Model):
         return mine - mine._brought()
 
     def _needs(self, best=None):
-        """What stands for the posts a page can show: the best ever (`best`, when they were only just counted), the best of those we keep, and the latest."""
+        """{what stands for a post a page can show: whether it hangs large there}. The best ever (`best`, when they were only just counted), the best of those we keep, and the latest.
+        Large are the very best one and, among the long videos of a channel, the best of the latest."""
         self.ensure_one()
         posts = self.env["kol.content"].sudo().search([("account_id", "=", self.id), ("missed", "=", False)])
-        top = posts.sorted(lambda p: (p.views if makes.in_public(self.platform, p.kind or "") else 0, p.likes), reverse=True)[:BEST]
-        links = [*(b["url"] for b in (self.reels_best if best is None else best) or []), *top.mapped("url"), *posts[:LATEST].mapped("url")]
-        return list(dict.fromkeys(same(link) for link in links if link))
+        ranked = posts.sorted(lambda p: (p.views if makes.in_public(self.platform, p.kind or "") else 0, p.likes), reverse=True)
+        ever, top, latest = [b["url"] for b in (self.reels_best if best is None else best) or []], ranked[:BEST].mapped("url"), posts[:LATEST]
+        long = ranked.filtered(lambda p: p.kind == "video" and p in latest)[:1].mapped("url") if self.platform == "youtube" else []
+        large = {same(link) for link in [*ever[:1], *top[:1], *long] if link}
+        return {same(link): same(link) in large for link in [*ever, *top, *latest.mapped("url")] if link}
 
     def _ask_covers(self, posts, portrait=(), best=None):
-        """Right after a read or a count, while the addresses in its answer work: get what is missing, in the background. `posts` and `portrait` as services/platforms.py gives them."""
+        """Right after a read or a count, while the addresses in its answer work: get what is missing, in the background. `posts` and `portrait` as services/platforms.py gives them.
+        None while the disk is almost full: that room is for drafts and backups, and a post without a picture has its words."""
         self.ensure_one()
         have, now = {c.post: c for c in self.sudo().cover_ids}, fields.Datetime.now()
-        links = {same(p.get("url")): p["cover"] for p in posts if p.get("cover")}
-        wanted = {post: links[post] for post in self._needs(best) if post in links and not (post in have and (have[post].wide or have[post].tried_on > now - AGAIN))}
+        links, needs = {same(p.get("url")): p["cover"] for p in posts if p.get("cover")}, self._needs(best)
+
+        def done(cover, large):
+            return cover and (cover.large or not large if cover.wide else cover.tried_on > now - AGAIN)
+        wanted = {post: links[post] for post, large in needs.items() if post in links and not done(have.get(post), large)}
         face = have.get(FACE)
         if best is None and (not face or (portrait and file_name(portrait[0]) != face.came_from) or face.tried_on < now - FACE_AGAIN):
             wanted[FACE] = list(portrait)
-        if wanted:
-            self.with_delay(priority=11, channel="root.count", identity_key=f"kol-covers-{self.id}-{'latest' if best is None else 'best'}", description=f"Pictures of {self.display_name}")._get_covers(wanted)
+        if wanted and not self.env["kol.setup"].sudo()._storage()["low"]:
+            self.with_delay(priority=11, channel="root.count", identity_key=f"kol-covers-{self.id}-{'latest' if best is None else 'best'}", description=f"Pictures of {self.display_name}")._get_covers(wanted, [post for post in wanted if needs.get(post)])
 
-    def _get_covers(self, wanted):
-        """Get them, one after the other: {what stands for a post: [where its picture may be]}. When the account changed meanwhile, this runs again from here: somebody who left in that minute has none."""
+    def _get_covers(self, wanted, large=()):
+        """Get them, one after the other: {what stands for a post: [where its picture may be]}, and which of them hang large. When the account changed meanwhile, this runs again from here: somebody who left in that minute has none."""
         self.ensure_one()
         self = self.sudo()
         if not self.exists() or not self._pictured():
@@ -111,12 +119,12 @@ class KolAccountCovers(models.Model):
             if time.monotonic() - start > LONG or tried >= STOP and not any(found.values()):
                 break
             links = links or platforms.portrait(self.env, self)
-            found[post] = pictures.fetch(links)
+            found[post] = pictures.fetch(links, pictures.LARGE if post in large else pictures.WIDE)
             wanted[post], tried = links, tried + bool(links)
         self.env.cr.execute("SELECT 1 FROM kol_account WHERE id = %s FOR SHARE", [self.id])
         have = {c.post: c for c in self.cover_ids}
         for post, picture in found.items():
-            values = {"tried_on": fields.Datetime.now()}
+            values = {"tried_on": fields.Datetime.now(), "large": post in large}
             if picture:
                 values.update(picture=base64.b64encode(picture[0]), wide=picture[1], high=picture[2], key=secrets.token_urlsafe(18), came_from=file_name(wanted[post][0]) if post == FACE else False)
             if post in have:
@@ -125,7 +133,7 @@ class KolAccountCovers(models.Model):
                 self.env["kol.cover"].create({"account_id": self.id, "post": post, **values})
         left = {post: links for post, links in wanted.items() if post not in found}
         if left and any(found.values()):
-            self.with_delay(priority=11, channel="root.count", description=f"More pictures of {self.display_name}")._get_covers(left)
+            self.with_delay(priority=11, channel="root.count", description=f"More pictures of {self.display_name}")._get_covers(left, [post for post in left if post in large])
         elif not any(found.values()):
             _logger.info("No pictures of %s: none of %s came.", self.display_name, tried)
 

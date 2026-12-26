@@ -8,6 +8,7 @@
 What it says is `_page()` in models/creator_page.py. How it hangs is worked out here (`drawn()`), so the templates only put it down.
 """
 import re
+from datetime import timedelta
 
 from odoo import fields, http
 from odoo.http import request
@@ -24,6 +25,7 @@ MOST = {"tall": 12, "note": 12, "photo": 12, "long": 10}  # of the latest
 ROW = 6  # of anything else: photo posts, another platform. Of long videos it's a large one and four small ones
 HARDLY = 3  # with fewer than this there's nothing to hang
 OVER = 1.02  # so much more than a usual one is better than usual
+QUIET = timedelta(days=30)  # without a post there: then it says when the last one was
 TABS = {"instagram": (r"https?://(?:www\.)?instagram\.com/[\w.]+", {"reel": "reels/"}), "youtube": (r"https?://(?:www\.|m\.)?youtube\.com/(?:@[^/]+|(?:channel|c|user)/[^/]+)", {"reel": "shorts", "video": "videos"})}
 
 
@@ -73,7 +75,7 @@ def tile(r, usual, first=False):
     """One post on the wall. The number below is as large as it's good: with four times what a usual one gets it has four times the ink (--x is how tall it is, the root of that)."""
     of = "views" if r["views"] else "likes"
     times = r[of] / usual["n"] if usual and usual["of"] == of and usual["n"] else 0
-    return {**r, "of": of, "n": r[of], "x": round(min(max(times, .1), 25) ** .5, 3) if times else 1, "over": times > OVER, "times": int(times) if first and times >= 2 else 0, "live": r["url"].startswith("http"), "first": first}
+    return {**r, "of": of, "n": r[of], "x": round(min(max(times, .1), 25) ** .5, 3) if times else 1, "over": times > OVER, "times": int(times) if first and times >= 2 else 0, "live": r["url"].startswith("http"), "first": first, "title": bool(first and r["pic"] and r["words"])}
 
 
 def fill(rows, door, most, across=3):
@@ -104,7 +106,7 @@ def wall(p):
         some = [r for r in latest if r["kind"] == k]
         some = sorted(some, key=lambda r: (-r["views"], -r["likes"])) if here == "long" else some  # one of them hangs larger than the rest
         posts, on = fill(some, home["url"] and {"words": f"More on {home['platform_name']}", "url": _where(home, k)}, 5 if here == "long" else ROW, 5 if here == "long" else 3)
-        walls.append({"title": upper(row["what"]), "short": row["what"], "usual": row["usual"], "shape": here, "tiles": [tile(r, row["usual"]) for r in posts], "door": on, "strip": False})
+        walls.append({"title": upper(row["what"]), "short": row["what"], "note": _note(row["usual"], len(some) if here == "long" and len(some) > len(posts) else 0), "shape": here, "tiles": [tile(r, row["usual"]) for r in posts], "door": on, "strip": False})
     for a in p["accounts"]:
         posts = [r for r in a["latest"] if a["kind"] in ("", r["kind"])]
         posts, here = (posts, _shape(a["platform"], a["kind"])) if len(posts) >= HARDLY else (a["latest"], _shape(a["platform"], ""))
@@ -112,12 +114,17 @@ def wall(p):
             continue
         made, twice = next((m for m in a["made"] if a["kind"] in ("", m["kind"]) or m["every"]), None), len([b for b in p["accounts"] if b["platform"] == a["platform"]]) > 1
         posts, on = fill(posts, a["url"] and {"words": f"All {many(made)} {made['what']}" if made and not made["more"] else f"More on {a['platform_name']}", "url": _where(a, a["kind"])}, ROW)
-        walls.append({"title": f"The latest on {a['platform_name']}" + (f", {a['at']}" if twice and a["at"] else ""), "short": a["platform_name"], "usual": a["usual"], "shape": here, "tiles": [tile(r, a["usual"]) for r in posts], "door": on, "strip": True})
+        walls.append({"title": f"The latest on {a['platform_name']}" + (f", {a['at']}" if twice and a["at"] else ""), "short": a["platform_name"], "note": _note(a["usual"]), "shape": here, "tiles": [tile(r, a["usual"]) for r in posts], "door": on, "strip": True})
     if not latest and not walls:
         return None
     of, hung = p["best_of"], [*best, *shown, *(r for w in walls for r in w["tiles"])]
     return {"bare": not any(r["pic"] for r in hung), "by": "watched" if best and best[0]["views"] else "liked", "of": " ".join(filter(None, ["of", of["which"], many(of), "" if count and of["what"] == count["what"] else of["what"]])) if of else "", "shape": shape, "few": len(shown) < 5 and not best,
             "best": [tile(r, usual(r), i == 0) for i, r in enumerate(best)], "latest": [tile(r, usual(r)) for r in shown], "door": way, "walls": walls}
+
+
+def _note(usual, out_of=0):
+    """What stands next to the name of a row: best of the last 9, usually 45K views."""
+    return ", ".join(filter(None, [out_of and f"best of the last {out_of}", usual and f"usually {compact(usual['n'])} {usual['of']}"]))
 
 
 def many(row):
@@ -142,10 +149,17 @@ def _years(p):
     return {"of": of, "rows": [{**y, "high": round(y[of] / most, 3), "bar": roughly(y[of]) if of == "usual" else y[of]} for y in years]}
 
 
-def _places(p):
+def _about(a, read, say=day):
+    """The line under an account: 312 Reels, 96 photo posts. When the last one was only says something once it's been quiet for a while."""
+    looked = a["read_on"] or read
+    return upper(", ".join(filter(None, [*(f"{many(m)} {m['what']}" for m in a["made"]), a["likes"] and f"{compact(a['likes'])} likes in all", a["last"] and looked and a["last"] < looked - QUIET and f"last post {say(a['last'])}",
+                                         a["read_on"] and f"read {say(a['read_on'])}"])))
+
+
+def _places(p, say=day):
     """The table of where they post: a column for each number that at least one of the accounts has."""
     unit = next((a["usual"]["of"] for a in p["accounts"] if a["usual"]), "views")
-    rows = [{**a, "cells": {"Followers": (compact(a["followers"]) if a["followers"] else "", ""), "In 30 days": (f"{a['growth']:+.1f}%" if a["growth"] else "", ""),
+    rows = [{**a, "line": _about(a, p["read_on"], say), "cells": {"Followers": (compact(a["followers"]) if a["followers"] else "", ""), "In 30 days": (f"{a['growth']:+.1f}%" if a["growth"] else "", ""),
                             f"Usual {unit}": (compact(a["usual"]["n"]) if a["usual"] else "", a["usual"]["of"] if a["usual"] and a["usual"]["of"] != unit else ""), "Engagement": (f"{a['engagement']:.1f}%" if a["engagement"] else "", "")}} for a in p["accounts"]]
     return {"rows": rows, "heads": [head for head in rows[0]["cells"] if any(r["cells"][head][0] for r in rows)]}
 

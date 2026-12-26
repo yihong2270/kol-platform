@@ -105,7 +105,7 @@ GUIDE = [
                 go=("/app/identity", "Open Identities")),
           topic("creator", "profile", "One creator's page", "Their photo, their Reels and what those get. Below it: prices, past jobs, logins and notes.",
                 scene("t-creators", say="Search the roster by platform, size, topic, language or price."),
-                scene("t-creator", "Their photo opens their profile.", "How many Reels they've ever made. [[Refresh numbers]] goes through every post and counts them.", "What a usual one gets: half of them got more, half got less.",
+                scene("t-creator", "Their photo opens their profile.", "How many Reels they've ever made. [[Refresh numbers]] goes through every post and counts them.", "What a usual one gets: half of the latest got more, half got less.",
                       "Every picture opens the live post. The bigger its number, the better it did. Lime is better than usual.", say="On top you see whether brands can book them, and what is still missing for it."),
                 scene("t-page", title="Show them to a brand", say="[[Make a link to show]] gives you a page you can send. It has their posts and public numbers only, never a fee or a contact. After [[Take it back]] nobody can open it any more."),
                 notes=("Their usual rate is what they charge you. Brands never see it.", "IC and bank details open for campaign managers only, and every time is logged.", "Somebody wants to be forgotten? <<Delete their details>> on their page. Payments and agreements stay for seven years.")),

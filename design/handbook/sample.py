@@ -28,7 +28,7 @@ REST = os.environ.get("KOL_SAMPLE") == "rest"
 PW, STILLS = "demo-pass-1234", os.path.join(ROOT, "design/handbook/out/stills")
 env = env(context=dict(env.context, no_reset_password=True, kol_trusted_password=True))  # noqa: F821
 Campaign, Booking, Partner, Users = env["kol.campaign"], env["kol.booking"], env["res.partner"], env["res.users"]
-for key, value in {"service_tax": "8", "contact_legal": "InstaKOL", "contact_email": "hello@instakol.example", "contact_whatsapp": "", "contact_reg": "", "contact_sst": ""}.items():
+for key, value in {"service_tax": "8", "identity_engine": "ok", "contact_legal": "InstaKOL", "contact_email": "hello@instakol.example", "contact_whatsapp": "", "contact_reg": "", "contact_sst": ""}.items():
     params.set_param(f"ittify_kol.{key}", value)
 if REST:
     params.set_param("ittify_kol.default_markup", "19")
@@ -96,10 +96,10 @@ MADE = {"Aisyah Rahman": (312, 5.8), "Chloe Tan": (148, 3.1), "Jasmine Lee": (50
 
 
 @functools.lru_cache(None)
-def copy_of(name):
+def copy_of(name, large=False):
     """A drawing, made small the way a cover from a platform is."""
     path = os.path.join(STILLS, f"{name}.png")
-    return os.path.exists(path) and pictures.small(open(path, "rb").read())
+    return os.path.exists(path) and pictures.small(open(path, "rb").read(), pictures.LARGE if large else pictures.WIDE)
 
 
 def lately(account, name, topic):
@@ -130,11 +130,11 @@ def lately(account, name, topic):
                    "posts_30d": len(account.content_ids.filtered(lambda p: p.posted_at > now - timedelta(days=30)))})
     if code in ("instagram", "youtube"):
         account._count_in(posts)
-    hung = HUNG[about].split()
+    hung, needs = HUNG[about].split(), account._needs()
     drawn = {same(p["url"]): f"cover-{hung[i % len(hung)]}" for i, p in enumerate(posts)}
-    for post, file in {FACE: f"photo-{PHOTO.get(name.split()[0], 'aisyah')}", **{post: drawn[post] for post in account._needs()}}.items():
-        if picture := copy_of(file):
-            env["kol.cover"].create({"account_id": account.id, "post": post, "picture": base64.b64encode(picture[0]), "wide": picture[1], "high": picture[2]})
+    for post, file in {FACE: f"photo-{PHOTO.get(name.split()[0], 'aisyah')}", **{post: drawn[post] for post in needs}}.items():
+        if picture := copy_of(file, needs.get(post, False)):
+            env["kol.cover"].create({"account_id": account.id, "post": post, "picture": base64.b64encode(picture[0]), "wide": picture[1], "high": picture[2], "large": needs.get(post, False)})
     account.covers_on = today
     for ago in range(56, -1, -7):
         env["kol.metric.snapshot"].create({"account_id": account.id, "source": "public", "followers": round(account.followers * (1 - account.growth_30d / 100 * ago / 30)), "captured_at": now - timedelta(days=ago, minutes=5)})

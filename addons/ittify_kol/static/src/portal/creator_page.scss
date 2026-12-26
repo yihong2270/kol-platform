@@ -1,90 +1,94 @@
 // One creator, for a brand behind a secret link (.kv-page, in the frame of the client report) and on top of the team's page of them (.kv-team).
 // A wall of what they made: three pictures across on a phone, six on a laptop. Lime is who, and the best. Ink is every picture. White is the figures.
-// A number is as large as it's good: --x comes with each post, 1 for a usual one, and --one is how tall that one is. How wide the page is is said of the part itself, not of the window:
-// next to the team's menu a laptop has no more room than a tablet. On paper it's always wide.
+// A number is as large as it's good: --x comes with each post, 1 for a usual one, and --one is how tall that one is. It stops where it would touch the next picture (--tile is how wide one is).
+// On a cover lies nothing of ours but one button: creators write on theirs. How wide the page is is said of the part itself, not of the window: next to the team's menu a laptop has
+// no more room than a tablet. On paper it's always wide.
 
-.kv-page, .kv-team { container-type: inline-size; container-name: kv; --m: 16px; --g: 6px; --one: clamp(15px, 4.9vw, 19px); overflow: hidden; background: #fff; }
+.kv-page, .kv-team { container-type: inline-size; container-name: kv; --m: 16px; --g: 6px; overflow: hidden; background: #fff; }
 .kv-team { margin: 16px 0 0; border-radius: 14px; }
 
 @mixin arrow($size) { content: ""; flex: none; width: 7px; height: 7px; border-left: 2px solid $ink; border-bottom: 2px solid $ink; transform: rotate(45deg); }
 
 .kp {  // for the team's page, which has its own idea of a small and of the room around a paragraph
 
-.kv-in { position: relative; max-width: calc(980px + 2 * var(--m)); margin: 0 auto; padding: 0 var(--m); }
+.kv-in { --one: clamp(15px, 4.9cqw, 19px); --tile: calc((100cqw - 2 * var(--m) - 2 * var(--g)) / 3); position: relative; max-width: calc(980px + 2 * var(--m)); margin: 0 auto; padding: 0 var(--m); }
 .kv-in h2 {
-    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 10px; font: 700 22px/1.2 $display; letter-spacing: -.02em; overflow-wrap: anywhere;
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0 0 8px; font: 700 22px/1.15 $display; letter-spacing: -.02em; overflow-wrap: anywhere;
     small { color: inherit; font: 500 15px/1.2 $text; letter-spacing: 0; }
 }
 
 // ------------------------------------------------------------ who
 
 .kv-top, .kv-head { background: $lime; }
-.kv-top { .kv-in { display: flex; align-items: center; gap: 4px 20px; min-height: 48px; } .kr-logo { height: 22px; } .kr-print { display: none; } }
-.kv-top .kr-print, .kv-next .kr-print { margin: 0; min-height: 44px; }
+.kv-top { .kv-in { display: flex; align-items: center; gap: 4px 20px; min-height: 36px; } .kr-logo { height: 18px; } }
+.kv-top .kr-print, .kv-next .kr-print { display: none; margin: 0; min-height: 44px; }  // from a phone people pass on the link
 .kv-back {
     display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; text-decoration: none; &::before { @include arrow(7px); } &:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 }
 .kv-top .kv-back { flex: 1 1 0; span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } }
-.kv-who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--g); padding-top: 2px; > div { grid-column: span 2; padding-left: 8px; } }  // the columns of the wall
+.kv-who { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--g); > div { grid-column: span 2; } }  // the columns of the wall
 .kv-face {
-    position: relative; display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: $line; color: $ink; img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; &.is-art { object-position: 50% 60%; } }
-    .kv-out { position: absolute; right: 5px; bottom: 5px; box-sizing: border-box; width: 24px; height: 24px; padding: 6px; border-radius: 6px; background: #fff; }
+    position: relative; display: block; width: calc(100% - 19px); aspect-ratio: 1; border-radius: 8px; overflow: hidden; background: $line; color: $ink; img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; &.is-art { object-position: 50% 60%; } }
+    .kv-out { position: absolute; right: 4px; bottom: 4px; box-sizing: border-box; width: 21px; height: 21px; padding: 5px; border-radius: 5px; background: #fff; }
 }
 .kv-team { .kv-head { padding-top: 16px; } .kv-kind { margin-top: 0; } }
-.kv-who h1 { margin: 1px 0 7px -1px; font: 700 30px/1 $display; letter-spacing: -.03em; overflow-wrap: anywhere; &.is-long { font-size: 24px; line-height: 1.05; } }
-.kv-kind { font-size: 16px; font-weight: 500; line-height: 1.28; text-wrap: balance; overflow-wrap: anywhere; }
-.kv-say { display: flex; flex-wrap: wrap; gap: 0 9px; margin-top: 3px; font-size: 15px; line-height: 1.35; .ws-true { color: $ink; font-size: 14px; } }
+.kv-who h1 { margin: 0 0 5px -1px; font: 700 clamp(20px, 7.75cqw, 30px)/1 $display; letter-spacing: -.03em; overflow-wrap: anywhere; &.is-long { font-size: clamp(18px, 6.2cqw, 24px); line-height: 1.05; } }
+.kv-kind { font-size: 16px; font-weight: 500; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.kv-say { display: flex; flex-wrap: wrap; gap: 0 9px; margin-top: 1px; font-size: 15px; line-height: 1.35; .ws-true { color: $ink; font-size: 14px; } }
 .kv-say .ws-true, .kv-where .ws-true { display: inline-block; margin-left: 0; white-space: nowrap; &::before { display: inline-block; margin-right: 6px; vertical-align: 4px; } }
 .kv-stats {
-    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--g); padding: 15px 0 17px; font-size: 15px; line-height: 1.2;
-    b { display: block; margin: 0 0 2px -1px; font: 700 33px/1 $display; letter-spacing: -.035em; white-space: nowrap; }
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 var(--g); padding: 10px 0 12px; font-size: 14px; line-height: 1.2;
+    b { display: block; margin: 0 0 1px -1px; font: 700 30px/1 $display; letter-spacing: -.035em; white-space: nowrap; }
 }
 
 // ------------------------------------------------------------ the wall
 
-.kv-wall { padding-bottom: 30px; background: $ink; color: #fff; --ring: #fff; section { position: relative; padding-top: 22px; } }
+.kv-wall { padding-bottom: 30px; background: $ink; color: #fff; --ring: #fff; section { position: relative; padding-top: 24px; } .kv-latest { padding-top: 16px; } }
 .kv-walls { margin-top: -8px; }
-.kv-best { --ring: #{$ink}; margin: 0 calc(-1 * var(--m)); padding: 0 var(--m) 20px; background: $lime; color: $ink; }
+.kv-best { --ring: #{$ink}; margin: 0 calc(-1 * var(--m)); padding: 0 var(--m) 14px; background: $lime; color: $ink; }
 .kv-wall .kv-best { padding-top: 0; }
-.kv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 17px var(--g); }
-.kv-rest { margin-top: 17px; }
+.kv-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px var(--g); }
+.kv-rest { margin-top: 12px; }
 .kv-tile a { display: flex; flex-direction: column; height: 100%; color: inherit; text-decoration: none; }
 .kv-pic {
-    position: relative; display: block; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: $paper; color: $ink;
+    position: relative; display: block; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: $paper; color: $ink;  // the piece of a cover that a profile shows too
     img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    em { position: absolute; left: 6px; border-radius: 6px; font: 600 13px/1.2 $text; }
+    &::after { content: ""; position: absolute; inset: 0; border: 1px solid rgba($ink, .16); border-radius: inherit; pointer-events: none; }  // or a lime cover is gone on lime, and a black one on ink
 }
+.kv-wall section:not(.kv-best) .kv-pic::after, .kv-rest .kv-pic::after { border-color: rgba(#fff, .16); }
 .kv-words {  // lies under the picture: read until it's there, or when it never comes
     position: absolute; inset: 9px 8px auto 10px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; font: 700 clamp(13px, 4.1cqw, 16px)/1.14 $display; letter-spacing: -.012em; overflow-wrap: anywhere;
 }
-.kv-new { top: 6px; padding: 3px 7px; background: #fff; } .is-young .kv-words { top: 36px; -webkit-line-clamp: 5; }
-.kv-watch { bottom: 6px; display: flex; align-items: center; gap: 10px; padding: 0 14px; background: $lime; } .kv-pic .kv-watch { font-size: 15px; line-height: 44px; }
-.kv-watch::before { content: ""; width: 0; height: 0; border: solid transparent; border-width: 8px 0 8px 14px; border-left-color: $ink; }
+.kv-watch { position: absolute; left: 6px; bottom: 6px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 6px; background: $lime; font: 600 15px/36px $text; }
+.kv-watch::before { content: ""; width: 0; height: 0; border: solid transparent; border-width: 7px 0 7px 12px; border-left-color: $ink; }
 .kv-watch.is-open::before { display: none; }
 .kv-tip { display: none; position: absolute; left: 6px; right: 6px; bottom: 6px; padding: 8px 10px 9px; border-radius: 6px; background: #fff; font-size: 13px; line-height: 1.3; b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; margin-bottom: 3px; font-size: 14px; line-height: 1.2; overflow-wrap: anywhere; } }
 .kv-tile a:focus-visible { .kv-tip { display: block; } .kv-watch { display: none; } }
 @media (hover: hover) { .kv-tile a:hover { .kv-tip { display: block; } .kv-watch { display: none; } } .kv-door a:hover .kv-pic, a.kv-face:hover .kv-out { background: $ink; color: $lime; } }
 .kv-num {
-    display: flex; min-height: 24px; padding-top: 8px; b { font: 700 clamp(15px, calc(var(--one) * var(--x)), 31px)/.76 $display; letter-spacing: -.035em; white-space: nowrap; } svg { display: inline-block; width: .5em; height: .56em; margin-right: .18em; &[viewBox="0 0 14 12"] { width: .74em; height: .64em; margin-bottom: -.03em; } }
+    display: flex; align-items: baseline; min-height: 29px; padding-top: 7px; b { font: 700 clamp(15px, calc(var(--one) * var(--x)), calc(var(--tile) * .26))/.76 $display; letter-spacing: -.035em; white-space: nowrap; }
+    svg { display: inline-block; width: .5em; height: .56em; margin-right: .18em; &[viewBox="0 0 14 12"] { width: .74em; height: .64em; margin-bottom: -.03em; } } em { margin-left: 5px; font: 500 clamp(10.5px, 3.3cqw, 13px)/.76 $text; white-space: nowrap; }
 }
-.kv-wall section:not(.kv-best) .is-over .kv-num b, .kv-rest .is-over .kv-num b { color: $lime; }
+.is-young .kv-num b { font-size: clamp(15px, calc(var(--one) * var(--x)), calc(var(--tile) * .195)); }  // "so far" stands next to it
+.kv-wall section:not(.kv-best) .is-over .kv-num, .kv-rest .is-over .kv-num { color: $lime; }
 .kv-tile.is-first {
-    grid-column: span 2; grid-row: span 2; .kv-pic { flex: 1; aspect-ratio: auto; } .kv-words { inset: 14px 14px auto; font-size: 30px; line-height: 1.02; } &.is-young .kv-words { top: 42px; }
-    .kv-num { flex-wrap: wrap; align-items: center; gap: 6px 9px; padding-top: 11px; font-size: 15px; font-weight: 600; line-height: 1.15; b { font-size: clamp(34px, calc(var(--one) * var(--x)), 62px); letter-spacing: -.045em; } svg { display: none; } }
+    grid-column: span 2; grid-row: span 2; .kv-pic { flex: 1; aspect-ratio: auto; } .kv-words { inset: 14px 14px auto; font-size: 30px; line-height: 1.02; }
+    .kv-num { flex-wrap: wrap; align-items: center; gap: 6px 9px; padding: 7px 0 2px; font-size: 15px; font-weight: 600; line-height: 1.2; b { font-size: clamp(34px, calc(var(--one) * var(--x)), calc(var(--tile) * .53)); letter-spacing: -.045em; } svg { display: none; } }
 }
-.kv-door { .kv-pic { background: $lime; } .kv-out { position: absolute; right: 10px; bottom: 10px; width: 24px; height: 24px; } }
+.kv-title { display: block; overflow: hidden; padding-top: 7px; font-size: 15px; font-weight: 600; line-height: 18px; white-space: nowrap; text-overflow: ellipsis; }
+.kv-door { .kv-pic { background: $lime; &::after { display: none; } } .kv-out { position: absolute; right: 10px; bottom: 10px; width: 24px; height: 24px; } }
 .kv-steady {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 9px 12px; margin-top: 22px; font-size: 17px; line-height: 1.25; b { font: 700 20px/1.2 $display; letter-spacing: -.02em; }
+    display: flex; flex-wrap: wrap; align-items: center; gap: 9px 12px; margin-top: 22px; font-size: 17px; line-height: 1.25; text-wrap: balance; b { font: 700 20px/1.2 $display; letter-spacing: -.02em; }
     > span:first-child { display: flex; gap: 3px; } i { width: 12px; height: 18px; border-radius: 3px; background: $muted; &.is-on { background: $lime; } }
 }
 .is-photo .kv-pic { aspect-ratio: 4 / 5; } .is-note .kv-pic { aspect-ratio: 3 / 4; }
 .is-long { &.kv-grid, .kv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kv-pic { aspect-ratio: 16 / 9; } .is-first .kv-pic, &.is-five li:first-child .kv-pic { flex: none; aspect-ratio: 16 / 9; } &.is-five li:first-child { grid-column: span 2; } }
 .is-few .kv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.is-bare { .kv-pic { aspect-ratio: 1; } &.is-long .kv-pic { aspect-ratio: 16 / 9; } .kv-tile:not(.is-first) .kv-words { -webkit-line-clamp: 5; } .kv-tile.is-young:not(.is-first) .kv-words { -webkit-line-clamp: 4; } }  // nobody has looked at their pictures yet: words don't need that much room
-.is-long .kv-tile:not(.is-first) .kv-words { font-size: 15px; -webkit-line-clamp: 4; } .is-long .kv-tile.is-young:not(.is-first) .kv-words { -webkit-line-clamp: 2; }
+.is-bare { .kv-pic { aspect-ratio: 1; } &.is-long .kv-pic { aspect-ratio: 16 / 9; } .kv-tile:not(.is-first) .kv-words { -webkit-line-clamp: 5; } }  // nobody has looked at their pictures yet: words don't need that much room
+.is-long .kv-tile:not(.is-first) .kv-words { font-size: 15px; -webkit-line-clamp: 4; }
 .is-strip {  // another platform: one row, that goes on to the right
     display: flex; margin: 0 calc(-1 * var(--m)); padding: 3px var(--m); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: var(--m); scrollbar-width: none; &::-webkit-scrollbar { display: none; }
-    > li { flex: 0 0 29.5%; scroll-snap-align: start; .kv-num b { font-size: clamp(15px, calc(var(--one) * var(--x)), 26px); } } &.is-long > li { flex-basis: 52%; } .kv-tile .kv-words { font-size: clamp(12.5px, 3.8cqw, 15px); }
+    > li { flex: 0 0 29.5%; scroll-snap-align: start; --tile: 26cqw; } &.is-long > li { flex-basis: 52%; } .kv-tile .kv-words { font-size: clamp(12.5px, 3.8cqw, 15px); }
 }
 
 // ------------------------------------------------------------ the figures
@@ -98,19 +102,21 @@
     .is-bars td { padding-right: 4px; vertical-align: bottom; } b { font-weight: 600; } i { display: block; height: MAX(3px, calc(72px * var(--high))); margin-top: 3px; border-radius: 4px; background: $ink; } .is-year th { padding: 5px 0 1px; font-weight: 600; }
 }
 .kv-where {
-    table, tbody { display: block; } thead { display: none; } tr { display: grid; grid-template-columns: repeat(var(--n), auto); justify-content: space-between; gap: 0 8px; padding: 13px 0 14px; border-top: 1px solid $line; } tbody tr:last-child { padding-bottom: 0; }
-    tbody th { grid-column: 1 / -1; padding-bottom: 10px; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; small { display: block; color: $muted; font-size: 14px; } a { color: $ink; font-weight: 600; } .kv-at { margin-right: 6px; } .kp-plat { margin-right: 4px; } }
-    td { font: 700 clamp(19px, 6cqw, 22px)/1 $display; letter-spacing: -.02em; white-space: nowrap; &::before { content: attr(data-label); display: block; margin-bottom: 5px; color: $muted; font: 400 clamp(12px, 3.7cqw, 13.5px)/1.2 $text; letter-spacing: 0; } small { margin-left: 4px; color: $muted; font: 400 14px/1 $text; letter-spacing: 0; } &.is-nil { visibility: hidden; } }
+    table, thead, tbody { display: block; } tr { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 8px; > :last-child:not(:first-child) { text-align: right; } } tbody tr { padding: 11px 0 14px; border-top: 1px solid $line; &:last-child { padding-bottom: 0; } }
+    thead { td { display: none; } th { padding-bottom: 7px; } } thead th, td::before { color: $muted; font: 400 clamp(12px, 3.5cqw, 13px)/1.2 $text; letter-spacing: 0; white-space: nowrap; }
+    tbody th { grid-column: 1 / -1; padding-bottom: 9px; font-size: 16px; line-height: 1.4; overflow-wrap: anywhere; small { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 9px; color: $muted; font-size: 14px; } .ws-true::before { margin-right: 5px; vertical-align: 3px; } a { color: $ink; font-weight: 600; } .kp-plat { margin-right: 4px; } }
+    td { font: 700 clamp(18px, 5.8cqw, 22px)/1 $display; letter-spacing: -.02em; white-space: nowrap; small { margin-left: 4px; color: $muted; font: 400 14px/1 $text; letter-spacing: 0; } &.is-nil { visibility: hidden; } }
+    .is-single { thead { display: none; } tr { grid-template-columns: repeat(var(--n), auto); justify-content: space-between; > :last-child:not(:first-child) { text-align: left; } } td::before { content: attr(data-label); display: block; margin-bottom: 5px; } }  // only one: then right above its number
 }
 .kv-work { margin-top: 20px; font-size: 16px; line-height: 1.45; b { font-weight: 600; } }
 
 // ------------------------------------------------------------ and then
 
-.kv-next { padding: 22px 0 26px; background: $lime; h2 { margin-bottom: 7px; font-size: 34px; } p { font-size: 17px; line-height: 1.45; text-wrap: balance; } .kr-print { margin-top: 14px; } }
+.kv-next { padding: 22px 0 26px; background: $lime; h2 { margin-bottom: 7px; font-size: 34px; } p { font-size: 17px; line-height: 1.45; text-wrap: balance; } }
 .kv-fine { padding: 14px 0 26px; font-size: 14px; line-height: 1.5; p { max-width: 62em; color: $muted; } }
 
 // For whoever chose their own colours
-@media (forced-colors: active) { .kv-steady i, .kv-years i { background: Canvas; border: 1px solid CanvasText; &.is-on { background: CanvasText; } } .kv-years i { background: CanvasText; } .kv-pic, .kv-tip, .kv-new { border: 1px solid CanvasText; } }
+@media (forced-colors: active) { .kv-steady i, .kv-years i { background: Canvas; border: 1px solid CanvasText; &.is-on { background: CanvasText; } } .kv-years i { background: CanvasText; } .kv-pic, .kv-tip { border: 1px solid CanvasText; } .kv-pic::after { display: none; } }
 
 }
 @media (forced-colors: active) and (prefers-color-scheme: dark) { .kv-top img { filter: invert(1); } }  // the logo is a picture, black on what is now black
@@ -119,52 +125,53 @@
 
 @mixin wide {
     .kv-in h2 { margin-bottom: 12px; font-size: 24px; }
-    .kv-top { .kv-in { min-height: 64px; } .kr-logo { height: 26px; } .kr-print { display: block; margin-left: auto; } .kv-back { flex: 0 1 auto; } }
+    .kv-top { .kv-in { min-height: 56px; } .kr-logo { height: 24px; } .kr-print { display: block; margin-left: auto; } .kv-back { flex: 0 1 auto; } }
     .kv-head .kv-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--g); padding-bottom: 18px; }
-    .kv-who { grid-template-columns: 120px minmax(0, 1fr); gap: 0 18px; padding: 0 12px 0 0; > div { grid-column: auto; padding: 0; } h1 { margin-top: 0; font-size: 42px; &.is-long { font-size: 32px; } } } .kv-kind { font-size: 17px; }
+    .kv-who { grid-template-columns: 120px minmax(0, 1fr); gap: 0 18px; > div { grid-column: auto; } h1 { margin-bottom: 7px; font-size: 42px; &.is-long { font-size: 32px; } } } .kv-face { width: auto; .kv-out { width: 24px; height: 24px; padding: 6px; } } .kv-kind { font-size: 17px; } .kv-say { margin-top: 3px; }
     .kv-stats { align-content: end; padding: 0; font-size: 16px; b { margin: 0 0 3px -2px; font-size: 52px; } }
-    .kv-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px var(--g); } .kv-pic { aspect-ratio: 7 / 10; }
-    .kv-num { height: 34px; padding-top: 10px; b { font-size: clamp(16px, calc(var(--one) * var(--x)), 38px); } }
-    .kv-tile.is-first .kv-num { height: auto; padding-top: 12px; gap: 6px 12px; font-size: 18px; b { font-size: clamp(44px, calc(var(--one) * var(--x)), 88px); } }
+    .kv-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px var(--g); }
+    .kv-num { height: 36px; padding-top: 10px; b { font-size: clamp(16px, calc(var(--one) * var(--x)), calc(var(--tile) * .26)); } em { font-size: 13px; } } .is-young .kv-num b { font-size: clamp(16px, calc(var(--one) * var(--x)), calc(var(--tile) * .2)); }
+    .kv-tile.is-first .kv-num { height: auto; padding: 12px 0 2px; gap: 6px 12px; font-size: 18px; b { font-size: clamp(44px, calc(var(--one) * var(--x)), calc(var(--tile) * .575)); } } .kv-title { padding-top: 9px; font-size: 17px; line-height: 22px; }
     .has-best > .kv-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--g); > .kv-rest, > .kv-steady { grid-column: 1 / -1; } > section { padding-top: 17px; .kv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } } }
-    .kv-wall .kv-best { margin: 0; padding: 17px 0 8px; background: none; isolation: isolate; &::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--g) / -2) 0 -100vw; background: $lime; } }
-    .kv-rest { margin-top: 12px; } .kv-steady { margin-top: 12px; }
+    .kv-wall .kv-best { margin: 0; padding: 17px 0 10px; background: none; isolation: isolate; &::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--g) / -2) 0 -100vw; background: $lime; } }
+    .kv-rest { margin-top: 10px; } .kv-steady { margin-top: 12px; }
     .is-long { &.kv-grid, .kv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } .kv-pic { aspect-ratio: 16 / 9; } &.has-best > .kv-in > section .kv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } &.is-five li:first-child { grid-row: span 2; .kv-pic { flex: 1; aspect-ratio: auto; } } }
     .is-photo .kv-pic { aspect-ratio: 4 / 5; } .is-note .kv-pic { aspect-ratio: 3 / 4; }
     .is-few .kv-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .is-bare .kv-pic { aspect-ratio: 5 / 4; }
-    .is-strip { display: grid; margin: 0; padding: 0; overflow: visible; > li .kv-num b { font-size: clamp(16px, calc(var(--one) * var(--x)), 38px); } }
+    .is-strip { display: grid; margin: 0; padding: 0; overflow: visible; > li { --tile: inherit; } }
     .kv-figures > .kv-in:not(.is-one), .kv-next .kv-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--g); } .kv-figures > .kv-in:not(.is-one) { grid-template-columns: minmax(0, 42fr) minmax(0, 58fr); } .kv-figures section + section { margin: 0; } .kv-years { padding-right: 24px; }
     .kv-where {
-        table { display: table; table-layout: auto; } thead { display: table-header-group; td { width: 100%; &::before { display: none; } } th { padding: 0 16px 7px 0; color: $muted; font-size: 13px; line-height: 1.2; white-space: nowrap; vertical-align: bottom; } } tbody { display: table-row-group; } tr { display: table-row; border: 0; } tbody tr:last-child > * { padding-bottom: 0; }
-        tbody { th, td { padding: 10px 16px 10px 0; border-top: 1px solid $line; vertical-align: middle; } th { font-size: 15px; small { font-size: 13px; } } } tr > :last-child { padding-right: 0; } td { font-size: 19px; &::before { display: none; } }
+        table { display: table; table-layout: auto; } thead { display: table-header-group; td { display: table-cell; width: 100%; } th { padding: 0 16px 7px 0; font-size: 13px; vertical-align: bottom; } } tbody { display: table-row-group; } tr { display: table-row; } tbody tr { border: 0; &:last-child > * { padding-bottom: 0; } }
+        tbody { th, td { padding: 10px 16px 10px 0; border-top: 1px solid $line; vertical-align: middle; } th { font-size: 15px; small { font-size: 13px; } } } tr > :last-child { padding-right: 0; } td { font-size: 19px; }
+        .is-single { thead { display: table-header-group; } tr > :last-child:not(:first-child) { text-align: right; } td::before { display: none; } }
     }
     .is-one .kv-where { table { max-width: 700px; } td { font-size: 24px; } tbody th { font-size: 16px; small { font-size: 14px; } } }
-    .kv-next { h2 { margin: 0; font-size: 34px; } .kr-print { display: none; } p { padding-top: 6px; } }
+    .kv-next { h2 { margin: 0; font-size: 34px; } p { padding-top: 6px; } }
 }
-@container kv (min-width: 761px) { .kv-in { --m: 24px; --g: 12px; --one: 23px; } .kp { @include wide; } }
-@container kv (min-width: 761px) and (max-width: 940px) { .kv-in { --g: 10px; --one: 20px; } .kp { .kv-stats b { font-size: 44px; } .kv-num b { font-size: clamp(15px, calc(var(--one) * var(--x)), 31px); } .kv-figures > .kv-in:not(.is-one) { grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); } .kv-where { thead th, tbody td { padding-right: 11px; } td { font-size: 18px; } } } }  // next to the team's menu
+@container kv (min-width: 761px) { .kp { .kv-in { --m: 24px; --g: 20px; --one: 23px; --tile: calc((MIN(980px, 100cqw - 2 * var(--m)) - 5 * var(--g)) / 6); } @include wide; } }
+@container kv (min-width: 761px) and (max-width: 940px) { .kp { .kv-in { --g: 14px; --one: 20px; } .kv-who { grid-template-columns: 104px minmax(0, 1fr); gap: 0 16px; h1 { font-size: 30px; &.is-long { font-size: 24px; } } } .kv-kind { font-size: 16px; } .kv-stats b { font-size: 44px; } .kv-title { font-size: 15px; } .kv-figures > .kv-in:not(.is-one) { display: block; .kv-years { padding: 0; } .kv-where { margin-top: 28px; } } } }  // next to the team's menu
 
 // ------------------------------------------------------------ on paper: one sheet, with the lime up to its edges
 // Every picture is as tall as its neighbours (--tall), so we know that it fits: the best and the latest, one row of whatever else there is, and the figures.
 
 @page kv { size: A4; margin: 0 0 8mm; }
 @media print { .kv { page: kv; } .kp { @include wide;
-    .kv-in { --m: 13mm; --g: 7px; --one: 15px; --tall: 146px; } .is-full .kv-in { --tall: 110px; } .is-long.has-best .kv-in { --tall: 92px; }
+    .kv-in { --m: 13mm; --g: 7px; --one: 15px; --tile: 88px; --tall: 146px; } .is-full .kv-in { --tall: 110px; } .is-long.has-best .kv-in { --tall: 92px; }
     .kv-top .kr-print, .kv-next, .kv-back, .kv-tip, .kv-watch, .kv-face .kv-out, .kv-wall:not(.is-last) .kv-rest, .kv-walls section:nth-child(n+3) { display: none; }
     .kv-in h2 { margin-bottom: 7px; font-size: 18px; small { font-size: 12.5px; } }
     .kv-top { .kv-in { min-height: 44px; } .kr-logo { height: 20px; } } .kv-head .kv-in { padding-bottom: 12px; }
     .kv-who { grid-template-columns: 88px minmax(0, 1fr); gap: 0 14px; h1 { font-size: 29px; &.is-long { font-size: 22px; } } } .kv-kind { font-size: 13.5px; } .kv-say { font-size: 12.5px; .ws-true { font-size: 12.5px; } }
     .kv-stats { font-size: 13px; b { font-size: 37px; } }
     .kv-wall { padding-bottom: 14px; section, .has-best > .kv-in > section { padding-top: 11px; } } .has-best > .kv-in > section { padding-top: 11px; } .kv-wall .kv-best { padding: 11px 0 4px; } .kv-walls { margin-top: -4px; }
-    .kv-grid { gap: 8px var(--g); } .kv-rest { margin-top: 8px; } .kv-tile .kv-pic { aspect-ratio: auto; height: var(--tall); } .kv-tile.is-first .kv-pic { height: auto; } .kv-tile:not(.is-first) .kv-words { font-size: 12.5px; -webkit-line-clamp: 4; } .kv-pic .kv-new { top: 5px; left: 5px; padding: 2px 6px; font-size: 11px; }
-    .kv-num { height: 22px; min-height: 0; padding-top: 7px; b { font-size: clamp(11px, calc(var(--one) * var(--x)), 23px); } }
-    .kv-tile.is-first .kv-num { padding-top: 8px; gap: 4px 9px; font-size: 13px; b { font-size: clamp(30px, calc(var(--one) * var(--x)), 54px); } }
+    .kv-grid { gap: 8px var(--g); } .kv-rest { margin-top: 8px; } .kv-tile .kv-pic { aspect-ratio: auto; height: var(--tall); } .kv-tile.is-first .kv-pic { height: auto; } .kv-tile:not(.is-first) .kv-words { font-size: 12.5px; -webkit-line-clamp: 4; }
+    .kv-num { height: 22px; min-height: 0; padding-top: 7px; b { font-size: clamp(11px, calc(var(--one) * var(--x)), calc(var(--tile) * .26)); } em { margin-left: 4px; font-size: 10.5px; } } .is-young .kv-num b { font-size: clamp(11px, calc(var(--one) * var(--x)), calc(var(--tile) * .2)); }
+    .kv-tile.is-first .kv-num { padding: 6px 0 0; gap: 4px 9px; font-size: 13px; b { font-size: clamp(30px, calc(var(--one) * var(--x)), 54px); } } .kv-title { padding-top: 6px; font-size: 12.5px; line-height: 15px; }
     .kv-steady { margin-top: 8px; font-size: 13px; b { font-size: 15px; } i { height: 13px; } }
     .kv-walls > .kv-in { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--g); section:not(:only-child) { .kv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); > :nth-child(n+4) { display: none; } } .is-long { display: block; > :nth-child(n+2) { display: none; } } } section:only-child { grid-column: 1 / -1; } }
     .is-long.is-five li:first-child .kv-pic { height: auto; } section:only-child .is-long { --tall: 78px; }
-    .kv-figures { padding: 14px 0 4px; > .kv-in:not(.is-one) { grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); } } .kv-years { padding-right: 18px; tr > :nth-last-child(n+7):not(:first-child) { display: none; } table { font-size: 11px; } tr > :first-child { width: 38px; } b { font-size: 10px; letter-spacing: -.02em; } i { height: MAX(2px, calc(46px * var(--high))); } }
+    .kv-figures { padding: 14px 0 4px; > .kv-in:not(.is-one) { grid-template-columns: minmax(0, 36fr) minmax(0, 64fr); .kv-where { margin: 0; } } } .kv-years { padding-right: 18px; tr > :nth-last-child(n+7):not(:first-child) { display: none; } table { font-size: 11px; } tr > :first-child { width: 38px; } b { font-size: 10px; letter-spacing: -.02em; } i { height: MAX(2px, calc(46px * var(--high))); } }
     .kv-where { table { table-layout: auto; } tbody { th, td { padding: 5px 10px 5px 0; } th { font-size: 12px; small { font-size: 11px; } .ws-true { font-size: 11.5px; } } } thead { td { width: 100%; } th { padding: 0 10px 4px 0; font-size: 10px; white-space: nowrap; } } tr > :last-child { padding-right: 0; } td { font-size: 14px; small { font-size: 11px; } } }
-    .is-full .kv-figures > .kv-in:not(.is-one) { grid-template-columns: minmax(0, 30fr) minmax(0, 70fr); } .is-full .kv-years { padding-right: 12px; table { font-size: 10px; } } .is-full .kv-where { tbody { th, td { padding-top: 3px; padding-bottom: 3px; line-height: 1.3; } th { font-size: 11.5px; .kv-at { margin-right: 0; } .ws-true { font-size: 0; &::before { margin-right: 0; } } } } }  // the tick says it, and each platform keeps to two lines
+    .is-full .kv-figures > .kv-in:not(.is-one) { grid-template-columns: minmax(0, 30fr) minmax(0, 70fr); } .is-full .kv-years { padding-right: 12px; table { font-size: 10px; } } .is-full .kv-where { tbody { th, td { padding-top: 3px; padding-bottom: 3px; line-height: 1.3; } th { font-size: 11.5px; } } }
     .is-one .kv-where { td { font-size: 17px; } tbody th { font-size: 13.5px; small { font-size: 12px; } } } .kv-work { margin-top: 8px; font-size: 12.5px; }
     .kv-fine { padding: 6px 0 0; font-size: 11px; line-height: 1.4; p { max-width: none; } }
 } }

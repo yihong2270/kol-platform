@@ -10,7 +10,8 @@ from PIL import Image, ImageOps, WebPImagePlugin  # noqa: F401  Odoo keeps Pillo
 
 from . import shop
 
-WIDE = 480  # pixels: sharp where three stand next to each other on a phone, and still where one stands alone
+WIDE = 480  # pixels: sharp where three stand next to each other on a phone
+LARGE = 720  # and where one hangs as large as four
 TALL = 2.2  # times as high as wide at most: the rest of a long screenshot isn't a cover
 BYTES, PIXELS = 8_000_000, 40_000_000
 FORMATS = ("JPEG", "PNG", "WEBP")
@@ -54,14 +55,14 @@ def small(data, wide=WIDE):
         return None  # cut off, broken, or something else that calls itself a picture
 
 
-def fetch(links):
+def fetch(links, wide=WIDE):
     """The first of these addresses that gives a picture, made small: (WebP, wide, high), or None."""
     for link in links:
         try:
             _kind, data = shop.get(link, BYTES, LOOK)
         except shop.NotRead:
             continue
-        found = small(data)
+        found = small(data, wide)
         if found:
             return found
     return None
