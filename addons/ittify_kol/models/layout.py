@@ -35,13 +35,13 @@ class KolCampaignLayout(models.Model):
         creators who do it, shared out over the rows, the biggest names first."""
         self.ensure_one()
         rows, wanted, today = makes.SHAPES.get(shape, makes.SHAPES["once"])[1], set(self.platform_ids.mapped("code")), fields.Date.context_today(self)
-        if shape not in makes.SHAPES or shape in makes.ONCE:
-            only = makes.ONCE.get(shape, "any")
-            rows = [("Creators", 0, "any", [({"live": "LIVE", "clip": "Videos"}.get(only, "Post"), 0, 0, (only,), 1, draft, "")])]
+        only = makes.ONCE.get(shape) or (shape if shape in makes.MAKES else "" if shape in makes.SHAPES else "any")  # one stage: whatever suits everyone, or the one thing it says
+        if only:
+            rows = [("Creators", 0, "any", [({"live": "LIVE", "clip": "Videos", "story": "Story"}.get(only, "Post"), 0, 0, (only,), 1, draft, "")])]
         length = max((stage[2] for row in rows for stage in row[3]), default=0)
         window, seats, given = (end - start).days, sum(row[1] for row in rows) or 1, 0
         links = links.sorted(lambda l: -max(l.account_ids.mapped("followers") or [0])) if links else None
-        drawn, stages = [], []
+        drawn, stages, hers = [], [], {} if only else self._kinds_of_one()
         for order, (name, count, size, posts) in enumerate(rows):
             who = []
             if links:
@@ -49,15 +49,15 @@ class KolCampaignLayout(models.Model):
                 given += count
             drawn.append({"id": f"r{order}", "name": name, "n": count, "size": size, "own": bool(links), "who": who})
             for title, first, last, liked, qty, sees, words in posts:
-                make = liked[0] if len(liked) == 1 else makes.pick(liked, wanted)
+                make = self._theirs(hers, liked) if hers else liked[0] if len(liked) == 1 else makes.pick(liked, wanted)
                 stretch = window / length if length > 1 else 1
                 begins = start + timedelta(days=round(first * stretch))
                 ends = end if length == 0 else min(max(begins, start + timedelta(days=round(last * stretch))), max(end, begins))
                 ready = today + timedelta(days=self._lead_days() + makes.MADE + makes.LOOK + makes.FIX)
                 stages.append({"id": f"s{len(stages)}", "row": f"r{order}", "name": title, "make": make, "qty": qty if make == "story" else 1, "from": fields.Date.to_string(begins), "to": fields.Date.to_string(ends),
-                               "after": max(1, min(after, makes.MAKES[make][4])) if after else makes.MAKES[make][3], "send": 3, "draft": sees and (shape in makes.ONCE or begins >= ready), "words": words, "long": "h1" if make == "live" else ""})
+                               "after": max(1, min(after, makes.MAKES[make][4])) if after else makes.MAKES[make][3], "send": 3, "draft": sees and (bool(only) or begins >= ready), "words": words, "long": "h1" if make == "live" else ""})
         self._fit_counts(drawn, stages)
-        return {"rows": drawn, "stages": stages}
+        return self._in_one_group({"rows": drawn, "stages": stages})
 
     def _fit_counts(self, rows, stages):
         """Fewer creators in a ready-made calendar when the budget doesn't reach, so the first thing a brand sees is what it can buy, not how far over it
@@ -152,12 +152,17 @@ class KolCampaignLayout(models.Model):
     def _calendar(self):
         """What the page needs to draw it: rows, stages and the day it is."""
         self.ensure_one()
-        day = fields.Date.to_string
-        return {
+        day, hers = fields.Date.to_string, self._kinds_of_one()
+
+        def named(s):
+            """What it makes. For one creator that's always something they have a price for: a post that was left to them goes by what they're booked for, and an older calendar can have what only others made."""
+            make = s.make if not hers or s.make in hers else self._theirs(hers, at=s.booking_ids[:1].account_id.platform)
+            return {"make": make, "qty": s.qty if s.make in (make, "any") else 1}
+        return self._in_one_group({
             "budget": int(self.budget or 0),
             "rows": [{"id": str(g.id), "name": g.name, "n": g.wanted, "size": g.size, "own": g.is_own, "who": g.link_ids.ids} for g in self.group_ids],
-            "stages": [{"id": str(s.id), "row": str(s.group_id.id), "name": s.name, "make": s.make, "qty": s.qty, "from": day(s.start_date), "to": day(s.end_date), "after": s.after_days,
-                        "send": s.send_days, "draft": s.draft, "words": s.words or "", "long": s.length or ""} for s in self.stage_ids.filtered(lambda s: not s.removed_on)]}
+            "stages": [{"id": str(s.id), "row": str(s.group_id.id), "name": s.name, **named(s), "from": day(s.start_date), "to": day(s.end_date), "after": s.after_days,
+                        "send": s.send_days, "draft": s.draft, "words": s.words or "", "long": s.length or ""} for s in self.stage_ids.filtered(lambda s: not s.removed_on)]})
 
     @api.model
     def _calendar_typed(self, form):
@@ -197,7 +202,7 @@ class KolCampaignLayout(models.Model):
     def _calendar_read(self, data):
         """Check what came back. (clean data, what is wrong): the same whether it was dragged, typed or sent by an app."""
         self.ensure_one()
-        data = self._calendar_tidy(data)
+        data = self._in_one_group(self._calendar_tidy(data))
         today, wrong, most = fields.Date.context_today(self), [], config.get_int(self.env, "max_creators", 12)
         mine = {link.id: link for link in self.env["kol.brand.creator"].sudo().search([("brand_id", "=", self.client_id.commercial_partner_id.id)])}
         rows, known, taken = [], set(), {}
@@ -230,7 +235,7 @@ class KolCampaignLayout(models.Model):
             soonest = today + timedelta(days=self._lead_days() + makes.ahead(make, draft))
             if start < soonest and not self.is_own:  # a company may have agreed everything with its own people already
                 wrong.append(_("%(name)s can start on %(day)s at the earliest, so %(why)s.", name=name, day=format_date(self.env, soonest, date_format="d MMM"),
-                               why=_("the video can be made") if make == "clip" else _("a draft can be made and answered") if draft else _("the parcel can arrive") if self.delivery == "ship" else _("creators have time to answer")))
+                               why=_("the video can be made") if make == "clip" else _("a draft can be made and answered") if draft else _("the parcel can arrive") if self.delivery == "ship" else _("there's time to answer")))
             if end > today + timedelta(days=400):
                 wrong.append(_("%s ends more than a year from now.", name))
             reach = "" if any(r["own"] for r in rows if r["id"] == s["row"]) else contact(f"{name}\n{s['words']}", self.must_do or "")
@@ -317,7 +322,7 @@ class KolCampaignLayout(models.Model):
         """This campaign's calendar as bars. `live`: with how many have posted. A plan stands next to its price, so it gets less room."""
         self.ensure_one()
         stages, size = self.stage_ids.filtered(lambda s: not s.removed_on and (not live or s.sold)), {} if live else {"room": 540, "least": 10}
-        return self._draw([{"name": group.name, "note": group._note(live), "stages": [
+        return self._draw([{"name": self._row_name(group), "note": "" if self._only_one() else group._note(live), "stages": [
             {"name": s.name, "make": s.make, "qty": s.qty, "from": s.start_date, "to": s.end_date, "after": s.after_days, "send": s.send_days, "tally": s._tally() if live else {}}
             for s in stages.filtered(lambda s, g=group: s.group_id == g).sorted(lambda s: (s.start_date, s.end_date))]} for group in self.group_ids], **size)
 
@@ -402,13 +407,13 @@ class KolCampaignLayout(models.Model):
             self.env.flush_all()
             marked, found = self.env["kol.booking"].sudo()._with_markup, {}
             self.env.cr.execute("""
-                SELECT a.partner_id, a.platform, a.followers, a.median_views, r.price, r.content_format FROM kol_account a
+                SELECT a.partner_id, a.platform, a.followers, a.median_views, r.price, r.content_format, COALESCE(r.odd, FALSE) FROM kol_account a
                   JOIN res_partner p ON p.id = a.partner_id AND p.active AND p.is_kol AND p.kol_stage != 'prospect' AND COALESCE(p.email, '') != ''
                   JOIN kol_rate r ON r.partner_id = a.partner_id AND r.platform = a.platform AND r.price > 0 WHERE a.active""")
             best = {}
-            for who, platform, followers, views, price, text in self.env.cr.fetchall():
+            for who, platform, followers, views, price, text, _odd in sorted(self.env.cr.fetchall(), key=lambda row: (row[6], row[4])):
                 kind = makes.kind(platform, text)
-                if kind and ((who, kind) not in best or price < best[who, kind][0]):
+                if kind and (who, kind) not in best:
                     best[who, kind] = (float(price), followers or 0, 0 if kind in makes.SEEN else views or 0)
             lowest = {}  # a video the brand posts itself costs a part of somebody's lowest price, whatever that is for
             for (who, kind), (price, followers, _views) in best.items():

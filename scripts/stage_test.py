@@ -248,6 +248,15 @@ check("whoever says no isn't asked for the added stage either, and whoever takes
 pay(more)
 check("and has it all in one offer", len(more.booking_ids.filtered(lambda z: z.partner_id == came and z.state == "offered")) == 3 and level(more), more.booking_ids.mapped(lambda z: (z.partner_id.name, z.stage_id.name, z.state)))
 
+alone = draw(rows=[("m", "Main", 1, "mid")], stages=[("m", "Launch", "tiktok", 1, 12, 15)])
+pay(alone)
+wave, _out = alone._add_stage({"name": "Second wave", "make": "tiktok", "qty": 1, "start_date": today + timedelta(days=30), "end_date": today + timedelta(days=33), "after_days": 7, "send_days": 3}, newcomers={"group": {"name": "New creators", "wanted": 1, "size": "any"}, "budget": 6_000})
+alone.match_cache = {}  # nobody left who could take the place
+alone.booking_ids.filtered(lambda z: z.state == "offered").action_kol_decline("Busy")
+check("everything is refunded, and while somebody waits in a stage that isn't paid it stays open", wave.booking_ids.mapped("state") == ["shortlisted"] and (alone.state, alone.payment_state) == ("approved", "refunded"), (wave.booking_ids.mapped("state"), alone.state, alone.payment_state))
+wave._drop_extra()
+check("when the brand doesn't want that one either, it's over", alone.state == "done" and not alone._extra(), alone.state)
+
 print("To the end")
 late._drop_extra()
 for step in range(60):

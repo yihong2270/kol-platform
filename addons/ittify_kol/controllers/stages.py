@@ -32,6 +32,13 @@ class BrandStages(BrandChannel):
 
     # ------------------------------------------------------------ the calendar
 
+    @staticmethod
+    def _for_one(campaign, used=()):
+        """For a plan about one creator: (their first name, what they can make, what one of each costs the brand). Otherwise nobody, and everything there is."""
+        only, offers = campaign._only_one(), campaign._kinds_of_one()
+        kinds = {make: makes.MAKES[make] for make in dict.fromkeys([*offers, *used])} if offers else makes.MAKES  # their own, in the order of their page
+        return only._first(), kinds, {make: campaign._one_costs(only, make, "", str(campaign.ad_days or ""), str(campaign.quiet_days or "")) for make in offers}
+
     def _calendar_page(self, campaign, state, errors=()):
         env, today = request.env, fields.Date.context_today(request.env.user)
         lead, brand = 0 if campaign.is_own else campaign._lead_days(), campaign.client_id.commercial_partner_id
@@ -42,21 +49,25 @@ class BrandStages(BrandChannel):
             natural = timedelta(days=max((s[2] for row in makes.SHAPES[key][1] for s in row[3]), default=7))
             window = natural if natural.days < 2 else asked if campaign.designing else max(natural, asked)  # the dates of the brief, until a plan with one post is split up later
             return campaign._shape(key, start, start + window, links=campaign.group_ids.link_ids if campaign.is_own else None)
-        links = env["kol.brand.creator"].sudo().search([("brand_id", "=", brand.id)], order="name", limit=400) if not campaign.is_practice else env["kol.brand.creator"].sudo().browse()
+        only, kinds, costs = self._for_one(campaign, {s["make"] for s in state["stages"]})
+        links = env["kol.brand.creator"].sudo().search([("brand_id", "=", brand.id)], order="name", limit=400) if not campaign.is_practice and not only else env["kol.brand.creator"].sudo().browse()
         people, wanted = [], set(campaign.platform_ids.mapped("code"))
+
+        def part(liked):
+            return next((make for make in liked if make in costs), None) or next(iter(costs), None) or makes.pick(liked, wanted)
         for link in links:
             account = link.account_ids.sorted("followers", reverse=True)[:1]
             people.append({"id": link.id, "name": link.name, "on": f"{dict(account._fields['platform'].selection).get(account.platform)} {compact(account.followers) if account.followers else ''}".strip() if account else ""})
         data = {
-            "today": fields.Date.to_string(today), "lead": lead, "ship": campaign.delivery == "ship", "steps": [makes.MADE, makes.LOOK, makes.FIX], "own": campaign.is_own, "symbol": env.company.currency_id.symbol,
-            "makes": {key: {"one": one, "many": many, "after": after, "most": most, "long": [[k, makes.LENGTHS[k]] for k in makes.LONG[key]]} for key, (one, many, _on, after, most) in makes.MAKES.items()}, "sizes": SIZES, "typical": campaign._typical_here(),
+            "today": fields.Date.to_string(today), "lead": lead, "ship": campaign.delivery == "ship", "steps": [makes.MADE, makes.LOOK, makes.FIX], "own": campaign.is_own, "only": only, "costs": costs, "symbol": env.company.currency_id.symbol,
+            "makes": {key: {"one": one, "many": many, "after": after, "most": most, "long": [[k, makes.LENGTHS[k]] for k in makes.LONG[key]]} for key, (one, many, _on, after, most) in kinds.items()}, "called": {key: makes.called(key) for key in kinds}, "sizes": SIZES, "typical": campaign._typical_here(),
             "most": config.get_int(env, "max_creators", 12), "posts": makes.MOST_POSTS, "minimum": float(config.get(env, "min_budget") or 0), "people": people, "state": state,
-            "dirty": bool(errors), "parts": [[name, makes.pick(liked, wanted), qty if makes.pick(liked, wanted) == "story" else 1, length] for name, liked, qty, length in (
+            "dirty": bool(errors), "parts": [[makes.called(make), make, 1, 1 if make == "story" else 5] for make in costs] or [[name, part(liked), qty if part(liked) == "story" else 1, length] for name, liked, qty, length in (
                 (_("Teaser"), makes.STORY, 2, 4), (_("Launch"), makes.VIDEO, 1, 6), (_("Reviews"), makes.REVIEW, 1, 12), (_("Follow-up"), makes.FEED, 1, 5), (_("Last call"), makes.STORY, 1, 2))],
             "named": [[fields.Date.to_string(day), days, name] for day, days, name in dates.named(today, today + timedelta(days=400))],
-            "shapes": {key: {"name": makes.SHAPES[key][0], **shape(key)} for key in makes.SHAPES}}
+            "shapes": {} if only else {key: {"name": makes.SHAPES[key][0], **shape(key)} for key in makes.SHAPES}}
         return self._render("ittify_kol.brand_calendar", {
-            "campaign": campaign, "errors": errors, "state": state, "people": people, "sizes": SIZES, "makes": [(k, v[0]) for k, v in makes.MAKES.items()], "lengths": list(makes.LENGTHS.items()), "shapes": [(k, v[0]) for k, v in makes.SHAPES.items()],
+            "campaign": campaign, "only": only, "errors": errors, "state": state, "people": people, "sizes": SIZES, "makes": [(k, v[0]) for k, v in kinds.items()], "lengths": list(makes.LENGTHS.items()), "shapes": [(k, v[0]) for k, v in makes.SHAPES.items()],
             "earliest": fields.Date.to_string(today + timedelta(days=lead)), "most": config.get_int(env, "max_creators", 12), "data": Markup(json.dumps(data).replace("<", "\\u003c"))})
 
     @http.route("/brand/c/<int:campaign_id>/calendar", type="http", auth="user", methods=["GET", "POST"])
@@ -106,8 +117,9 @@ class BrandStages(BrandChannel):
             target, verb = fresh, "add"
         if verb == "add" and len(stages) < makes.MOST_STAGES:
             last = max([as_date(s["to"]) or today for s in stages if s["row"] == target] or [today + timedelta(days=campaign._lead_days())])
-            stages.append({"id": f"{fresh}s", "row": target, "name": _("New stage"), "make": "any", "qty": 1, "from": fields.Date.to_string(last + timedelta(days=3)), "to": fields.Date.to_string(last + timedelta(days=7)),
-                           "after": 7, "send": 3, "draft": False, "words": ""})
+            make = next(iter(self._for_one(campaign)[2]), "any")
+            stages.append({"id": f"{fresh}s", "row": target, "name": _("New stage"), "make": make, "qty": 1, "from": fields.Date.to_string(last + timedelta(days=3)), "to": fields.Date.to_string(last + timedelta(days=7)),
+                           "after": makes.MAKES[make][3], "send": 3, "draft": False, "words": ""})
         if verb == "cut":
             stages = [s for s in stages if s["id"] != target]
         if verb == "cutrow":
@@ -179,7 +191,8 @@ class BrandStages(BrandChannel):
             soonest = today + timedelta(days=(0 if campaign.is_own else campaign._lead_days()) + makes.ahead(make, draft))
             group = groups.filtered(lambda g: str(g.id) == post.get("who"))
             newcomers = None
-            if not (post.get("name") or "").strip():
+            name = " ".join((post.get("name") or "").split())[:40] or (makes.called(make) if campaign._only_one() else "")
+            if not name:
                 errors.append(_("Give the stage a name."))
             if not begins or not ends or ends < begins:
                 errors.append(_("Choose a first and last post date."))
@@ -200,18 +213,18 @@ class BrandStages(BrandChannel):
                 try:
                     with env.cr.savepoint():
                         stage, out = campaign._add_stage({
-                            "name": " ".join(post["name"].split())[:40], "make": make, "qty": between(post.get("qty"), 1, makes.MOST_POSTS, 1), "start_date": begins, "end_date": ends,
+                            "name": name, "make": make, "qty": between(post.get("qty"), 1, makes.MOST_POSTS, 1), "start_date": begins, "end_date": ends,
                             "after_days": between(post.get("after"), 1, makes.MAKES[make][4], makes.MAKES[make][3]), "send_days": 3, "draft": draft, "words": (post.get("words") or "").strip()[:600] or False,
                             "length": post.get("length") if post.get("length") in makes.LONG[make] else False}, group or None, newcomers)
                     if campaign.is_own:
                         return self._here(campaign, _("%s is added. Your creators have the offer now.", stage.name), anchor="stages")
-                    said = _("%s is ready. Pay for it below and the offers go out.", stage.name)
+                    said = _("%(stage)s is ready. Pay for it below and the %(offer)s.", stage=stage.name, offer=_("offer goes out") if campaign._only_one() else _("offers go out"))
                     return self._here(campaign, said + (" " + _("%s can't do this one, so they're left out.", self._called(campaign, out)) if out else ""), anchor=EXTRA_POSTS)
                 except UserError as exc:
                     errors.append(exc.args[0])
-        last = campaign.end_date or today
+        last, (only, kinds, costs) = campaign.end_date or today, self._for_one(campaign)
         return self._render("ittify_kol.brand_add", {
-            "campaign": campaign, "errors": errors, "form": post, "groups": groups, "sizes": SIZES, "makes": [(k, v[0]) for k, v in makes.MAKES.items()], "lengths": list(makes.LENGTHS.items()), "today": today,
+            "campaign": campaign, "only": only, "costs": costs, "errors": errors, "form": post, "groups": groups, "sizes": SIZES, "makes": [(k, v[0]) for k, v in kinds.items()], "lengths": list(makes.LENGTHS.items()), "today": today,
             "people": env["kol.brand.creator"].sudo().search([("brand_id", "=", _brand().id)], order="name", limit=300) if campaign.is_own else [],
             "first": fields.Date.to_string(max(last + timedelta(days=3), today + timedelta(days=campaign._lead_days()))), "until": fields.Date.to_string(max(last + timedelta(days=7), today + timedelta(days=campaign._lead_days() + 4))),
             "earliest": fields.Date.to_string(today + timedelta(days=0 if campaign.is_own else campaign._lead_days()))})

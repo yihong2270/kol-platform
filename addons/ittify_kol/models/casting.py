@@ -21,10 +21,10 @@ class KolCampaignCasting(models.Model):
         platform = makes.MAKES[make][2]
         account = partner.kol_account_ids.filtered(lambda a: a.platform == platform).sorted("followers", reverse=True)[:1]
         prices = {}
-        for rate in partner.kol_rate_ids.filtered(lambda r: r.platform == platform and r.price > 0):
+        for rate in partner.kol_rate_ids.filtered(lambda r: r.platform == platform and r.price > 0).sorted("odd"):  # the one brands read on their page comes first
             kind = makes.kind(platform, rate.content_format)
-            if kind and (kind not in prices or rate.price < prices[kind][0]):
-                prices[kind] = (rate.price, rate.content_format or "")
+            if kind and (kind not in prices or rate.odd == prices[kind][2] and rate.price < prices[kind][0]):
+                prices[kind] = (rate.price, rate.content_format or "", rate.odd)
         if account and make in prices:
             return account, self._with_ads(prices[make][0], make), prices[make][1]
         usual = makes.GUESSED.get(make, ("",))[0]
@@ -35,8 +35,8 @@ class KolCampaignCasting(models.Model):
     def _price_for_clip(self, partner):
         """A video they film and the brand posts. No audience comes with it, so it's a part of their lowest usual price, unless they named one."""
         rates, wanted = partner.kol_rate_ids.filtered(lambda r: r.price > 0), set(self.platform_ids.mapped("code"))
-        named = rates.filtered(lambda r: makes.kind(r.platform, r.content_format) == "clip").sorted("price")[:1]
-        usual = rates.filtered(lambda r: not r.apart).sorted(lambda r: (r.light, r.price))[:1]
+        named = rates.filtered(lambda r: makes.kind(r.platform, r.content_format) == "clip").sorted(lambda r: (r.odd, r.price))[:1]
+        usual = rates.filtered(lambda r: not r.apart).sorted(lambda r: (r.light, r.odd, r.price))[:1]
         accounts = partner.kol_account_ids.sorted("followers", reverse=True)
         account = accounts.filtered(lambda a: a.platform in wanted)[:1] or accounts[:1]
         if not account or not (named or usual):
@@ -83,7 +83,7 @@ class KolCampaignCasting(models.Model):
                 if not makes.fits(group.size, max(account.followers or 0 for _stage, account, _fee, _kind in parts)):
                     continue
                 worth = weight * sum(stage.qty * self._worth(partner, account, stage.make) for stage, account, _fee, _kind in parts)
-                if worth > 0:
+                if worth > 0 or partner in self.first_ids:  # somebody asked for by name counts too when nobody knows yet how often they're watched
                     found.append((worth, sum(marked(fee) for _stage, _account, fee, _kind in parts), partner.id, parts))
         return found
 

@@ -121,7 +121,7 @@ class KolPayment(models.Model):
         fresh.payment_id = payment.id
         covered._send_offer()
         campaign.client_id._brand_tell(
-            _("The offers for %s are out", payment.note), _("We received RM %(amount)s for %(name)s. Creators have the offer now.", amount=f"{paid:,.2f}", name=campaign.name), f"/brand/c/{campaign.id}")
+            _("The offers for %s are out", payment.note), _("We received RM %(amount)s for %(name)s. %(who)s the offer now.", amount=f"{paid:,.2f}", name=campaign.name, who=_("%s has", campaign._only_one()._first()) if campaign._only_one() else _("Creators have")), f"/brand/c/{campaign.id}")
         campaign._fill_or_refund()
         return True
 
@@ -178,10 +178,11 @@ class KolCampaignPayment(models.Model):
             if page.get("status") == "open" and page.get("url") and page.get("amount_total") == int(round(total * 100)):
                 return page["url"]
             campaign._close_payment_page()
+        people = len(plan.partner_id)
         page = stripe.create_checkout(
             self.env, amount=total, currency=campaign.currency_id.name or "MYR",
-            name=f"{campaign.name}: creator campaign ({len(plan.partner_id)} creators)",
-            description=f"{campaign.code}. Creators who decline are replaced or refunded.{campaign._tax_words()}",
+            name=f"{campaign.name}: creator campaign ({people} creator{'' if people == 1 else 's'})",
+            description=f"{campaign.code}. {campaign._after_a_no()}{campaign._tax_words()}",
             email=campaign.client_id.email,
             success_url=f"{base_url}/brand/c/{campaign.id}/paid?session_id={{CHECKOUT_SESSION_ID}}",
             cancel_url=f"{base_url}/brand/c/{campaign.id}",
@@ -273,8 +274,8 @@ class KolCampaignPayment(models.Model):
                 return page["url"]
         campaign._close_extra_page()
         page = stripe.create_checkout(
-            self.env, amount=total, currency=campaign.currency_id.name or "MYR", name=f"{campaign.name}: {names} ({len(plan.partner_id)} creators)",
-            description=f"{campaign.code}. Creators who decline are replaced or refunded.{campaign._tax_words()}", email=campaign.client_id.email,
+            self.env, amount=total, currency=campaign.currency_id.name or "MYR", name=f"{campaign.name}: {names} ({len(plan.partner_id)} creator{'' if len(plan.partner_id) == 1 else 's'})",
+            description=f"{campaign.code}. {campaign._after_a_no()}{campaign._tax_words()}", email=campaign.client_id.email,
             success_url=f"{base_url}/brand/c/{campaign.id}/paid?session_id={{CHECKOUT_SESSION_ID}}", cancel_url=f"{base_url}/brand/c/{campaign.id}",
             metadata={"campaign_id": campaign.id, "campaign_code": campaign.code}, hours=PAGE_HOURS)
         self.env["kol.payment"].sudo().create({"campaign_id": campaign.id, "amount": total, "note": names, "session_id": page["id"]})

@@ -283,6 +283,10 @@ def main():
     seen = visitor.get(link)
     check("whoever has the link reads it without a login", seen.status_code == 200 and f"Import {stamp}" in seen.text and "noindex" in seen.text, (link, seen.status_code))
     check("no fee, no email, no way back into the app", not re.search(r"RM ?900|@example\.com|/app/", seen.text) and "argin" not in seen.text)
+    pays = re.findall(r"Brands pay (RM [\d,.]+)", words_in(r))
+    check("but what a brand pays, the same as the team reads next to the fee, for the account that's there", len(pays) == 2 and pays[0] in words_in(seen) and pays[1] not in words_in(seen) and "RM 900" not in pays, (pays, words_in(seen)[-300:]))
+    door = visitor.get(f"/brand/card/{link.rsplit('/', 1)[1]}?book=1")
+    check("its button leads a brand to an account first, by name", "/brand/signup?card=" in door.url and "One step to book" in words_in(door) or "One step to book" in door.text, door.url)
     their = rpc("kol.account", "search", [["partner_id", "=", int(imported)], ["platform", "=", "instagram"]])[0]
     up = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
     rpc("kol.content", "create", [{"account_id": their, "external_id": f"{kind}{n}x{stamp}", "url": f"https://www.instagram.com/{'reel' if kind == 'reel' else 'p'}/{kind}{n}x{stamp}/", "kind": kind, "caption": f"Raya look {n}", "views": (9_000 + 700 * n) * (kind == "reel"), "likes": 800 + n,
@@ -297,6 +301,38 @@ def main():
     check("an address like it opens nothing", visitor.get(link[:-1] + ("a" if link[-1] != "a" else "b")).status_code == 404 and visitor.get("/shortlist/creator/" + "é" * 24).status_code == 404)
     r = staff.post(own, f"{own}/do", {"action": "page_off"})
     check("taken back, it opens nothing either", visitor.get(link).status_code == 404 and "page-link" not in r.text and "page_on" in r.text, flash(r))
+
+    print("The creator's own price card")
+    mine = kol.get("/my/kol/page")
+    if 'value="off"' in mine.text:
+        mine = kol.post("/my/kol/page", "/my/kol/page", {"action": "off"})
+    fees = re.findall(r"<dd>(RM [\d,.]+)</dd>", mine.text)
+    check("she sees what she gets for each kind of work, and one button for a link", fees and 'value="on"' in mine.text and "Get my link" in mine.text, (fees, mine.url))
+    calm("her page before there's a link", mine)
+    mine = kol.post("/my/kol/page", "/my/kol/page", {"action": "on"})
+    calm("her page", mine)
+    card = (re.search(r'id="ko-link"[^>]*value="[^"]*?(/card/[\w-]+)"', mine.text) or [0, "/card/none"])[1]
+    seen = visitor.get(card)
+    price = lambda page: re.findall(r"<dd>(RM [\d,.]+)</dd>", (re.findall(r'<section class="kv-card">.*?</section>', page.text, re.S) or [""])[0])  # noqa: E731
+    check("whoever has it sees the page and what there's a price for, not the prices", seen.status_code == 200 and "See prices" in seen.text and "kv-card" in seen.text and not price(seen), (card, seen.status_code, price(seen)))
+    calm("her page for somebody without a login", seen, words=130)
+    check("she sees the same, and never what a brand pays", not price(kol.get(card)) and kol.get(card).status_code == 200)
+    fresh = Person(base, args.db)
+    r = fresh.post(f"/brand/signup?card={card[6:]}", "/brand/signup", {"company": f"Card {stamp}", "name": "Mei Tan", "email": f"card{stamp}@example.com", "password": f"pass-{stamp}-x", "terms": "1", "card": card[6:]})
+    check("a brand makes an account there and is back on the page, with prices of its own", r.url.endswith(card) and len(price(r)) == (len(fees) if len(fees) < 8 else 6) and not set(price(r)) & set(fees) and "Book " in r.text, (r.url, price(r), fees))
+    calm("her page for a brand", r, words=130)
+    r = fresh.get(f"/brand/card/{card[6:]}?book=1")
+    check("one press further is a brief about her", "/brand/new?who=" in r.url and "New campaign with" in r.text and 'name="who"' in r.text, r.url)
+    calm("that brief", r)
+    asked = re.findall(r'name="shape" value="(\w+)"[^>]*>\s*<span>[^<]*?(RM [\d,.]+)', html.unescape(r.text).replace("\xa0", " "))
+    check("which asks what she should make, with the prices from her page", [much for _make, much in asked[:len(price(fresh.get(card)))]] == [p.replace("\xa0", " ") for p in price(fresh.get(card))], (asked, price(fresh.get(card))))
+    make, much = asked[-1]
+    soon = [(datetime.date.today() + datetime.timedelta(days=n)).isoformat() for n in (14, 28)]
+    r = fresh.post(r.url.replace(base, ""), "/brand/new", {"who": card[6:], "first": "only", "product": f"Card serum {stamp}", "description": "A vitamin C serum for women 20 to 35 with dull skin, sold in pharmacies.", "delivery": "none", "shape": make, "start_date": soon[0], "end_date": soon[1], "hide_brand": "1"})
+    check("the plan is her and nobody else, at that price", "Your creator" in r.text and much in words_in(r).replace("\xa0", " ") and "for your budget" not in r.text, (r.url, flash(r), make, much))
+    calm("the plan with one creator", r)
+    r = kol.post("/my/kol/page", "/my/kol/page", {"action": "off"})
+    check("she takes it back: it opens nothing, for nobody", visitor.get(card).status_code == 404 and fresh.get(card).status_code == 404 and card not in r.text and visitor.get(f"/brand/card/{card[6:]}").status_code == 404, flash(r))
 
     print("Who a creator is")
     me = (re.search(r'/app/k/(\d+)', manager.get("/app/creators", params={"q": args.kol.split(":")[0]}).text) or [0, "0"])[1]
@@ -375,7 +411,8 @@ def main():
     theirs, client = r.url.replace(base, "").split("?")[0], Person(base, args.db)
     people = list(dict.fromkeys(re.findall(rf'href="({re.escape(theirs)}/[\w-]+)"', r.text)))
     about = [client.get(p) for p in people]
-    check("a name there opens the page about them, and leads back", about and all(p.status_code == 200 and f'href="{theirs}"' in p.text and "2,600" not in p.text and "2,000" not in p.text for p in about), [(p.url, p.status_code) for p in about])
+    check("a name there opens the page about them, and leads back", about and all(p.status_code == 200 and f'href="{theirs}"' in p.text for p in about), [(p.url, p.status_code) for p in about])
+    check("with the price that stood here, and never the fee", any("2,600" in p.text for p in about) and not any("2,000" in p.text for p in about), [re.findall(r"RM [\d,.]+", p.text) for p in about])
     keys = re.findall(r'name="yes" value="(\w+)"', client.get(theirs).text)
     r = client.post(theirs, theirs, {"who": "Pick Tan"})
     check("the client has to choose somebody", "Tick who you want" in r.text and len(keys) == 2 and not set(keys) & set(bids), keys)
@@ -863,7 +900,7 @@ def main():
     r = staff.post(page, page + "/do", {"action": "to_roster"})
     check("said yes, now bookable", "Brands can book them online" in r.text, flash(r))
     r = new.post("/my/kol/me", "/my/kol/accounts", {"action": "add", "link_1": f"instagram.com/join{stamp}", "followers_1": "9m", "views_1": "9m", "price_1": "5"})
-    check("an account added later waits to be checked", "To check" in staff.get(page).text and "9M" not in kol.get("/brand/estimate?budget=1000").text)
+    check("an account added later waits to be checked", "To check" in staff.get(page).text and "9M" not in boss.get("/brand/estimate?budget=1000&platforms=instagram").text and "creators" in boss.get("/brand/estimate?budget=1000").text)
 
     print("Somebody a brand has in mind, who isn't here yet")
     r = boss.post("/brand/new", "/brand/new", brief + [("budget", "9000"), ("hide_brand", "1")])

@@ -172,6 +172,7 @@
                     <span><b t-out="money(paid_total)"/> paid so far</span>
                 </a>
             </section>
+            <a t-if="has_page" class="kp-money ko-to" href="/my/kol/page">Share your prices</a>
         </t>
     </template>
 
@@ -246,7 +247,7 @@
                     <div t-if="campaign.quiet_days"><dt>No competitors</dt><dd>Until <t t-out="campaign.quiet_days"/> days after your last post<p t-if="sum(b._quiet_part() for b in offer)"><t t-out="money(sum(b._quiet_part() for b in offer))"/> of your fee is for that</p></dd></div>
                     <div t-if="offer.filtered(lambda b: b._for_ads())"><dt>As an ad</dt><dd><t t-out="campaign.ad_days"/> days<p>They may run your post as an ad. You give them a code once it's up<t t-if="sum(offer.mapped('ad_fee'))">, and <t t-out="money(sum(offer.mapped('ad_fee')))"/> of your fee is for that</t></p></dd></div>
                     <div t-if="sale"><dt>Commission</dt><dd><t t-out="'%g' % sale['percent']"/>% of what you sell<p>On top of your fee. You get a code of your own for their shop</p></dd></div>
-                    <div t-if="first.offer_deadline"><dt>Answer by</dt><dd><t t-out="day(first.offer_deadline)"/><p t-if="not first.is_own">After that it goes to another creator</p></dd></div>
+                    <div t-if="first.offer_deadline"><dt>Answer by</dt><dd><t t-out="day(first.offer_deadline)"/><p t-if="not first.is_own and not campaign._only_one()">After that it goes to another creator</p></dd></div>
                     <div t-if="not known"><dt>Who it's for</dt><dd>You see it right after your yes<p t-if="looks_left">The brand, the product and the whole brief. If it isn't for you, you have a day to hand it back.</p><p t-else="">The brand, the product and the whole brief. You've handed a few back lately, so this time it counts.</p></dd></div>
                 </dl>
                 <div t-if="known" class="kp-next-note"><t t-call="ittify_kol.portal_brief"/><t t-foreach="offer.filtered(lambda b: b.stage_id.words)" t-as="job"><p><b t-out="job.stage_id.name"/></p><p class="kp-lines" t-out="job.stage_id.words"/></t></div>
@@ -634,28 +635,30 @@
             <t t-set="page_title">Profile</t>
             <h1 class="kp-title" t-out="partner.name"/>
             <p class="kp-sub" t-out="partner.email"/>
+            <a t-if="partner._page_open()" class="kp-btn kp-btn-quiet ko-go" href="/my/kol/page">Share your prices</a>
 
             <section id="accounts" class="kp-block">
                 <h2 class="kp-h">Your accounts and prices</h2>
                 <form t-if="accounts" method="post" action="/my/kol/accounts">
-                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="request.params.get('from') == 'page'" type="hidden" name="from" value="page"/>
                     <div class="kp-rows">
                         <div t-foreach="accounts" t-as="account" class="kp-row kp-account">
                             <span class="kp-row-main">
                                 <strong t-out="account._shown('@')"/>
                                 <small><span t-attf-class="kp-plat is-#{account.platform}" t-out="platforms.get(account.platform)"/><t t-if="account.followers">, <t t-out="compact(account.followers)"/> <span>followers</span></t><t t-elif="reads and not account.last_tracked and account.platform != 'facebook'"><t t-out="', '"/><span>reading your numbers</span></t></small>
-                                <small t-if="account.verified_by"><span class="kp-chip is-ok">Verified</span><button t-if="account.sudo().link_access" class="kp-textbtn kp-off" formaction="/my/kol/verify" name="action" t-attf-value="off:#{account.id}">Disconnect</button></small>
+                                <small t-if="account.verified_by"><span class="kp-chip is-ok">Verified</span><button t-if="account.sudo().link_access" class="kp-textbtn kp-off" form="off" name="action" t-attf-value="off:#{account.id}">Disconnect</button></small>
                                 <small t-if="not account.active or partner.kol_application == 'new' and partner.kol_stage == 'prospect'"><span class="kp-chip is-soon">Being checked</span></small>
                                 <small t-if="account.last_error and not account.followers" class="kp-late">We couldn't read this profile. Is the link right? Add it again with your numbers.</small>
                             </span>
                             <span class="kp-account-rates">
-                                <label t-foreach="partner.kol_rate_ids.filtered(lambda r: r.platform == account.platform)" t-as="rate"><span><t t-out="rate.content_format"/> (<t t-out="symbol"/>)</span><input type="text" inputmode="numeric" t-attf-name="rate_#{rate.id}" t-att-value="'{:,.0f}'.format(rate.price)"/></label>
+                                <label t-foreach="partner.kol_rate_ids.filtered(lambda r: r.platform == account.platform)" t-as="rate"><span><t t-out="called(rate)"/> (<t t-out="symbol"/>)</span><input type="text" inputmode="numeric" t-attf-name="rate_#{rate.id}" t-att-value="'{:,.0f}'.format(rate.price)"/></label>
                                 <label t-foreach="[m for m in more_prices if m['account'] == account.id]" t-as="m"><span><t t-out="m['name']"/> (<t t-out="symbol"/>)</span><input type="text" inputmode="numeric" t-att-name="m['key']" t-att-placeholder="'{:,.0f}'.format(m['guess']) if m['guess'] else ''"/></label>
                             </span>
                         </div>
                     </div>
                     <button t-if="partner.kol_rate_ids or more_prices" class="kp-btn kp-account-save" type="submit" data-kp-changed="1">Save prices</button>
                 </form>
+                <form t-if="accounts" id="off" method="post" action="/my/kol/verify"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/></form>
             </section>
 
             <div class="kp-folds">

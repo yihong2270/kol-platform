@@ -85,7 +85,7 @@ source = (MODULE / "controllers/help.py").read_text()
 near = ast.literal_eval(re.search(r"^NEAR = (\{.*?^\})", source, re.S | re.M)[1])
 check("Help leads to subjects that exist", {key for side, rows in near.items() for _test, key in rows if (side, key) not in keys})
 HOME = {"/app", "/brand", "/my/kol", "/my/kol/campaigns"}  # the first page of a part: Help shows everything there is
-ELSE = r"/help|\.xlsx|\.pdf|\.webp|/terms|/login|/signup|/start|/estimate|/stripe|/paid$|/receipt|/agreement|/draft/|/problem/<int:case_id>/|/lang/|/callback|/connect|/file|/pic|/case-|/shared|/doc|/palette|/search|/proposal|/verified|/wish|/no/|/two-step|/print|/whatsapp"
+ELSE = r"/help|/brand/card/|\.xlsx|\.pdf|\.webp|/terms|/login|/signup|/start|/estimate|/stripe|/paid$|/receipt|/agreement|/draft/|/problem/<int:case_id>/|/lang/|/callback|/connect|/file|/pic|/case-|/shared|/doc|/palette|/search|/proposal|/verified|/wish|/no/|/two-step|/print|/whatsapp"
 sides = {"brand": "/brand/", "creator": "/my/kol/", "team": "/app/"}
 lost = {address for address, opens in routes.items() for side, start in sides.items() if opens and address.startswith(start) and address not in HOME and not re.search(ELSE, address)
         and not any(re.search(test, re.sub(r"<[^>]+>", "7", address)) for test, _key in near[side])}

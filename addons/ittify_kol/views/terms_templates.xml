@@ -85,7 +85,8 @@
             <li>When the offer asks for no competitors, don't promote another brand of the same kind until the day it says.</li>
             <li>When the offer says the brand posts the video itself, you send the video and don't post it. The brand may use it on its own accounts and website and in its ads for one year. Everything in it, the music too, has to be yours to give.</li>
             <li>Never buy followers, views or likes. Posts with bought numbers aren't paid.</li>
-            <li>Brands see a page about you here: your photo, your public posts with their pictures, and public numbers. Never your fee, or how to reach you.</li>
+            <li>Brands see a page about you here: your photo, your public posts with their pictures, public numbers, and what a post costs them. Never your own fee, or how to reach you.</li>
+            <li>You can hand out the link to that page yourself, and take it back at any time. Anybody who has it sees the page. Only a brand that signs in sees what a post costs.</li>
         </ul>
         <h2>As an ad</h2>
         <ul>
@@ -126,7 +127,7 @@
         <h2>What we keep</h2>
         <ul>
             <li>Brands: your name, company, email, phone, tax number, briefs, campaigns and payments. Stripe handles your card. We never see or store its number.</li>
-            <li>Creators: your name, email, phone, profile links, prices, posts and results, drafts and videos you send here, a code a brand gives you and what was sold with it, scripts you write here, what you never promote, contracts you tell us about, IC number, bank account, and a delivery address when a brand sends you something.</li>
+            <li>Creators: your name, email, phone, profile links, city, topics, languages, prices, posts and results, drafts and videos you send here, a code a brand gives you and what was sold with it, scripts you write here, what you never promote, contracts you tell us about, IC number, bank account, and a delivery address when a brand sends you something.</li>
             <li t-if="who != 'off'">Creators who show who they are: pictures of your IC or passport and of your face, your name, number, date of birth and sex as they stand on the card, and your face described in numbers, so that a computer can compare it. We cover what the card says about your faith. This is sensitive information, so we only take it after a yes of its own.</li>
             <li>Everybody: messages and questions you send here, problems you report and the pictures with them, what you agreed to, and when and from which address you signed in.</li>
             <li>Public profiles: name, followers and numbers of posts that anyone can see on TikTok, Instagram, YouTube, Facebook and XiaoHongShu, also of people who haven't joined, when a company tracks them or we look for creators. Also an email address, phone number or link you put there for people to reach you.</li>
@@ -149,7 +150,7 @@
             <li>A creator sees a brand's name, product and brief once they say yes. Never its contact details or what it paid.</li>
             <li>When you report a problem, the other side reads it and sees your pictures. What a creator tells us about their own payment stays with us.</li>
             <li>A brand that asks for a creator by name hears whether they want to. Nothing else, and never their contacts.</li>
-            <li>Whoever has the link to a list of creators, or to one creator's page, sees their names and photos, public profiles, public posts with their pictures and numbers, how many campaigns they finished here, and that we checked who they are.</li>
+            <li>Whoever has the link to a list of creators, or to one creator's page, sees their names, photos, city, topics and languages, public profiles, public posts with their pictures and numbers, how many campaigns they finished here, and that we checked who they are. A brand also sees what a post costs it, and so does whoever has a link we made for brands.</li>
             <li>On our team, only campaign managers can open IC numbers and bank accounts, and every time is logged. Our finance team gets a list to pay from.</li>
             <li t-if="who != 'off'">Pictures of your IC and your face: only campaign managers, and every time is logged. They're encrypted on our own server, and no other company compares them. A brand only reads that we checked you.</li>
             <li>Services that work for us, each only for its own part: Railway (hosting, Singapore), Stripe (payments), Anthropic's Claude (reads briefs, uploaded lists, screenshots and questions, and writes scripts), Brevo (email), Meta (WhatsApp messages), TikHub (public numbers) and Cloudflare (protection). They may keep it outside Malaysia.</li>

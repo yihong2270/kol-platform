@@ -91,17 +91,17 @@
                 const y = line[i] * 50 + 10, wide = (s.to - s.from + 1) * W, inside = fits(s), sub = made(s), both = wide > 40 + (s.name.length + sub.length) * 7.5, tail = (s.after + s.send) * W;
                 lane.append(
                     el("button", { type: "button", class: `kc-bar${pick === s.id ? " is-on" : ""}${wide < 44 ? " is-thin" : ""}`, "data-s": s.id, style: `left:${at(s.from)};width:${at(s.to - s.from + 1)};top:${y}px`,
-                        "aria-label": `${s.name}, ${sub}, ${span(s.from, s.to)}. Arrow keys move it, Shift and an arrow key stretches it, up and down change who does it, Delete takes it out`, "aria-pressed": String(pick === s.id) },
+                        "aria-label": `${s.name}, ${sub}, ${span(s.from, s.to)}. Arrow keys move it, Shift and an arrow key stretches it, ${D.only ? "" : "up and down change who does it, "}Delete takes it out`, "aria-pressed": String(pick === s.id) },
                     el("i", { class: "kc-grip is-a", "data-h": "a" }), inside ? el("b", { text: s.name }) : null, both ? el("span", { text: sub }) : null, el("i", { class: "kc-grip is-b", "data-h": "b" })),
                     el("div", { class: "kc-tail", "data-s": s.id, style: `left:${at(s.to + 1)};width:${at(s.after + s.send)};top:${y}px`, title: clip(s) ? "You look at the videos, and can ask for one change" : `Results asked ${many(s.after, "day")} after each post, ${many(s.send, "day")} to send them` },
                         clip(s) ? tail > 90 ? "Your answer" : "" : tail > 158 ? `Results after ${many(s.after, "day")}` : tail > 76 ? "Results" : "", clip(s) ? null : el("i", { class: "kc-grip is-b", "data-h": "t" })));
                 if (!inside) { lane.append(el("span", { class: "kc-out", style: `left:calc(${at(finish(s) + 1)} + 7px);top:${y}px`, text: s.name })); }
             });
             const note = r.own ? `${D.own ? "" : "Your own, "}${many(r.who.length, "creator")}` : r.n ? (SHORT[r.size] ? `${r.n} ${SHORT[r.size]}` : many(r.n, "creator")) : "As many as fit";
-            rows.push(el("div", { class: "kc-row", "data-r": r.id },
+            rows.push(el("div", { class: "kc-row", "data-r": r.id }, D.only ? el("div", { class: "kc-who" }, el("strong", { text: D.only })) :
                 el("button", { type: "button", class: "kc-who", "data-pick": r.id, "aria-pressed": String(pick === r.id) }, el("strong", { text: r.name }), el("small", { text: note }), r.own || !r.n ? null : el("small", { text: `about ${money(cost(r))}` })), lane));
         });
-        rows.push(el("div", { class: "kc-new", id: "kc-new" }, el("button", { type: "button", "data-new": "1", text: "Add a group" })));
+        if (!D.only) { rows.push(el("div", { class: "kc-new", id: "kc-new" }, el("button", { type: "button", "data-new": "1", text: "Add a group" }))); }
         grid.style.cssText = `--n:${N};--w:${W < 14 ? 13 : 14}px`;
         grid.replaceChildren(marks, ...rows);
     }
@@ -123,22 +123,22 @@
         if (s) {
             const mine = row(s.row), rest = of(mine).filter((x) => x !== s).map((x) => x.name), usual = D.makes[s.make].after;
             const what = el("select", { id: "kc-make", "data-f": "make" }, Object.entries(D.makes).map(([key, m]) => el("option", { value: key, selected: key === s.make, text: key === "any" ? "Whatever they do best" : key === "clip" ? "Video for you to post" : m.one })));
-            const lengths = D.makes[s.make].long, long = lengths.length ? el("select", { id: "kc-long", "data-f": "long" }, s.make === "live" ? null : el("option", { value: "", text: "The creator decides" }), lengths.map(([key, text]) => el("option", { value: key, selected: key === s.long, text }))) : null;
+            const lengths = D.makes[s.make].long, long = lengths.length ? el("select", { id: "kc-long", "data-f": "long" }, s.make === "live" ? null : el("option", { value: "", text: `${D.only || "The creator"} decides` }), lengths.map(([key, text]) => el("option", { value: key, selected: key === s.long, text }))) : null;
             parts.push(el("h2", { class: "kb-h", text: s.name || "Stage" }),
-                el("div", { class: "kp-pair" }, el("div", { class: "kp-field" }, el("label", { for: "kc-make", text: "Each creator makes" }), el("div", { class: "kc-makes" }, step("qty", s.qty, "posts"), what)),
+                el("div", { class: "kp-pair" }, el("div", { class: "kp-field" }, el("label", { for: "kc-make", text: D.only ? `${D.only} makes` : "Each creator makes" }), el("div", { class: "kc-makes" }, step("qty", s.qty, "posts"), what)),
                     long ? field("kc-long", s.make === "photo" ? "How many photos" : s.make === "note" || s.make === "facebook" ? "Photos or a video" : "How long", long) : null),
                 el("div", { class: "kp-pair" }, field("kc-from", clip(s) ? "Film from" : s.make === "live" ? "Live from" : "Post from", el("input", { id: "kc-from", type: "date", "data-f": "from", min: D.own ? null : toIso(ready(s)), value: toIso(s.from) })),
                     field("kc-to", clip(s) ? "You have it by" : s.make === "live" ? "Live by" : "Post by", el("input", { id: "kc-to", type: "date", "data-f": "to", min: toIso(s.from), value: toIso(s.to) }))),
                 clip(s) ? el("p", { class: "kc-hint", text: `They film it and you post it. You get ${LOOK} days to say yes or ask for one change.` }) : group("Ask for their results", el("div", { class: "kc-line-up" }, step("after", s.after, "days"), el("span", { text: `${s.after === 1 ? "day" : "days"} after each post` })),
                     s.after === usual ? null : `We suggest ${many(usual, "day")} for ${s.make === "any" ? "most posts" : `${/^[AEIOU]/.test(D.makes[s.make].one) ? "an" : "a"} ${D.makes[s.make].one}`}.`),
                 clip(s) ? null : el("label", { class: "kp-check" }, el("input", { type: "checkbox", "data-f": "draft", checked: Boolean(s.draft) }), el("span", {}, el("b", { text: "Show me a draft before it goes up" }), s.draft ? el("small", { text: `You get ${LOOK} days to answer. No answer means yes.` }) : null)),
-                more("Name, people and words", `${mine.name}${s.words ? ", with words of its own" : ""}`,
+                more(D.only ? "Name and words" : "Name, people and words", D.only ? s.words ? "With words of its own" : s.name : `${mine.name}${s.words ? ", with words of its own" : ""}`,
                     field("kc-name", "Name of this stage", typed("kc-name", "name", s.name, { maxlength: "40" })),
-                    group("Who does it", chips(S.rows.map((x) => [x.id, x.name]).concat(S.rows.length < 8 ? [["new", "Different creators"]] : []), s.row, "row"), rest.length ? `The same people also do ${list(rest)}. One offer covers all of it.` : "They only do this stage."),
+                    D.only ? null : group("Who does it", chips(S.rows.map((x) => [x.id, x.name]).concat(S.rows.length < 8 ? [["new", "Different creators"]] : []), s.row, "row"), rest.length ? `The same people also do ${list(rest)}. One offer covers all of it.` : "They only do this stage."),
                     field("kc-words", "What to say in this stage", el("textarea", { id: "kc-words", rows: "2", maxlength: "600", "data-f": "words", placeholder: "Leave empty to use the brief", text: s.words })),
                     clip(s) ? null : group("Time to send their results", el("div", { class: "kc-line-up" }, step("send", s.send, "days to send them"), el("span", { text: s.send === 1 ? "day" : "days" })))),
-                el("p", { class: "kc-acts" }, el("button", { type: "button", class: "ia-text", "data-do": "copy", text: "Copy this stage" }), el("button", { type: "button", class: "ia-text is-quiet", "data-do": "cut", text: "Take it out" })));
-        } else if (r) {
+                el("p", { class: "kc-acts" }, el("button", { type: "button", class: "ia-text", "data-do": "copy", text: D.only ? "Copy this post" : "Copy this stage" }), el("button", { type: "button", class: "ia-text is-quiet", "data-do": "cut", text: "Take it out" })));
+        } else if (r && !D.only) {
             const jobs = of(r), found = S.rows.filter((x) => !x.own).length, from = !D.own && D.people.length ? group("Where they come from", chips([["0", "InstaKOL finds them"], ["1", "My own creators"]], r.own ? "1" : "0", "own"), r.own ? "You agree the fee with them and pay them yourself. It isn't part of this budget." : null) : null;
             parts.push(el("h2", { class: "kb-h", text: r.name || "Group" }), el("p", { class: "kc-hint", text: jobs.length ? `${list(jobs.map((x) => x.name))}${r.own ? "" : `, about ${money(each(r))} each`}` : "Nothing to do yet. Drag a stage onto their row." }));
             if (r.own) {
@@ -150,8 +150,8 @@
             }
             parts.push(more(from ? "Name, and where they come from" : "Name", r.own ? "Your own creators" : from ? "InstaKOL finds them" : r.name, field("kc-name", "Name of this group", typed("kc-name", "name", r.name, { maxlength: "40" })), from),
                 el("p", { class: "kc-acts" }, el("button", { type: "button", class: "ia-text is-quiet", "data-do": "cut", text: "Take out this group" })));
-        } else { parts.push(el("h2", { class: "kb-h", text: "Nothing picked" }), el("p", { class: "kc-hint", text: "Tap a stage or a group on the calendar to change it." })); }
-        box.replaceChildren(...parts);
+        } else { parts.push(el("h2", { class: "kb-h", text: "Nothing picked" }), el("p", { class: "kc-hint", text: `Tap a ${D.only ? "post" : "stage or a group"} on the calendar to change it.` })); }
+        box.replaceChildren(...parts.filter(Boolean));
     }
 
     // ------------------------------------------------------------ what it costs, and what to mind
@@ -160,13 +160,14 @@
         const out = [];
         S.stages.forEach((s) => {
             if (!D.own && s.from < ready(s)) {
-                const why = s.from >= D.lead && clip(s) ? "the video can be made" : s.from >= D.lead ? `a draft can be made and answered: ${MADE} days for creators, ${LOOK} for you, ${FIX} for a change` : D.ship ? "the product can arrive" : "creators have time to answer";
+                const why = s.from >= D.lead && clip(s) ? "the video can be made" : s.from >= D.lead ? `a draft can be made and answered: ${MADE} days for creators, ${LOOK} for you, ${FIX} for a change` : D.ship ? "the product can arrive" : "there's time to answer";
                 out.push([`${s.name} starts before ${why}.`, s.id, `Move it to ${say(ready(s))}`]);
             }
             if (!["story", "live", "clip"].includes(s.make) && s.after < 3) { out.push([`${s.name} is measured after ${many(s.after, "day")}. A post keeps collecting views for longer, so its results will look low.`]); }
         });
         S.rows.forEach((r) => {
             const list = of(r);
+            if (D.only) { return; }
             if (!list.length) { out.push([`${r.name} have nothing to do yet.`]); }
             if (r.own && !r.who.length && list.length) { out.push([`Tick who is in ${r.name}.`]); }
             list.forEach((s, i) => {
@@ -179,7 +180,11 @@
     function sum() {
         const total = S.rows.reduce((t, r) => t + cost(r), 0), left = S.budget - total, bought = S.rows.filter((r) => !r.own && of(r).length), auto = bought.some((r) => !r.n), notes = tips();
         const heads = bought.reduce((t, r) => t + r.n, 0), views = S.stages.reduce((t, s) => { const r = row(s.row); return t + (r.own ? 0 : one(r, s.make)[1] * s.qty * r.n); }, 0), posts = S.stages.reduce((t, s) => t + (row(s.row).own ? 0 : s.qty * row(s.row).n), 0);
-        if (D.own) { $("kc-money").replaceChildren(el("p", { text: "Your own creators: you agree the fee with each of them." })); } else {
+        if (D.only) {  // what one creator costs is a price, not a budget
+            const price = S.stages.reduce((t, s) => t + D.costs[s.make] * s.qty * hours(s), 0), all = many(S.stages.reduce((t, s) => t + s.qty, 0), S.stages.every(clip) ? "video" : "post");
+            $("kc-money").replaceChildren(...(price ? [el("p", { text: `${all} by ${D.only}` }), el("h2", { text: money(price) })] : []));
+            const foot = $("kc-foot"); if (foot) { foot.replaceChildren(...(price ? [el("b", { text: money(price) }), el("small", { text: all })] : [el("b", { text: "Your calendar" })])); }
+        } else if (D.own) { $("kc-money").replaceChildren(el("p", { text: "Your own creators: you agree the fee with each of them." })); } else {
             const bar = el("div", { class: "kc-split", "aria-hidden": "true" }, bought.filter(cost).map((r) => el("i", { style: `flex-grow:${cost(r)}`, text: r.name })), left > 0 && total && !auto ? el("i", { class: "is-left", style: `flex-grow:${left}`, text: "Left" }) : null, left < 0 ? el("i", { class: "is-over", style: `flex-grow:${-left}`, text: "Over" }) : null);
             const line = auto ? `As many creators as ${money(S.budget)} buys, at about ${money(bought.reduce((t, r) => t + each(r), 0))} each.`
                 : left < 0 ? `${money(-left)} over. Use fewer or smaller creators, or raise the budget.` : left > total * 0.08 ? "What is left goes to stronger creators." : "";
@@ -188,24 +193,24 @@
             const foot = $("kc-foot"); if (foot) { foot.replaceChildren(el("b", { text: money(auto ? S.budget : total) }), el("small", { text: auto ? "As many as fit" : many(heads, "creator") })); }
         }
         const shape = JSON.stringify(outline(S)); all("[data-shape]").forEach((b) => b.setAttribute("aria-pressed", String(shape === SHAPED[b.dataset.shape])));
-        $("kc-tips").replaceChildren(...(notes.length ? notes.slice(0, 5).map(([text, id, fix]) => el("li", {}, text, id ? " " : null, id ? el("button", { type: "button", "data-fix": id, text: fix }) : null)) : [el("li", { class: "is-ok", text: !S.stages.length ? "Add a stage to begin." : left < 0 && !auto && !D.own ? "The dates are fine." : "Everything fits." })]));
+        $("kc-tips").replaceChildren(...(notes.length ? notes.slice(0, 5).map(([text, id, fix]) => el("li", {}, text, id ? " " : null, id ? el("button", { type: "button", "data-fix": id, text: fix }) : null)) : [el("li", { class: "is-ok", text: !S.stages.length ? `Add a ${D.only ? "post" : "stage"} to begin.` : D.only || left < 0 && !auto && !D.own ? "The dates are fine." : "Everything fits." })]));
         $("kc-undo").disabled = !past.length;
     }
 
     /** The whole plan as a list of who does what when. */
     function flow() {
-        const rows = [], asks = (s) => s.from + s.after;
-        if (!D.own) { rows.push([0, 0, "You see the creators and the price, and pay once for everything.", "You"], [0, 2, "Each creator gets one offer with all their stages. A no goes to the next best fit, or that money comes back.", "Creators"]); }
-        if (D.ship) { rows.push([2, 7, "You send the product to the addresses creators give.", "You"]); }
+        const rows = [], asks = (s) => s.from + s.after, them = D.only || "Creators";
+        if (!D.own) { rows.push([0, 0, `You see the ${D.only ? "" : "creators and the "}price, and pay once for everything.`, "You"], [0, 2, D.only ? `${D.only} gets one offer for all of it. A no means your money comes back.` : "Each creator gets one offer with all their stages. A no goes to the next best fit, or that money comes back.", them]); }
+        if (D.ship) { rows.push([2, 7, `You send the product to the ${D.only ? "address they give" : "addresses creators give"}.`, "You"]); }
         S.stages.forEach((s) => {
-            const r = row(s.row), n = people(r), who = n ? many(n, "creator") : "Everyone";
+            const r = row(s.row), n = D.only ? 1 : people(r), who = D.only || (n ? many(n, "creator") : "Everyone");
             if (clip(s)) {
-                rows.push([s.from, s.to, `${s.name}: ${who} ${n === 1 ? "sends" : "send"} you ${many(s.qty, "video")}${n === 1 ? "" : " each"}.`, "Creators"], [s.to, finish(s), `${s.name}: you say yes, or ask for one change. Then the videos are yours to post.`, "You"]);
+                rows.push([s.from, s.to, `${s.name}: ${who} ${n === 1 ? "sends" : "send"} you ${many(s.qty, "video")}${n === 1 ? "" : " each"}.`, them], [s.to, finish(s), `${s.name}: you say yes, or ask for one change. Then the videos are yours to post.`, "You"]);
                 return;
             }
-            if (s.draft) { rows.push([draftBy(s) - MADE, draftBy(s), `${s.name}: creators send their drafts.`, "Creators"], [draftBy(s), s.from - 1, `${s.name}: you say yes, or ask for one change.`, "You"]); }
-            rows.push([s.from, s.to, `${s.name}: ${who} ${n === 1 ? "posts" : "post"} ${made(s)}${n === 1 ? "" : " each"} and ${n === 1 ? "pastes" : "paste"} the link.`, "Creators"],
-                [asks(s), finish(s), `${s.name}: results, asked ${many(s.after, "day")} after each post and checked against the public numbers.`, "Creators"]);
+            if (s.draft) { rows.push([draftBy(s) - MADE, draftBy(s), `${s.name}: ${D.only ? `${D.only} sends a draft` : "creators send their drafts"}.`, them], [draftBy(s), s.from - 1, `${s.name}: you say yes, or ask for one change.`, "You"]); }
+            rows.push([s.from, s.to, `${s.name}: ${who} ${n === 1 ? "posts" : "post"} ${made(s)}${n === 1 ? "" : " each"} and ${n === 1 ? "pastes" : "paste"} the link.`, them],
+                [asks(s), finish(s), `${s.name}: results, asked ${many(s.after, "day")} after each post${s.make === "story" || s.make === "live" ? "" : " and checked against the public numbers"}.`, them]);
         });
         if (S.stages.length) { const end = Math.max(...S.stages.map(finish)); rows.push([end + 1, end + 1, S.stages.every(clip) ? "Every video is yours." : "The report is complete, with every stage side by side.", "InstaKOL"]); }
         $("kc-flow").replaceChildren(...rows.sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([a, b, text, who]) => el("tr", {}, el("td", { text: span(a, b) }), el("td", { text }), el("td", { text: who }))));
@@ -221,6 +226,7 @@
         const s = { id: fresh(), row: r.id, name, make: kind, qty, from: start, to: start + len - 1, after: D.makes[kind].after, send: 3, draft: false, words: "", long: "" };
         S.stages.push(s); pick = s.id;
     }
+    const near = () => { $("kc-scroll").scrollLeft = (stage(pick).from - 2) * W; };  // a new one can lie outside the picture
     const slide = (s, from) => { const len = s.to - s.from; s.from = clamp(from, D.lead, 390 - len); s.to = s.from + len; };
 
     const top = (key, s) => ({ qty: D.posts, after: s ? limit(s) : 0, send: 7, n: D.most }[key]);
@@ -239,7 +245,7 @@
             t[key] = clamp(t[key] + Number(by), 1, top(key, s)); paint();
             const again = form.querySelector(`[data-step="${d.step}"]`); if (again) { again.focus(); }
         } else if (d.row && s) { keep(); s.row = d.row === "new" ? addRow().id : d.row; paint(); } else if (d.own && r) { keep(); r.own = d.own === "1"; if (!r.own) { r.who = []; r.n = r.n || 3; } paint(); } else if (d.size && r) { keep(); r.size = d.size; paint(); } else if (d.do === "copy" && s) {
-            keep(); const len = s.to - s.from, copy = { ...s, id: fresh(), from: s.to + 3, to: s.to + 3 + len }; S.stages.push(copy); pick = copy.id; paint();
+            keep(); const len = s.to - s.from, copy = { ...s, id: fresh(), from: s.to + 3, to: s.to + 3 + len }; S.stages.push(copy); pick = copy.id; paint(); near();
         } else if (d.do === "cut" && t) {
             keep(); S.stages = S.stages.filter((x) => x !== t && x.row !== t.id); S.rows = S.rows.filter((x) => x !== t);
             if (!S.rows.length) { addRow("Main creators"); }
@@ -250,7 +256,7 @@
         const x = ev.target, f = x.dataset.f, s = stage(pick), t = s || row(pick);
         if (!f || !t || f === "from" || f === "to") { return; }
         if (x.dataset.held !== pick + f) { keep(); x.dataset.held = pick + f; }  // one step back undoes a whole word, not a letter
-        if (f === "make") { s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); s.draft = clip(s) ? true : s.draft; if (clip(s)) { s.send = 3; } if (!D.makes[s.make].long.some(([key]) => key === s.long)) { s.long = s.make === "live" ? "h1" : ""; } edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
+        if (f === "make") { const film = clip(s); if (D.only && s.name === D.called[s.make]) { s.name = D.called[x.value]; } s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); s.draft = clip(s) ? true : film ? false : s.draft; if (clip(s)) { s.send = 3; } if (!D.makes[s.make].long.some(([key]) => key === s.long)) { s.long = s.make === "live" ? "h1" : ""; } edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
         board(); below();
         if (f === "name") { form.querySelector("#kc-edit h2").textContent = x.value || (s ? "Stage" : "Group"); }
     });
@@ -323,7 +329,7 @@
     $("kc-kinds").addEventListener("click", (e) => {  // tapped, or pressed with the keyboard
         const b = e.target.closest("[data-part]");
         if (!b || b.dataset.dragged) { return; }
-        const s = stage(pick); keep(); addStage(Number(b.dataset.part), s ? row(s.row) : row(pick) || S.rows[0]); kinds(false); paint();
+        const s = stage(pick); keep(); addStage(Number(b.dataset.part), s ? row(s.row) : row(pick) || S.rows[0]); kinds(false); paint(); near();
         $("kc-add").focus();
     });
     $("kc-add").addEventListener("click", () => kinds($("kc-kinds").hidden));
@@ -347,10 +353,10 @@
     });
     addEventListener("beforeunload", (ev) => { if (dirty) { ev.preventDefault(); } });
 
-    $("kc-kinds").append(...PARTS.map(([name], k) => el("button", { type: "button", "data-part": String(k), text: name })));
+    $("kc-kinds").append(...PARTS.map(([name, kind], k) => el("button", { type: "button", "data-part": String(k), text: D.only ? `${name}, ${money(D.costs[kind])}${kind === "live" ? " an hour" : ""}` : name })));
     form.classList.add("is-live");
     $("kc-how").hidden = false;
-    if (!S.stages.length) { kinds(true); }
+    if (!S.stages.length || D.only && S.stages.length === 1) { kinds(true); }  // from one post of one creator the way here is "Add another post"
     let wide = 0;
     new ResizeObserver(() => { const now = $("kc-scroll").clientWidth; if (now !== wide) { wide = now; board(); } }).observe($("kc-scroll"));
     paint();

@@ -99,6 +99,10 @@ class KolStage(models.Model):
         return {"s15": _("15 to 30 seconds"), "s30": _("30 to 60 seconds"), "s60": _("1 to 3 minutes"), "l3": _("3 to 8 minutes"), "l8": _("8 to 15 minutes"), "l15": _("Over 15 minutes"),
                 "p1": _("1 photo"), "p3": _("3 to 5 photos"), "p6": _("6 to 10 photos"), "h1": _("1 hour"), "h2": _("2 hours"), "h3": _("3 hours")}.get(self.length or "", "")
 
+    def _made(self, many=False):
+        """What a brand reads one creator makes here: '2 TikTok LIVEs, 3 hours each'. `many`: the line is about several of them and says "each" itself."""
+        return makes.says(self.make, self.qty) + (f", {self._how_long()}{' each' if self.qty > 1 and not many else ''}" if self.length else "")
+
     def _clip_says(self, topic, by=""):
         """What a creator hears about a video somebody else posts, when they ask about a post. Empty: the usual answer is right."""
         if not self or any(s.make != "clip" for s in self):

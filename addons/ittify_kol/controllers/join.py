@@ -12,7 +12,7 @@ from odoo.http import request
 
 from ..models.guard import address
 from ..services import config, dates, links, notes, platforms, turnstile
-from ..services.roster_csv import number
+from ..services.roster_csv import amount
 from . import steps
 from .brand import EMAIL, ints
 from .portal import LANGUAGES, KolPortal
@@ -43,7 +43,7 @@ def read_accounts(post):
         if held and not held.partner_id._kol_claimable():
             errors.append(_("This account is already with us: %s. Sign in, or ask us for your invite link.", links.called(found[0], found[1])))
             continue
-        followers, views, price = (number(post.get(f"{name}_{i}")) for name in ("followers", "views", "price"))
+        followers, views, price = (amount(post.get(f"{name}_{i}")) for name in ("followers", "views", "price"))
         ours = platforms.can_read(request.env, found[0])
         known = all(0 < typed <= 500_000_000 or ours and not (post.get(f"{name}_{i}") or "").strip() for name, typed in (("followers", followers), ("views", views)))
         if not (known and 0 < price <= 1_000_000):
@@ -88,7 +88,7 @@ class CreatorJoin(http.Controller):
             return request.redirect("/my/kol")
         active, lang = in_language(lang)
         env, (low, high) = request.env, PRICES
-        ask, today, pay_days = max(low, min(high, number(price) or 800.0)), fields.Date.context_today(env.user), dates.month_days(config.get(env, "pay_days"))
+        ask, today, pay_days = max(low, min(high, amount(price) or 800.0)), fields.Date.context_today(env.user), dates.month_days(config.get(env, "pay_days"))
         hours, first = int(config.get(env, "offer_hours") or 48), today + timedelta(days=10)
 
         def day(date):
@@ -102,7 +102,7 @@ class CreatorJoin(http.Controller):
     @staticmethod
     def _from_front(handle, price):
         """What was typed on the front page, as the first account of the form. A name without a link is looked for on TikTok first: people see it and can change it."""
-        found, name, charge = links.find(handle), re.sub(r"[^\w.\-]", "", handle)[:40], number(price)
+        found, name, charge = links.find(handle), re.sub(r"[^\w.\-]", "", handle)[:40], amount(price)
         return {"link_1": found or (f"tiktok.com/@{name}" if name else ""), "price_1": f"{charge:,.0f}" if charge > 0 else ""}
 
     @staticmethod
@@ -188,11 +188,11 @@ class CreatorJoin(http.Controller):
 
     @http.route("/my/kol/accounts", type="http", auth="user", methods=["POST"])
     def my_accounts(self, action="", **post):
-        """Creators keep their own prices current and add accounts. Existing offers keep the price they were sent with."""
+        """Creators keep their own prices current and add accounts. A price they empty is gone, from their page too. Existing offers keep the price they were sent with."""
         partner = request.env.user.partner_id.sudo()
         if not partner.is_kol:
             return request.redirect("/my")
-        back = "/my/kol/me?%s=%s#accounts"
+        back = "/my/kol/page?%s=%s" if post.get("from") == "page" else "/my/kol/me?%s=%s"
         if action == "add":
             accounts, errors = read_accounts(post)
             if errors or not accounts:
@@ -203,17 +203,27 @@ class CreatorJoin(http.Controller):
             if partner.kol_application != "new":
                 partner.kol_application = "new"
             return request.redirect(back % ("message", quote(_("Account added. We'll check it."))))
-        changed = 0
-        for more in KolPortal._more_prices(partner):
-            price, name = number(post.get(more["key"])), {"story": "Story", "photo": "Photo post", "short": "Short", "live": "LIVE, one hour", "clip": "Video for the brand"}.get(more["key"]) or more["name"]
+
+        changed, others = 0, KolPortal._more_prices(partner)
+        ours = {f"rate_{rate.id}" for rate in partner.kol_rate_ids} | {more["key"] for more in others}
+        wrong = next((typed.strip()[:30] for key, typed in post.items() if key in ours and typed.strip() and not 0 < amount(typed) <= 1_000_000), "")
+        for more in others:
+            price = amount(post.get(more["key"]))
             if 0 < price <= 1_000_000:
-                request.env["kol.rate"].sudo().create({"partner_id": partner.id, "platform": more["on"], "content_format": name, "price": price})
-                notes.post(partner, f"Price for a {name} added in the portal: {price:,.0f}.")
+                request.env["kol.rate"].sudo().create({"partner_id": partner.id, "platform": more["on"], "content_format": more["format"], "price": price})
+                notes.post(partner, f"Price for a {more['format']} added in the portal: {price:,.0f}.")
                 changed += 1
         for rate in partner.kol_rate_ids:
-            price = number(post.get(f"rate_{rate.id}"))
-            if 0 < price <= 1_000_000 and price != rate.price:
+            typed = post.get(f"rate_{rate.id}")
+            price = amount(typed)
+            if typed is not None and not typed.strip():
+                notes.post(partner, f"{rate.content_format} on {rate.platform}: price of {rate.price:,.0f} taken off in the portal.")
+                rate.unlink()
+                changed += 1
+            elif 0 < price <= 1_000_000 and price != rate.price:
                 notes.post(partner, f"{rate.content_format} on {rate.platform}: price changed from {rate.price:,.0f} to {price:,.0f} in the portal.")
                 rate.price = price
                 changed += 1
+        if wrong:  # the others are saved: this one is asked again, where they can type it
+            return request.redirect("/my/kol/me?%serror=%s" % ("from=page&" if post.get("from") == "page" else "", quote(_('"%s" doesn\'t work here. Type a number, like 1,200.', wrong))))
         return request.redirect(back % ("message", quote(_("Prices saved. They apply to new offers.") if changed else _("Nothing changed."))))

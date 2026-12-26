@@ -52,6 +52,11 @@ def number(value):
     return typed(value) or 0.0
 
 
+def amount(value):
+    """The same for a price or a count somebody types in a form: 1.900 and 1.900,50 are how many write 1,900."""
+    return number(re.sub(r"\.(?=\d{3}\b)", "", re.sub(r",\d{1,2}$", "", str(value or "").strip())))
+
+
 def unread(post, *starts):
     """The first thing typed in the fields that start like this which isn't an amount. A form says so instead of saving a 0."""
     return next((str(value).strip()[:30] for key, value in post.items() if key.startswith(starts) and str(value or "").strip() and (typed(value) is None or typed(value) < 0)), "")

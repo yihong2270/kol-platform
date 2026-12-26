@@ -129,7 +129,7 @@ class BrandLists(Workspace):
             for option in campaign._others(group, everyone=bool(post.get("all"))):
                 partner, accounts = request.env["res.partner"].sudo().browse(option[2]), Booking.env["kol.account"].browse([a.id for _s, a, _f, _k in option[3]])
                 top = accounts.sorted("followers", reverse=True)[:1]
-                others.append({"key": campaign._choice(group, option), "name": partner.name if partner in worked else "", "codes": [(a.platform, labels.get(a.platform)) for a in accounts], "place": partner.kol_location or "",
+                others.append({"key": campaign._choice(group, option), "name": partner.name if partner in worked or campaign._known_already(partner) else "", "worked": partner in worked, "codes": [(a.platform, labels.get(a.platform)) for a in accounts], "place": partner.kol_location or "",
                                "tags": ", ".join(partner.kol_niche_ids.mapped("name")[:2] + partner.kol_language_ids.mapped("name")[:2]), "followers": compact(top.followers) if top.followers else "",
                                "views": compact(max(accounts.mapped("median_views"))) if counted and any(accounts.mapped("median_views")) else "", "er": f"{top.engagement_rate:.1f}%" if top.engagement_rate else "", "price": option[1], "verified": bool(accounts.filtered("verified_by")), "checked": bool(partner.kol_known_on)})
             parts.append({"g": group, "on": [c for c in on if c["group"] == group.id and c["state"] == "shortlisted"], "others": others})
@@ -178,7 +178,7 @@ class TeamLists(StaffApp):
                 if verb in ("share", "unshare"):
                     if roster._share(verb == "share"):
                         roster._here()._page_ready()
-                    return _("The link is below. Whoever has it sees this list, without fees or contacts.") if verb == "share" else _("The link doesn't work any more.")
+                    return _("The link is below. It's for brands: whoever has it sees this list, and what a brand pays, never a fee or a contact.") if verb == "share" else _("The link doesn't work any more.")
                 if verb == "off":
                     roster.partner_ids = [(3, i) for i in ints([target])]
                     return _("Taken off this list.")

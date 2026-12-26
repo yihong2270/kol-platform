@@ -1,27 +1,34 @@
-"""A creator's own page behind a secret link, to send to a brand: what kind of creator, how many Reels, how those do, and what they look like. The team has the same on top of /app/k/<id>.
+"""A creator's own page behind a secret link: what kind of creator, how many Reels, how those do, what they look like, and what they cost. The team has the same on top of /app/k/<id>, and creators their own under /my/kol/page.
 
-    /shortlist/creator/<token>      one creator's own link
+    /shortlist/creator/<token>      the link the team sends to a brand
+    /card/<token>                   the link a creator hands out themselves, as their price card
     /shortlist/list/<token>/<key>   the same page, for somebody who has the link to a list they're on
     /shortlist/<token>/<key>        and for the client of a campaign the team runs, who picks from its page
     /shortlist/picture/<key>        a picture on any of them
+    /brand/card/<token>             the way from such a page to the prices, or to a campaign with them
+
+Who looks decides which price stands there (`_prices()`): a brand reads what it pays, a creator never does. That's why a link that creators hand out themselves opens its prices only for a brand that is signed in: otherwise they'd read them too.
 
 What it says is `_page()` in models/creator_page.py. It shows who it is, three numbers and one grid (`work()`): the best of what they made, wherever they posted it. Whatever a few people still want to know is behind one line (`places()`, `facts()`).
 Nobody has to choose anything before they have seen the work, and nothing stands there twice.
 """
 import re
+from urllib.parse import quote, urlencode
 
-from odoo import fields, http
+from odoo import _, fields, http
 from odoo.http import request
 from odoo.tools import format_date
 
 from ..models.creator_page import behind, called
-from ..services import dates
+from ..services import config, dates, makes
+from .portal import KolPortal
 from .report import KolClientReport
 
 WORK = 8  # pictures hang in the grid: two rows of four on a laptop
 PHONE = 6  # and three rows of two on a phone
 WORDS = 4  # and one row while nobody has their pictures yet: eight cards with words are a page to read
 TOPICS = 5  # as many as somebody ticks when they join
+PRICES = 6  # lines of a price card. Hardly anybody has more, and then those are behind "More about"
 # What stands next to the number of a post of the account that the page is about. Any other account's posts go by the name of its platform.
 KINDS = {("instagram", "reel"): "Reel", ("instagram", "photo"): "Photo", ("instagram", "video"): "Video", ("youtube", "reel"): "Short", ("youtube", "video"): "Video"}
 # Where all of a kind are on the platform itself: Reels, Shorts and videos have a page of their own there
@@ -29,8 +36,20 @@ PLACES = {"instagram": (r"https?://(?:www\.)?instagram\.com/[\w.]+", {"reel": "r
 
 
 def page_url(partner):
+    """The team's link, for brands."""
     token = partner.sudo().kol_page_token
     return f"{request.httprequest.url_root.rstrip('/')}/shortlist/creator/{token}" if token else ""
+
+
+def card_url(partner):
+    """The one they hand out themselves."""
+    token = partner.sudo().kol_card_token
+    return f"{request.httprequest.url_root.rstrip('/')}/card/{token}" if token else ""
+
+
+def money(amount):
+    """RM 1,376, and the sen only where there are any."""
+    return f"{request.env.company.currency_id.symbol} {amount:,.{0 if float(amount).is_integer() else 2}f}"
 
 
 def day(date, pattern=None):
@@ -210,13 +229,50 @@ def drawn(p, day=day):
             "behind_it": behind_it(p), "places": places(p), "facts": facts(p, day), "means": means(p, day), "short": short, "tongue": tongue}
 
 
+# ------------------------------------------------------------ what it costs
+
+def inside(make):
+    """Its name in the middle of a line: per photo post."""
+    return {"photo": "photo post", "clip": "video for you to post"}.get(make, makes.PRICED[make])
+
+
+def card(rows, tax=0):
+    """A price card for the templates: every line, those that wait behind "More about", and what stands at the bottom of a phone. `rows`: what `_card_for()` gave, for a brand."""
+    lines = [(makes.PRICED[make], money(much)) for make, much in rows]
+    first = PRICES if len(lines) > PRICES + 1 else len(lines)  # nobody opens a fold for one line
+    return {"rows": lines[:first], "more": lines[first:], "bar": (lines[0][1], f"per {inside(rows[0][0])}"), "tax": bool(tax), "names": ""} if rows else None
+
+
+def shut(rows):
+    """What there is a price for, while nobody who may read it is looking."""
+    return {"rows": [], "more": [], "bar": ("Prices", "free brand account"), "tax": False, "names": upper(said([*(inside(make) for make, _much in rows[:PRICES]), *(["more"] if len(rows) > PRICES else [])]))} if rows else None
+
+
 class CreatorPage(KolClientReport):
 
     @http.route("/shortlist/creator/<string:token>", type="http", auth="public", methods=["GET"], sitemap=False)
     def creator_page(self, token, **kw):
-        partner = self._found("res.partner", "kol_page_token", token)
-        page = partner._page() if partner._page_open() else None
-        return self._show(page) if page else self._lost()
+        """The team sends this one to brands, so its prices are open."""
+        return self._single(self._found("res.partner", "kol_page_token", token), token, "all")
+
+    @http.route("/card/<string:token>", type="http", auth="public", methods=["GET"], sitemap=False)
+    def own_page(self, token, **kw):
+        """Creators hand this one out: in their profile, or to a brand that asks what they cost."""
+        return self._single(self._found("res.partner", "kol_card_token", token), token, "asked")
+
+    @http.route("/brand/card/<string:token>", type="http", auth="public", methods=["GET"], sitemap=False)
+    def card_door(self, token, book="", **kw):
+        """A brand on its way from somebody's page to the prices, or to a campaign with them. It signs in or makes an account first, and lands where it was going."""
+        self._slow()
+        partner, door = request.env["res.partner"]._by_link(token) or self._lost(), request.env.user._kol_door()
+        page = f"/{'card' if token == partner.sudo().kol_card_token else 'shortlist/creator'}/{token}"
+        if door == "none":
+            return request.redirect("/brand/signup?" + urlencode({"card": token, **({"book": "1"} if book else {})}))
+        if door == "team":
+            return request.redirect(f"/app/k/{partner.id}")
+        if door == "creator":
+            return request.redirect("/my/kol/page" if partner == request.env.user.partner_id else page)
+        return request.redirect("/brand/new?" + urlencode({"who": token}) if book else page)
 
     @http.route("/shortlist/list/<string:token>/<string:key>", type="http", auth="public", methods=["GET"], sitemap=False)
     def listed_page(self, token, key, **kw):
@@ -224,6 +280,8 @@ class CreatorPage(KolClientReport):
 
     @http.route("/shortlist/<string:token>/<string:key>", type="http", auth="public", methods=["GET"], sitemap=False)
     def proposed_page(self, token, key, **kw):
+        if request.env.user._kol_door() == "creator":  # it's for the client: what it pays stands there
+            return request.redirect("/my/kol")
         campaign = self._found("kol.campaign", "shortlist_token", token)
         return self._below(campaign, f"/shortlist/{token}", key, pick=campaign._client_asked())
 
@@ -242,13 +300,67 @@ class CreatorPage(KolClientReport):
         self._slow()
         return len(token) >= 20 and request.env[model].sudo().search([(field, "=", token)], limit=1) or self._lost()
 
+    @staticmethod
+    def _prices(partner, page, shown):
+        """The price card on a page, for whoever looks at it. `shown`: "all" (a link of ours, for brands) or "asked" (the creator's own link: a brand signs in for them). A creator reads what a brand pays nowhere, not on a link that was meant for one either."""
+        door = request.env.user._kol_door()
+        if door in ("brand", "team") or door == "none" and shown == "all":
+            return card(partner._card_for("brand", page), config.get_float(request.env, "service_tax"))
+        return shut(partner._card_for("anybody", page)) if shown == "asked" and (door == "none" or partner == request.env.user.partner_id) else None
+
+    def _single(self, partner, token, shown):
+        """The page behind a link of its own. Its button is for a brand: the way to the prices, or to a campaign with them."""
+        page = partner._page() if partner._page_open() else None
+        if not page:
+            self._lost()
+        prices, do = self._prices(partner, page, shown), None
+        if prices and prices["names"]:
+            do = {"url": f"/brand/card/{token}", "words": "See prices", "short": "See prices"}
+        elif prices and partner._can_book(page):
+            do = {"url": f"/brand/card/{token}?book=1", "words": f"Book {page['first']}", "short": f"Book {page['first']}"}
+        mine = shown == "asked" and partner == request.env.user.partner_id
+        return self._show(page, prices, do, back={"url": "/my/kol/page", "name": "Your page"} if mine else None)
+
     def _below(self, place, back, key, pick=False):
-        """Somebody on a list or a client's page. Whoever isn't on it any more leads back to it. `pick`: there people can be ticked. The button for it goes back to where they stand on it, and has them ticked there (client_shortlist() in report.py)."""
+        """Somebody on a list or a client's page. Whoever isn't on it any more leads back to it. `pick`: there people can be ticked. The button for it goes back to where they stand on it, and has them ticked there (client_shortlist() in report.py).
+        A client reads the price that stands on its page, for the work that stands there. It can be another one than on their card."""
         partner = behind(place._pages(), key)
-        pick = bool(partner and pick) and any(b.partner_id == partner and b.state in ("shortlisted", "proposed") and b.client_said != "yes" for b in place.booking_ids)
-        return self._show(partner._page(), back={"url": back, "name": place.name, "pick": pick and f"{back}?tick={key}#{key}"}) if partner else request.redirect(back)
+        if not partner:
+            return request.redirect(back)
+        page, do = partner._page(), None
+        if place._name == "kol.campaign":
+            theirs = place._on_client_page().filtered(lambda b: b.partner_id == partner)
+            rows = [(b.deliverables or place.name, money(b.client_price)) for b in theirs if b.client_price]
+            prices = {"rows": rows, "more": [], "bar": rows[0][::-1], "tax": False, "names": ""} if rows else None
+            if pick and theirs.filtered(lambda b: b.state in ("shortlisted", "proposed") and b.client_said != "yes"):
+                do = {"url": f"{back}?tick={key}#{key}", "words": f"Tick {page['first']} on {place.name}", "short": f"Tick {page['first']}"}
+        else:
+            prices = None if place.company_id else self._prices(partner, page, "all")  # a company passes its list on to people of its own, and what it pays here is between it and us
+        return self._show(page, prices, do, back={"url": back, "name": place.name})
 
     @staticmethod
-    def _show(page, back=None):
-        return request.render("ittify_kol.creator_page", {**drawn(page), "back": back, "company": request.env.company.sudo()},
-                              headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, max-age=120"})
+    def _show(page, prices=None, do=None, back=None):
+        """`prices`: the card, or None. `do`: the one button that is for a brand. Neither is kept by a browser: they change when somebody signs in."""
+        values, more = drawn(page), len(prices["more"]) if prices else 0
+        return request.render("ittify_kol.creator_page", {**values, "behind_it": ", ".join(filter(None, [more and f"{more} more prices", values["behind_it"]])), "prices": prices, "do": do, "back": back, "company": request.env.company.sudo()},
+                              headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, no-cache" if prices or do else "private, max-age=120"})
+
+
+class OwnPage(KolPortal):
+
+    @http.route("/my/kol/page", type="http", auth="user", methods=["GET", "POST"])
+    def kol_page(self, action="", **kw):
+        """A creator's own page: what brands see of them, what they get for each kind of work, and the link to hand out. What a brand pays stands nowhere here."""
+        partner = self._kol_partner()
+        if not partner:
+            return request.redirect("/my")
+        partner = partner.sudo()
+        if request.httprequest.method == "POST":
+            if action not in ("on", "off") or action == "on" and not (partner._page_open() and partner._page_accounts()):  # the page says what is missing
+                return request.redirect("/my/kol/page")
+            request.env["kol.security.event"].sudo()._limit("own page", 20, 3600, f"user{request.env.uid}")
+            partner._page_share(action == "on", own=True)
+            return request.redirect("/my/kol/page?message=" + quote(_("Your link is ready.") if action == "on" else _("The link doesn't work any more.")))
+        page, names = partner.with_context(lang="en_US")._page() if partner._page_open() else None, self._makes()  # what brands see is in English
+        return self._kol_render("ittify_kol.portal_page", "me", {
+            "partner": partner, **drawn(page), "url": card_url(partner) if page else "", "own_script": "share", "prices": [(names[make], much) for make, much in partner._card_for("creator", page)], "waits": not partner._page_open()})

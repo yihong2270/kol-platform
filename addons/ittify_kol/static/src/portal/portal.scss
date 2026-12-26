@@ -60,7 +60,7 @@ $wide: 800px;
 *, *::before, *::after { box-sizing: border-box; }
 
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 84px; }
-html:has(.kb-paybar, .ia-stickybar, .ws-bulk) { scroll-padding-bottom: 96px; }  // what you're in never lies under a bar that sticks to the bottom
+html:has(.kb-paybar, .ia-stickybar, .ws-bulk, .kp-account-save) { scroll-padding-bottom: 136px; }  // what you're in never lies under a bar that sticks to the bottom
 
 body.kp {
     margin: 0;
@@ -397,7 +397,7 @@ body textarea { field-sizing: content; max-height: 70vh; }
 .kp-account { flex-wrap: wrap; }
 .kp-account-rates { display: flex; flex-wrap: wrap; gap: 10px; label { display: flex; align-items: center; gap: 10px; font-size: 14px; color: $muted; } input { width: 104px !important; min-height: 42px !important; text-align: right; font-variant-numeric: tabular-nums; } }
 @media (max-width: 480px) { .kp-account { row-gap: 10px; .kp-row-main { flex: 1 0 100%; } } .kp-account-rates label { flex-direction: column; align-items: flex-start; gap: 4px; } }  // the name in full, its prices side by side under it
-.kp-account-save { margin-top: 14px; }
+.kp-account-save { position: sticky; bottom: calc(#{$nav-h} + 10px + env(safe-area-inset-bottom, 0px)); z-index: 5; margin-top: 14px; @media (min-width: $wide) { bottom: 16px; } }  // it comes when something is typed, and is in view then
 .kp-account-add { padding: 0 16px 18px; }
 
 // Deals and numbers.
@@ -413,7 +413,7 @@ body textarea { field-sizing: content; max-height: 70vh; }
         }
         &[open] > summary::after { transform: translateY(5px) rotate(225deg); }
     }
-    > a { display: block; position: relative; padding: 16px 48px 16px 20px; font: 600 17px/1.35 $text; text-decoration: none; * + & , & + details { border-top: 1px solid $line; } small { display: block; margin-top: 1px; font-size: 14.5px; font-weight: 400; color: $muted; } .kp-chip { margin-left: 9px; }
+    > a { display: block; position: relative; padding: 16px 48px 16px 20px; font: 600 17px/1.35 $text; text-decoration: none; &:not(:first-child), & + details { border-top: 1px solid $line; } small { display: block; margin-top: 1px; font-size: 14.5px; font-weight: 400; color: $muted; } .kp-chip { margin-left: 9px; }
         &::after { content: ""; position: absolute; right: 24px; top: 50%; width: 9px; height: 9px; margin-top: -5px; border-right: 2px solid $ink; border-top: 2px solid $ink; transform: rotate(45deg); } &:hover { background: $paper; } }  // something in the list with a page of its own
 }
 .kp-textbtn.is-quiet { color: $muted !important; font-weight: 500; text-decoration-color: transparent; &:hover, &:focus-visible { color: $bad !important; text-decoration-color: currentColor; } }
@@ -521,6 +521,7 @@ body textarea { field-sizing: content; max-height: 70vh; }
 .kw-new { max-width: 760px; margin-top: 38px; h2 { font: 700 24px/1.15 $display; letter-spacing: -.018em; } > .kp-pair, > .kp-field { margin-top: 16px; } .kp-btn { width: auto; margin-top: 18px; } }
 .kw-stages { margin-top: 26px; } .kw-team { display: flex; gap: 22px; margin-top: 13px; .ia-text { padding: 5px 0; } } .kw-link { margin: 14px 0 0; a { font-weight: 600; } }
 .kw-from { max-width: 720px; margin: 22px 0 4px; form { display: grid; justify-items: start; gap: 12px; } textarea { width: 100%; } .kp-btn { width: auto; } }
+.kw-from:has(~ .is-stepping:not(.is-first)) { display: none; }  // it fills in the first step, so the others don't offer it
 .kw-reading { display: grid; justify-items: center; gap: 18px; padding: 90px 0 120px; text-align: center; .nine { width: 170px; height: auto; } h1 { font: 700 34px/1.1 $display; letter-spacing: -.024em; } }
 
 .kp-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; legend { margin-bottom: 9px; padding: 0; font-weight: 600; font-size: 15px; } > small { display: block; margin-top: 9px; font-size: 14px; color: $muted; } }

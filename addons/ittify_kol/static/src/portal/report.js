@@ -21,6 +21,12 @@ const without = (picture) => picture.closest?.(".kv-pic, .kv-face") && picture.r
 document.addEventListener("error", (event) => without(event.target), true);
 document.querySelectorAll(".kv-pic img:not([loading]), .kv-face img").forEach((picture) => picture.complete && !picture.naturalWidth && without(picture));
 
+// On a phone the price and the main button of a creator's page stay in view, until the real button is.
+document.querySelectorAll(".kb-paybar").forEach((bar) => {
+    const real = document.querySelector(bar.dataset.for);
+    if (real && window.IntersectionObserver) { new IntersectionObserver(([it]) => bar.classList.toggle("is-away", it.isIntersecting), { threshold: .15 }).observe(real); }
+});
+
 // The page where a client picks its creators: how many are ticked, and what they cost together.
 const pick = document.getElementById("kr-pick");
 if (pick) {

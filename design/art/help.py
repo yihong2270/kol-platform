@@ -461,6 +461,12 @@ def rows():
     return ground(INK) + "".join(box(60, 26 + i * 44, 240, 34, WHITE if i != 1 else LIME, 8) + word(98, 39 + i * 44, w, INK, 9) + dot(80, 43 + i * 44, 8, c) for i, (w, c) in enumerate(((92, CORAL), (128, INK), (74, STONE), (106, STONE)))) + shape("M286 92 L286 134 L296 125 L303 140 L311 136 L304 122 L317 121Z", WHITE) + shape("M289 99 L289 127 L296 120 L304 135 L307 133 L300 118 L310 118Z", INK)
 
 
+def showcase():
+    """A page about one creator: the photo, the best posts, and what they cost."""
+    return (ground(MIST) + box(62, 22, 190, 220, WHITE, 14) + face("aisyah", 104, 66, 28, CORAL) + word(144, 52, 78, INK, 10) + word(144, 71, 50, STONE, 8)
+            + post(P.serum, 78, 108, 48) + post(P.lapis, 133, 108, 48) + post(P.shades, 188, 108, 48) + tag(204, 160, 1, -8, LIME))
+
+
 # Three small ones for the page where somebody shows who they are, 200 by 150 (static/img/art, written by export.py)
 SMALL = {
     "who-card": lambda: box(0, 0, 200, 150, MIST, 0) + card(16, 22, "aisyah", .98, -4),

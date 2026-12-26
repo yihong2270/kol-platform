@@ -281,7 +281,7 @@ class KolPortal(CustomerPortal):
         return self._kol_render("ittify_kol.portal_home", "home", {
             "partner": partner,
             "todos": self._todos(partner, open_bookings),
-            "deal_count": len(request.env["kol.campaign"].sudo()._deals_for(partner)),
+            "deal_count": len(request.env["kol.campaign"].sudo()._deals_for(partner)), "has_page": partner._page_open(),
             "open_jobs": self._jobs(open_bookings),
             "on_the_way": sum(open_bookings.filtered(lambda b: not b.is_own).mapped("agreed_fee")),
             "paid_total": sum(bookings.filtered(lambda b: b.state == "paid" and not b.is_own).mapped("agreed_fee")),
@@ -336,7 +336,7 @@ class KolPortal(CustomerPortal):
                 return request.redirect("/my/kol/me?message=" + quote(_("Payment details saved.")))
         bank = partner.bank_ids[:1]
         return self._kol_render("ittify_kol.portal_me", "me", {
-            "partner": partner, "accounts": partner.with_context(active_test=False).kol_account_ids, "more_prices": self._more_prices(partner),
+            "partner": partner, "accounts": partner.with_context(active_test=False).kol_account_ids, "more_prices": self._more_prices(partner), "called": self._called(),
             "stories": [a._story() for a in partner.kol_account_ids if a.last_tracked or a.followers],
             "errors": errors,
             "form": {k: v for k, v in post.items() if k in ("email", "phone", "bank_name", "acc_holder")} if errors else {},
@@ -350,27 +350,44 @@ class KolPortal(CustomerPortal):
         })
 
     @staticmethod
-    def _more_prices(partner):
+    def _makes():
+        """What there can be a price for, in the creator's own language."""
+        return {"reel": _("Reel"), "photo": _("Photo post"), "story": _("Story"), "tiktok": _("TikTok video"), "live": _("LIVE, one hour"), "note": _("XiaoHongShu note"), "youtube": _("YouTube video"), "short": _("YouTube Short"),
+                "facebook": _("Facebook post"), "clip": _("Video a brand posts")}
+
+    def _called(self):
+        """What a price of theirs is called on their pages. One that was typed for a case of its own keeps its words: brands don't see it. So do two for the same thing, or nobody knows which is which."""
+        names = self._makes()
+
+        def name(rate):
+            kind = makes.kind(rate.platform, rate.content_format)
+            same = rate.partner_id.kol_rate_ids.filtered(lambda r: r.platform == rate.platform and not r.odd and makes.kind(r.platform, r.content_format) == kind)
+            return rate.content_format if rate.odd or len(same) > 1 else names[kind]
+        return name
+
+    @classmethod
+    def _more_prices(cls, partner):
         """A Story, a photo post, a Short, a LIVE and a video a brand posts itself each have a price of their own. Whoever never gave one is asked for it, and
-        sees what offers go by until then. An account they signed in with has no price at all yet: its usual one comes first."""
-        accounts, rows, prices = partner.with_context(active_test=False).kol_account_ids, [], partner.kol_rate_ids.filtered(lambda r: r.price > 0)
+        sees what offers go by until then. An account they signed in with has no price at all yet: its usual one comes first. `format`: what it's kept as."""
+        accounts, rows, names = partner.with_context(active_test=False).kol_account_ids, [], cls._makes()
+        prices = partner.kol_rate_ids.filtered(lambda r: r.price > 0).sorted(lambda r: (r.odd, r.price))
         for platform in dict.fromkeys(accounts.mapped("platform")):
-            if not prices.filtered(lambda r, on=platform: r.platform == on and makes.kind(on, r.content_format) == makes.kind(on, RATE_FORMAT[on])):
-                rows.append({"account": accounts.filtered(lambda a, on=platform: a.platform == on)[:1].id, "key": f"usual_{platform}", "name": RATE_FORMAT[platform], "guess": 0, "on": platform})
-        names = {"story": _("Story"), "photo": _("Photo post"), "short": _("Short"), "live": _("LIVE, one hour")}
+            usual = makes.kind(platform, RATE_FORMAT[platform])
+            if not prices.filtered(lambda r, on=platform, u=usual: r.platform == on and not r.odd and makes.kind(on, r.content_format) == u):
+                rows.append({"account": accounts.filtered(lambda a, on=platform: a.platform == on)[:1].id, "key": f"usual_{platform}", "name": names[usual], "format": RATE_FORMAT[platform], "guess": 0, "on": platform})
         for make, (usual, _share) in makes.GUESSED.items():
             if make == "clip":
                 continue
             platform = makes.MAKES[make][2]
-            mine, rates = accounts.filtered(lambda a, on=platform: a.platform == on)[:1], partner.kol_rate_ids.filtered(lambda r, on=platform: r.platform == on and r.price > 0)
-            if not mine or rates.filtered(lambda r, m=make, on=platform: makes.kind(on, r.content_format) == m):
+            mine, rates = accounts.filtered(lambda a, on=platform: a.platform == on)[:1], prices.filtered(lambda r, on=platform: r.platform == on)
+            if not mine or rates.filtered(lambda r, m=make, on=platform: not r.odd and makes.kind(on, r.content_format) == m):
                 continue
-            price = min(rates.filtered(lambda r, u=usual, on=platform: makes.kind(on, r.content_format) == u).mapped("price"), default=0)
-            rows.append({"account": mine.id, "key": make, "name": names[make], "guess": makes.guess(make, price) if price else 0, "on": platform})
-        plain = prices.filtered(lambda r: not r.apart).sorted(lambda r: (r.light, r.price))[:1]
-        first = accounts.filtered(lambda a: a.platform == plain.platform)[:1]
-        if first and not prices.filtered(lambda r: makes.kind(r.platform, r.content_format) == "clip"):  # any of their accounts would do, so it stands once, where their lowest price is
-            rows.append({"account": first.id, "key": "clip", "name": _("Video a brand posts"), "guess": makes.guess("clip", plain.price), "on": first.platform})
+            price = rates.filtered(lambda r, u=usual, on=platform: makes.kind(on, r.content_format) == u)[:1].price
+            rows.append({"account": mine.id, "key": make, "name": names[make], "format": {"story": "Story", "photo": "Photo post", "short": "Short", "live": "LIVE, one hour"}[make], "guess": makes.guess(make, price) if price else 0, "on": platform})
+        lowest = prices.filtered(lambda r: not r.apart).sorted(lambda r: (r.light, r.odd, r.price))[:1]
+        first = accounts.filtered(lambda a: a.platform == lowest.platform)[:1]
+        if first and not prices.filtered(lambda r: not r.odd and makes.kind(r.platform, r.content_format) == "clip"):  # any of their accounts would do, so it stands once, where their lowest price is
+            rows.append({"account": first.id, "key": "clip", "name": names["clip"], "format": "Video for the brand", "guess": makes.guess("clip", lowest.price), "on": first.platform})
         return rows
 
     @http.route("/my/kol/lang/<string:code>", type="http", auth="user")

@@ -79,7 +79,7 @@
                 block.firstElementChild.textContent = NAMES[code] || code;
             });
             if (data.creators) {
-                line("About ", [`${data.creators} ${data.creators === 1 ? "creator" : "creators"}`], " and ", [`${data.views_text} views`]);
+                line("About ", [`${data.creators} ${data.creators === 1 ? "creator" : "creators"}`], ...(data.views ? [" and ", [`${data.views_text} views`]] : []));
             } else {
                 line(codes ? "Nobody on those platforms fits this budget yet." : "Not enough for a creator yet. Try a bigger budget.");
             }
@@ -88,6 +88,30 @@
         budget.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(refresh, 220); });
         budget.addEventListener("blur", () => { if (amount()) { budget.value = amount().toLocaleString("en-MY", { maximumFractionDigits: 0 }); } });
         form.addEventListener("change", (ev) => { if (["platform", "ads", "quiet"].includes(ev.target.name)) { refresh(); } });
+    });
+
+    // A brief about one creator: what they cost for what is chosen so far. The server works it out, the same way as for the plan.
+    document.querySelectorAll("[data-kb-costs]").forEach((box) => {
+        const form = box.closest("form"), { budget, who, like, hours } = form.elements, rest = form.querySelector("[data-kb-rest]"), price = box.querySelector("[data-kb-price]"), before = rest.textContent;
+        const chosen = (name) => form.querySelector(`[name=${name}]:checked`), amount = () => Number(budget.value.replace(/[^\d.]/g, "")) || 0;
+        let last = 0, costs = Number(box.dataset.costs), text = price.textContent;
+        const write = () => {
+            box.hidden = !costs;
+            box.querySelector("[data-kb-what]").textContent = chosen("shape").dataset.name;
+            price.textContent = text;
+            rest.textContent = !costs ? before : amount() < costs ? `${box.dataset.who} alone costs ${text}. Type at least that much.` : `${text} for ${box.dataset.who}, the rest for others.`;
+        };
+        async function refresh() {
+            const ticket = ++last, asks = new URLSearchParams({ who: who.value, like: like?.value || "", shape: chosen("shape").value, hours: hours.value, ads: chosen("ads").value, quiet: chosen("quiet").value });
+            let data = { costs: 0, text: "" };
+            try { data = await (await fetch(`/brand/estimate?${asks}`)).json(); } catch { /* no price is better than the one of something else */ }
+            if (ticket === last) { ({ costs, text } = data); write(); }
+        }
+        budget.addEventListener("input", write);
+        budget.addEventListener("blur", () => { if (amount()) { budget.value = amount().toLocaleString("en-MY", { maximumFractionDigits: 0 }); } });
+        form.addEventListener("change", (ev) => { if (["shape", "hours", "ads", "quiet"].includes(ev.target.name)) { refresh(); } });
+        window.addEventListener("pageshow", (ev) => { if (ev.persisted || performance.getEntriesByType("navigation")[0]?.type === "back_forward") { refresh(); } });  // the browser may put old answers back
+        write();
     });
 
     // Building a plan takes a while: say what is happening.

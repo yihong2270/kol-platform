@@ -272,7 +272,7 @@ class KolCampaignSelfServe(models.Model):
                   FROM kol_account a
                   JOIN res_partner p ON p.id = a.partner_id AND p.active AND p.is_kol AND p.kol_stage != 'prospect' AND COALESCE(p.email, '') != ''
                   JOIN (SELECT DISTINCT ON (partner_id, platform) partner_id, platform, price FROM kol_rate WHERE price > 0 AND NOT COALESCE(apart, FALSE)
-                         ORDER BY partner_id, platform, COALESCE(light, FALSE), price) r ON r.partner_id = a.partner_id AND r.platform = a.platform
+                         ORDER BY partner_id, platform, COALESCE(light, FALSE), COALESCE(odd, FALSE), price) r ON r.partner_id = a.partner_id AND r.platform = a.platform
                   LEFT JOIN (SELECT {niches.column1} AS partner_id, array_agg({niches.column2}) AS ids FROM {niches.relation} GROUP BY 1) n ON n.partner_id = a.partner_id
                  WHERE a.active""")
             people = {}
@@ -313,6 +313,13 @@ class KolCampaignSelfServe(models.Model):
                 "spent": min(budget, -(-spent // 50) * 50)}
 
     @api.model
+    def _one_costs(self, who, make, length="", ads="", quiet=""):
+        """What a brand pays for one of these by a creator it came to book, with everything it asked for: the sum the plan makes too."""
+        asked = self.sudo().new({**self._ad_choice(ads), **self._deal_choice({"quiet": quiet})})
+        found = asked._price_for(who.sudo(), make)
+        return self.env["kol.booking"].sudo()._with_markup(found[1] * makes.hours(make, length)) if found else 0.0
+
+    @api.model
     def _brand_curve(self, low, high, points=44):
         """The estimate at every stop along the landing page's budget slider, so dragging needs no requests."""
         def work():
@@ -349,6 +356,13 @@ class KolCampaignSelfServe(models.Model):
             if campaign.state == "approved" and campaign._still_asking():
                 continue  # the next no may need this money too, so what's left goes back once, when everybody has answered
             campaign._refund_free_money(_("creators couldn't take it and no replacement fitted the money left"))
+            campaign._over_without_anyone()
+
+    def _over_without_anyone(self):
+        """Nobody does it and nothing is left to ask others with, so there is no first day to wait for."""
+        for campaign in self.sudo():
+            if campaign.state == "approved" and campaign.payment_state == "refunded" and not campaign.booking_ids.filtered(lambda b: b.state not in ("declined", "cancelled")):
+                campaign.state = "done"
 
     def _still_asking(self):
         """The offers that wait for an answer. A company's own creators don't count: there is no money of ours in them."""

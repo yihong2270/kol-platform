@@ -31,12 +31,12 @@ _logger = logging.getLogger(__name__)
 
 TEAM_MAX, TEAM_IDLE = 12 * 3600, 2 * 3600
 OPEN = ("/brand", "/join", "/creator", "/team", "/login", "/account", "/web/login", "/web/reset_password", "/web/signup", "/web/assets/",
-        "/web/session/logout", "/report/", "/shortlist/", "/instakol/", "/kolab/", "/ittify/", "/robots.txt", "/.well-known/",
+        "/web/session/logout", "/report/", "/shortlist/", "/card/", "/instakol/", "/kolab/", "/ittify/", "/robots.txt", "/.well-known/",
         "/web/health", "/directory", "/web/image/res.company/", "/favicon.ico", "/oauth", "/mcp", "/privacy", "/terms")
 FOUND = ("/brand", "/creator", "/join", "/brand/terms", "/creator/terms", "/privacy")  # what search engines may keep
 FOUND_BELOW = ("/brand/help", "/creator/help")  # and everything under these
 ALSO = {"creator": ("/my/kol",), "brand": (), "none": (), "team": ("/app", "/my/kol/booking/", "/web/content/", "/web/image/")}
-ENGLISH = ("/brand", "/app", "/team", "/report", "/shortlist")  # pages with one language
+ENGLISH = ("/brand", "/app", "/team", "/report", "/shortlist", "/card")  # pages with one language
 CLOSED = ("/web/database", "/xmlrpc", "/jsonrpc", "/web/session/authenticate", "/web/session/get_lang_list", "/web/become")
 TEAM_ONLY = ("/app", "/odoo", "/team", "/scoped_app", "/websocket", "/web/dataset", "/web/action", "/web/webclient")
 WEBHOOK = "/brand/stripe/webhook"

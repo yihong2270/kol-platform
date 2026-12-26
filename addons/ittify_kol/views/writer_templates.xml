@@ -8,7 +8,7 @@
     <!-- the brand's and the team's page -->
     <template id="script_list" name="Scripts: write, change and give one">
         <nav t-if="len(script_stages) &gt; 1" class="ia-tabs kw-stages" aria-label="Stages"><a t-foreach="script_stages" t-as="st" t-attf-href="#{scripts_at}?s=#{st.id}" t-att-aria-current="'page' if st == script_stage else None" t-out="st.name"/></nav>
-        <p t-if="script_stage" class="kp-hint">Each creator makes <t t-out="script_stage._says()"/><t t-if="script_stage.length">, <t t-out="script_stage._how_long()"/></t>.</p>
+        <p t-if="script_stage" class="kp-hint"><t t-set="alone" t-value="script_stage.campaign_id._only_one()._first()"/><t t-if="alone"><t t-out="alone"/> makes</t><t t-else="">Each creator makes</t> <t t-out="script_stage._says()"/><t t-if="script_stage.length">, <t t-out="script_stage._how_long()"/></t>.</p>
         <section t-foreach="scripts" t-as="one" class="kw-one" t-attf-id="w#{one.id}">
             <h2><t t-if="one.title" t-out="one.title"/><t t-else="">Idea <t t-out="one_index + 1"/></t> <small t-out="dict(script_langs)[one.lang]"/><span t-if="one.given" class="kp-chip is-ok">Creators have this one</span></h2>
             <p t-if="one.state == 'writing'" class="kp-hint" role="status">Being written. This page looks again by itself.</p>
@@ -81,8 +81,8 @@
 
     <!-- a brief that starts from a link -->
     <template id="brief_from" name="Brand channel: start a brief from a link">
-        <details class="kb-fold kw-from"><summary>Start from a link<small>Your product's page, an old brief or notes. We fill this in</small></summary>
-            <form method="post" action="/brand/new/from"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+        <details class="kb-fold kw-from" t-att-open="'open' if form.get('pasted') else None"><summary>Start from a link<small>Your product's page, an old brief or notes. We fill this in</small></summary>
+            <form method="post" action="/brand/new/from"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input t-if="first['one']" type="hidden" name="who" t-att-value="form.get('who')"/>
                 <textarea name="text" rows="3" required="required" minlength="5" maxlength="12000" aria-label="A link, an old brief or notes" placeholder="https://"/>
                 <button class="kp-btn kp-btn-quiet">Fill it in</button></form></details>
     </template>

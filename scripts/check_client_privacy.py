@@ -41,8 +41,8 @@ class Patient(requests.Session):
         return reply
 
 
-def people(page, outsider, base, problems):
-    """The creators' pages that this one leads to, [(address, words)]. Public numbers and nothing else: no way to reach anybody, and none of our words. A caption may well have a price in it."""
+def people(page, outsider, base, problems, priced=True):
+    """The creators' pages that this one leads to, [(address, words)]. Public numbers and what a brand pays: no way to reach anybody, and none of our words. `priced`: not so on a list that a company passes on."""
     found = []
     for link in sorted(set(re.findall(r'"(/shortlist/(?:list/)?[\w-]{20,}/[\w-]{20,})"', page.text))):
         reply = outsider.get(base + link)
@@ -51,6 +51,8 @@ def people(page, outsider, base, problems):
             problems.append(f"{link} is on a page and answers {reply.status_code}")
         if WORDS.search(seen) or re.search(r"[\w.]+@[\w-]+\.\w+|\+?60\d{8,}|\b01\d-?\d{3} ?\d{4}", seen):
             problems.append(f"{link} shows a way to reach somebody, or what is ours alone")
+        if not priced and "kv-card" in reply.text:
+            problems.append(f"{link} is on a company's own list and shows prices")
         found.append((link, seen))
     return found
 
@@ -141,11 +143,14 @@ def main():
     if not err:
         problems.append("kol.booking is readable without a login")
 
-    # The public budget estimate gives totals only.
-    checked += 1
-    estimate = outsider.get(f"{base}/brand/estimate?budget=20000").json()
-    if set(estimate) - {"creators", "views", "views_text", "mix", "open", "spent"}:
-        problems.append(f"/brand/estimate gives more than totals: {sorted(estimate)}")
+    # What a budget buys is for brands only, and in totals: whoever may try every budget knows what one creator costs.
+    checked += 2
+    if outsider.get(f"{base}/brand/estimate?budget=20000").status_code != 404:
+        problems.append("/brand/estimate answers somebody without a login")
+    if args.brand_user:
+        estimate = login(args.brand_user, args.brand_password, "brand", "/brand").get(f"{base}/brand/estimate?budget=20000").json()
+        if set(estimate) - {"creators", "views", "views_text", "mix", "open", "spent"}:
+            problems.append(f"/brand/estimate gives more than totals: {sorted(estimate)}")
 
     if args.kol_user:
         kol = login(args.kol_user, args.kol_password, "creator", "/my/kol")
@@ -180,6 +185,34 @@ def main():
 
         # Before their yes a creator never reads who a job is for: not on the job, a deal, or a list.
         me = here[0]["partner_id"][0] if jobs and here else 0
+
+        # Their price card: the creator reads what they get, a brand what it pays, and whoever has the link without a login neither.
+        fees, _err = call(staff, "kol.rate", "search_read", [["partner_id", "=", me]], fields=["price"])
+        pays = set(re.findall(r"Brands pay RM[\s\u00a0]([\d,.]*\d)", re.sub(r"<[^>]+>", "", staff.get(f"{base}/app/k/{me}").text)))
+        own = set().union(*(figures(f["price"]) for f in fees or [])) if fees else set()
+        has = lambda page, amounts: sorted(a for a in amounts if len(a) >= 3 and re.search(rf"RM[\s\u00a0]?{re.escape(a)}(?![\d,])", re.sub(r"<[^>]+>", " ", page.text)))  # noqa: E731
+        page = kol.get(base + "/my/kol/page")
+        before = re.search(r'id="ko-link"[^>]*value="[^"]*?(/card/[\w-]+)"', page.text)
+        if not before:
+            page = kol.post(base + "/my/kol/page", data={"csrf_token": re.search(r'name="csrf_token" value="([^"]+)"', page.text).group(1), "action": "on"})
+        link = (before or re.search(r'id="ko-link"[^>]*value="[^"]*?(/card/[\w-]+)"', page.text) or [0, ""])[1]
+        checked += 4
+        if not fees or not pays or not link:
+            problems.append(f"The price card couldn't be checked: fees {bool(fees)}, what brands pay {bool(pays)}, link {bool(link)}")
+        if has(page, pays - own) or not has(page, own):
+            problems.append(f"The creator's own page shows what a brand pays, or not what they get: {has(page, pays - own)}")
+        if kol.get(f"{base}/brand/estimate?budget=20000").status_code != 404:
+            problems.append("/brand/estimate answers a creator")
+        for who, seen in (("the creator", kol.get(base + link)), ("somebody without a login", outsider.get(base + link))):
+            if has(seen, pays | own) or WORDS.search(re.sub(r"<[^>]+>", " ", seen.text)):
+                problems.append(f"{link} shows {who} a price: {has(seen, pays | own)}")
+        if args.brand_user:
+            seen = login(args.brand_user, args.brand_password, "brand", "/brand").get(base + link)
+            checked += 1
+            if has(seen, own - pays) or not has(seen, pays) or WORDS.search(re.sub(r"<[^>]+>", " ", seen.text)):
+                problems.append(f"{link} shows a brand a fee, or not what it pays: {has(seen, own - pays)}")
+        if not before:
+            kol.post(base + "/my/kol/page", data={"csrf_token": re.search(r'name="csrf_token" value="([^"]+)"', kol.get(base + "/my/kol/page").text).group(1), "action": "off"})
         said_yes, _err = call(staff, "kol.booking", "search_read", [["partner_id", "=", me], "|", ["is_own", "=", True], ["state", "not in", ["offered", "declined", "cancelled", "shortlisted", "proposed"]]], fields=["campaign_id"])
         known = {b["campaign_id"][0] for b in said_yes or []}
         open_book, _err = call(staff, "kol.campaign", "search_read", [["id", "in", list(known)]], fields=["name", "product_name", "client_id"])
@@ -226,7 +259,7 @@ def main():
                 checked += 1
                 if WORDS.search(seen) or re.search(r"[\w.]+@[\w-]+\.\w+|\bRM\s?\d|\+?60\d{8,}", seen):
                     problems.append(f"{link} shows a price or a way to reach somebody")
-                checked += len(people(outsider.get(base + link), outsider, base, problems))
+                checked += len(people(outsider.get(base + link), outsider, base, problems, priced=False))
         for cid in ours:
             mine = [c for c in campaigns or [] if c["id"] == cid]
             first, _err = call(staff, "kol.campaign", "read", [cid], ["first_ids"])
@@ -244,7 +277,7 @@ def main():
                     if len(figure) >= 4 and re.search(rf"(?<![\d,.]){re.escape(figure)}(?![\d,])", text):
                         problems.append(f"Brand page for campaign {cid} shows the internal figure {figure}")
                 known = any(o["partner_id"] == b["partner_id"] and o["state"] not in ("proposed", "shortlisted", "offered", "declined", "cancelled") for o in bookings)  # said yes to another stage
-                known = known or b["partner_id"][0] in asked_first and b["partner_id"][0] in friends  # it asked for them by name, because they worked together
+                known = known or b["partner_id"][0] in asked_first  # it asked for them by name, because they worked together or it came from their own page
                 if b["state"] in ("shortlisted", "offered", "declined") and not known and not b["is_own"] and b["partner_id"][1] in text:  # its own people it knows
                     problems.append(f"Brand page for campaign {cid} names {b['partner_id'][1]} before they accepted")
             if WORDS.search(text):
@@ -252,7 +285,7 @@ def main():
             choose = brand.get(f"{base}/brand/c/{cid}/choose")
             if choose.url.endswith("/choose"):
                 checked += 1
-                strangers(plain(choose), f"/brand/c/{cid}/choose")
+                strangers(plain(choose), f"/brand/c/{cid}/choose", [p["name"] for p in everyone or [] if p["id"] in asked_first])  # it asked for them by name
                 if WORDS.search(plain(choose)):
                     problems.append(f"/brand/c/{cid}/choose mentions '{WORDS.search(plain(choose)).group(0)}'")
         others = [c for c in campaigns or [] if str(c["id"]) not in re.findall(r"/brand/c/(\d+)", home)]

@@ -308,6 +308,8 @@ class KolMcp(models.AbstractModel):
     def _where(self, campaign):
         if campaign.state == "draft":
             return "calendar to finish" if campaign.designing else "ready to send" if campaign.is_own else "plan to review"
+        if campaign.state == "done" and campaign.payment_state == "refunded":
+            return "over, everything refunded"
         return self.STAGE.get(campaign.state, campaign.state)
 
     def _brand_list_campaigns(self):

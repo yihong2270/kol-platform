@@ -79,7 +79,7 @@ class KolTalentSearch(models.Model):
     @api.model
     def _cron_scout(self):
         """Each night, for briefs nobody fits: look for people and leave the best as prospects for staff to contact."""
-        for campaign in self.env["kol.campaign"].search([("plan_waiting", "=", True), ("state", "=", "draft")], limit=10):
+        for campaign in self.env["kol.campaign"].search([("plan_waiting", "=", True), ("only_first", "=", False), ("state", "=", "draft")], limit=10):
             added = 0
             for platform in campaign.platform_ids.mapped("code"):
                 if not platforms.can_search(self.env, platform):

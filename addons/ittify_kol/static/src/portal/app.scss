@@ -303,7 +303,7 @@ input.ia-num { width: 130px !important; }
     .ia-ready-say { color: $ink; font-weight: 600; &::before { display: none; } } &.is-ready { background: $ok-bg; }
 }
 .ia-suggest { margin-top: 14px; padding: 14px 18px; border-radius: 12px; background: $paper; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; form { display: flex; gap: 8px; } }
-.ia-rates li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto auto; gap: 18px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid $line; max-width: 640px; b { font-variant-numeric: tabular-nums; } }
+.ia-rates li { display: grid; grid-template-columns: 130px minmax(0, 1fr) auto auto; gap: 18px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid $line; max-width: 640px; b { font-variant-numeric: tabular-nums; } small { display: block; font-size: 14px; color: $muted; } }
 .ia-cols-list { display: flex; flex-wrap: wrap; gap: 6px; span { background: $paper; border-radius: 6px; padding: 3px 9px; font-size: 13.5px; } }
 
 // ------------------------------------------------------------ review desk

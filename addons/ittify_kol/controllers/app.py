@@ -666,7 +666,7 @@ class StaffApp(http.Controller):
         brought = partner.kol_account_ids._brought()
         proved, uncounted = partner._kol_verified(), (partner.kol_account_ids - brought).filtered(lambda a: platforms.can_count(request.env, a.platform) and not partner.kol_sample and (a.reels_error or not a.reels_on))
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
-            **drawn(partner._page()), "page_url": page_url(partner), "page_open": partner._page_open(), "brought": brought, "uncounted": uncounted, "counting": partner.kol_account_ids._counting(),
+            **drawn(partner._page()), "page_url": page_url(partner), "brand_pays": request.env["kol.booking"]._with_markup, "page_open": partner._page_open(), "brought": brought, "uncounted": uncounted, "counting": partner.kol_account_ids._counting(),
             "record": partner._kol_record(), "reach": self._reach_panel(partner, kw.get("lang") or "") if hasattr(self, "_reach_panel") else None, "wish": partner._reach_wish(), "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
             "who_when": partner._identity_when(), "waits": [] if partner.kol_closed_on or partner.kol_sample else partner._open_ends(), "agreements": request.env["kol.agreement"].search([("partner_id", "=", partner.id)], limit=40), "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
@@ -782,7 +782,7 @@ class StaffApp(http.Controller):
                 return _("Reading the latest numbers and counting every Reel. Refresh in a minute.") if counting else _("Reading the latest numbers. Refresh in a minute.")
             if action in ("page_on", "page_off"):
                 partner._page_share(action == "page_on")
-                return _("The link is below. Whoever has it sees this page: public numbers, no fees, no contacts.") if action == "page_on" else _("The link doesn't work any more.")
+                return _("The link is below. It's for brands: whoever has it sees this page and what a brand pays, never a fee or a contact.") if action == "page_on" else _("The link doesn't work any more.")
             raise UserError(_("Unknown action."))
         return self._run(f"/app/k/{partner.id}{'#page' if action == 'page_on' else ''}", act)
 

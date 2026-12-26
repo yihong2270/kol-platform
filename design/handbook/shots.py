@@ -55,13 +55,13 @@ NEW = {"[name=product]": "Glow Serum 30ml", "[name=description]": "A vitamin C s
 brand("b-new-1", "/brand/new", ".st-nav, main form.kb-brief", "main form.kb-brief", fill=NEW, dots=[(1, "[name=product]", "tl"), (2, "[name=description]", "tl"), (3, "aside.kb-buy", "tl")])
 brand("b-rules", "/brand/new", "main section.is-on details", fill=NEW, open=["section.is-on details"])
 NEXT = "aside.kb-buy button.kp-btn-hot"
-brand("b-new-2", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT], cut=640, dots=[(n, f".kb-shapes label:nth-child({n})", "tl") for n in range(1, 5)])
-brand("b-live-1", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT, ".kb-shapes label:has([value=live])"], cut=640)
-brand("b-clip-1", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT, ".kb-shapes label:has([value=clip])"], cut=640)
+brand("b-new-2", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT], cut=640, hide=["main h1"], dots=[(n, f".kb-shapes label:nth-child({n})", "tl") for n in range(1, 5)])
+brand("b-live-1", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT, ".kb-shapes label:has([value=live])"], cut=640, hide=["main h1"])
+brand("b-clip-1", "/brand/new", "main form.kb-brief", fill=NEW, click=[NEXT, ".kb-shapes label:has([value=clip])"], cut=640, hide=["main h1"])
 brand("b-share", "/brand/new", "fieldset:has([name=sales])", "fieldset:has([name=ads])", fill=NEW, click=[NEXT], open=["section.is-on details"])
 brand("b-length", "/brand/new", "main section.is-on details", fill=NEW, click=["aside.kb-buy button.kp-btn-hot"], open=["section.is-on details"])
 brand("b-deal", "/brand/new", "t:What do you pay for?", "main section.is-on > :last-child", fill=NEW, click=["aside.kb-buy button.kp-btn-hot"], open=["section.is-on details"])
-brand("b-new-3", "/brand/new", "main form.kb-brief", fill=NEW, then=[NEXT, "section.is-on label:has-text('Instagram')", "section.is-on label:has-text('TikTok')", ("[name=start_date]", 9), ("[name=end_date]", 20), NEXT], cut=660)
+brand("b-new-3", "/brand/new", "main form.kb-brief", fill=NEW, then=[NEXT, "section.is-on label:has-text('Instagram')", "section.is-on label:has-text('TikTok')", ("[name=start_date]", 9), ("[name=end_date]", 20), NEXT], cut=660, hide=["main h1"])
 brand("b-from", "/brand/new", "main h1", "details.kw-from", open=["details.kw-from"], fill={"details.kw-from textarea": "https://lumi.my/glow-serum"}, dots=[(1, "details.kw-from textarea", "tl"), (2, "details.kw-from button", "r")])
 brand("b-plan", "/brand/c/{plan}", ".kb-two.is-plan", ".kc-group", cut=760, w=1180, hide=[".kb-paybar", ".kc-mine", "#stages"], dots=[(1, "aside.kb-buy h2", "tl"), (2, ".kc-group table tbody tr", "l"), (3, ".kc-group .kb-x, .kc-group [name=remove], .kc-group td:last-child button", "tr"), (4, "aside.kb-buy button", "tr")])
 brand("b-pay", "/brand/c/{plan}", "aside#pay", w=1180, hide=[".kb-paybar"])
@@ -99,6 +99,8 @@ brand("b-own", "/brand/creators", "main h1", "form.ws-list", dots=[(1, "t:Start 
 brand("b-own-1", "/brand/creators/{own}", "main h1", ".kb-two", open=[".ws-notes"])
 brand("b-invite-one", "/brand/creators/{invited}", "main h1", "main .kb-main > :last-child", cut=520)
 brand("b-own-new", "/brand/own/new", "main h1", "form.ws-own", fill={"[name=product]": "Raya gift box"}, click=["form.ws-own section.is-on ~ .kp-btn-hot, form.ws-own button.kp-btn-hot", "form.ws-own button.kp-btn-hot"])
+brand("b-one", "{page}", view=(1280, 760), dots=[(1, ".kv-grid li", "tl"), (2, ".kv-card h2", "l"), (3, "#do", "l")])
+brand("b-one-2", "{book}", "main form.kb-brief", fill=NEW, click=[NEXT], cut=560, hide=["main h1"], dots=[(1, ".kb-makes label", "bl"), (2, ".kb-costs h2", "l")])
 brand("b-worked", "/brand/creators/worked", "main h1", "main .kb-main > :last-child", cut=560)
 brand("b-list", "{list}", "main h1", "main .kb-main > :last-child")
 brand("b-company", "/brand/company", "main h1", "main .kb-main > :last-child", cut=430)
@@ -117,6 +119,8 @@ creator("c-wait", "new", "/my/kol")
 creator("c-home", "nurin", "/my/kol")
 creator("c-prove", "offer", "/my/kol/me", "#verify", open=["#verify"])
 creator("c-me", "nurin", "/my/kol/me")
+creator("c-page", "aisyah", "/my/kol/page")
+creator("c-card", "none", "{card}", world="brand")  # the same creator as somebody without a login sees them, from the other world: there the link is made already. What a brand pays is on no picture for creators
 creator("c-about", "nurin", "/my/kol/me", "#about", open=["#about"])
 creator("c-bank", "nurin", "/my/kol/me", "#payment", open=["#payment"])
 creator("c-who", "not_yet", "/my/kol/identity")
@@ -168,8 +172,8 @@ team("t-case", "/app/cases/{case}", ".ia-head", ".kq-desk", cut=700, hide=[".kq-
 team("t-creators", "/app/creators", "main h1", "main > :last-child", cut=560)
 team("t-applied", "/app/creators?flag=applied", "main h1", "main > :last-child", cut=560)
 team("t-add", "/app/creators/add", "main h1", "main > :last-child")
-team("t-creator", "/app/k/{aisyah}", "main h1", ".kv-team", w=1240, dots=[(1, ".kv-face", "tl"), (2, ".kv-nums > :nth-child(1)", "l"), (3, ".kv-nums > :nth-child(2)", "l"), (4, ".kv-grid li", "tl")])
-team("t-page", "{page}", view=(1120, 640), who="none")
+team("t-creator", "/app/k/{aisyah}", "main h1", ".kv-team", w=1240, dots=[(1, ".kv-face", "tl"), (2, ".kv-nums > :nth-child(1)", "t"), (3, ".kv-nums > :nth-child(2)", "t"), (4, ".kv-grid li", "tl")])
+team("t-page", "{page}", view=(1280, 760), who="none")
 team("t-identities", "/app/identity", "main h1", "main > :last-child", cut=560)
 team("t-identity", "/app/identity/{looking}", ".ia-head", ".ki-desk", cut=880, dots=[(1, ".ki-two", "tl"), (2, ".ki-parts", "tl"), (3, "button[value=pass]", "tl")])
 team("t-id-again", "/app/identity/{looking}", "details:has(#id-said)", open=["details:has(#id-said)"], fill={"#id-said": "Take your glasses off, and go where there's light on your face."})
@@ -217,7 +221,7 @@ def find(page, where):
     return next((e for e in page.query_selector_all(where) if e.is_visible()), None)
 
 
-DOT = """([e,n,at])=>{const r=e.getBoundingClientRect(),d=document.createElement('i');d.className='hb-dot';d.textContent=n;const c={tl:[r.left-4,r.top-4],tr:[r.right+4,r.top-4],l:[r.left-18,r.top+r.height/2],r:[r.right+18,r.top+r.height/2],bl:[r.left-4,r.bottom+4],br:[r.right+4,r.bottom+4]}[at];
+DOT = """([e,n,at])=>{const r=e.getBoundingClientRect(),d=document.createElement('i');d.className='hb-dot';d.textContent=n;const c={tl:[r.left-4,r.top-4],tr:[r.right+4,r.top-4],l:[r.left-18,r.top+r.height/2],r:[r.right+18,r.top+r.height/2],bl:[r.left-4,r.bottom+4],br:[r.right+4,r.bottom+4],t:[r.left+11,r.top-15]}[at];
 d.style.cssText=`position:absolute;left:${c[0]+scrollX-15}px;top:${c[1]+scrollY-15}px;width:30px;height:30px;border-radius:50%;background:#1A1918;color:#fff;border:2.5px solid #fff;box-sizing:border-box;font:600 14px/25px "Instrument Sans",sans-serif;text-align:center;z-index:9999;font-style:normal`;document.body.append(d)}"""
 
 
@@ -361,7 +365,8 @@ def main():
         for side, shots in SHOTS.items():
             if ask.side and side != ask.side:
                 continue
-            url, ids = ask.url if side == "brand" else ask.rest, json.loads((HERE / f"out/ids{'' if side == 'brand' else '-rest'}.json").read_text())
+            worlds = {world: (at, json.loads((HERE / f"out/{name}.json").read_text())) for world, at, name in (("brand", ask.url, "ids"), ("rest", ask.rest, "ids-rest"))}
+            url, ids = worlds["brand" if side == "brand" else "rest"]
             people = {"none": None, "farah": ("farah@lumi.my", "brand"), "mei": ("mei@northstar.example", "brand"), "aina": ("aina@instakol.example", "team"), "adm": ("admin", "team"), **{k: (v, "creator") for k, v in ids["logins"].items()}}
             phone, wanted = side == "creator", [s for s in shots if not ask.keys or s["key"] in ask.keys]
             langs = [lang for lang in (LANGS if phone else ("en",)) if not ask.lang or lang == ask.lang]
@@ -388,7 +393,7 @@ def main():
                             out = MASTERS / f"{name}.png"
                             out.parent.mkdir(parents=True, exist_ok=True)
                             try:
-                                take(page, {**s, "phone": phone, "side": side}, url, ids, lang, out)
+                                take(page, {**s, "phone": phone, "side": side}, *(worlds[s["world"]] if s.get("world") else (url, ids)), lang, out)
                                 small(out, (TEAM if side == "team" else PUBLIC) / f"{name}.webp", phone)
                                 print("ok ", name, Image.open(out).size, flush=True)
                             except Exception as exc:  # noqa: BLE001 (say which, and take the rest)

@@ -37,7 +37,7 @@ class KolBooking(models.Model):
                                   digits=(5, 1))
     insights_overdue = fields.Boolean(compute="_compute_overdue", search="_search_insights_overdue")
     followers = fields.Integer(related="account_id.followers", string="Follower count")
-    median_views = fields.Integer(related="account_id.median_views", string="Median views")
+    median_views = fields.Integer("Median views", compute="_compute_median_views")
     engagement_rate = fields.Float(related="account_id.engagement_rate", string="Engagement %")
     est_cpv = fields.Float("Est. cost per view", compute="_compute_est_cpv", digits=(12, 3),
                            help="Client price divided by this account's median views.")
@@ -89,10 +89,15 @@ class KolBooking(models.Model):
             booking.margin = ours - (cost or 0.0)
             booking.margin_percent = 100.0 * booking.margin / ours if ours else 0.0
 
-    @api.depends("client_price", "account_id.median_views")
+    @api.depends("account_id.median_views", "deliverables")
+    def _compute_median_views(self):
+        for booking in self:
+            booking.median_views = booking.account_id._views_of(booking.deliverables) if booking.account_id else 0
+
+    @api.depends("client_price", "median_views")
     def _compute_est_cpv(self):
         for booking in self:
-            views = booking.account_id.median_views
+            views = booking.median_views
             booking.est_cpv = booking.client_price / views if views and booking.client_price else 0.0
 
     @api.depends("post_ids.views")

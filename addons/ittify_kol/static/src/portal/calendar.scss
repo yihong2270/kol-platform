@@ -53,7 +53,7 @@ div.kc-tail { touch-action: none; }
 .kb .kc-edit { margin-top: 0; padding: 26px 28px 24px; border-radius: 14px; background: $paper; .kb-h { margin-top: 0; overflow-wrap: anywhere; } fieldset small, .kc-hint { color: $muted; } }
 .kc-hint { font-size: 14px; color: $muted; } .kb .kc-edit fieldset > small { display: block; margin-top: 8px; font-size: 14px; } .kc-label { font-weight: 600; font-size: 15px; }
 .kc-line-up { display: flex; flex-wrap: wrap; align-items: center; gap: 9px 10px; }
-.kc-makes { display: flex; gap: 8px; select { flex: 1; min-width: 0; } }
+.kc-makes { display: flex; flex-wrap: wrap; gap: 8px; select { flex: 1 1 190px; min-width: 0; } }
 .kc-step { &:focus-within { border-color: $ink; } display: inline-flex; align-items: center; overflow: hidden; border: 1.5px solid $line; border-radius: 10px; background: #fff; button { width: 44px; height: 47px; border: 0; background: none; font: 600 20px/1 $text; color: $ink; cursor: pointer; &:hover { background: $lime-soft; } } input { height: 47px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; } }
 .kc-pick { display: flex; flex-wrap: wrap; gap: 8px; button { min-height: 44px; padding: 0 14px; border: 1px solid $line; border-radius: 10px; background: #fff; font: 600 15px/1.2 $text; color: $ink; cursor: pointer; &:hover { border-color: $ink; } &[aria-pressed="true"] { background: $ink; border-color: $ink; color: #fff; } } }
 .kc-people { max-height: 300px; overflow: auto; border: 1px solid $line; border-radius: 10px; background: #fff; label { display: flex; gap: 12px; align-items: center; padding: 10px 14px; font-weight: 400; cursor: pointer; & + label { border-top: 1px solid $line; } } input { width: 20px; height: 20px; margin: 0; accent-color: $ink; flex: none; } strong { display: block; } small { color: $muted; font-size: 14px; } }
@@ -67,7 +67,7 @@ div.kc-tail { touch-action: none; }
 }
 .kc > .kb-fold { margin-top: 34px; & + .kb-fold { margin-top: 0; } td:first-child { white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; } } .kc:not(.is-live) > .kc-needs { display: none; }
 .kc-typed { margin-top: 24px !important; padding: 20px 24px 22px !important; border-radius: 14px; background: $paper; > legend { float: left; width: 100%; font: 700 21px/1.2 $display !important; } .kp-pair, .kp-field, .kc-acts, .kc-people, .kp-check { margin-top: 14px; } .kp-pair .kp-field { margin-top: 0; } > .kp-pair { clear: both; } }
-.kc-typed-stage { margin-top: 18px; padding-top: 6px; border-top: 1.5px solid $ink; }
+.kc-typed-stage { clear: both; margin-top: 18px; padding-top: 6px; border-top: 1.5px solid $ink; }
 
 // ------------------------------------------------------------ choosing a shape in the brief
 
@@ -81,7 +81,11 @@ div.kc-tail { touch-action: none; }
 .kb-once { display: grid; gap: 20px; } .kb-after { display: flex; align-items: center; gap: 12px; input { width: 92px !important; } }
 // what belongs to one kind of campaign: everyone posts once, in stages, a LIVE, a video the brand posts itself
 .kb form:has(input[name="shape"][value="launch"]:checked) .kb-once { display: none; } .kb form:not(:has(input[name="shape"][value="launch"]:checked)) .kb-staged { display: none; }
-.kb form:has(input[name="shape"][value="live"]:checked) .kb-if-post, .kb form:has(input[name="shape"][value="clip"]:checked) .kb-if-post { display: none; }
+.kb form:has(input[name="shape"][value="live"]:checked), .kb form:has(input[name="shape"][value="clip"]:checked) { .kb-if-post { display: none; } .kb-if-post + .kb-fold { border-top: 1px solid $line; margin-top: 0; } }
+// and in a brief about one creator, to one thing they make: each has its own question about how long, a Story is gone in a day, and not everything can be paid by views
+@each $make in reel, photo, tiktok, note, youtube, short, facebook { .kb form:not(:has(input[name="shape"][value="#{$make}"]:checked)) .kb-long-#{$make} { display: none; } }
+.kb form:has(.is-gone:checked) .kb-stays, .kb form:not(:has(.is-gone:checked)) .kb-goes, .kb form:has(.is-unseen:checked) .kb-by-views { display: none; }
+.kb-makes .kb-fold { margin-top: 14px; .ia-chips { margin-top: 0; } }
 .kb form:not(:has(input[name="shape"][value="live"]:checked)) .kb-if-live, .kb form:not(:has(input[name="shape"][value="clip"]:checked)) .kb-if-clip { display: none; }
 
 // ------------------------------------------------------------ shown on the plan and on a running campaign
@@ -94,12 +98,12 @@ div.kc-tail { touch-action: none; }
     h3 { font: 700 19px/1.3 $display; letter-spacing: -.01em; } p { font-size: 15px; color: $muted; } @media (max-width: 700px) { li { grid-template-columns: 1fr; } }
 }
 @mixin kc-listed { .kc-wide { display: none; } .kc-narrow { display: block; margin-top: 12px; border-top: 1.5px solid $ink; } }
-.kc-narrow { display: none; } @media (max-width: 760px) { @include kc-listed; }
-.kc-changes + .kc-changes { margin-top: 0; }
+.kc-narrow { display: none; } @media (max-width: 760px) { @include kc-listed; } .kc-mine.is-one { @include kc-listed; }
+.kc-changes + .kc-changes { margin-top: 0; } .kc-mine.is-one + .kc-changes { margin-top: 0; border-top: 0; }
 .kc-changes { margin-top: 26px; @media (max-width: 760px) { .kc-mine + & { margin-top: 0; border-top: 0; } } .kc-stages { margin-top: 0; li:first-child { padding-top: 6px; } li:last-child { border-bottom: 0; } } } .kc-far { min-width: 0; }
 .kc-meter { display: flex; height: 26px; border-radius: 6px; overflow: hidden; background: $bar-open; i { display: block; transition: width .3s; } .is-in { background: $lime; } .is-up { background: $ink; } & + p { margin-top: 5px; } }
 .kc-change, .kc-moving { grid-column: 1 / -1; margin: 0; } .kc-change { summary { display: inline-block; cursor: pointer; font-weight: 600; font-size: 15px; } form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 14px; } label { flex: 1 1 100%; font-weight: 600; font-size: 15px; } input[type="date"] { width: 190px; } .kc-hint { flex: 1 1 100%; } }
-.kc-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 40px; margin-top: 30px; padding: 26px 28px; border-radius: 14px; background: $ink; color: #fff; h2 { font: 700 25px/1.15 $display; letter-spacing: -.022em; } p { margin-top: 7px; color: $quiet-dark; } b { display: block; font: 700 36px/1 $display; letter-spacing: -.025em; color: $lime; font-variant-numeric: tabular-nums; } .kp-btn { margin-top: 14px; &:hover { background: #fff; color: $ink; } } .ia-text { margin-top: 12px; color: #fff; } @media (max-width: 700px) { grid-template-columns: 1fr; } }
+.kc-extra { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 18px 40px; margin-top: 30px; padding: 26px 28px; border-radius: 14px; background: $ink; color: #fff; h2 { font: 700 25px/1.15 $display; letter-spacing: -.022em; } p { margin-top: 7px; color: $quiet-dark; } b { display: block; font: 700 36px/1 $display; letter-spacing: -.025em; color: $lime; font-variant-numeric: tabular-nums; } .kp-btn { margin-top: 14px; &:hover { background: #fff; color: $ink; } } .ia-text, .ia-text.is-quiet { margin-top: 12px; color: #fff; } @media (max-width: 700px) { grid-template-columns: 1fr; } }
 .kc-drafts {
     margin-top: 8px; > ul { margin-top: 12px; border-top: 1.5px solid $ink; > li { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 18px 28px; padding: 22px 0; border-bottom: 1px solid $line; &.is-words { grid-template-columns: 1fr; } } } .kb-sub { font-size: 17px; }
     h3 { font: 700 20px/1.25 $display; letter-spacing: -.012em; small { margin-left: 9px; font: 400 15px/1 $text; letter-spacing: 0; color: $muted; } } img, video { display: block; width: 100%; max-height: 390px; object-fit: contain; border-radius: 10px; background: $ink; } form { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 20px; margin-top: 16px; } details { flex: 1 1 260px; summary { cursor: pointer; padding: 13px 0; font-weight: 600; } .kp-btn { margin-top: 10px; } } @media (max-width: 640px) { > ul > li { grid-template-columns: 1fr; } }

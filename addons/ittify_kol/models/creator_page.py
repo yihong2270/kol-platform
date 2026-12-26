@@ -11,7 +11,7 @@ from collections import Counter
 from datetime import timedelta
 from urllib.parse import quote
 
-from odoo import _, fields, models
+from odoo import _, api, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import consteq, hmac
 
@@ -171,6 +171,12 @@ class KolAccountReels(models.Model):
         if made and made["n"] < len(best):  # "2 notes" above three of them: the platform's number is of another day than its posts
             made = None
         return {"kind": kind, "made": made, "usual": self._usual_one(rows, kind or self._shows(rows)), "best": best, "know": know}
+
+    def _views_of(self, text):
+        """How often one of these is usually watched. On YouTube a Short and a long video are two different things, and the account's own number is of both."""
+        rows = self._rows() if self.platform == "youtube" else []
+        usual = rows and self._usual_one(rows, "reel" if makes.kind("youtube", text) == "short" else "video")
+        return (usual["n"] if usual and usual["of"] == "views" else 0) if rows else self.median_views
 
     def _usual_one(self, rows, kind):
         """What a usual post of a kind gets: {n, of, what}. The same number of views as on every other page, unless other kinds are in that one. Likes where nobody outside can see how often something was watched.
@@ -395,7 +401,8 @@ class KolCampaignPages(models.Model):
 class ResPartnerPage(models.Model):
     _inherit = "res.partner"
 
-    kol_page_token = fields.Char(copy=False, index=True, groups="base.group_system", help="Whoever has the link sees this creator's page: public numbers, never a fee or a contact.")
+    kol_page_token = fields.Char(copy=False, index=True, groups="base.group_system", help="The team's link to this creator's page, for brands: public numbers and what a brand pays, never a fee or a contact.")
+    kol_card_token = fields.Char(copy=False, index=True, groups="base.group_system", help="The link they hand out themselves. The same page, and its prices open for a brand that is signed in.")
 
     def _page_open(self):
         """Whether somebody outside may see it: they're on the roster. An account they add later waits for our yes by itself (it isn't active until then), so a link that was sent goes on working."""
@@ -413,26 +420,56 @@ class ResPartnerPage(models.Model):
         seen = self.filtered(lambda p: p._page_open())
         return {p: hmac(self.env(su=True), "kol-page", f"{place._name}-{place.id}-{p.id}")[:24] for p in seen & seen._page_accounts().partner_id}
 
-    def _page_share(self, on=True):
-        """The secret link, made or taken back. A new one never opens the old one's page."""
+    def _page_share(self, on=True, own=False):
+        """The secret link, made or taken back. A new one never opens the old one's page. `own`: the one a creator hands out. The team's stays as it is then."""
         self.ensure_one()
-        me = self.sudo()
+        me, link = self.sudo(), "kol_card_token" if own else "kol_page_token"
         if on and not me._page_open():
             raise UserError(_("Brands can't see this creator yet. Say yes to them first."))
         if on and not me._page_accounts():
             raise UserError(_("There is nothing to show yet. Add an account, then refresh the numbers."))
-        me.kol_page_token = (me.kol_page_token or secrets.token_urlsafe(24)) if on else False
+        me[link] = (me[link] or secrets.token_urlsafe(16 if own else 24)) if on else False  # theirs stands in a profile or a chat, so it's as short as it can be
         if on:
-            me._page_ready(first=True)
-        return me.kol_page_token
+            me._page_ready(first=not own)
+        return me[link]
 
     def _page_ready(self, first=False):
         """Somebody outside is about to get links to their pages: count every Reel, unless that was done in the last month. It stops at half of what may be asked for in a month (`_all_from_tikhub`)."""
         return self.filtered(lambda p: p._page_open())._page_accounts()._ask_count(again=COUNT_AGAIN, first=first)
 
+    @api.model
+    def _by_link(self, token):
+        """Whose page a link opens: the team's or their own. Nobody's when it was taken back, or when they aren't on the roster any more."""
+        found = self.sudo().search(["|", ("kol_page_token", "=", token), ("kol_card_token", "=", token)], limit=1) if len(token or "") >= 20 and token.isascii() else self.browse()
+        return found if found and found._page_open() else found.browse()
+
+    # ------------------------------------------------------------ what it costs
+
+    def _card_for(self, side, page):
+        """What they have a price for, as one side may read it: [(make, how much)]. The "brand" reads what it pays, with everything in it. The "creator" reads what they get.
+        Neither reads the other's, and whoever is neither reads what there is a price for, with a 0 where it stood. `page`: what `_page()` gave. Its first account comes first, and on each one what they usually make: a brief about them starts with that.
+        Only prices they named, and in plain words (`odd`): what somebody typed for a case of its own can have a fee in it. A plan guesses the others, and they see those before they say yes. Where there are two for the same thing it's the lower one, as in a plan."""
+        self.ensure_one()
+        marked = {"brand": self.env["kol.booking"].sudo()._with_markup, "creator": lambda fee: fee}.get(side, lambda fee: 0.0)
+        places, rows = [a["platform"] for a in page["accounts"]] if page else [], {}
+        for rate in self.sudo().kol_rate_ids.filtered(lambda r: r.price > 0 and not r.odd and r.platform in places):
+            make = makes.kind(rate.platform, rate.content_format)
+            at = (make == "clip", 0 if make == "clip" else places.index(rate.platform), rate.apart, rate.light, make)
+            if at not in rows or rate.price < rows[at]:
+                rows[at] = rate.price
+        first = min(rows, key=lambda at: (at[2], at), default=None)  # a post before a Story, wherever it goes
+        return [(at[-1], marked(rows[at])) for at in sorted(rows, key=lambda at: (at != first, at))]
+
+    def _can_book(self, page):
+        """Whether a brand can book them from their page: an email for the offer, and a price that stands there."""
+        self.ensure_one()
+        return bool(self.sudo().email and self._page_open() and self._card_for("anybody", page))
+
+    # ------------------------------------------------------------ what it says
+
     def _page(self):
         """Everything their page says, the same for the team and for whoever has the link: what kind of creator, and for each account its kinds of work with what they do there.
-        What everybody can see and nothing else: no fee, no contact, no note, no warning. None when there is nothing to show."""
+        What everybody can see and nothing else: no fee, no price, no contact, no note, no warning. None when there is nothing to show."""
         self.ensure_one()
         me, accounts = self.sudo().with_context(active_test=True), self._page_accounts()
         if not accounts:

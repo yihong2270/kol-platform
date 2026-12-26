@@ -1,5 +1,5 @@
 """Help with writing: a brief that starts from a link, and scripts for each stage, for the brand, the team and each creator (models/writer.py)."""
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 
 from odoo import _, fields, http
 from odoo.exceptions import UserError
@@ -61,16 +61,16 @@ def view(campaign, stage, here, partner=None):
 class BrandWriter(BrandChannel):
 
     @http.route("/brand/new/from", type="http", auth="user", methods=["POST"])
-    def brief_from(self, text="", **kw):
-        """Start a brief from a link, an old brief or notes."""
+    def brief_from(self, text="", who="", **kw):
+        """Start a brief from a link, an old brief or notes. `who`: it's about one creator, and stays about them."""
         if not _brand():
             return request.redirect("/brand")
         request.env["kol.security.event"].sudo()._limit("pasted briefs", 20, 3600, f"paste{request.env.uid}")
         try:
             paste = request.env["kol.paste"]._start(request.env.user, text)
         except UserError as exc:
-            return request.redirect(f"/brand/new?error={quote(exc.args[0])}")
-        return request.redirect(f"/brand/new?from={paste.id}")
+            return request.redirect("/brand/new?" + urlencode({"error": exc.args[0], "who": who[:60]}))
+        return request.redirect("/brand/new?" + urlencode({"from": paste.id, "who": who[:60]}))
 
     @http.route("/brand/c/<int:campaign_id>/scripts", type="http", auth="user", methods=["GET", "POST"])
     def brand_scripts(self, campaign_id, s="", **post):

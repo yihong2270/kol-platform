@@ -44,6 +44,8 @@ class KolClientReport(http.Controller):
     def client_shortlist(self, token, who="", note="", tick="", **kw):
         """The client's page of a campaign the team runs: who we propose, their numbers, what they'd deliver, the client price. It ticks who it wants. `tick`: whose own page it comes from, where it pressed "Tick Aisyah"."""
         self._slow()
+        if request.env.user._kol_door() == "creator":  # it's for the client: what it pays stands there
+            return request.redirect("/my/kol")
         campaign = request.env["kol.campaign"].sudo().search([("shortlist_token", "=", token)], limit=1) \
             if len(token) >= 20 else None
         if not campaign:

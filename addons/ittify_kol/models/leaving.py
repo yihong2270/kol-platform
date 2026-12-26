@@ -144,7 +144,7 @@ class ResPartnerLeaving(models.Model):
                    ["Under contract for", ", ".join(partner.kol_tied_ids.mapped("name")) + (f", until {partner.kol_tied_until}" if partner.kol_tied_until else "")], ["Delivery address", partner.kol_ship_to],
                    ["Name as in IC", partner.kol_legal_name], ["IC number", partner.kol_ic_number], *self._identity_copy(), ["Bank", bank.bank_id.name], ["Account number", bank.acc_number], ["Account holder", bank.acc_holder_name],
                    ["Joined", when(partner.create_date)], ["Privacy consent for payment details", when(partner.kol_privacy_consent_at)], ["Email about deals", "on" if partner.kol_deal_mail else "off"], ["WhatsApp about jobs", "on" if partner.kol_whatsapp else "off"],
-                   ["Link to your page", "yes" if partner.kol_page_token else "no"], ["Pictures of your profile and posts, copied small from the platforms", len(partner.kol_account_ids.cover_ids.filtered("wide")) or "none"]]
+                   ["Link to your page that we send to brands", "yes" if partner.kol_page_token else "no"], ["Link to your page that you hand out", "yes" if partner.kol_card_token else "no"], ["Pictures of your profile and posts, copied small from the platforms", len(partner.kol_account_ids.cover_ids.filtered("wide")) or "none"]]
             states = {"offered": "Offer", "declined": "Ended", "approved": "Booked", "posted": "Posted", "insights_due": "Insights due", "insights_ok": "Results in", "billed": "To be paid", "paid": "Paid"}
             sheets = [
                 ("Accounts", ["Platform", "Name", "Link", "Followers", "Usual views", "Reels or Shorts", "Views of them all", "The first one", "Your prices"], [
@@ -251,7 +251,7 @@ class ResPartnerLeaving(models.Model):
         for bank in self.bank_ids:
             bank.write({"acc_number": f"closed {bank.id}", "acc_holder_name": False, "active": False})
         self.write({"kol_niche_ids": [(5,)], "kol_language_ids": [(5,)], "kol_bio": False, "kol_location": False, "kol_notes": False, "kol_source": False, "kol_stage": "prospect", "kol_application": False, "kol_reliability": False,
-                    "kol_details_received_at": False, "kol_deal_mail": False, "kol_whatsapp": False, "kol_page_token": False, **({} if paid else {"kol_legal_name": False, "kol_ic_locked": False, "kol_ic_mark": False})})
+                    "kol_details_received_at": False, "kol_deal_mail": False, "kol_whatsapp": False, "kol_page_token": False, "kol_card_token": False, **({} if paid else {"kol_legal_name": False, "kol_ic_locked": False, "kol_ic_mark": False})})
         self.env["kol.identity"]._forget(self, keep_card=paid)
         self._person_goes()
 

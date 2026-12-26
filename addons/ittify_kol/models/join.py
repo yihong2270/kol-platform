@@ -77,6 +77,6 @@ class KolCampaignWaiting(models.Model):
 
         def look(campaign):
             # The quick estimate first: most hours nobody new has joined.
-            if self._brand_estimate(campaign.budget, campaign.platform_ids.mapped("code"))["creators"] and campaign._build_plan():
+            if (campaign.first_ids or self._brand_estimate(campaign.budget, campaign.platform_ids.mapped("code"))["creators"]) and campaign._build_plan():
                 campaign._notify_brand("mail_template_brand_plan")
         self._each(self.sudo().search([("plan_waiting", "=", True), ("state", "=", "draft"), ("start_date", ">=", soonest)]), look)

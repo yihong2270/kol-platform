@@ -8,7 +8,10 @@ What it plays with is in scripts/test_kit.py. It says "All good" at the end.
 import io
 import os
 import re
+from html import unescape
+from urllib.parse import urlencode
 
+import lxml.html
 from PIL import Image
 from werkzeug.test import Client
 from werkzeug.wrappers import Response
@@ -21,7 +24,7 @@ from odoo.addons.ittify_kol.controllers.creator_page import drawn, initials, man
 from odoo.addons.ittify_kol.models import covers
 from odoo.addons.ittify_kol.models.creator_page import behind, reaches, same
 from odoo.addons.ittify_kol.models.reference import day_of
-from odoo.addons.ittify_kol.services import pictures, platforms, shop, usage
+from odoo.addons.ittify_kol.services import makes, pictures, platforms, shop, usage
 
 Account, Content = env["kol.account"], env["kol.content"]
 now = fields.Datetime.now()
@@ -827,15 +830,16 @@ said = str(aina._page())
 check("no fee, no contact, no note, no warning, no legal name", not any(x in said for x in ("4321", "4,321", "777", aina.email, "Late twice", "agency.my", "jumped", "binti", str(aina.kol_page_token))), said)
 
 print("When they leave")
+aina._page_share(own=True)
 sheets = {name: rows for name, _heads, rows in aina._my_copy(env.user)}
 check("the copy of their details has what the page is made of", any(307 in row for row in sheets["Accounts"]) and len(sheets["Your public posts"]) == 17, (sheets["Accounts"], len(sheets["Your public posts"])))
-check("word for word: it's theirs, whatever the page leaves out", "012-777 8888" in str(sheets["Your public posts"]) and ["Link to your page", "yes"] in [list(row) for row in sheets["You"]], sheets["You"])
+check("word for word: it's theirs, whatever the page leaves out", "012-777 8888" in str(sheets["Your public posts"]) and all([f"Link to your page that {who}", "yes"] in [list(row) for row in sheets["You"]] for who in ("we send to brands", "you hand out")), sheets["You"])
 job = draw(budget=9_000, rows=[("m", "Main", 1, "any")], stages=[("m", "Post", "reel", 1, 6, 8)])
 job.booking_ids.unlink()
 env["kol.booking"].create({"campaign_id": job.id, "partner_id": aina.id, "account_id": insta.id, "state": "declined"})
 aina._leave()
 env.invalidate_all()
-check("link, count and posts go with them", not aina.kol_page_token and not insta.reels and not insta.reels_best and not insta.reels_on and not insta.content_ids and not aina._page_open(), (aina.kol_page_token, insta.reels, insta.reels_best))
+check("both links, the count and the posts go with them", not aina.kol_page_token and not aina.kol_card_token and not insta.reels and not insta.reels_best and not insta.reels_on and not insta.content_ids and not aina._page_open(), (aina.kol_page_token, insta.reels, insta.reels_best))
 
 print("As somebody outside sees it")
 shop.get = got
@@ -854,7 +858,7 @@ opens = [re.search(r'<a target="_blank" rel="noopener noreferrer" href="([^"]+)"
 urls = [t["url"] for grid in hung(lina)["hangs"] for t in grid]
 check("it opens without a login", seen.status_code == 200 and "Lina Opens" in seen.text and "noindex" in seen.headers["X-Robots-Tag"], seen.status_code)
 check("every picture is a link to the post itself, in a new tab", len(tiles) == 8 and [o and o[1] for o in opens] == urls, (len(tiles), [o and o[1] for o in opens][:5]))
-check("one button leads to the rest of them on the platform", re.findall(r'<a class="kp-btn[^"]*"[^>]*href="([^"]+)"', seen.text) == ["https://www.instagram.com/%s/reels/" % gram.handle.lstrip("@")], re.findall(r'<a class="kp-btn[^"]*"[^>]*>', seen.text))
+check("one button leads to the rest of them on the platform", re.findall(r'<a class="kp-btn[^"]*quiet[^"]*"[^>]*href="([^"]+)"', seen.text) == ["https://www.instagram.com/%s/reels/" % gram.handle.lstrip("@")], re.findall(r'<a class="kp-btn[^"]*"[^>]*>', seen.text))
 check("her photo leads to her profile", re.search(r'<a class="kv-face" target="_blank" rel="noopener noreferrer" href="https://www.instagram.com/[^"]+"', seen.text), re.findall(r'<a class="kv-face"[^>]*>', seen.text))
 shown = list(dict.fromkeys(re.findall(r'src="(/shortlist/picture/[^"]+)"', seen.text)))
 first = web.get(shown[0], headers=phone)
@@ -863,8 +867,383 @@ check("small ones, which a browser keeps for a day and no other site may count",
 check("nothing on it comes from anywhere else", not re.findall(r'<(?:img|script|link)[^>]+(?:src|href)="(?:https?:)?//', seen.text), re.findall(r'<(?:img|script|link)[^>]+(?:src|href)="(?:https?:)?//[^"]*', seen.text))
 check("what somebody wrote under a post is only ever words", "Line 23 &lt;b&gt;" in seen.text and "Line 23 <b>" not in seen.text)
 check("a wrong address has no picture", web.get("/shortlist/picture/" + "x" * 24, headers=phone).status_code == 404 and web.get("/shortlist/picture/1", headers=phone).status_code == 404)
+
+print("What it costs, and who reads that")
+pays, Rate = env["kol.booking"]._with_markup, env["kol.rate"]
+for platform, what, fee in (("instagram", "Reel", 900), ("instagram", "Photo post", 500), ("instagram", "Story", 200), ("instagram", "Reel + 2 Stories", 1_000), ("instagram", "Reel, WhatsApp 012-777 8888", 950), ("instagram", "Video for the brand", 400),
+                            ("tiktok", "LIVE, one hour", 800), ("youtube", "Video", 5_000)):
+    Rate.create({"partner_id": lina.id, "platform": platform, "content_format": what, "price": fee})
+theirs = [("reel", 700), ("photo", 500), ("story", 200), ("tiktok", 300), ("live", 800), ("clip", 400)]
+page = lina._page()
+check("the creator reads what they get: the main account first, the lower of two for the same thing, and only where there's an account", lina._card_for("creator", page) == theirs, lina._card_for("creator", page))
+check("a brand reads what it pays for the same things, as in a plan", lina._card_for("brand", page) == [(make, pays(fee)) for make, fee in theirs] and pays(700) > 700, lina._card_for("brand", page))
+check("anybody else only what there is a price for", lina._card_for("anybody", page) == [(make, 0) for make, _fee in theirs], lina._card_for("anybody", page))
+for good, platform, names in ((True, "instagram", ("Reel", "IG Reel", "1 Reel", "Reel (max 90 sec)", "Photo post", "Instagram Stories", "Video for the brand", "UGC")), (True, "tiktok", ("Video", "TikTok video 60s", "LIVE, one hour", "LIVE 60 min")), (True, "xhs", ("Note", "笔记", "图文笔记", "小红书视频笔记", "1 小红书笔记")), (False, "xhs", ("2 小红书笔记", "小红书笔记 Lumi 价")), (True, "youtube", ("Shorts", "YT video")),
+                              (False, "instagram", ("2 Stories", "Reel + Story", "Reel RM 1,500", "Reel 1500", "Reel for friends of Lumi", "Reel 012-3456789", "TikTok video", "Reel, whitelisting included", "Special", "UGC photos")), (False, "tiktok", ("LIVE 2 hours", "LIVE 30 min", "TikTok photo", "Reel IG"))):
+    wrong = [name for name in names if makes.plain(platform, name) != good]
+    check(f"{'plain names for one thing' if good else 'names with more in them, which stay with the team'}: {platform}", not wrong, wrong)
+wrong = {(where, name): Rate._one(where, name) for where, name, right in (("instagram", "Reel with 2 Stories, nett 800", "1 Reel + 2 Stories"), ("instagram", "Reel for Lumi 012-777 8888", "1 Reel"), ("instagram", "2 Stories", "2 Stories"), ("instagram", "Friends of Lumi", "1 post"),
+                                                                           ("instagram", "2x Reels", "2 Reels"), ("instagram", "IG Story (x3)", "3 IG Story"), ("instagram", "1x Reel + 2 x Story, RM 900", "1 Reel + 2 Story"), ("instagram", "Reel 1080x1920", "1 Reel"), ("instagram", "Reel x Lumi", "1 Reel"),
+                                                                           ("instagram", "1 Reel", "1 Reel"), ("tiktok", "TikTok video", "1 video"), ("tiktok", "LIVE, one hour", "1 LIVE"), ("xhs", "Note", "1 note"), ("xhs", "2x 小红书笔记", "2 小红书 笔记")) if Rate._one(where, name) != right}
+check("what else was typed in a price's name doesn't reach a brand's plan either: only what is made", not wrong, wrong)
+check("whoever has a price can be booked from their page, also for a Story alone; without one, or without an email, nobody", lina._can_book(page) and creator("Story Only", 9_000, instagram_story=200)._can_book({"accounts": [{"platform": "instagram"}]})
+      and not creator("No Price", 9_000, instagram_photo=0)._can_book({"accounts": [{"platform": "instagram"}]}))
+mine = lina._page_share(own=True)
+check("their own link is another one, short enough for a profile", mine != key and len(mine) == 22 and lina._page_share(own=True) == mine and env["res.partner"]._by_link(mine) == lina == env["res.partner"]._by_link(key) and not env["res.partner"]._by_link(mine[:-1]), (mine, key))
+portal, inside = env.ref("base.group_portal"), env.ref("base.group_user") | env.ref("ittify_kol.group_kol_staff")
+for who, login, groups in ((lina, f"lina{stamp}", portal), (person, f"farah{stamp}", portal), (env["res.partner"].create({"name": "Aina Team"}), f"aina{stamp}", inside)):
+    env["res.users"].with_context(no_reset_password=True).create({"name": who.name, "login": login, "password": "page-test-1234", "partner_id": who.id, "groups_id": [(6, 0, groups.ids)]})
+env.cr.commit()
+
+
+class Browser(Client):
+    def open(self, *args, **kw):
+        return super().open(*args, **{"environ_base": {"REMOTE_ADDR": "127.0.0.1"}, **kw})  # signing in is written down with where from
+
+
+def signed_in(door, login):
+    """A browser of somebody who signed in."""
+    one = Browser(site, Response)
+    ticket = re.search(r'name="csrf_token" value="([^"]+)"', one.get(f"/{door}/login", headers=phone).text)[1]
+    reply = one.post(f"/{door}/login", headers=phone, data={"csrf_token": ticket, "login": login, "password": "page-test-1234", "redirect": ""})
+    assert reply.status_code in (302, 303), (reply.status_code, reply.text[:300])
+    return one
+
+
+def costs(reply):
+    """The amounts on a page, without what stands in a caption."""
+    return re.findall(r"RM ?([\d,.]*\d)", re.sub(r"<[^>]+>", " ", reply.text))
+
+
+theirs_too, ours, hers = f"/card/{mine}", f"/shortlist/creator/{key}", ["700", "500", "200", "300", "800", "400"]
+paid = [f"{pays(float(fee.replace(',', ''))):,.2f}".removesuffix(".00") for fee in hers]
+farah, lina_in = signed_in("brand", f"farah{stamp}"), signed_in("creator", f"lina{stamp}")
+seen = web.get(ours, headers=phone)
+check("our link for brands: six prices with everything in them, and a button that leads to a campaign", costs(seen)[:6] == paid and f'href="/brand/card/{key}?book=1"' in seen.text and "Book Lina" in seen.text, (costs(seen), paid))
+seen = web.get(theirs_too, headers=phone)
+check("hers, for somebody without a login: what there's a price for, and the way there", seen.status_code == 200 and not costs(seen) and "Reel, photo post, Story" in seen.text and f'href="/brand/card/{mine}"' in seen.text and "Book Lina" not in seen.text, (seen.status_code, costs(seen)))
+check("no browser keeps that page: after signing in it's another one", "no-cache" in seen.headers["Cache-Control"], seen.headers["Cache-Control"])
+seen = farah.get(theirs_too, headers=phone)
+check("a brand that is signed in reads the same prices there", costs(seen)[:6] == paid and f'href="/brand/card/{mine}?book=1"' in seen.text, costs(seen))
+for what, address in (("hers", theirs_too), ("ours", ours)):
+    seen = lina_in.get(address, headers=phone)
+    check(f"a creator never reads what a brand pays: {what}", seen.status_code == 200 and not costs(seen) and "Book Lina" not in seen.text, (seen.status_code, costs(seen)))
+seen = lina_in.get("/my/kol/page", headers=phone)
+check("on her own page she reads what she gets, and nothing of what a brand pays", costs(seen) == hers and mine in seen.text and key not in seen.text and "argin" not in seen.text and "arkup" not in seen.text, costs(seen))
+check("where the way to the prices leads: a brand without a login makes one first", web.get(f"/brand/card/{mine}", headers=phone).headers["Location"].endswith(f"/brand/signup?card={mine}") and "One step to Lina" in web.get(f"/brand/signup?card={mine}", headers=phone).text)
+check("one that has one is there at once, or in the form for a campaign", farah.get(f"/brand/card/{mine}", headers=phone).headers["Location"].endswith(theirs_too) and farah.get(f"/brand/card/{key}?book=1", headers=phone).headers["Location"].endswith(f"/brand/new?who={key}"))
+check("she is back on her own page, and nobody gets anywhere with a wrong one", lina_in.get(f"/brand/card/{mine}", headers=phone).headers["Location"].endswith("/my/kol/page") and web.get("/brand/card/" + "x" * 22, headers=phone).status_code == 404)
+
+print("A brief about one creator")
+form = unescape(farah.get(f"/brand/new?who={key}", headers=phone).text).replace("\xa0", " ")
+asked = re.findall(r'<input type="radio" name="shape" value="(\w+)"[^>]*>\s*<span>([^<]+)', form)
+rm = lambda fee: f"RM {fee:,.0f}"  # noqa: E731
+check("it asks one thing, what she should make, with the price of each", "New campaign with Lina Opens" in form and "What should Lina make?" in form and "Where should they post?" not in form and asked == [
+    ("reel", f"Reel, {rm(pays(700))}"), ("photo", f"Photo post, {rm(pays(500))}"), ("story", f"Story, {rm(pays(200))}"), ("tiktok", f"TikTok video, {rm(pays(300))}"), ("live", f"TikTok LIVE, {rm(pays(800))} an hour"), ("clip", f"Video for you to post, {rm(pays(400))}")], asked)
+guess = lambda one, **asks: one.get("/brand/estimate?" + urlencode(asks), headers=phone)  # noqa: E731
+twice = {"who": key, "shape": "live", "hours": "h3", "quiet": "30"}
+check("the price beside it follows what is chosen", guess(farah, who=key, shape="reel").json == {"costs": pays(700), "text": rm(pays(700))} and guess(farah, who=key, shape="reel", ads="30").json["costs"] == pays(700 * 1.2) and guess(farah, **twice).json["costs"] == pays(800 * 1.2 * 3),
+      (guess(farah, who=key, shape="reel").json, guess(farah, who=key, shape="reel", ads="30").json, guess(farah, **twice).json))
+check("only a brand is told, about her or about anything: a budget and a number of creators give a price away", [guess(one, **asks).status_code for one in (web, lina_in) for asks in ({"who": key, "shape": "reel"}, {"budget": 5_000}, {})] == [404] * 6 and guess(farah, budget=5_000).status_code == 200 and guess(farah, who="x" * 24, shape="reel").status_code == 404)
+ticket = re.search(r'name="csrf_token" value="([^"]+)"', form)[1]
+
+
+def ask(name, **said):
+    """The brand sends the brief: the campaign, or what the form answers."""
+    reply = farah.post("/brand/new", headers=phone, data={"csrf_token": ticket, "who": key, "first": "only", "product": f"{name} {stamp}", "description": "A vitamin C serum for women 20 to 35 with dull skin, sold in pharmacies.", "delivery": "none", "shape": "reel",
+                                                         "start_date": str(today + timedelta(days=12)), "end_date": str(today + timedelta(days=24)), "hide_brand": "1", "casting": "mix", "stay": "30", "pay_by": "post", **said})
+    env.cr.commit()  # what another connection wrote is only seen from here on
+    return Campaign.search([("name", "=", f"{name} {stamp}")]), unescape(reply.text)
+
+
+def booked_as(campaign):
+    """What the one creator on it makes, and at which price."""
+    return [(b.partner_id, b.stage_id.make, b.account_id.platform, b.client_price) for b in campaign.booking_ids]
+
+
+for make, platform, fee in (("reel", "instagram", 700), ("photo", "instagram", 500), ("story", "instagram", 200), ("tiktok", "tiktok", 300), ("live", "tiktok", 800), ("clip", "", 400)):
+    done_as, _said = ask(f"Books a {make}", shape=make)
+    plan = unescape(farah.get(f"/brand/c/{done_as.id}", headers=phone).text)
+    check(f"what was asked for is what is booked, by her name and at the price on her page: {make}", len(done_as) == 1 and done_as.only_first and not done_as.open_deal and [row for row in booked_as(done_as) if row[0] == lina and row[1] == make and row[2] in (platform or row[2]) and row[3] == pays(fee)] and len(done_as.booking_ids) == 1
+          and done_as.budget == max(pays(fee), 1_000) and "Lina Opens" in plan and "Your creator" in plan and "Choose them yourself" not in plan and "Budget not used" not in plan, (booked_as(done_as), done_as.budget))
+extra, _said = ask("Books more", shape="reel", ads="60", quiet="30", length_reel="s30", draft="1", start_date=str(today + timedelta(days=16)))
+asks = {"who": key, "shape": "reel", "ads": "60", "quiet": "30"}
+check("with everything on top it's the price that stood beside it, and what she was asked for", booked_as(extra) == [(lina, "reel", "instagram", guess(farah, **asks).json["costs"])] and extra.ad_days == 60 and extra.quiet_days == 30 and extra.stage_ids.length == "s30" and extra.stage_ids.draft and "you see a draft first" in unescape(farah.get(f"/brand/c/{extra.id}", headers=phone).text),
+      (booked_as(extra), guess(farah, **asks).json, extra.stage_ids.mapped("length")))
+gone, _said = ask("Books a Story", shape="story", ads="60", stay="90", pay_by="views")
+check("a Story isn't run as an ad, doesn't stay up and isn't paid by views, whatever was chosen before", booked_as(gone) == [(lina, "story", "instagram", pays(200))] and not gone.ad_days and gone.pay_by == "post" and gone.stage_ids.name == "Story", (booked_as(gone), gone.ad_days, gone.pay_by))
+none, said = ask("Too little", shape="live", hours="h3", first="first", budget="2,000")
+check("others after her: a budget that isn't enough for her alone is refused, with what she costs", not none and f"Lina alone costs {rm(pays(2_400))}. Type at least that much." in said, (none, re.findall(r'kp-flash[^>]*>([^<]+)', said)))
+none, said = ask("Too soon", start_date=str(today + timedelta(days=1)))
+check("a mistake in it opens the same form again, still about her", not none and "What should Lina make?" in said and "at least 3 days" in said)
+none, said = ask("Not hers", shape="note")
+check("something she has no price for, or not any more, is asked again and not turned into something else", not none and "Lina doesn't offer that any more. Choose something else." in said, (none, re.findall(r'kp-flash[^>]*>([^<]+)', said)))
+
+
+def edit(campaign, **said):
+    """The brand opens its brief again, changes this, and sends the form as a browser would."""
+    env.cr.commit()
+    at = f"/brand/c/{campaign.id}/edit"
+    form = [f for f in lxml.html.fromstring(farah.get(at, headers=phone).text).forms if f.xpath('.//*[@name="product"]')][0]
+    typed = {**dict(form.form_values()), **said}
+    farah.post(at, headers=phone, data=typed)
+    env.cr.commit()
+    env.invalidate_all()
+    return typed
+
+
+long, _said = ask("Two hours", shape="live", hours="h2")
+typed = edit(long, product=f"Two hours again {stamp}")
+check("a changed brief keeps the hours of a LIVE, and its price", typed["hours"] == "h2" and long.product_name == f"Two hours again {stamp}" and long.stage_ids.length == "h2" and booked_as(long) == [(lina, "live", "tiktok", pays(1_600))], (typed.get("hours"), booked_as(long)))
+typed = edit(long, hours="h3")
+check("and follows when they change, with no budget to put right", booked_as(long) == [(lina, "live", "tiktok", pays(2_400))] and long.budget == pays(2_400) and long._left_out() is None, (booked_as(long), long.budget))
+film = Campaign.search([("name", "=", f"Books a clip {stamp}")])
+typed = edit(film, film="s30")
+check("so does a video for the brand", film.stage_ids.length == "s30" and booked_as(film)[0][1::2] == ("clip", pays(400)), (film.stage_ids.length, booked_as(film)))
+typed = edit(gone)
+check("for a Story nobody is asked about ads, views or how long it stays", not {"ads", "pay_by", "stay"} & set(typed) and {"quiet", "product"} <= set(typed) and booked_as(gone) == [(lina, "story", "instagram", pays(200))], sorted(typed))
+check("a plan with her alone stays with her alone: no list to pick from, no open job", typed["first"] == "only" and gone.only_first and not gone.open_deal and not gone.ask_only and booked_as(gone)[0][0] == lina)
+wide, _said = ask("Her first", first="first", budget="5,000")
+check("with enough for more, she is on it and so are others", wide.first_ids == lina and not wide.only_first and lina in wide.booking_ids.partner_id and len(wide.booking_ids) > 1, wide.booking_ids.partner_id.mapped("name"))
+choose = unescape(farah.get(f"/brand/c/{wide.id}/choose", headers=phone).text)
+others = [n for n in (wide._fitting(env["res.partner"]) and [p.name for p, _fit in wide._fitting(env["res.partner"])]) if n != lina.name]
+check("where the brand chooses for itself it reads her name, which it came with, and nobody else's", "Lina Opens" in choose and not [n for n in others if n in choose], [n for n in others if n in choose])
+check("and doesn't read that they worked together before: they haven't", "Worked with you" not in choose, re.findall(r"[^<>]*Worked with you[^<>]*", choose))
+
+print("A plan its creator isn't on")
+booked = done_as.search([("name", "=", f"Books a reel {stamp}")])
+address, usual = f"/brand/c/{booked.id}", lina.kol_rate_ids.filtered(lambda r: r.price == 700)
+look = lambda: unescape(farah.get(address, headers=phone).text)  # noqa: E731
+
+
+def again(**said):
+    """One of the buttons on the plan."""
+    env.cr.commit()
+    farah.post(f"{address}/refill", headers=phone, data={"csrf_token": ticket, **said})
+    env.cr.commit()
+    return look()
+
+
+usual.price = 1_500  # and the other price for a Reel is 900
+lina.kol_rate_ids.filtered(lambda r: r.price == 900).unlink()
+seen = again(rebuild="1")
+check("too dear for it: the plan says so, what it costs with her, and has the button that puts it right", booked._left_out() == {"who": "Lina", "price": pays(1_500), "can": False} and "isn't enough for Lina" in seen and f'name="budget" value="{pays(1_500):.0f}"' in seen and "Nobody fits" not in seen, booked._left_out())
+seen = again(budget=f"{pays(1_500):.0f}")
+check("one press, and she is on it", booked_as(booked) == [(lina, "reel", "instagram", pays(1_500))] and booked._left_out() is None and "isn't enough" not in seen, booked_as(booked))
+farah.post(f"{address}/remove/{booked.booking_ids.id}", headers=phone, data={"csrf_token": ticket})
+env.cr.commit()
+seen = look()
+check("taken off by the brand itself: nobody says that she can't, and nobody puts her back unasked", booked._left_out() == {"who": "Lina", "price": 0, "can": True} and "Lina isn't on your plan" in seen and "Put Lina back" in seen and "can't do" not in seen and not booked.plan_waiting, booked._left_out())
+check("one press, and she is back", lina in (again(again="1") and booked.booking_ids.partner_id))
+never = env["kol.touchy"].search([], limit=1)
+lina.kol_never_ids, booked.touchy_ids = never, never
+seen = again(rebuild="1")
+check("something she never promotes: that she can't, and not a word about the money or why", booked._left_out() == {"who": "Lina", "price": 0, "can": False} and "Lina can't do this one" in seen and "isn't enough" not in seen and "Put Lina back" not in seen and "never" not in re.search(r'kb-loaf.*?</form>', seen, re.S)[0] and booked.plan_waiting, booked._left_out())
+seen = again(others="1")
+check("others can be asked with one press, and it still says that she isn't on it", not booked.only_first and booked.first_ids == lina and booked.booking_ids and lina not in booked.booking_ids.partner_id and "Lina isn't on it: they can't do this one." in seen, booked.booking_ids.partner_id.mapped("name"))
+lina.kol_never_ids, usual.price = False, 700
+booked.write({"touchy_ids": [(5, 0, 0)], "only_first": True, "budget": 1_000})
+booked._build_plan(keep=booked.booking_ids.browse())
+booked.booking_ids.write({"state": "paid"})  # so that she is somebody the company worked with
+env.cr.commit()
+
+print("Another post from her")
+two, _said = ask("Two posts", shape="reel")
+at = f"/brand/c/{two.id}/calendar"
+page = unescape(farah.get(at, headers=phone).text)
+seen = json.loads(re.search(r'<script[^>]*id="kc-data"[^>]*>(.*?)</script>', page, re.S)[1])
+check("the calendar of a plan with her alone is about her: what she has a price for, and what a brand pays for it", seen["only"] == "Lina" and seen["costs"] == {make: pays(fee) for make, fee in theirs} and set(seen["makes"]) == set(seen["costs"]) and not seen["people"], (seen["only"], seen["costs"]))
+check("a post is added by what it is, in the order of her page", [part[:3] for part in seen["parts"]] == [[makes.called(make), make, 1] for make, _fee in theirs] and seen["state"]["stages"][0]["name"] == "Reel", (seen["parts"], seen["state"]["stages"]))
+check("nobody asks for a budget, how many creators or which size, and there is no group to add", not re.findall(r'<(?:input|select)(?![^>]*type="hidden")[^>]*name="(?:budget|r_\w+_(?:n|size|name|own|who))"', page) and "Add a group" not in page and "Lina makes" in page and "You see the exact price before you pay." in page,
+      re.findall(r'<(?:input|select)(?![^>]*type="hidden")[^>]*name="(?:budget|r_\w+_(?:n|size|name|own|who))"', page))
+
+
+def typed_in(html):
+    """The calendar the way it's typed without a script."""
+    return dict([f for f in lxml.html.fromstring(html).forms if f.xpath('.//*[starts-with(@name, "s_")]')][0].form_values())
+
+
+fields_now = typed_in(page)
+row = next(k.split("_")[1] for k in fields_now if k.startswith("r_"))
+page = unescape(farah.post(at, headers=phone, data={**fields_now, "do": f"add:{row}"}).text)
+fields_now = typed_in(page)
+new = [k for k in fields_now if k.startswith("s_") and k.endswith("_make")][-1]
+check("one more is something she offers, not whatever she does best", fields_now[new] in seen["costs"], fields_now[new])
+fields_now[new] = "photo"
+each_view = lambda: re.findall(r"Cost per view</dt><dd>(.*?)</dd>", re.sub(r"</?t[^>]*>", "", unescape(farah.get(f"/brand/c/{two.id}", headers=phone).text)))  # noqa: E731
+alone = each_view()
+farah.post(at, headers=phone, data={**fields_now, "do": "save"})
+env.cr.commit()
+env.invalidate_all()
+plan = unescape(farah.get(f"/brand/c/{two.id}", headers=phone).text)
+lines = lambda html: [re.sub(r"<[^>]+>|\s+", " ", li).split() for li in re.findall(r"<li><div>(<h3>.*?)</div>", html, re.S)]  # noqa: E731
+check("the plan says what she makes and when, not what a stage was called first", sorted(two.stage_ids.mapped("name")) == ["Photo post", "Reel"] and sorted(line[:3] for line in lines(plan)) == [["1", "Instagram", "Reel"], ["1", "Instagram", "photo"]], (two.stage_ids.mapped("name"), lines(plan)))
+check("and a view costs the same as before: nobody can count who sees a photo", alone and each_view() == alone, (alone, each_view()))
+check("it's hers too, the price is both together, and nobody had to raise a budget first", sorted(booked_as(two)) == sorted([(lina, "photo", "instagram", pays(500)), (lina, "reel", "instagram", pays(700))]) and two.budget == max(pays(500) + pays(700), 1_000) and two._left_out() is None and two.group_ids.wanted == 0,
+      (booked_as(two), two.budget, two._left_out(), two.group_ids.wanted))
+check("the plan says once that a no brings the money back, and nothing about several people", plan.count("If Lina says no, the money comes back to you.") == 1 and "1 Instagram photo post each" not in plan and "Pay and send the offers" not in plan and "Creators confirm" not in plan, re.findall(r"[^<>]*each[^<>]*", plan)[:4])
+pay(two)
+env.cr.commit()
+page, home = (re.sub(r"<[^>]+>|\s+", " ", unescape(farah.get(where, headers=phone).text)) for where in (f"/brand/c/{two.id}", "/brand"))
+check("once it's paid the brand waits for her, and reads until when", "Waiting for Lina" in re.sub(r" +", " ", page) and "An answer comes by" in page and "Offers are out" not in page and "0 of 1" not in page and "Waiting for Lina" in re.sub(r" +", " ", home), re.findall(r"Waiting.{60}", page))
+theirs_now = unescape(lina_in.get(f"/my/kol/booking/{two.booking_ids[:1].id}", headers=phone).text)
+check("she isn't told that somebody else gets it after her", "Answer by" in theirs_now and "another creator" not in theirs_now, (len(theirs_now), re.findall(r"[^<>]*another creator[^<>]*", theirs_now)))
+two.booking_ids.filtered(lambda b: b.state == "offered")[:1].action_kol_decline("Busy")
+env.cr.commit()
+env.invalidate_all()
+check("her no is the end of it: everything goes back, nobody else is asked, and it's over", two.state == "done" and two.payment_state == "refunded" and two.amount_refunded == pays(500) + pays(700) and two.booking_ids.partner_id == lina, (two.state, two.payment_state, two.amount_refunded))
+page, home = unescape(farah.get(f"/brand/c/{two.id}", headers=phone).text), unescape(farah.get("/brand", headers=phone).text)
+check("the brand reads that, with one way on", "Lina can't take this one, so everything you paid goes back the way it came." in re.sub(r"<[^>]+>|\s+(?=[,.])", "", page) and "Ask other creators" in page and f"/brand/new?like={two.id}" in page and "/report/" not in page and "Nobody left on it" not in page,
+      re.findall(r'kb-told">(.*?)</p>', page, re.S))
+line = re.search(rf'href="/brand/c/{two.id}"(.*?)</a>', home, re.S)
+check("and not that a report is ready", line and "Refunded" in line[1] and "Report ready" not in line[1], line and re.sub(r"<[^>]+>|\s+", " ", line[1]))
+one_yes, _said = ask("She says yes", shape="reel")
+pay(one_yes)
+one_yes.booking_ids.filtered(lambda b: b.state == "offered")[:1].action_kol_accept()
+env.cr.commit()
+page = unescape(farah.get(f"/brand/c/{one_yes.id}", headers=phone).text)
+check("her yes is said by her name", "Lina</t> said yes" in page or "Lina said yes" in re.sub(r"<[^>]+>", "", page), re.findall(r"<h2>(.*?)</h2>", page))
+add = lxml.html.fromstring(farah.get(f"/brand/c/{one_yes.id}/add", headers=phone).text)
+check("a stage added later is hers as well, and only what she offers", set(add.xpath('//select[@name="make"]/option/@value')) == set(seen["costs"]) and add.xpath('//input[@name="who"]/@type') == ["hidden"] and add.xpath('//input[@name="who"]/@value') == [str(one_yes.group_ids.id)],
+      (add.xpath('//select[@name="make"]/option/@value'), add.xpath('//input[@name="who"]/@value')))
+check("without a name to think of, and with what each costs", not add.xpath('//input[@name="name"]') and [o.text_content().split("RM ")[1].split()[0] for o in add.xpath('//select[@name="make"]/option')] == [f"{much:,.0f}" for much in seen["costs"].values()], [o.text_content() for o in add.xpath('//select[@name="make"]/option')])
+form = [f for f in add.forms if f.xpath('.//select[@name="make"]')][0]
+farah.post(f"/brand/c/{one_yes.id}/add", headers=phone, data={**dict(form.form_values()), "make": "live", "qty": "2", "length": "h3"})
+env.cr.commit()
+env.invalidate_all()
+page = re.sub(r" +", " ", re.sub(r"<[^>]+>|\s+", " ", unescape(farah.get(f"/brand/c/{one_yes.id}", headers=phone).text)))
+check("it's called what it is, and says how long before it's paid", one_yes._extra().name == "TikTok LIVE" and "2 TikTok LIVEs, 3 hours each, " in page and f"RM {pays(800) * 6:,.0f}" in page and "Pay and send the offer " in page, (one_yes._extra().mapped("name"), re.findall(r"2 TikTok.{80}", page)))
+now_at = lambda c: re.findall(r'<li class="is-now">(.*?)</li>', farah.get(f"/brand/c/{c.id}", headers=phone).text)  # noqa: E731
+over = Campaign.search([("name", "=", f"Two posts {stamp}")])
+ended = [now_at(over)]
+over.booking_ids.write({"ended_how": "missed"})  # as if they had said yes, and then nothing came
+env.cr.commit()
+ended.append(now_at(over))
+over.booking_ids.write({"ended_how": "no"})
+env.cr.commit()
+check("a no ends it at the answer, a post that never came at the results: it did run", ended == [["Answer"], ["Results"]], ended)
+others = Campaign.search([("name", "=", f"Two posts {stamp}")]).copy({"first_ids": [(5,)], "only_first": False, "budget": 5_000})
+others._lay_out("once", today + timedelta(days=12), today + timedelta(days=24))
+others._plan_now()
+check("whoever said no isn't offered the same thing again when the brand asks others", others.booking_ids and lina not in others.booking_ids.partner_id, others.booking_ids.partner_id.mapped("name"))
+over.booking_ids[:1].state = "paid"
+check("somebody who did the job and only turned down one more post is asked like everybody else", not others._said_no(), others._said_no().mapped("name"))
+over.booking_ids[:1].state = "declined"
+others.first_ids = lina
+others._plan_now()
+check("unless it asks for her by name", lina in others.booking_ids.partner_id, others.booking_ids.partner_id.mapped("name"))
+others.unlink()
+other = creator("Also Reels", 40_000, instagram=(20_000, 800))
+more, _said = ask("One more, not paid", shape="reel")
+pay(more)
+more._add_stage({"name": "Later", "make": "story", "qty": 1, "start_date": more.end_date + timedelta(days=3), "end_date": more.end_date + timedelta(days=6), "after_days": 1, "send_days": 3}, more.group_ids)
+waits = more._extra().mapped("name")
+more.booking_ids.filtered(lambda b: b.state == "offered").action_kol_decline("Busy")
+check("a no ends it too when a stage was added that nobody paid yet", waits == ["Later"] and not more._extra() and more.state == "done" and more.payment_state == "refunded" and more.amount_refunded == pays(700), (waits, more.state, more.stage_ids.mapped("name")))
+env.cr.commit()
+theirs_too = unescape(signed_in("team", f"aina{stamp}").get(f"/app/c/{more.id}", headers=phone).text)
+check("the team reads that nobody did it, and isn't sent to a report or to payouts", "Nobody did this one" in theirs_too and "The brand has all of its money back." in theirs_too and "Reported to the brand" not in theirs_too and "Open report" not in theirs_too, re.findall(r'ia-next-say">(.*?)</div>', theirs_too, re.S))
+check("an app says so too", env["kol.mcp"].with_user(env["res.users"].search([("login", "=", f"farah{stamp}")]))._brand_get_campaign(more.id)["status"] == "over, everything refunded")
+several = draw(first_ids=[(6, 0, lina.ids)], budget=20_000, rows=[("a", "Main creators", 2, "any"), ("b", "Reviewers", 2, "small")], stages=[("a", "Launch", "reel", 1, 22, 26), ("b", "Reviews", "youtube", 1, 28, 36)])
+was = several.booking_ids.partner_id
+edit(several, first="only")
+check("a brief for several that's changed to her alone is one line of hers, with what she makes", len(was) > 1 and several._only_one() == lina and len(several.group_ids) == 1 and sorted(booked_as(several)) == sorted([(lina, "reel", "instagram", pays(700))] * 2), (was.mapped("name"), several.group_ids.mapped("name"), booked_as(several)))
+pair = draw(first_ids=[(6, 0, (lina | other).ids)], only_first=True, rows=[("a", "Launch", 1, "any"), ("b", "Reviews", 1, "any")], stages=[("a", "Launch", "reel", 1, 22, 26), ("b", "Reviews", "reel", 1, 28, 36)])
+pay(pair)
+pair.first_ids = lina  # what is left when the other one closes their account
+check("a paid plan for two isn't about one of them when the other leaves", len(pair.booking_ids.partner_id) == 2 and not pair._only_one() and pair._row_name(pair.group_ids[:1]) == "Launch", (pair.booking_ids.partner_id.mapped("name"), pair._only_one()))
+sent = draw(first_ids=[(6, 0, lina.ids)], only_first=True, rows=[("a", "Main creators", 2, "small"), ("b", "Reviewers", 6, "small")], stages=[("a", "Teaser", "story", 2, 16, 20), ("a", "Launch", "reel", 1, 22, 26), ("b", "Reviews", "photo", 1, 28, 36)])
+check("two groups from an app are one line of hers, and all of it is on the plan at the price of all of it", len(sent.group_ids) == 1 and sorted(b.stage_id.name for b in sent.booking_ids) == ["Launch", "Reviews", "Teaser"] and sent.booking_ids.partner_id == lina and abs(sent.total_client - pays(2 * 200 + 700 + 500)) < 3 and sent._left_out() is None,
+      (sent.group_ids.mapped("name"), [(b.stage_id.name, b.client_price) for b in sent.booking_ids], sent.total_client))
+sent.platform_ids = env["kol.platform"].search([("code", "=", "instagram")])
+sent._lay_out("launch", today + timedelta(days=16), today + timedelta(days=46))
+check("so is a ready-made calendar, with only what she offers, and where the brand wants it", len(sent.group_ids) == 1 and sent.group_ids.wanted == 0 and [(s.name, s.make, s.qty) for s in sent.stage_ids.sorted("start_date")] == [("Teaser", "story", 2), ("Launch", "reel", 1), ("Reviews", "reel", 1), ("Last call", "story", 1)],
+      (sent.group_ids.mapped("name"), [(s.name, s.make, s.qty) for s in sent.stage_ids]))
+sent.stage_ids.filtered(lambda s: s.name in ("Teaser", "Reviews")).write({"make": "youtube"})
+stands = sent._calendar()["stages"]
+check("an older calendar with something she doesn't make opens with what she does", {s["name"]: (s["make"], s["qty"]) for s in stands} == {"Teaser": ("reel", 1), "Launch": ("reel", 1), "Reviews": ("reel", 1), "Last call": ("story", 1)}, stands)
+sent.platform_ids = False
+sent._lay_out("once", today + timedelta(days=16), today + timedelta(days=46))
+sent._plan_now()
+stands = sent._calendar()["stages"]
+check("a post that was left to her goes by its name there, at the price it has on the plan", sent.stage_ids.make == "any" and [seen["costs"].get(s["make"]) for s in stands] == sent.booking_ids.mapped("client_price"), (stands, seen["costs"], sent.booking_ids.mapped("client_price")))
+shut, _said = ask("Closed account", shape="reel")
+env.cr.execute("UPDATE res_partner SET active = FALSE WHERE id = %s", lina.ids)  # as after closing her account, which can't be undone
+env.invalidate_all()
+shut._build_plan(keep=shut.booking_ids.browse())
+check("when she isn't here any more, a plan with her alone doesn't turn into one with somebody else", shut.only_first and not shut.booking_ids, shut.booking_ids.partner_id.mapped("name"))
+env.cr.execute("UPDATE res_partner SET active = TRUE WHERE id = %s", lina.ids)
+env.invalidate_all()
+env.cr.commit()
+
+print("The same creator once more")
+booked.write({"state": "done"})
+booked.stage_ids.length = "s30"
+env.cr.commit()
+form = unescape(farah.get(f"/brand/new?like={booked.id}", headers=phone).text)
+ticked = [re.search(r'value="(\w+)"', tag)[1] for tag in re.findall(r'<input type="radio" name="shape"[^>]*>', form) if "checked" in tag]
+check("a campaign with one creator runs again through the same short brief, with what she made ticked", "New campaign with Lina Opens" in form and "What should Lina make?" in form and "How should it run?" not in form and ticked == ["reel"] and re.search(r'<option value="s30" selected', form)
+      and f'value="{booked.product_name}"' in form, (ticked, re.findall(r"<h1[^>]*>(.*?)</h1>", form)))
+check("with the price beside it, for the company whose campaign it was", guess(farah, like=booked.id, shape="reel").json == {"costs": pays(700), "text": rm(pays(700))} and [guess(one, like=booked.id, shape="reel").status_code for one in (web, lina_in)] == [404, 404] and guess(farah, like=0, shape="reel").status_code == 404)
+once_more, said = ask("Once more", who="", like=booked.id, shape="photo")
+check("one press, and it's a plan with her alone, not a calendar", booked_as(once_more) == [(lina, "photo", "instagram", pays(500))] and once_more.only_first and not once_more.designing, (booked_as(once_more), re.findall(r'kp-flash[^>]*>([^<]+)', said)))
+booked.booking_ids.write({"state": "declined"})
+env.cr.commit()
+form = unescape(farah.get(f"/brand/new?like={booked.id}", headers=phone).text)
+check("but not when she said no to it: then it's a brief for anybody", "How should it run?" in form and "Lina" not in form, re.findall(r"<h1[^>]*>(.*?)</h1>", form))
+booked.booking_ids.write({"state": "paid"})
+shared = env["kol.roster"].create({"name": f"Passed on {stamp}", "company_id": brand.id, "partner_ids": [(6, 0, lina.ids)]})
+ours_too = env["kol.roster"].create({"name": f"From us {stamp}", "partner_ids": [(6, 0, lina.ids)]})
+shared._share(True), ours_too._share(True)
+env.cr.commit()
+for what, roster, right in (("a list a company passes on has none, for nobody", shared, []), ("one of ours has them", ours_too, paid)):
+    inside = re.search(r'"(/shortlist/list/[\w-]+/[\w-]+)"', web.get(f"/shortlist/list/{roster.token}", headers=phone).text)[1]
+    check(what, costs(web.get(inside, headers=phone))[:6] == right and costs(farah.get(inside, headers=phone))[:6] == right and not costs(lina_in.get(inside, headers=phone)), (costs(web.get(inside, headers=phone)), right))
+story = lina.kol_rate_ids.filtered(lambda r: r.content_format == "Story")
+prices = {f"rate_{r.id}": f"{r.price:.0f}" for r in lina.kol_rate_ids}
+mine_now = lina_in.get("/my/kol/me", headers=phone).text
+lina_in.post("/my/kol/accounts", headers=phone, data={"csrf_token": re.search(r'name="csrf_token" value="([^"]+)"', mine_now)[1], **prices, f"rate_{story.id}": ""})
+env.cr.commit()
+ticket_in, reel = re.search(r'name="csrf_token" value="([^"]+)"', mine_now)[1], usual
+live = lina.kol_rate_ids.filtered(lambda r: r.content_format == "LIVE, one hour")
+for came, back in (({}, "/my/kol/me?error="), ({"from": "page"}, "/my/kol/me?from=page&error=")):
+    sent_to = lina_in.post("/my/kol/accounts", headers=phone, data={"csrf_token": ticket_in, f"rate_{reel.id}": "1.900", f"rate_{live.id}": "ask me", **came}).headers.get("Location", "")
+    env.cr.commit()
+    env.invalidate_all()
+    check("1.900 is 1,900, and what isn't a number is asked again instead of thrown away" + (", on the way to her page too" if came else ""), reel.price == 1_900 and live.price == 800 and sent_to.startswith(back) and "ask%20me" in sent_to, (reel.price, live.price, sent_to))
+    reel.price = 700
+    env.cr.commit()
+for typed, right in (("1.900,50", 1_900), ("RM 1,900.50", 1_900.5), ("0", 700), ("2000000", 700)):  # the last two are asked again, not passed over
+    sent_to = lina_in.post("/my/kol/accounts", headers=phone, data={"csrf_token": ticket_in, f"rate_{reel.id}": typed}).headers.get("Location", "")
+    env.cr.commit()
+    env.invalidate_all()
+    check(f"{typed} is read the way it's meant", reel.price == right and ("error=" in sent_to) == (right == 700), (reel.price, sent_to))
+    reel.price = 700
+    env.cr.commit()
+from odoo.addons.ittify_kol.services.roster_csv import amount  # noqa: E402
+read = {typed: amount(typed) for typed in ("12.500", "12.5k", "5.200.000", "12,500", "850", "", "a lot")}
+check("so are followers and views when an account is added: 12.500 is 12,500, and 12.5k stays that", list(read.values()) == [12_500, 12_500, 5_200_000, 12_500, 850, 0, 0], read)
+twin = Rate.create({"partner_id": lina.id, "platform": "instagram", "content_format": "IG Reel", "price": 850})
+env.cr.commit()
+called = lambda: [name.replace(" (RM)", "") for name in re.findall(r"<label><span>([^<]*)", unescape(lina_in.get("/my/kol/me", headers=phone).text))]  # noqa: E731
+names = called()
+twin.unlink()
+env.cr.commit()
+check("two prices for the same thing keep the words she gave them, or nobody knows which is which", {"Video", "IG Reel"} <= set(names) and "Reel" not in names and "Reel" in called() and "Video" not in called(), (names, called()))
+check("a price she empties is gone from her page, and no other", not story.exists() and lina._card_for("creator", lina._page()) == [row for row in theirs if row[0] != "story"], lina._card_for("creator", lina._page()))
+offer = Campaign.create({"name": f"For a client {stamp}", "client_id": brand.id, "budget": 9_000, "start_date": today + timedelta(days=9), "end_date": today + timedelta(days=20), "booking_ids": [(0, 0, {"partner_id": lina.id, "account_id": gram.id, "state": "proposed", "deliverables": "2 Reels", "client_price": 3_210})], "shortlist_token": f"client-{key}"})
+env.cr.commit()
+below = f"/shortlist/{offer.shortlist_token}"
+inside = re.search(rf'"({below}/[\w-]+)"', web.get(below, headers=phone).text)
+check("a client's page has its own price for its own work, and sends a creator away from both", inside and "3,210" in web.get(inside[1], headers=phone).text and "2 Reels" in web.get(inside[1], headers=phone).text and [lina_in.get(at, headers=phone).headers.get("Location", "")[-7:] for at in (below, inside[1])] == ["/my/kol"] * 2, inside and inside[1])
+lina._page_share(False, own=True)
+env.cr.commit()
+check("she takes hers back: it opens nothing, and ours goes on working", web.get(theirs_too, headers=phone).status_code == 404 and web.get(ours, headers=phone).status_code == 200)
+none, said = ask("From an old link", who=mine)
+check("a brief from the link she took back says so, and doesn't quietly become one for anybody", not none and "can't be booked from their page any more" in said, re.findall(r'kp-flash[^>]*>([^<]+)', said))
 lina.write({"kol_stage": "prospect"})
 env.cr.commit()
+check("before our yes she has a page that says so, and no link", "once we've said yes" in lina_in.get("/my/kol/page", headers=phone).text.replace("&#39;", "'"))
 check("once somebody isn't on the roster any more, neither the page nor its pictures open", web.get(f"/shortlist/creator/{key}", headers=phone).status_code == 404 and web.get(shown[1], headers=phone).status_code == 404)
 shop.get, Setup._storage = real_get, disk
 

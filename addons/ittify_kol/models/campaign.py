@@ -1,4 +1,5 @@
 import logging
+import re
 import secrets
 
 from odoo import _, api, fields, models
@@ -277,11 +278,11 @@ class KolCampaign(models.Model):
     @staticmethod
     def _rates(partner):
         """{platform: their cheapest price for one post}. A Story, a LIVE, a photo post or a Short is seen by fewer people than what an account is known for,
-        so its price only counts for someone who has no other. Read from the creator's list, so thousands load together."""
+        so its price only counts for someone who has no other. The same for one that was typed for a case of its own. Read from the creator's list, so thousands load together."""
         best = {}
         for rate in partner.kol_rate_ids:
             if rate.price > 0:
-                order = (rate.apart, rate.light, rate.price)
+                order = (rate.apart, rate.light, rate.odd, rate.price)
                 if rate.platform not in best or order < best[rate.platform][0]:
                     best[rate.platform] = (order, rate)
         return {platform: rate for platform, (_order, rate) in best.items()}
@@ -361,7 +362,7 @@ class KolCampaign(models.Model):
 class KolRate(models.Model):
     _name = "kol.rate"
     _description = "KOL usual rate"
-    _order = "partner_id, platform"
+    _order = "partner_id, platform, id"
 
     partner_id = fields.Many2one("res.partner", required=True, ondelete="cascade", domain=[("is_kol", "=", True)])
     platform = fields.Selection(PLATFORMS, required=True)
@@ -372,25 +373,25 @@ class KolRate(models.Model):
     valid_until = fields.Date()
     light = fields.Boolean(compute="_compute_light", store=True, help="A Story, a photo post, a Short: less than what this account usually gets its views from.")
     apart = fields.Boolean(compute="_compute_light", store=True, help="A Story, a LIVE, a video the brand posts itself: nothing that stays up. Never planned as if it were a post.")
+    odd = fields.Boolean(compute="_compute_light", store=True, help="Named for a case of its own: 2 Stories, Reel with a Story, a price for friends. Brands don't see it, and a plan takes it only when there's no other.")
 
     @api.depends("platform", "content_format")
     def _compute_light(self):
         for rate in self:
-            rate.light, rate.apart = makes.light(rate.platform, rate.content_format), makes.apart(rate.platform, rate.content_format)
+            rate.light, rate.apart, rate.odd = makes.light(rate.platform, rate.content_format), makes.apart(rate.platform, rate.content_format), not makes.plain(rate.platform, rate.content_format)
 
     @api.model
     def _one(self, platform, kind):
         """What a creator makes for one fee, in that platform's own words: TikTok has no Reels, XiaoHongShu has notes."""
-        said = " ".join((kind or "").split())
-        low = said.lower()
-        if "story" in low:
-            return "1 Story"
-        if makes.kind(platform, low) in ("live", "clip"):
-            return "1 LIVE" if makes.kind(platform, low) == "live" else "1 video for the brand"
+        said = re.sub(r"^1x? ", "", " ".join((kind or "").split()))
+        low, what = said.lower(), makes.kind(platform, said)
         if low in ("", "post"):
             return "1 post"
-        if makes.kind(platform, low) == "photo":
-            return "1 photo post"
+        if not makes.plain(platform, said):  # more in it than one thing: only what is made, a brand reads this
+            said = makes.told(said) or "post"
+            return said if said[:1].isdigit() else f"1 {said}"
+        if what in ("story", "live", "clip", "photo"):
+            return {"story": "1 Story", "live": "1 LIVE", "clip": "1 video for the brand", "photo": "1 photo post"}[what]
         if low in ("note", "xhs note", "video note"):
             return "1 note"
         if low in ("reel", "reels", "video", "short", "shorts", "short video", "tiktok", "tiktok video", "instagram reel", "ig reel", "youtube video", "youtube short"):

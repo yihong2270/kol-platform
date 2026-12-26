@@ -107,11 +107,15 @@ def main():
     brand.sign_in("brand", *who["brand"])
     for name, person, paths in (
             ("creator", kol, ("/app", "/app/creators", "/app/payouts", "/app/identity", "/app/identity/1", "/app/identity/1/1", "/web/image/kol.identity.picture/1/data", "/odoo", "/brand/new", "/instakol/payments.xlsx", "/web/dataset/call_kw", "/web/content/1")),
-            ("brand", brand, ("/app", "/app/campaigns", "/app/identity", "/my/kol", "/my/kol/me", "/my/kol/identity", "/my/kol/identity/see/1", "/web/content/kol.identity.picture/1/data", "/odoo", "/instakol/payments.xlsx", "/web/content/1")),
-            ("a stranger", anyone, ("/app", "/my/kol", "/my/kol/identity", "/my/kol/identity/state", "/my/kol/identity/see/1", "/app/identity", "/brand/new", "/odoo", "/instakol/payments.xlsx", "/account"))):
+            ("brand", brand, ("/app", "/app/campaigns", "/app/identity", "/my/kol", "/my/kol/me", "/my/kol/page", "/my/kol/identity", "/my/kol/identity/see/1", "/web/content/kol.identity.picture/1/data", "/odoo", "/instakol/payments.xlsx", "/web/content/1")),
+            ("a stranger", anyone, ("/app", "/my/kol", "/my/kol/page", "/my/kol/identity", "/my/kol/identity/state", "/my/kol/identity/see/1", "/app/identity", "/brand/new", "/odoo", "/instakol/payments.xlsx", "/account"))):
         for path in paths:
             r = person.get(path)
             check(f"{name} on {path}", r.status_code in (400, 403, 404, 405) or not r.url.split("?")[0].endswith(path) or r.url.split("?")[0].endswith("/login"), f"{r.status_code} {r.url.replace(base, '')}")
+    for path in ("/card/", "/card/1", "/card/" + "x" * 22, "/card/%2e%2e", "/brand/card/" + "x" * 22, "/brand/card/" + "x" * 22 + "?book=1", "/shortlist/creator/" + "x" * 32):
+        check(f"nobody's page: {path}", {who_.get(path).status_code for who_ in (kol, brand, anyone)} == {404}, [who_.get(path).status_code for who_ in (kol, brand, anyone)])
+    r = brand.get("/brand/new?who=" + "x" * 22)
+    check("a brief about nobody is an ordinary one", r.status_code == 200 and "New campaign with" not in r.text)
     for path in ("/web/database/manager", "/web/database/selector", "/xmlrpc/2/common", "/jsonrpc", "/web/session/authenticate", "/queue_job/runjob"):
         r = anyone.s.post(base + path, json={}) if "session" in path or "rpc" in path else anyone.get(path)
         check(f"closed: {path}", r.status_code in (400, 403, 404, 405) or "AccessDenied" in r.text or "error" in r.text[:200], r.status_code)

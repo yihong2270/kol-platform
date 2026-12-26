@@ -297,6 +297,7 @@
                         <t t-elif="c.state in ('approved', 'proposed', 'draft')"><h2>Booked, starts <t t-out="day(c.start_date) or 'soon'"/></h2><p>It starts, closes and reports by itself on its dates.</p></t>
                         <t t-elif="c.state == 'running'"><h2>Live until <t t-out="day(c.end_date)"/></h2><p><t t-if="c.posts_missing"><t t-out="c.posts_missing"/> <t t-out="'post' if c.posts_missing == 1 else 'posts'"/> still to come<t t-if="staged"> in the stages that have started</t>.</t><t t-elif="staged">Every post of the stages that have started is in.</t><t t-else="">Every agreed post is in.</t></p></t>
                         <t t-elif="c.state == 'insights'"><h2>Collecting insights</h2><p>The report goes to the brand once every screenshot is approved, or when time runs out.</p></t>
+                        <t t-elif="not live"><h2>Nobody did this one</h2><p><t t-if="c.payment_state == 'refunded'">The brand has all of its money back.</t> Nothing for you to do.</p></t>
                         <t t-else=""><h2>Reported to the brand</h2><p>Creators are paid from Payouts.</p></t>
                     </t>
                     <t t-elif="c.state == 'draft' and not bookings"><h2>Pick creators</h2><p>Rank the roster against this brief, then tick who should go to the client.</p></t>
@@ -320,8 +321,8 @@
                     </t>
                     <a t-if="c.review_count" class="kp-btn kp-btn-hot" href="/app/review">Review <t t-out="c.review_count"/></a>
                     <button t-if="c.state in ('running', 'insights')" name="action" value="remind" class="kp-btn ia-btn-line">Remind everyone</button>
-                    <button t-if="c.state in ('running', 'insights', 'reporting', 'done')" name="action" value="report" class="kp-btn ia-btn-line" formtarget="_blank">Open report</button>
-                    <a t-if="c.state in ('reporting', 'done') and is_manager" class="kp-btn kp-btn-hot" href="/app/payouts">Go to payouts</a>
+                    <button t-if="c.state in ('running', 'insights', 'reporting', 'done') and live" name="action" value="report" class="kp-btn ia-btn-line" formtarget="_blank">Open report</button>
+                    <a t-if="c.state in ('reporting', 'done') and live and is_manager" class="kp-btn kp-btn-hot" href="/app/payouts">Go to payouts</a>
                 </form>
             </div>
 
@@ -602,7 +603,7 @@
                     <t t-if="k.kol_application == 'new'"><button class="kp-btn kp-btn-hot" name="action" value="to_roster">Say yes</button><button t-if="k.kol_stage == 'prospect'" class="kp-btn kp-btn-quiet" name="action" value="decline">Decline</button></t>
                     <button t-elif="k.kol_stage == 'prospect'" class="kp-btn kp-btn-quiet" name="action" value="to_roster">Move to roster</button>
                     <button t-if="k.kol_account_ids and not k.kol_sample" class="kp-btn kp-btn-quiet" name="action" value="track">Refresh numbers</button>
-                    <button t-if="p and page_open and not page_url" class="kp-btn kp-btn-quiet" name="action" value="page_on">Make a link to show</button></form></div>
+                    <button t-if="p and page_open and not page_url" class="kp-btn kp-btn-quiet" name="action" value="page_on">Make a link for brands</button></form></div>
 
             <ul t-attf-class="ia-ready#{' is-ready' if bookable else ''}"><li class="ia-ready-say"><t t-if="bookable">Brands can book them online</t><t t-else="">Not bookable online yet</t></li><li t-foreach="ready" t-as="item" t-attf-class="#{'is-done' if item[1] else ''}" t-out="item[0]"/></ul>
 
@@ -617,14 +618,14 @@
                     <div t-if="hangs" class="kv-hang"><t t-call="ittify_kol.creator_grid"/></div></section>
                 <p t-if="counting or uncounted" class="ia-quiet"><t t-if="counting">Counting every post on <t t-out="' and '.join(platform_names.get(a.platform) for a in counting)"/> now. Refresh in a minute.</t><t t-elif="uncounted.filtered('reels_error')">Counting didn't work: <t t-out="uncounted.filtered('reels_error')[0].reels_error"/></t><t t-else="">Nobody has counted <t t-out="' and '.join(platform_names.get(a.platform) for a in uncounted)"/> yet. Refresh numbers goes through every post.</t></p>
                 <form t-if="page_url" id="page" method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-shares"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
-                    <div><label for="page-link">Link to show</label><input id="page-link" type="text" readonly="readonly" t-att-value="page_url"/><button type="button" data-ia-copy="page-link">Copy</button><a t-att-href="page_url" target="_blank" rel="noopener">Open</a><button name="action" value="page_off" class="is-quiet" data-ia-confirm="Take the link back? Whoever has it can't open the page any more.">Take it back</button></div></form>
+                    <div><label for="page-link">Link for brands</label><input id="page-link" type="text" readonly="readonly" t-att-value="page_url"/><button type="button" data-ia-copy="page-link">Copy</button><a t-att-href="page_url" target="_blank" rel="noopener">Open</a><button name="action" value="page_off" class="is-quiet" data-ia-confirm="Take the link back? Whoever has it can't open the page any more.">Take it back</button></div></form>
             </t>
             <section class="ia-block" t-if="stories"><details class="ia-fold" t-att-open="None if p else 'open'"><summary><h2 class="ia-h2">Every number</h2><small>Likes, comments, shares and saves of each account, and its last posts</small></summary>
                 <t t-foreach="stories" t-as="story"><t t-call="ittify_kol.account_story"/></t></details></section>
 
-            <section class="ia-block"><h2 class="ia-h2">Usual rates</h2><p class="ia-quiet">What the creator charges you. Brands see your price, never this one.</p>
+            <section class="ia-block"><h2 class="ia-h2">Usual rates</h2><p class="ia-quiet">What the creator charges you. Brands only see what they pay.</p>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do" t-if="k.kol_rate_ids"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
-                    <ul class="ia-rates"><li t-foreach="k.kol_rate_ids" t-as="r"><span t-attf-class="kp-plat is-#{r.platform}" t-out="platform_names.get(r.platform)"/><span t-out="r.content_format"/><b t-out="money(r.price)"/><button name="action" t-attf-value="rate_del:#{r.id}" class="ia-text is-quiet">Remove</button></li></ul></form>
+                    <ul class="ia-rates"><li t-foreach="k.kol_rate_ids" t-as="r"><span t-attf-class="kp-plat is-#{r.platform}" t-out="platform_names.get(r.platform)"/><span><t t-out="r.content_format"/><small>Brands pay <t t-out="money(brand_pays(r.price)).replace(' ', '&#160;')"/><t t-if="r.odd">. Not on their page, which only has plain names like Reel or Story</t></small></span><b t-out="money(r.price)"/><button name="action" t-attf-value="rate_del:#{r.id}" class="ia-text is-quiet">Remove</button></li></ul></form>
                 <details class="kb-fold ia-plus" t-att-open="None if k.kol_rate_ids or reach else 'open'"><summary>Add a rate</summary><form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-inline"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <select name="platform" aria-label="Platform"><option t-foreach="platform_names.items()" t-as="item" t-att-value="item[0]" t-out="item[1]"/></select>
                     <input type="text" name="content_format" placeholder="Reel, video, note" aria-label="Format" required="required"/><input class="ia-num" type="text" inputmode="decimal" name="price" placeholder="RM" aria-label="Price" required="required"/>

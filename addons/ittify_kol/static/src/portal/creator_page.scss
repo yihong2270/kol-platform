@@ -4,7 +4,7 @@
 // How wide the page is is said of the part itself, not of the window: next to the team's menu a laptop has no more room than a tablet.
 
 .kv-page, .kv-team { container-type: inline-size; container-name: kv; background: #fff; }
-.kv-page { min-height: 100vh; }
+.kv-page { min-height: 100vh; } @media screen and (max-width: 1215px) { .kv-page:has(> .kb-paybar) .kv-in { padding-bottom: 104px; } } @media screen and (min-width: 1141px) and (max-width: 1215px) { .kv-page > .kb-paybar:not(.is-wide) { display: flex; } }  // it's there for as long as the button isn't next to the work
 .kv-team { margin: 28px 0 0; }
 
 .kp {  // for the team's page, which has its own idea of a small and of the room around a paragraph
@@ -50,6 +50,10 @@
 // ------------------------------------------------------------ and the rest
 
 .kv-rest { display: grid; gap: 10px; margin-top: 26px; .kp-btn { width: 100%; min-height: 52px; text-align: center; } }
+.kv-card { margin-bottom: 10px; h2 { margin: 0 0 4px; font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1.3; letter-spacing: -.005em; } p { font-size: 15px; line-height: 1.45; } .kv-free { margin-top: 8px; font-size: 14px; color: $muted; } }
+.kv-card, .kv-also { div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid $line; font-size: 15px; line-height: 1.4; } dt { min-width: 0; overflow-wrap: anywhere; } dd { margin: 0; font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; } }
+.kv-also { margin-bottom: 16px; }
+.kv-page > .kb-paybar { small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } > span { min-width: 0; } i { flex: none; } }
 .kv-more {
     > summary { display: flex; align-items: center; justify-content: space-between; min-height: 60px; font-size: 17px; line-height: 1.4; cursor: pointer; list-style: none; small { display: block; font-size: 14px; color: $muted; } &::-webkit-details-marker { display: none; } &::after { content: ""; width: 9px; height: 9px; margin: -5px 4px 0 0; border: solid $muted; border-width: 0 2px 2px 0; transform: rotate(45deg); } &:hover { text-decoration: underline; text-underline-offset: 4px; } }
     &[open] > summary::after { margin-top: 5px; transform: rotate(225deg); }
@@ -68,18 +72,26 @@
     .kv-pic { border-radius: 6px; } .kv-words, .is-lying:not(.is-words) .kv-words { inset: auto 9px 8px; font-size: 14px; letter-spacing: -.01em; } .is-words { .kv-pic { min-height: 0; } .kv-words { margin: 8px 9px; } } .kv-did { margin-top: 5px; font-size: 13px; b { display: block; } svg { width: 10px; height: 10px; margin-right: 4px; } }
 }
 
+// ------------------------------------------------------------ a creator's own, in their portal
+
+.ko-share { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; .kp-btn { flex: 0 0 auto; } input[type=text] { flex: 1 1 260px; min-width: 0; min-height: 52px; padding: 0 16px; border: 1px solid $line; border-radius: 10px; background: #fff; color: $muted; font: 400 15px/1.4 $text; text-overflow: ellipsis; } }
+.ko-go { margin-top: 18px; } .ko-to { align-items: center; justify-content: space-between; margin-top: 12px; color: $ink; font-weight: 600; &::after { content: ""; width: 9px; height: 9px; margin-right: 4px; border: solid $ink; border-width: 2px 2px 0 0; transform: rotate(45deg); } }
+.ko-look { margin-top: 30px; padding: 20px; border: 1px solid $line; border-radius: 14px; .kv-who { .kv-face { grid-row: 1 / span 2; } h2 { grid-column: 2; align-self: end; margin: 0; font: 700 22px/1.15 $display; letter-spacing: -.02em; overflow-wrap: anywhere; } .kv-kind { grid-column: 2; align-self: start; margin-top: 3px; font-size: 15px; } } }
+.ko-prices { margin: 0; div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 14px 18px; & + div { border-top: 1px solid $line; } } dt { min-width: 0; overflow-wrap: anywhere; } dd { margin: 0; font: 700 18px/1.2 $display; white-space: nowrap; font-variant-numeric: tabular-nums; } }
+
 // For whoever chose their own colours
 @media (forced-colors: active) { .kv-pic, .kv-face { border: 1px solid CanvasText; &::after { display: none; } } }
 
 }
 @media (forced-colors: active) and (prefers-color-scheme: dark) { .kv-top img { filter: invert(1); } }  // the logo is a picture, black on what is now black
 
-@container kv (max-width: 599px) { .kv-page .is-wide { display: none; } }
+@container kv (max-width: 599px) { .kv-page .is-wide, .ko-look .kv-grid + .kv-grid, .ko-look .kv-grid li:nth-child(n+5) { display: none; } }
 
 @container kv (min-width: 600px) { .kp {
     .kv-page .kv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 16px; &.is-6, &.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } + .kv-grid { margin-top: 22px; } }
     .kv-team { .kv-who { grid-template-columns: 64px minmax(0, 1fr) auto; } .kv-nums { display: flex; grid-column: auto; gap: 28px; margin: 0; }
         .kv-hang { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px 10px; } .kv-grid { display: contents; &.is-words li { grid-column: span 2; } } }  // all in one row, whatever its shape
+    .ko-look .kv-nums { grid-area: 1 / 3 / 3 / 4; }
 } }
 
 // A tablet: the numbers stand above the pictures' own columns, and nothing to press is wider than two of them.
@@ -98,7 +110,7 @@
 
 // Saved as a PDF: all of it on one sheet, what is folded away too. A browser leaves out the grounds, so there is no banner.
 @media print { .kv { page: kv; } .kp {
-    .kv-page { min-height: 0; container-type: normal; } .kv-back, .kv-rest > .kp-btn, .kv-more > summary, .kv-more .kr-print { display: none; } .kv-more::details-content { display: block; content-visibility: visible; }
+    .kv-page { min-height: 0; container-type: normal; } .kv-back, .kv-rest > .kp-btn, .kv-more > summary, .kv-more .kr-print, .kb-paybar { display: none; } .kv-more::details-content { display: block; content-visibility: visible; }
     .kv-top { position: absolute; top: 0; right: 0; background: none; .kv-bar { height: auto; padding: 0; } } .kv-in, .kv-in.is-bare { display: block; max-width: none; margin: 0; padding: 0; }
     .kv-page .kv-who { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: end; gap: 0 16px; max-width: none; h1 { grid-column: 2; margin: 0; font-size: 32px; &.is-long { font-size: 25px; } } }
     .kv-face { grid-row: 1 / span 2; width: 96px; height: 96px; margin: 0; border: 0; font-size: 28px; } .kv-kind { grid-column: 2; align-self: start; margin-top: 5px; font-size: 14px; span { font-size: 13px; } }
@@ -106,4 +118,6 @@
     .kv-work { padding: 0; h2 { margin: 20px 0 8px; font-size: 15px; } } .kv-page .kv-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; + .kv-grid { margin-top: 12px; } } .kv-page .is-wide { display: block; } .kv-did { margin-top: 5px; font-size: 12.5px; svg { width: 9px; height: 9px; } }
     .kv-rest { display: block; margin-top: 18px; padding-top: 14px; border-top: 1px solid $line; break-inside: avoid; } .kv-places { columns: 3; column-gap: 20px; > li { padding-bottom: 10px; break-inside: avoid; } a, p { min-height: 0; } } .kv-places, .kv-facts { font-size: 12.5px; line-height: 1.4; }
     .kv-facts { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 8px 0; } .kv-means { padding: 0; font-size: 11px; }
+    .kv-page .kv-card { margin: 0 0 12px; padding: 0; h2 { margin: 0 0 4px; font-size: 15px; } dl { margin: 0; } p { margin: 6px 0 0; } .kv-free { font-size: 11px; } }  // what it costs in three columns, so that all of it stays on the sheet
+    .kv-page .kv-card dl, .kv-page .kv-also { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; div { padding: 4px 0; font-size: 12.5px; } } .kv-page .kv-also { margin: -8px 0 14px; padding: 0; border: 0; }
 } }

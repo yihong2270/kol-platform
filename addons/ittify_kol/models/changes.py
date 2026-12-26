@@ -119,6 +119,7 @@ class KolStageChanges(models.Model):
 
     def _drop_extra(self):
         """An added stage the brand decides not to pay for."""
+        campaigns = self.sudo().campaign_id
         for stage in self.sudo().filtered(lambda s: not s.sold and s.campaign_id.state != "draft"):
             stage.campaign_id._close_extra_page()
             group, campaign = stage.group_id, stage.campaign_id
@@ -126,6 +127,7 @@ class KolStageChanges(models.Model):
             stage.unlink()
             if not group.stage_ids:
                 group.unlink()
+        campaigns._over_without_anyone()  # it may have been the last thing somebody still stood on
 
 
 class KolBookingChanges(models.Model):
@@ -158,6 +160,7 @@ class KolBookingChanges(models.Model):
             waiting.unlink()
             with contextlib.suppress(UserError):  # Stripe is out of reach: the empty stage stays, and there's nothing to pay for in it
                 stages.filtered(lambda s: not s.booking_ids)._drop_extra()
+        self.sudo().campaign_id._over_without_anyone()
         return result
 
     @api.model

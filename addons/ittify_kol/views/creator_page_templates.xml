@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
-    <!-- One creator, like a profile in a portfolio: a banner, who it is, three numbers, and one grid of what they made. Every picture opens the post itself. Whatever a few people still want to know is behind one line.
+    <!-- One creator, like a profile in a portfolio: a banner, who it is, three numbers, one grid of what they made, and what it costs. Every picture opens the post itself. Whatever a few people still want to know is behind one line.
          What it says is _page() in models/creator_page.py, what hangs in the grid is work() in controllers/creator_page.py.
          creator_page is what opens behind a secret link. The team has the same parts on top of /app/k/<id>. -->
 
@@ -9,6 +9,8 @@
     <head>
         <meta charset="utf-8"/><meta name="viewport" content="width=device-width, initial-scale=1"/><meta name="robots" content="noindex, nofollow"/><meta name="theme-color" content="#C8F250"/>
         <title><t t-out="p['name']"/> | Creator | <t t-out="company.name"/></title>
+        <meta property="og:site_name" content="InstaKOL"/><meta property="og:type" content="profile"/><meta property="og:title" t-attf-content="#{p['name']}, #{kind_line[:1].lower() + kind_line[1:]}"/><meta t-if="numbers" property="og:description" t-att-content="', '.join(' '.join(row) for row in numbers)"/>
+        <meta t-if="p['face']['pic']" property="og:image" t-attf-content="#{request.httprequest.url_root.rstrip('/')}#{p['face']['pic']['src']}"/>
         <link rel="icon" type="image/svg+xml" t-attf-href="/ittify_kol/static/img/icon.svg?v=#{static_v}"/>
         <t t-call-assets="ittify_kol.assets_portal" t-js="false"/>
     </head>
@@ -20,11 +22,13 @@
                 <t t-call="ittify_kol.creator_who"/>
                 <section t-if="hangs" class="kv-work"><h2 t-out="'Top posts' if top else 'Posts'"/><t t-call="ittify_kol.creator_grid"/></section>
                 <div class="kv-rest">
-                    <a t-if="back and back['pick']" class="kp-btn kp-btn-hot" t-att-href="back['pick']">Tick <t t-out="p['first']"/> on <t t-out="back['name']"/></a>
+                    <t t-if="prices" t-call="ittify_kol.creator_prices"/>
+                    <a t-if="do" id="do" class="kp-btn kp-btn-hot" t-att-href="do['url']" t-out="do['words']"/>
                     <a t-if="see" class="kp-btn kp-btn-quiet" t-att-href="see['url']" target="_blank" rel="noopener noreferrer" t-out="see['words']"/>
                     <details class="kv-more"><summary><span>More about <t t-out="p['first']"/> <small t-if="behind_it" t-out="behind_it"/></span></summary><t t-call="ittify_kol.creator_more"/><button type="button" class="kr-print" data-print="1">Save as PDF</button></details>
                 </div>
             </main>
+            <a t-if="do and prices" class="kb-paybar" data-for="#do" t-att-href="do['url']"><span><b t-out="prices['bar'][0]"/><small t-out="prices['bar'][1]"/></span><i t-out="do['short']"/></a>
         </div>
         <script defer="defer" t-attf-src="/ittify_kol/static/src/portal/report.js?v=#{static_v}"/>
     </body>
@@ -35,7 +39,7 @@
         <header class="kv-who">
             <a class="kv-face" t-att-href="p['face']['url'] or None" target="_blank" rel="noopener noreferrer"><t t-set="face" t-value="p['face']['pic']"/>
                 <span aria-hidden="true" t-out="initials"/><img t-if="face" t-att-src="face['src']" alt="" t-att-width="face['wide']" t-att-height="face['high']" fetchpriority="high"/><span class="kp-sr"><t t-out="p['name']"/><t t-if="p['face']['url']"> on <t t-out="p['face']['platform_name']"/></t></span></a>
-            <h1 t-if="not team" t-attf-class="#{'is-long' if len(p['name']) &gt; 20 else ''}" dir="auto" t-att-lang="tongue(p['name'])" t-out="p['name']"/>
+            <h1 t-if="not team" t-attf-class="#{'is-long' if len(p['name']) &gt; 20 else ''}" dir="auto" t-att-lang="tongue(p['name'])" t-out="p['name']"/><h2 t-if="own" dir="auto" t-att-lang="tongue(p['name'])" t-out="p['name']"/>
             <p class="kv-kind"><t t-out="kind_line"/><span t-if="from_line" t-att-lang="tongue(from_line)" t-out="from_line"/></p>
             <ul t-if="numbers" class="kv-nums"><li t-foreach="numbers" t-as="row"><b t-out="row[0]"/> <t t-out="row[1]"/></li></ul>
         </header>
@@ -49,10 +53,51 @@
             <span class="kv-did"><b><svg viewBox="0 0 12 12" aria-hidden="true"><path t-att-d="'M2.4 1v10L11 6z' if r['of'].startswith('view') else 'M6 11 1.5 6.6a2.8 2.8 0 0 1 0-4 2.8 2.8 0 0 1 4 0l.5.5.5-.5a2.8 2.8 0 0 1 4 4z'"/></svg><t t-out="short(r['n'])"/><span class="kp-sr"> <t t-out="r['of']"/></span></b> <t t-if="mixed" t-out="r['what']"/></span></a></li></ol>
     </template>
 
+    <!-- What a brand pays for one of each. Behind a link that creators hand out themselves there's only what has a price, until a brand signs in. -->
+    <template id="creator_prices" name="A creator: what they cost">
+        <section class="kv-card"><h2 t-out="'Price' if len(prices['rows']) == 1 else 'Prices'"/>
+            <t t-if="prices['names']"><p t-out="prices['names']"/><p class="kv-free">For brands. An account is free.</p></t>
+            <t t-else=""><dl><div t-foreach="prices['rows']" t-as="row"><dt t-out="row[0]"/><dd t-out="row[1]"/></div></dl><p t-if="prices['tax']" class="kv-free">Service tax included</p></t></section>
+    </template>
+
     <template id="creator_more" name="A creator: every account in a few lines, and what else somebody may want to know">
+        <dl t-if="prices and prices['more']" class="kv-also"><div t-foreach="prices['more']" t-as="row"><dt t-out="row[0]"/><dd t-out="row[1]"/></div></dl>
         <ul class="kv-places"><li t-foreach="places" t-as="a"><a t-if="a['url']" t-att-href="a['url']" target="_blank" rel="noopener noreferrer"><b t-out="a['name']"/> <t t-out="a['at']"/></a><p t-else=""><b t-out="a['name']"/> <t t-out="a['at']"/></p>
             <span t-foreach="a['lines']" t-as="line" t-out="line"/><span t-if="a['theirs']">Numbers given by the creator</span></li></ul>
         <ul t-if="facts" class="kv-facts"><li t-foreach="facts" t-as="fact" t-out="fact"/></ul>
         <p class="kv-means" t-out="means"/>
+    </template>
+
+    <!-- The creator's own: the same look at them, what they get for each kind of work, and the link to hand out. The look itself is in English, like the page a brand opens. -->
+    <template id="portal_page" name="KOL portal: your page">
+        <t t-call="ittify_kol.portal_shell">
+            <t t-set="page_title">Your page</t><t t-set="copy_word">Copy link</t><t t-set="copied_word">Copied</t>
+            <a class="kp-back" href="/my/kol/me">Profile</a>
+            <h1 class="kp-title">Your page</h1>
+            <t t-if="not p">
+                <p t-if="waits" class="kp-sub">It opens once we've said yes to your accounts.</p>
+                <t t-else=""><p class="kp-sub">Add an account, and we'll read your posts and numbers from it.</p><a class="kp-btn kp-btn-hot ko-go" href="/my/kol/me#add">Add an account</a></t>
+            </t>
+            <t t-else="">
+                <p class="kp-sub">What brands see of you. Send it when one asks for your prices.</p>
+                <form class="ko-share" method="post" action="/my/kol/page"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
+                    <a t-if="not prices" class="kp-btn kp-btn-hot" href="/my/kol/me?from=page#accounts">Set your prices</a>
+                    <button t-elif="not url" class="kp-btn kp-btn-hot" name="action" value="on">Get my link</button>
+                    <t t-if="url"><button type="button" hidden="hidden" t-attf-class="kp-btn #{'kp-btn-hot' if prices else 'kp-btn-quiet'}" data-ko-share="ko-link" t-att-data-ko-copy="copy_word" t-att-data-ko-done="copied_word">Share my page</button>
+                        <label for="ko-link" class="kp-sr">Your link</label><input id="ko-link" type="text" readonly="readonly" t-att-value="url"/></t></form>
+                <p t-if="prices" class="kp-hint">Anybody with the link sees the page. Brands sign in to see prices.</p>
+
+                <section class="ko-look kv-team" lang="en"><t t-call="ittify_kol.creator_who"><t t-set="team" t-value="True"/><t t-set="own" t-value="True"/></t><div t-if="hangs" class="kv-hang"><t t-call="ittify_kol.creator_grid"/></div></section>
+
+                <section t-if="prices" class="kp-block"><h2 class="kp-h">Your prices</h2>
+                    <dl class="kp-rows ko-prices"><div t-foreach="prices" t-as="row"><dt t-out="row[0]"/><dd t-out="money(row[1])"/></div></dl>
+                    <p class="kp-hint">This is what you get. Brands pay this plus our part.</p>
+                    <a class="kp-btn kp-btn-quiet ko-go" href="/my/kol/me?from=page#accounts">Change prices</a></section>
+
+                <div t-if="url" class="kp-folds"><a t-att-href="url">Open my page</a>
+                    <details><summary>Take the link back</summary><p class="kp-hint">Whoever has it can't open your page any more.</p>
+                        <form method="post" action="/my/kol/page"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn kp-btn-quiet ko-go" name="action" value="off">Take it back</button></form></details></div>
+            </t>
+        </t>
     </template>
 </odoo>
