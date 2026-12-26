@@ -6842,8 +6842,8 @@ msgstr "Identiti anda"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
-msgid "Whoever has the link to a list of creators sees their names, public profiles and public numbers."
-msgstr "Sesiapa yang ada pautan kepada senarai pencipta melihat nama, profil awam dan angka awam mereka."
+msgid "Whoever has the link to a list of creators, or to one creator's page, sees their names, public profiles, public posts and numbers, how many campaigns they finished here, and that we checked who they are."
+msgstr "Sesiapa yang ada pautan kepada senarai pencipta, atau kepada halaman seorang pencipta, melihat nama, profil awam, siaran awam dan angka mereka, berapa banyak kempen yang mereka siapkan di sini, dan bahawa kami telah menyemak siapa mereka."
 
 #. module: ittify_kol
 #. odoo-python

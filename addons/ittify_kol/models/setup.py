@@ -63,6 +63,7 @@ class KolSetup(models.AbstractModel):
         self._setup_quiet()
         self.env["kol.campaign"]._give_stages()
         self.env["kol.booking"]._new_pay_days()
+        self.env["kol.content"]._give_kinds()
         self.env["res.users"]._kol_ask_late()
         self.env["kol.identity"].with_delay(priority=2, description="Try the identity engine")._try()
         # Logins come from an invite or the brand sign-up page, never from Odoo's own open sign-up form.

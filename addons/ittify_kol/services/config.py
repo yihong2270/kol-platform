@@ -26,6 +26,7 @@ DEFAULTS = {
     "tikhub_xhs_search_path": "/api/v1/xiaohongshu/app_v2/search_users", "tikhub_xhs_search_param": "keyword",
     "tikhub_instagram_profile_path": "/api/v1/instagram/v2/fetch_user_info", "tikhub_instagram_profile_param": "username",
     "tikhub_instagram_posts_path": "/api/v1/instagram/v2/fetch_user_posts", "tikhub_instagram_posts_param": "username",
+    "tikhub_instagram_reels_path": "/api/v1/instagram/v3/get_user_reels", "tikhub_instagram_reels_param": "username",  # all of them, 50 at a time
     "tikhub_instagram_post_path": "/api/v1/instagram/v2/fetch_post_info", "tikhub_instagram_post_param": "code_or_url",
     "tikhub_instagram_now_path": "/api/v1/instagram/v3/get_post_info_by_code", "tikhub_instagram_now_param": "code",  # the count at this moment: V2 can be days old
     "tikhub_instagram_search_path": "/api/v1/instagram/v2/search_users", "tikhub_instagram_search_param": "keyword",

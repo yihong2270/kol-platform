@@ -100,6 +100,12 @@ def guess(make, usual):
     return max(50.0, round(usual * GUESSED[make][1] / 10) * 10)
 
 
+def in_public(platform, what):
+    """Whether everybody can see how often this was watched. `what`: how a post stands in a campaign (`content_format`), or what one is on somebody's account (`kind` of kol.content).
+    Everything else only its creator knows: from a screenshot, or because they signed in with the platform."""
+    return what not in OVER and (platform in ("tiktok", "youtube") or platform == "instagram" and what in ("reel", "video"))
+
+
 def story_guess(reel):
     return guess("story", reel)
 

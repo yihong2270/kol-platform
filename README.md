@@ -41,6 +41,17 @@ A company says at sign-up whether it is a brand or an agency. A brand that sells
 - **Choose them yourself.** On a plan the brand can open everyone else who fits, with numbers and prices but no names, and tick who it wants. The total counts along, and the budget follows when the pick costs more. Creators it worked with before have their names.
 - **The team** has lists of its own at **Creators > Lists**, and adds a whole list to a campaign with one press.
 
+## A creator's own page
+
+What a brand wants to know before it says yes, on one page: what kind of creator (size, topics, city, languages), how many Reels they have made, how many views a usual one gets, and how the latest ones did.
+
+- **The team** has it on top of every creator's page. **Make a link to show** gives it an address of its own to send to a brand, and **Take it back** closes that again.
+- **Clients and lists.** On a client's shortlist and on a shared list every name opens the same page, with a way back. Creators a company brought itself have none.
+- **Reels are counted one by one**, because Instagram and YouTube only say how many posts there are: when somebody presses **Refresh numbers**, makes a link, or sends a shortlist or a list, and at most once a month. From then on every read adds the new ones and takes off what was taken down. TikTok and XiaoHongShu say their number themselves.
+- **What counting costs.** On Instagram it's a paid TikHub call for every 50 Reels, unless Meta is connected. Counting stops once half of the monthly limit in Settings is used, so there is always enough left for reading accounts and posts. One account is counted at a time.
+- **Public numbers only:** no fee, no contact, no brand they worked for, and nothing they typed that nobody has looked at. What a platform doesn't say isn't there. Views of a XiaoHongShu note are one example, so likes take their place.
+- **Save as PDF** makes one sheet of A4.
+
 ## Creators who aren't here yet
 
 - **Found by the team** (**Creators > Find new**), or **asked for by a brand**: on a plan, **Someone you have in mind?** takes a link to a profile. The brand reads only how it goes: asked, wants to do it, not this time. It isn't told whether they were here already.
@@ -341,6 +352,7 @@ On Odoo 18 Community, on a local copy, before each push:
 - `scripts/promise_test.py`: photo posts, Shorts and lengths, prices with and without competitors, views promised, counted, counted again and paid by, and posts that come down, come back or move.
 - `scripts/reach_test.py`: what a bio says about reaching somebody, one email and one reminder, "never again", and creators a brand asks for by name.
 - `scripts/login_test.py`: a first password and a lost one, links that are used up, showing that an address is yours, and what is said while email isn't connected.
+- `scripts/page_test.py`: a creator's own page: counting Reels page by page on Instagram and YouTube and what that costs, adding new ones, what a usual one is, who has a page and who doesn't, the secret links, and what is never on it.
 - `scripts/roster_test.py`: who may be on a list, copying and sharing it, asking the same creators first, a brand that chooses for itself, and lists when somebody leaves.
 - `scripts/case_test.py`: what a question is about in three languages, answers from the record and who sees them, questions before a yes, one message to everyone, and problems from the report to the decision, with the fee, the price and the refund, payment runs that wait, and what stays when somebody leaves.
 - `scripts/writer_test.py`: which addresses are never opened, reading a product's page, briefs from a link and from notes, an outline for every kind of post and length in three languages, scripts with a stand-in for Claude, who reads which one, and what is taken out of them.

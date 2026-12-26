@@ -271,6 +271,19 @@ def main():
     r = staff.post(f"/app/k/{imported}", f"/app/k/{imported}/do", {"action": "rate_add", "platform": "tiktok", "content_format": "video", "price": "RM 900"})
     check("add a rate", "RM 900" in r.text, flash(r))
 
+    print("A creator's own page")
+    own = f"/app/k/{imported}"
+    check("on top of the team's page: what kind of creator it is", "kv-team" in r.text and re.search(r"(?:Nano|Micro|Mid-size|Macro) [\w ,]*creator", r.text), re.findall(r'class="kv-kind">([^<]*)', r.text))
+    r = staff.post(own, f"{own}/do", {"action": "page_on"})
+    link = (re.search(r'id="page-link"[^>]*value="[^"]*?(/shortlist/creator/[\w-]+)"', r.text) or [0, "/shortlist/creator/none"])[1]
+    seen = visitor.get(link)
+    check("whoever has the link reads it without a login", seen.status_code == 200 and f"Import {stamp}" in seen.text and "noindex" in seen.text, (link, seen.status_code))
+    check("no fee, no email, no way back into the app", not re.search(r"RM ?900|@example\.com|/app/", seen.text) and "argin" not in seen.text)
+    calm("it", seen, words=120)
+    check("an address like it opens nothing", visitor.get(link[:-1] + ("a" if link[-1] != "a" else "b")).status_code == 404 and visitor.get("/shortlist/creator/" + "é" * 24).status_code == 404)
+    r = staff.post(own, f"{own}/do", {"action": "page_off"})
+    check("taken back, it opens nothing either", visitor.get(link).status_code == 404 and "page-link" not in r.text and "page_on" in r.text, flash(r))
+
     print("Who a creator is")
     me = (re.search(r'/app/k/(\d+)', manager.get("/app/creators", params={"q": args.kol.split(":")[0]}).text) or [0, "0"])[1]
 
@@ -346,6 +359,9 @@ def main():
     client = re.sub(r"<[^>]+>", " ", r.text)
     check("client page shows the price, not the fee", "/shortlist/" in r.url and "2,600" in client and "2,000" not in client and "argin" not in client)
     theirs, client = r.url.replace(base, "").split("?")[0], Person(base, args.db)
+    people = list(dict.fromkeys(re.findall(rf'href="({re.escape(theirs)}/[\w-]+)"', r.text)))
+    about = [client.get(p) for p in people]
+    check("a name there opens the page about them, and leads back", about and all(p.status_code == 200 and f'href="{theirs}"' in p.text and "2,600" not in p.text and "2,000" not in p.text for p in about), [(p.url, p.status_code) for p in about])
     keys = re.findall(r'name="yes" value="(\w+)"', client.get(theirs).text)
     r = client.post(theirs, theirs, {"who": "Pick Tan"})
     check("the client has to choose somebody", "Tick who you want" in r.text and len(keys) == 2 and not set(keys) & set(bids), keys)

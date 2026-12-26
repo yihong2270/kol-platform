@@ -16,12 +16,14 @@ from odoo.exceptions import UserError
 from odoo.http import request
 from odoo.tools import format_date
 
+from ..models.creator_page import COUNT_AGAIN
 from ..models.life import DELIVERY, SHIP
 from ..models.queue import QUEUES
-from ..services import checks, config, dates, links, notes, roster_csv, usage, words
+from ..services import checks, config, dates, links, notes, platforms, roster_csv, usage, words
 from ..services import messaging
 from ..services.messaging import normalise_phone
 from .brand import EMAIL, ints
+from .creator_page import drawn, page_url
 from .portal import compact
 
 _logger = logging.getLogger(__name__)
@@ -661,8 +663,10 @@ class StaffApp(http.Controller):
             (_("Median views"), bool(partner.kol_best_median_views)),
             (_("A usual rate"), any(r.price for r in partner.kol_rate_ids)),
         ]
-        proved = partner._kol_verified()
+        brought = partner.kol_account_ids._brought()
+        proved, uncounted = partner._kol_verified(), (partner.kol_account_ids - brought).filtered(lambda a: platforms.can_count(request.env, a.platform) and not partner.kol_sample and (a.reels_error or not a.reels_on))
         return self._render("ittify_kol.app_creator", "creators", partner.name, {
+            **drawn(partner._page()), "page_url": page_url(partner), "page_open": partner._page_open(), "brought": brought, "uncounted": uncounted, "counting": partner.kol_account_ids._counting(),
             "record": partner._kol_record(), "reach": self._reach_panel(partner, kw.get("lang") or "") if hasattr(self, "_reach_panel") else None, "wish": partner._reach_wish(), "link": request.session.pop("kol_new_link", None), "unsure": any(partner.sudo().user_ids.mapped("kol_email_unsure")),
             "who_when": partner._identity_when(), "waits": [] if partner.kol_closed_on or partner.kol_sample else partner._open_ends(), "agreements": request.env["kol.agreement"].search([("partner_id", "=", partner.id)], limit=40), "stories": [a._story() for a in partner.kol_account_ids], "shown": shown, "k": partner, "d": request.env["kol.explore"].detail(partner.id), "invite": invite, "ready": ready + [(_("Verified account"), proved)],
             "bookable": all(ok for _label, ok in ready), "bank": partner.with_context(active_test=True).bank_ids[:1] if manager else False, **self._choices()})
@@ -770,11 +774,17 @@ class StaffApp(http.Controller):
                 partner.action_kol_to_roster()
                 return _("%s is on the roster.", partner.name)
             if action == "track":
+                if partner.kol_sample:
+                    raise UserError(_("Sample creators have no accounts to read."))
                 for account in partner.kol_account_ids:
                     account.with_delay(priority=5, description=f"Track {account.display_name}")._track()
-                return _("Reading the latest numbers. Refresh in a minute.")
+                counting = (partner.kol_account_ids - partner.kol_account_ids._brought())._ask_count(again=COUNT_AGAIN, first=True)
+                return _("Reading the latest numbers and counting every Reel. Refresh in a minute.") if counting else _("Reading the latest numbers. Refresh in a minute.")
+            if action in ("page_on", "page_off"):
+                partner._page_share(action == "page_on")
+                return _("The link is below. Whoever has it sees this page: public numbers, no fees, no contacts.") if action == "page_on" else _("The link doesn't work any more.")
             raise UserError(_("Unknown action."))
-        return self._run(f"/app/k/{partner.id}", act)
+        return self._run(f"/app/k/{partner.id}{'#page' if action == 'page_on' else ''}", act)
 
     # ------------------------------------------------------------ review desk
 

@@ -120,7 +120,7 @@ def read_account(env, platform, access):
         data = _call("POST", config.get(env, "tiktok_api") + "/v2/video/list/", "TikTok", json={"max_count": 20}, headers={"Authorization": f"Bearer {access}"},
                      params={"fields": "id,title,video_description,create_time,share_url,view_count,like_count,comment_count,share_count"})
         posts = [{"external_id": str(v.get("id")), "url": (v.get("share_url") or f"https://www.tiktok.com/@{me['handle']}/video/{v.get('id')}").split("?")[0],
-                  "caption": v.get("video_description") or v.get("title") or "",
+                  "caption": v.get("video_description") or v.get("title") or "", "kind": "photo" if "/photo/" in (v.get("share_url") or "") else "reel",
                   "posted_at": datetime.fromtimestamp(v["create_time"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if v.get("create_time") else None,
                   **platforms._metrics(v.get("view_count"), v.get("like_count"), v.get("comment_count"), v.get("share_count"))}
                  for v in (data.get("data") or {}).get("videos") or []]
@@ -129,8 +129,9 @@ def read_account(env, platform, access):
         data = _call("GET", f"{config.get(env, 'instagram_api')}/{config.get(env, 'meta_graph_version')}/me/media", "Instagram", params={
             "fields": "id,caption,permalink,timestamp,media_type,like_count,comments_count", "limit": 20, "access_token": access})
         posts = [{"external_id": m.get("id"), "url": m.get("permalink"), "caption": m.get("caption") or "", "posted_at": m.get("timestamp"),
+                  "kind": platforms._instagram_kind(m.get("media_type"), m.get("permalink"), m.get("timestamp")),
                   **platforms._metrics(None, m.get("like_count"), m.get("comments_count"))} for m in data.get("data") or []]
-        for post in posts[:12]:
+        for post in posts:  # what a Reel was watched stands nowhere else in what a sign-in gives
             post.update({k: v for k, v in instagram_insights(env, post["external_id"], access).items() if k in ("views", "shares", "saves")})
     return {"followers": me["followers"], "total_likes": me.get("total_likes"), "posts_count": me.get("posts_count"), "posts": posts}
 

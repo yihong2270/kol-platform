@@ -60,9 +60,8 @@ class KolClientReport(http.Controller):
         currency, asked = campaign.currency_id, campaign._client_asked()
         now = campaign._client_now() if asked else {}
         again = asked and campaign.client_answered_on and now["left"]  # somebody new, or another price, since its answer
-        bookings = (campaign.booking_ids - now["bare"] if asked else campaign.booking_ids).filtered(lambda b: b.state not in ("cancelled", "declined")).sorted(
-            lambda b: (bool(again) and b not in again, -b.match_score, b.partner_id.name or ""))
-        rows = []
+        bookings = campaign._on_client_page().sorted(lambda b: (bool(again) and b not in again, -b.match_score, b.partner_id.name or ""))
+        rows, pages = [], campaign._pages()
         for booking in bookings:
             partner = booking.partner_id
             accounts = partner.kol_account_ids.sorted("followers", reverse=True)
@@ -70,14 +69,14 @@ class KolClientReport(http.Controller):
             rows.append({
                 "key": key, "open": booking.state in ("shortlisted", "proposed"), "cost": booking.client_price or 0,
                 "yes": key in ticked if ticked is not None else booking.client_said == "yes", "fresh": again and booking in again,
-                "name": partner.name, "location": partner.kol_location or "",
+                "name": partner.name, "page": f"/shortlist/{token}/{pages[partner]}" if partner in pages else "", "location": partner.kol_location or "",
                 "approved": booking.state not in ("shortlisted", "proposed"),
                 "accounts": [{"code": a.platform, "name": labels.get(a.platform), "handle": a._shown(instead=""),
                               "url": a.profile_url or "", "followers": compact(a.followers) if a.followers else "",
                               "views": compact(a.median_views) if a.median_views else "",
                               "rate": f"{a.engagement_rate:.1f}%" if a.engagement_rate else ""} for a in accounts[:3]],
                 "niches": partner.kol_niche_ids.mapped("name"), "languages": partner.kol_language_ids.mapped("name"),
-                "deliverables": booking.deliverables or "",
+                "deliverables": booking.deliverables or "", "work": f"{booking.deliverables or ''}|{booking.posts_expected}",
                 "price": f"{currency.symbol} {booking.client_price:,.0f}" if booking.client_price else "",
                 "why": client_safe(booking.match_reason),
             })

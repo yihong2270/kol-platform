@@ -16,6 +16,7 @@ One custom Odoo 18 Community module does everything: `addons/ittify_kol`. The te
 | `controllers/workspace.py`, `models/workspace.py`, `services/sheet_reader.py` | `/brand/creators`: a company uploads its own creator list, tracks it, invites people, and runs campaigns with them (`/brand/own/new`, `kol.campaign.is_own`) |
 | `controllers/company.py` | `/brand/company`: people, receipts, details |
 | `controllers/rosters.py`, `models/rosters.py`, `views/roster_templates.xml` | Lists of creators (`kol.roster`) for a company and for the team, `/shortlist/list/<token>`, creators asked first (`first_ids`, `only_first`), and `/brand/c/<id>/choose` where a brand picks for itself (`_others`, `_choose`) |
+| `models/creator_page.py`, `controllers/creator_page.py`, `views/creator_page_templates.xml`, `static/src/portal/creator_page.scss` | A creator's own page: what kind of creator, how many Reels, how those do. On top of `/app/k/<id>` for the team, and the same behind `/shortlist/creator/<token>`, `/shortlist/list/<token>/<key>` and `/shortlist/<token>/<key>`. `_page()` is what it says, `_count_reels()` counts them one by one, `kol.content.kind` is what a post is |
 | `services/contacts.py`, `models/reach.py`, `controllers/reach.py`, `views/reach_templates.xml` | Writing to creators who aren't here yet: ways to reach them read from their own profile, `kol.approach` (what was sent), the personal link (`/join/<token>`, `/join/no/<token>`), and creators a brand asks for by name (`kol.wish`) |
 | `models/helper.py`, `services/helper.py`, `models/questions.py` | Answers from the record: what a question is about in three languages (`topics()`), what may be said to a creator (`_knows()`) and to a brand (`_knows_for_brand()`), and questions before a yes (`kol.question`) |
 | `models/cases.py`, `controllers/cases.py`, `views/case_templates.xml` | Problems (`kol.case`): reported, answered, decided by a manager, and what that does to the fee, the price and the refund. Also the page with every conversation, and writing to everyone (`_say_all()`) |
@@ -126,6 +127,9 @@ Every InstaKOL page is server-rendered QWeb with one stylesheet bundle (`ittify_
 50. A post counts for a job only on the platform the job is for, and only from that creator (`_other_place()` and `_elsewhere()` in `models/post.py`): somebody else's or another place is refused, or waits in the team's queue.
 51. Nothing says that an email went out when it couldn't: ask `_kol_mail_on()` before you write "sent" on a record or a page, and offer the link to copy instead.
 52. A link to a first password is made when it's shown or sent (`_kol_first_link()`), never kept: a kept one is too old by the next offer.
+53. A creator's page (`_page()`) has public numbers only, the same for the team and for a brand: no fee, contact, note, warning or name of a brand. A line of a caption with a way to reach somebody is left out (`reaches()`), and so are views only the owner sees (`makes.in_public()`). Who has a page is decided by `_page_open()`, and nobody a company brought itself is linked from its list.
+54. How many Reels there are is counted or left out, never estimated: Instagram's own number is every post. Counting costs a paid call for every 50, so all of them are only counted when somebody asks (`_ask_count()`), never because a page was opened or an account was read. A read turns the pages back to the last one it knows, and no further.
+55. "The latest" on a creator's page are those since `kept_since`: old ones pinned to the top of a profile and gaps between two reads aren't among them. Fewer than five of a kind have no usual one. A post that is missing from an answer isn't shown (`missed`), and only leaves the count when the next answer hasn't got it either.
 
 ## Look and voice
 
@@ -207,6 +211,7 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - `%%` in a `t-value` breaks once the page is drawn ("incomplete format"), and only when there is a number to show. Write `'%.1f' % x + '%'`.
 - An update keeps the old translation of a phrase that is nearly the same as a new one. `_setup_words` puts it right when the site starts, so locally run `_setup_all()` before looking at Malay or Chinese.
 - The platforms' answers carry other people's numbers under the same names, sometimes right before the post's own (TikTok's `authorStats`). Read a post through `_counts()` only, never one number at a time, and add the real layout to `scripts/reader_test.py`.
+- A job (`with_delay`) can't commit, and one that writes to a row somebody else wrote to meanwhile runs again from its first line. Where that would pay twice, one job only reads and a second, short one keeps the answer (`_count_reels()` and `_keep_count()` in `models/creator_page.py`). Long work gets a line of its own in `odoo/start.sh` (`root.count`), or it keeps all workers from the rest.
 - Claude thinks before it answers and that counts towards `max_tokens`: a tight limit cuts the answer off. Leave out `temperature` and `budget_tokens`; use `effort`.
 - A meta refresh to an address that ends in `#something` only jumps there when it's the page you're on. Give it a query that changes.
 - Someone whose login ran out signs in and lands on the address of the form they sent. `FORM_PAGE` in `models/guard.py` sends them to the page it was on: add new pages with forms below them.
@@ -251,6 +256,7 @@ odoo shell -d test --no-http < scripts/open_test.py      # the same: what creato
 odoo shell -d test --no-http < scripts/promise_test.py   # the same: lengths, photos and Shorts, posts that stay up, no competitors, paying by views
 odoo shell -d test --no-http < scripts/kinds_test.py     # the same: LIVEs, videos the brand posts itself, commission
 odoo shell -d test --no-http < scripts/reach_test.py     # the same: writing to creators who aren't here yet, and those a brand asks for by name
+odoo shell -d test --no-http < scripts/page_test.py      # the same: a creator's own page: counting Reels, what a usual one is, who has one, its links
 odoo shell -d test --no-http < scripts/roster_test.py    # the same: lists, asking the same creators first, a brand that chooses for itself
 odoo shell -d test --no-http < scripts/login_test.py     # the same: first and lost passwords, whose address it is, what is said while email isn't connected
 odoo shell -d test --no-http < scripts/case_test.py      # the same: answers from the record, questions before a yes, one message to everyone, problems and their money

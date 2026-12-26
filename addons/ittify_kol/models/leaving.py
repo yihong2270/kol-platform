@@ -143,11 +143,14 @@ class ResPartnerLeaving(models.Model):
             me += [["City", partner.kol_location], ["Languages", ", ".join(partner.kol_language_ids.mapped("name"))], ["Niches", ", ".join(partner.kol_niche_ids.mapped("name"))], ["Doesn't promote", ", ".join(partner.kol_never_ids.mapped("name"))],
                    ["Under contract for", ", ".join(partner.kol_tied_ids.mapped("name")) + (f", until {partner.kol_tied_until}" if partner.kol_tied_until else "")], ["Delivery address", partner.kol_ship_to],
                    ["Name as in IC", partner.kol_legal_name], ["IC number", partner.kol_ic_number], *self._identity_copy(), ["Bank", bank.bank_id.name], ["Account number", bank.acc_number], ["Account holder", bank.acc_holder_name],
-                   ["Joined", when(partner.create_date)], ["Privacy consent for payment details", when(partner.kol_privacy_consent_at)], ["Email about deals", "on" if partner.kol_deal_mail else "off"], ["WhatsApp about jobs", "on" if partner.kol_whatsapp else "off"]]
+                   ["Joined", when(partner.create_date)], ["Privacy consent for payment details", when(partner.kol_privacy_consent_at)], ["Email about deals", "on" if partner.kol_deal_mail else "off"], ["WhatsApp about jobs", "on" if partner.kol_whatsapp else "off"],
+                   ["Link to your page", "yes" if partner.kol_page_token else "no"]]
             states = {"offered": "Offer", "declined": "Ended", "approved": "Booked", "posted": "Posted", "insights_due": "Insights due", "insights_ok": "Results in", "billed": "To be paid", "paid": "Paid"}
             sheets = [
-                ("Accounts", ["Platform", "Name", "Link", "Followers", "Usual views", "Your prices"], [
-                    [platforms.get(a.platform), a._shown(), a.profile_url, a.followers, a.median_views, ", ".join(f"{r.content_format}: {r.price:,.0f}" for r in partner.kol_rate_ids if r.platform == a.platform)] for a in partner.kol_account_ids]),
+                ("Accounts", ["Platform", "Name", "Link", "Followers", "Usual views", "Reels or Shorts", "Views of them all", "The first one", "Year by year", "Your prices"], [
+                    [platforms.get(a.platform), a._shown(), a.profile_url, a.followers, a.median_views, a.reels or "", a.reels_views or "", str(a.reels_since or ""), ", ".join(f"{year}: {n}" for year, n, _usual in a.reels_years or []), ", ".join(f"{r.content_format}: {r.price:,.0f}" for r in partner.kol_rate_ids if r.platform == a.platform)] for a in partner.kol_account_ids]),
+                ("Your public posts", ["Platform", "Link", "Posted", "What it says", "Views", "Likes", "Comments"], [
+                    [platforms.get(a.platform), row["url"], str(row["on"] or ""), row["caption"], row["views"], row["likes"], row["comments"]] for a in partner.kol_account_ids for row in a._all_kept()]),
                 ("Jobs", ["Campaign", "For", "What", "From", "To", "Status", "Fee", "Paid on", "Your code", "Sold with it"], [
                     [b._title(), b._brand(), b.deliverables, str(b._from() or ""), str(b._by() or ""), states.get(b.state, b.state), b.agreed_fee or b.proposed_rate, str(b.paid_on or ""), b.sales_code or "", b.sold or ""] for b in jobs]),
                 ("Your scripts", ["Campaign", "Script"], [[s.campaign_id.name, s.text] for s in self.env["kol.script"].sudo().search([("partner_id", "=", partner.id), ("state", "=", "ready")])]),
@@ -239,6 +242,7 @@ class ResPartnerLeaving(models.Model):
         (accounts - used).unlink()
         for account in accounts & used:
             account.write({"handle": f"closed-{account.id}", "profile_url": False, "external_id": False, "recent_captions": False, "followers": 0, "median_views": 0, "engagement_rate": 0, "link_access": False,
+                           "reels": 0, "reels_more": False, "reels_since": False, "reels_views": 0, "reels_best": False, "reels_years": False, "reels_upto": False, "reels_last": False, "kept_since": False, "reels_on": False, "reels_error": False,
                            "link_refresh": False, "verify_code": False, "verify_asked": False, "active": False})
         for post in bookings.post_ids:  # its numbers belong to the brand's report, the way to the person doesn't
             post.write({"url": HOMES.get(post.platform, "https://instagram.com/"), "external_id": False, "last_error": False, "ad_code": False})
@@ -246,7 +250,7 @@ class ResPartnerLeaving(models.Model):
         for bank in self.bank_ids:
             bank.write({"acc_number": f"closed {bank.id}", "acc_holder_name": False, "active": False})
         self.write({"kol_niche_ids": [(5,)], "kol_language_ids": [(5,)], "kol_bio": False, "kol_location": False, "kol_notes": False, "kol_source": False, "kol_stage": "prospect", "kol_application": False, "kol_reliability": False,
-                    "kol_details_received_at": False, "kol_deal_mail": False, "kol_whatsapp": False, **({} if paid else {"kol_legal_name": False, "kol_ic_locked": False, "kol_ic_mark": False})})
+                    "kol_details_received_at": False, "kol_deal_mail": False, "kol_whatsapp": False, "kol_page_token": False, **({} if paid else {"kol_legal_name": False, "kol_ic_locked": False, "kol_ic_mark": False})})
         self.env["kol.identity"]._forget(self, keep_card=paid)
         self._person_goes()
 

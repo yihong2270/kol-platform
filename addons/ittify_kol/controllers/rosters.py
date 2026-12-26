@@ -176,7 +176,8 @@ class TeamLists(StaffApp):
                     here[0] = f"/app/lists/{roster._twin().id}"
                     return _("A copy to change as you like.")
                 if verb in ("share", "unshare"):
-                    roster._share(verb == "share")
+                    if roster._share(verb == "share"):
+                        roster._here()._page_ready()
                     return _("The link is below. Whoever has it sees this list, without fees or contacts.") if verb == "share" else _("The link doesn't work any more.")
                 if verb == "off":
                     roster.partner_ids = [(3, i) for i in ints([target])]
@@ -206,5 +207,7 @@ class SharedList(KolClientReport):
         roster = request.env["kol.roster"].sudo().search([("token", "=", token)], limit=1) if len(token) >= 20 else None
         if not roster:
             self._lost()
-        return request.render("ittify_kol.shared_list", {"roster": roster, "company": request.env.company.sudo(), "rows": shown(roster, public=True), "by": roster.company_id.name or request.env.company.sudo().name},
+        pages = roster._pages()
+        rows = [{**row, "page": f"/shortlist/list/{token}/{pages[row['partner']]}" if row["partner"] in pages else ""} for row in shown(roster, public=True)]
+        return request.render("ittify_kol.shared_list", {"roster": roster, "company": request.env.company.sudo(), "rows": rows, "by": roster.company_id.name or request.env.company.sudo().name},
                               headers={"X-Robots-Tag": "noindex, nofollow", "Cache-Control": "private, max-age=120"})

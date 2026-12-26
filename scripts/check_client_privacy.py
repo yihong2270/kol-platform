@@ -41,6 +41,20 @@ class Patient(requests.Session):
         return reply
 
 
+def people(page, outsider, base, problems):
+    """The creators' pages that this one leads to, [(address, words)]. Public numbers and nothing else: no way to reach anybody, and none of our words. A caption may well have a price in it."""
+    found = []
+    for link in sorted(set(re.findall(r'"(/shortlist/(?:list/)?[\w-]{20,}/[\w-]{20,})"', page.text))):
+        reply = outsider.get(base + link)
+        seen = re.sub(r"<[^>]+>", " ", reply.text)
+        if reply.status_code != 200:
+            problems.append(f"{link} is on a page and answers {reply.status_code}")
+        if WORDS.search(seen) or re.search(r"[\w.]+@[\w-]+\.\w+|\+?60\d{8,}|\b01\d-?\d{3} ?\d{4}", seen):
+            problems.append(f"{link} shows a way to reach somebody, or what is ours alone")
+        found.append((link, seen))
+    return found
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--url", required=True)
@@ -106,6 +120,8 @@ def main():
             page = outsider.get(base + "/shortlist/" + campaign["shortlist_url"].rsplit("/", 1)[1])
             if page.status_code == 200:
                 scan("client shortlist page", re.sub(r"<[^>]+>", " ", page.text))
+                for link, seen in people(page, outsider, base, problems):
+                    scan(f"creator's page {link}", seen)
         sheet = staff.get(f"{base}/instakol/campaign/{campaign['id']}/proposal.xlsx")
         if sheet.status_code == 200:
             import openpyxl
@@ -210,6 +226,7 @@ def main():
                 checked += 1
                 if WORDS.search(seen) or re.search(r"[\w.]+@[\w-]+\.\w+|\bRM\s?\d|\+?60\d{8,}", seen):
                     problems.append(f"{link} shows a price or a way to reach somebody")
+                checked += len(people(outsider.get(base + link), outsider, base, problems))
         for cid in ours:
             mine = [c for c in campaigns or [] if c["id"] == cid]
             first, _err = call(staff, "kol.campaign", "read", [cid], ["first_ids"])

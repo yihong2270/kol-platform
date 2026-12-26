@@ -77,6 +77,52 @@ for name, city, niches, accounts in PEOPLE:
                                    "last_tracked": fields.Datetime.now(), **({"verified_by": "login", "verified_at": fields.Datetime.now()} if name != "Fatin Adlina" else {})})
         env["kol.rate"].create({"partner_id": who.id, "platform": platform, "content_format": {"xhs": "Note", "instagram": "Reel"}.get(platform, "Video"), "price": price})
 
+# what they posted, for a creator's own page (models/creator_page.py): the latest ones, and how many there ever were
+LINES = {
+    "Beauty": """Raya glam in 60 seconds|Cushion that survives KL heat|My mum tries my blush|Sunscreen without the white cast|RM 30 full face|Get ready with me, Jalan TAR|Lip tint for warm undertones|Tudung friendly eyeliner|Skin after 30 days|
+        3 things I stopped buying|Setting spray, rain test|Office look in 5 minutes|What's in my pouch|Night routine, slow|The serum you all asked about|Foundation match at Sephora|Fixing my brows myself|Glass skin, no filter|Unboxing the raya set|Fragrance for hot days""",
+    "Food": """Nasi kerabu at 6 am|RM 10 dinner in Ipoh|Teh tarik contest|My grandma's rendang|Laksa, but make it dry|Three stalls you walk past|Char koay teow, ranked|Bazaar run in the rain|What RM 5 still buys|Kuih I grew up with""",
+    "Tech": """Phone under RM 800|Two weeks without my laptop|Earbuds on the LRT|A desk for small rooms|What I sold this year|Camera test at Merdeka 118|Fast charging, slowly explained|Is the old one still fine""",
+    "xhs": """吉隆坡护肤日记|空瓶记：这五支会回购|Mid Valley 逛街一日|油皮夏天怎么防晒|平价面膜红黑榜|通勤五分钟淡妆|换季泛红急救|新山两天一夜|药妆店必买清单|唇釉试色合集|租房改造第一周|妈妈也能用的精华""",
+}
+MADE = {"Aisyah Rahman": (312, 5.8), "Chloe Tan": (148, 3.1), "Jasmine Lee": (506, 6.4), "Tiara Zahra": (884, 7.2), "Marcus Lee": (164, 4.5)}  # Reels, and for how many years
+
+
+def lately(account, name, topic):
+    """As many above their usual number as below it, and one that everybody saw."""
+    dice, now, code, usual = random.Random(name + account.platform), fields.Datetime.now(), account.platform, account.median_views
+    lines = [line.strip() for line in LINES["xhs" if code == "xhs" else topic if topic in LINES else "Beauty"].split("|")]
+    link = {"instagram": "https://www.instagram.com/p/{}/", "tiktok": f"https://www.tiktok.com/@{account.handle}/video/{{}}", "youtube": "https://www.youtube.com/watch?v={}", "xhs": "https://www.xiaohongshu.com/explore/{}"}[code]
+    most, other = {"instagram": ("reel", "photo"), "youtube": ("reel", "video"), "xhs": ("photo", "video")}.get(code, ("reel", "reel"))
+    times = [1, dice.uniform(4, 13)] + [dice.uniform(1.03, 1.9) for _ in range(8)] + [dice.uniform(.45, .97) for _ in range(9)]
+    dice.shuffle(lines)
+    dice.shuffle(times)
+    ever, years = MADE.get(name, (dice.randrange(60, 240), dice.uniform(1.5, 5)))
+    ever = ever * 8 // 5 if code == "tiktok" and name in MADE else ever
+    posts, made, at = [], 0, now - timedelta(hours=dice.randrange(5, 40))
+    while made < ever:
+        i, kind = len(posts), other if len(posts) % 5 == 2 else most
+        made += kind == most or code in ("tiktok", "xhs")
+        younger = 1 - .8 * min((now - at).days / 365 / years, 1)  # fewer people watched when they started
+        views = round(usual * (times.pop() if times and kind == "reel" else dice.uniform(.3, 1.6) * younger) * (.45 if kind == "video" else 1)) if code != "xhs" and kind != "photo" else 0
+        likes = round(views * dice.uniform(.05, .09)) if views else round(account.followers * dice.uniform(.02, .06))
+        posts.append({"external_id": f"{account.id}x{i}", "url": link.format(f"{account.id}x{i}"), "posted_at": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "caption": lines[i % len(lines)], "kind": kind,
+                      "views": views, "likes": likes, "comments": likes // 40, "shares": likes // 30, "saves": likes // 9})
+        at -= timedelta(days=dice.uniform(.8, 2.6) if i < 40 else dice.uniform(.5, 1.5) * years * 365 / ever * (1 if most == other or code == "xhs" else .8))
+    usual_of = lambda key: sorted(p[key] for p in posts[:15])[7]  # noqa: E731
+    env["kol.content"]._store(account, posts[:24])
+    account.write({"posts_count": len(posts), "avg_likes": usual_of("likes"), "avg_comments": usual_of("comments"), "last_post_at": account.content_ids[:1].posted_at, "growth_30d": round(dice.uniform(.4, 5.2), 1),
+                   "posts_30d": len(account.content_ids.filtered(lambda p: p.posted_at > now - timedelta(days=30)))})
+    if code in ("instagram", "youtube"):
+        account._count_in(posts)
+    for ago in range(56, -1, -7):
+        env["kol.metric.snapshot"].create({"account_id": account.id, "source": "public", "followers": round(account.followers * (1 - account.growth_30d / 100 * ago / 30)), "captured_at": now - timedelta(days=ago, minutes=5)})
+
+
+for name, _city, niches, _accounts in PEOPLE:
+    for account in WHO[name].kol_account_ids.filtered(lambda a: a.platform != "facebook"):
+        lately(account, name, niches.split(",")[0])
+
 
 def bank(who, n):
     """IC and bank details, made up."""
@@ -353,7 +399,7 @@ open_offer = next((p for p in offers(lip) if p.partner_id != asker.partner_id an
 IDS = {**{name: c.id for name, c in (("balm", balm), ("sun", sun), ("lip", lip), ("plan", plan), ("hand", hand), ("live", live), ("sale", sale), ("clips", clips), ("raya", raya), ("practice", practice))}, "client": f"/shortlist/{raya.shortlist_token}", "applied": Partner.search([("name", "=", "Shalini Raj")], limit=1).id, "asker": asker.id, "offer": open_offer.id, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].id,
        **{f"{part}_{n}": b.id for part, pack in zip(("nurin", "aisyah", "jasmine"), main) for n, b in enumerate(pack, 1)}, "parcel": rest[0][:1].id, "case": env["kol.case"].search([], limit=1).id,
        "own": mine[:1].id, "invited": mine.filtered(lambda l: l.state == "invited")[:1].id, "zelora": zelora.id, "adam": adam.id, "last_call": main[0][2].stage_id.id, "reviews": rest[0][:1].stage_id.id, "nadia": nadia.id, "list": f"/brand/creators/lists/{lists[0].id}", "roster": lists[1].id, "run": run.id,
-       "report": f"/report/{balm.report_token}", "going": f"/report/{sun.report_token}", "goes_live": live._sellers()[:1].id, "seller": sale._sellers()[:1].id, "film": films[2:3].id, "aisyah": main[1].partner_id.id, "brand": brand.id, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].id, "agreement": env["kol.agreement"].search([("partner_id", "=", main[1].partner_id.id)], limit=1).id,
+       "report": f"/report/{balm.report_token}", "going": f"/report/{sun.report_token}", "goes_live": live._sellers()[:1].id, "seller": sale._sellers()[:1].id, "film": films[2:3].id, "aisyah": main[1].partner_id.id, "brand": brand.id, "page": f"/shortlist/creator/{WHO['Aisyah Rahman']._page_share()}", "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].id, "agreement": env["kol.agreement"].search([("partner_id", "=", main[1].partner_id.id)], limit=1).id,
        "looking": looking.id,
        "logins": {"new": "alyaglow@example.com", "halfway": HALFWAY.email, "not_yet": NOT_YET.email, "dealer": asked[2].email, "pitcher": asked[0].email, "draft": mask.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email, "offer": open_offer.partner_id.email, "asker": asker.partner_id.email, "yes": lip.booking_ids.filtered(lambda b: b.state == "approved")[:1].partner_id.email,
                                                              "nurin": main[0].partner_id.email, "aisyah": main[1].partner_id.email, "jasmine": main[2].partner_id.email, "parcel": rest[0].partner_id.email, "goes_live": live._sellers()[:1].partner_id.email, "seller": sale._sellers()[:1].partner_id.email, "film": films[2:3].partner_id.email}}

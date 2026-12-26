@@ -111,12 +111,12 @@ class KolAccount(models.Model):
         if data.get("external_id"):
             values["external_id"] = data["external_id"]
         if posts:
-            values["median_views"] = platforms.median_views(posts)
+            values["median_views"] = platforms.median_views(platforms.watched(self.platform, posts))
             values["engagement_rate"] = platforms.engagement_rate(posts, data.get("followers") or self.followers)
             values["recent_captions"] = "\n".join(p.get("caption") or "" for p in posts if p.get("caption"))[:6000]
         self.write(values)
         if posts:
-            self.env["kol.content"]._store(self, posts)
+            self.env["kol.content"]._store(self, posts, data.get("posts_count"))
         self.env["kol.metric.snapshot"].create({
             "account_id": self.id,
             "source": "public",

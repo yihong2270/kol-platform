@@ -26,6 +26,12 @@ class KolCampaign(models.Model):
         return {"yes": self.booking_ids.filtered(lambda b: b.state == "approved") | here.filtered(lambda b: b.client_said == "yes"),
                 "left": here.filtered(lambda b: b.client_price and not b.client_said), "bare": here.filtered(lambda b: not b.client_price)}
 
+    def _on_client_page(self):
+        """Who stands on it: everybody who is proposed or booked. While it's asked, only those with a price."""
+        self.ensure_one()
+        here = self.booking_ids - self._client_now()["bare"] if self._client_asked() else self.booking_ids
+        return here.filtered(lambda b: b.state not in ("cancelled", "declined"))
+
     def _client_key(self, booking):
         """What stands for a creator in the form. Never a record number."""
         return hmac(self.env(su=True), "kol-client", f"{self.id}-{booking.id}")[:24]
@@ -54,8 +60,10 @@ class KolCampaign(models.Model):
         if bare:
             raise UserError(_("Type a fee and a price for %s first: the client reads the price.", ", ".join(bare.partner_id.mapped("name"))))
         result = super().action_propose()
-        for campaign in self.filtered(lambda c: c._client_asked() and not c.shortlist_token):
-            campaign.action_open_shortlist()
+        for campaign in self.filtered(lambda c: c._client_asked()):
+            if not campaign.shortlist_token:
+                campaign.action_open_shortlist()
+            campaign._on_client_page().partner_id._page_ready()
         return result
 
     def action_client_approved(self):

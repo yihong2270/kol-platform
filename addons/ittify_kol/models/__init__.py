@@ -51,3 +51,4 @@ from . import numbers
 from . import sales
 from . import client_page
 from . import identity
+from . import creator_page

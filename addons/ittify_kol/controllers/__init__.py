@@ -29,3 +29,4 @@ from . import sales
 from . import phone
 from . import help
 from . import identity
+from . import creator_page

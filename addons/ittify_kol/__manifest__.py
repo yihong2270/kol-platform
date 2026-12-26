@@ -51,6 +51,7 @@
         "views/stage_templates.xml",
         "views/workspace_templates.xml",
         "views/roster_templates.xml",
+        "views/creator_page_templates.xml",
         "views/reach_templates.xml",
         "views/case_templates.xml",
         "views/writer_templates.xml",
@@ -66,6 +67,7 @@
         "ittify_kol.assets_portal": [
             "ittify_kol/static/src/portal/portal.scss",
             "ittify_kol/static/src/portal/report.scss",
+            "ittify_kol/static/src/portal/creator_page.scss",
             "ittify_kol/static/src/portal/brand.scss",
             "ittify_kol/static/src/portal/landing.scss",
             "ittify_kol/static/src/portal/creators.scss",

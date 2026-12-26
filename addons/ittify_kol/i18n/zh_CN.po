@@ -6842,8 +6842,8 @@ msgstr "你的身份"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
-msgid "Whoever has the link to a list of creators sees their names, public profiles and public numbers."
-msgstr "拿到创作者名单链接的人，能看到他们的名字、公开主页和公开数据。"
+msgid "Whoever has the link to a list of creators, or to one creator's page, sees their names, public profiles, public posts and numbers, how many campaigns they finished here, and that we checked who they are."
+msgstr "拿到创作者名单链接，或某位创作者页面链接的人，能看到他们的名字、公开主页、公开帖子和数据，他们在这里完成了多少个活动，以及我们核实过他们的身份。"
 
 #. module: ittify_kol
 #. odoo-python

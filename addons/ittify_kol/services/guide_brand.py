@@ -117,7 +117,7 @@ GUIDE = [
                 notes=("Somebody who hasn't joined can still be on it. Paste their links for them.", "Paid them? Press [[I've paid them]], so you both see it.")),
           topic("lists", "lists", "Book the same people again", "Put creators you like on a list, and ask them first next time.",
                 scene("b-worked", say="<<Worked with you>> has everybody from your past campaigns. Tick some and put them on a list."),
-                scene("b-list", say="Press [[Book them again]]: they're asked first, and others fill the places that stay empty. [[Make a link]] shows the list to somebody else, without fees or contacts."))),
+                scene("b-list", say="Press [[Book them again]]: they're asked first, and others fill the places that stay empty. [[Make a link]] shows the list to somebody else, without fees or contacts. The names of our creators open a page with their numbers and their best posts."))),
     group("Your company",
           topic("people", "people", "Add your colleagues", "Everybody gets a login of their own.",
                 scene("b-invite", say="Open <<Company>>, then <<Invite a colleague>>."),

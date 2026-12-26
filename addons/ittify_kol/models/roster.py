@@ -27,12 +27,14 @@ class KolContent(models.Model):
     external_id = fields.Char(index=True)
     url = fields.Char("Link")
     posted_at = fields.Datetime("Posted")
+    kind = fields.Selection([("reel", "Reel, Short or TikTok video"), ("video", "Longer video"), ("photo", "Pictures")], "What it is", index=True)
     caption = fields.Text()
     views = fields.Integer()
     likes = fields.Integer()
     comments = fields.Integer()
     shares = fields.Integer()
     saves = fields.Integer()
+    missed = fields.Boolean("Not in the last answer", help="Taken down, or only out of sight for a while. Nobody sees it any more, and it's gone for good once the next answer hasn't got it either.")
     engagements = fields.Integer(compute="_compute_engagements", store=True)
 
     _sql_constraints = [("account_post_unique", "unique(account_id, external_id)", "This post is already recorded.")]
@@ -43,27 +45,59 @@ class KolContent(models.Model):
             post.engagements = (post.likes or 0) + (post.comments or 0) + (post.shares or 0) + (post.saves or 0)
 
     @api.model
-    def _store(self, account, posts):
-        """Save or refresh the posts a tracking run returned; keep the newest KEEP_POSTS per account."""
-        known = {p.external_id: p for p in self.search([("account_id", "=", account.id)])}
+    def _store(self, account, posts, ever=None):
+        """Save or refresh the posts a tracking run returned; keep the newest KEEP_POSTS per account, and none that were taken down. `ever`: how many there are in all, where the platform says it."""
+        mine, here = self.search([("account_id", "=", account.id)]), self.browse()
+        before, newest = {p: p.views for p in mine}, max(filter(None, mine.mapped("posted_at")), default=False)
+        known = {p.external_id: p for p in mine}
+        links = {code: p for p in mine if (code := platforms._instagram_shortcode(p.url))}  # Instagram's own number for a post isn't the one others go by: once the creator signs in, the same post comes with the other
         for post in posts:
             key = str(post.get("external_id") or post.get("url") or "")
             if not key:
                 continue
-            values = {k: post.get(k) or 0 for k in ("views", "likes", "comments", "shares", "saves")}
+            values = {k: post[k] for k in ("views", "likes", "comments", "shares", "saves") if post.get(k) is not None}  # what an answer doesn't say isn't a zero: another one said it before
             values.update(url=post.get("url") or False, caption=(post.get("caption") or "")[:2000],
-                          posted_at=platforms.parse_time(post.get("posted_at")) or False)
-            if key in known:
-                known[key].write(values)
-            else:
-                self.create({"account_id": account.id, "external_id": key, **values})
+                          posted_at=platforms.parse_time(post.get("posted_at")) or False, missed=False)
+            if post.get("kind"):
+                values["kind"] = post["kind"]
+            old = known.get(key) or links.get(platforms._instagram_shortcode(post.get("url")))
+            if old:
+                old.write(values)
+            here |= old or self.create({"account_id": account.id, "external_id": key, **values})
+        row = posts if ever and len(posts) >= ever else posts[platforms.PINNED:]  # an answer is the latest in a row, below some old ones that are pinned to the top
+        since = min(filter(None, (platforms.parse_time(p.get("posted_at")) for p in row)), default=False)
+        if since:
+            account.kept_since = min(account.kept_since, since) if account.kept_since and newest and since <= newest else since  # further back when it goes on where the last answer ended
+        codes, last = {platforms._instagram_shortcode(p.url) for p in here} - {None}, max(filter(None, here.mapped("posted_at")), default=False)
+        twice = (mine - here).filtered(lambda p: platforms._instagram_shortcode(p.url) in codes)  # from before we knew it by its link
+        missed = (mine - here - twice).filtered(lambda p: since and p.posted_at and since <= p.posted_at < last)  # what is newer than this answer isn't missing from it: some are a few days old
+        twice.unlink()
+        account._seen_again({p: p.views - n for p, n in before.items() if p in here}, missed.filtered("missed"))
+        missed.exists().missed = True
         self.search([("account_id", "=", account.id)], offset=KEEP_POSTS).unlink()
+        self._give_kinds(account)
+
+    @api.model
+    def _give_kinds(self, account=None):
+        """What a post is, where the platform didn't say or nobody asked yet (setup.py runs it on every start). Everything on TikTok is a video.
+        On Instagram only Reels show how often they were watched, unless its owner signed in: then the link says it."""
+        self.env.flush_all()
+        self.env.cr.execute("""UPDATE kol_content SET kind = CASE
+            WHEN platform = 'tiktok' OR url LIKE '%%/reel/%%' THEN 'reel' WHEN external_id ~ '^[0-9]{12,}$' THEN 'photo' WHEN views > 0 THEN 'reel' ELSE 'photo' END
+            WHERE kind IS NULL AND platform IN ('tiktok', 'instagram')""" + (" AND account_id = %s" if account else ""), (account.id,) if account else None)
+        if self.env.cr.rowcount:
+            self.invalidate_model(["kind"])
 
 
 class KolAccountContent(models.Model):
     _inherit = "kol.account"
 
     content_ids = fields.One2many("kol.content", "account_id", string="Recent posts")
+    kept_since = fields.Datetime("We have every post since", readonly=True, copy=False, help="What we keep from before that is pinned to the top of the profile, or from a time with gaps.")
+
+    def _seen_again(self, more, gone):
+        """After every answer: how much more the posts we had were watched ({post: views}), and which were missing for the second time. We don't keep those. models/creator_page.py takes it over into the count."""
+        gone.unlink()
 
 
 class ResPartnerRoster(models.Model):

@@ -49,7 +49,7 @@
         <h2>Your people and your lists</h2>
         <ul>
             <li>People you add to your company see everything, or only the brands you choose for them. Take somebody off when they leave.</li>
-            <li>Whoever has the link to a list you share sees names, public profiles and public numbers, never fees or contacts. You can switch the link off.</li>
+            <li>Whoever has the link to a list you share sees names, public profiles and public numbers. Creators on InstaKOL have a page there too: their public posts, how many campaigns they finished here, and that we checked who they are. Never fees or contacts. You can switch the link off.</li>
         </ul>
         <h2>Your own creators</h2>
         <ul>
@@ -147,7 +147,7 @@
             <li>A creator sees a brand's name, product and brief once they say yes. Never its contact details or what it paid.</li>
             <li>When you report a problem, the other side reads it and sees your pictures. What a creator tells us about their own payment stays with us.</li>
             <li>A brand that asks for a creator by name hears whether they want to. Nothing else, and never their contacts.</li>
-            <li>Whoever has the link to a list of creators sees their names, public profiles and public numbers.</li>
+            <li>Whoever has the link to a list of creators, or to one creator's page, sees their names, public profiles, public posts and numbers, how many campaigns they finished here, and that we checked who they are.</li>
             <li>On our team, only campaign managers can open IC numbers and bank accounts, and every time is logged. Our finance team gets a list to pay from.</li>
             <li t-if="who != 'off'">Pictures of your IC and your face: only campaign managers, and every time is logged. They're encrypted on our own server, and no other company compares them. A brand only reads that we checked you.</li>
             <li>Services that work for us, each only for its own part: Railway (hosting, Singapore), Stripe (payments), Anthropic's Claude (reads briefs, uploaded lists, screenshots and questions, and writes scripts), Brevo (email), Meta (WhatsApp messages), TikHub (public numbers) and Cloudflare (protection). They may keep it outside Malaysia.</li>

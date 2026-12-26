@@ -10,8 +10,10 @@ import base64
 import importlib.util
 import io
 import os
+import re
 import sys
 import types
+from datetime import datetime
 from types import SimpleNamespace
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "addons", "ittify_kol", "services")
@@ -43,7 +45,7 @@ def get(url, params=None, **kw):
     path = url.replace("https://api.tikhub.io", "")
     asked.append((path, dict(params or {})))
     status, body = answers.get(path, (404, {"detail": {"code": 404, "message": "Not Found"}}))
-    return Answer(status, body)
+    return Answer(status(params) if callable(status) else status, body(params) if callable(body) else body)
 
 
 platforms.requests = SimpleNamespace(get=get, RequestException=OSError)
@@ -114,6 +116,7 @@ say("tiktok_posts", {"aweme_list": [
 found = account("tiktok", "@sugar")
 check("the profile", (found["followers"], found["posts_count"], found["total_likes"]) == (23300, 77, 74700), found["followers"])
 check("the latest posts, each with its own numbers", len(found["posts"]) == 5 and numbers(found["posts"][2]) == (12000, 502, 15, 2, 5), found["posts"][:1])
+check("everything on TikTok is a video, unless it's pictures", [p["kind"] for p in platforms._tikhub_posts({"aweme_list": [{"aweme_id": "1", "image_post_info": None}, {"aweme_id": "2", "image_post_info": {"images": [{"uri": "x"}]}}]}, "tiktok", "sugar")] == ["reel", "photo"] and found["posts"][0]["kind"] == "reel")
 check("their words and links", found["posts"][0]["caption"] == "Clip 0 #kecantikan" and found["posts"][0]["url"] == "https://www.tiktok.com/@sugar/video/7218695166157385900", found["posts"][0])
 check("the bio, not the text TikTok shares the profile with", "IK-7H2KQM" in platforms.fetch_bio(None, SimpleNamespace(platform="tiktok", handle="sugar", external_id="")))
 say("tiktok_search", {"user_list": [{"user_info": {"unique_id": "nurin.my", "nickname": "Nurin", "follower_count": 48200, "signature": "Beauty, KL", "sec_uid": "MS4a", "custom_verify": ""}, "items": None},
@@ -156,6 +159,129 @@ check("the other way Instagram counts", (found["followers"], found["posts_count"
 say("instagram_search", {"items": [{"username": "ayu.kl", "full_name": "Ayu", "is_verified": False, "pk": "9"}]})
 check("a search", platforms.search_talent(None, "instagram", "ayu")[0]["url"] == "https://www.instagram.com/ayu.kl/")
 
+say("instagram_posts", {"items": [{"code": "BsOGulcndj-", "like_count": 5, "user": {"username": "lumi.my"}, **extra} for extra in (
+    {"media_type": 2, "product_type": "clips"}, {"media_type": 8, "product_type": "carousel_container", "carousel_media": [{"media_type": 2}]}, {"media_type": 2, "product_type": "feed"}, {"media_type": 1}, {"is_video": False}, {})]})
+found = platforms._tikhub_posts(platforms._tikhub(None, "instagram_posts", "lumi.my"), "instagram", "lumi.my")
+check("what each post is: a Reel, pictures, a video from before there were Reels, a picture, a picture, no idea", [p["kind"] for p in found] == ["reel", "photo", "video", "photo", "photo", None], [p["kind"] for p in found])
+check("a post without a date has one in its short code: the egg everybody liked is from January 2019", found[0]["posted_at"] == "2019-01-04T17:05:45Z", found[0]["posted_at"])
+check("a video since July 2022 is a Reel", [p["kind"] for p in platforms._tikhub_posts({"items": feed}, "instagram", "lumi.my")][:2] == ["photo", "reel"])
+
+print("All their Reels, page by page")
+CODES = platforms.LETTERS
+
+
+def code(day):
+    """The short code Instagram gives a post on that day after New Year 2024."""
+    number, text = (1704067200000 + 86400000 * day - 1314220021721) << 23, ""
+    while number:
+        number, rest = divmod(number, 64)
+        text = CODES[rest] + text
+    return text
+
+
+def reels_page(params):
+    """110 Reels, the newest first, and the oldest once more on top because it's pinned. No dates: this list has none."""
+    start = int(params.get("after") or 0)
+    rows = [{"code": code(day), "pk": str(day), "like_count": 10 + day, "comment_count": 2, "play_count": 1000 * (day + 1), "caption": {"text": f"Reel {day}"}, "user": {"username": "lumi.my"}, "image_versions2": {"candidates": [{"url": "x"}]},
+             "video_versions": [{"id": "v", "url": "x"}]} for day in range(109 - start, max(59 - start, -1), -1)]
+    pinned = [{**rows[0], "code": code(0), "play_count": 1000, "caption": {"text": "Reel 0"}}] if not start else []
+    return wrap({"edges": [{"cursor": "c", "node": {"__typename": "XDTClipsItem", "media": row}} for row in pinned + rows], "page_info": {"has_next_page": start < 100, "end_cursor": str(start + 50), "has_previous_page": False}})
+
+
+def everything(platform, handle="lumi.my", since=None):
+    return platforms.everything(None, SimpleNamespace(platform=platform, handle=handle, external_id=""), since)
+
+
+platforms.AGAIN = (0, 0)
+answers[config.DEFAULTS["tikhub_instagram_reels_path"]] = (200, reels_page)
+asked.clear()
+found, whole = everything("instagram")
+check("all of them, each once, in three calls", (len(found), whole, len(asked)) == (110, True, 3), (len(found), whole, len(asked)))
+check("asked for 50 at a time, from where the last page ended", [a[1] for a in asked] == [{"username": "lumi.my", "first": 50}, {"username": "lumi.my", "first": 50, "after": "50"}, {"username": "lumi.my", "first": 50, "after": "100"}], asked)
+newest = next(p for p in found if p["caption"] == "Reel 109")
+check("each with its views, its link and its day", (newest["views"], newest["kind"], newest["url"], newest["posted_at"]) == (110000, "reel", f"https://www.instagram.com/p/{code(109)}/", "2024-04-19T00:00:00Z"), newest)
+platforms.MOST_PAGES, keep = 2, platforms.MOST_PAGES
+found, whole = everything("instagram")
+check("somebody with more pages than we turn: we say so", (len(found), whole) == (101, False), (len(found), whole))
+platforms.MOST_PAGES = keep
+asked.clear()
+found, whole = everything("instagram", since=datetime(2024, 4, 1))
+check("those since a day: no further back than that", (len(asked), found[0]["caption"], len(found)) == (1, "Reel 0", 51), (len(asked), len(found)))
+hiccups = [503, 503]
+answers[config.DEFAULTS["tikhub_instagram_reels_path"]] = (lambda params: hiccups.pop() if params.get("after") == "50" and hiccups else 200, reels_page)
+asked.clear()
+found, whole = everything("instagram")
+check("a page that didn't come is asked for again, and nothing before it is lost", (len(found), whole, len(asked)) == (110, True, 5), (len(found), whole, len(asked)))
+
+
+def pinned_page(params):
+    """A hundred Reels, and the three oldest pinned: they come on top, and once more at the end, where there's nothing else."""
+    start, row = int(params.get("after") or 0), reels_page({"after": 10})["data"]["edges"] + reels_page({"after": 60})["data"]["edges"]
+    rows = (row[-3:] + row)[start:start + 50]
+    return wrap({"edges": rows, "page_info": {"has_next_page": start < 100, "end_cursor": str(start + 50), "has_previous_page": False}})
+
+
+answers[config.DEFAULTS["tikhub_instagram_reels_path"]] = (200, pinned_page)
+found, whole = everything("instagram")
+check("a last page with nothing but pinned ones isn't the same page again", (len(found), whole) == (100, True), (len(found), whole))
+usage.add, counted = (lambda env, service, calls=1, units=0: 12_500), usage.add
+asked.clear()
+check("half of the month is used: the rest is for the posts people are paid for", "Half of" in str(fails(lambda: everything("instagram"))) and not asked, asked)
+check("those that came since the last count are part of reading an account", len(everything("instagram", since=datetime(2024, 4, 1))[0]) >= 47 and len(asked) == 1, len(asked))
+usage.add = counted
+say("instagram_reels", {"edges": [], "page_info": {"has_next_page": False, "end_cursor": None}})
+check("nobody has to have Reels", everything("instagram") == ([], True))
+say("instagram_reels", {"detail": {"message": "busy"}}, status=503)
+check("half a count is no count", fails(lambda: everything("instagram")).retry)
+stuck = reels_page({})
+answers[config.DEFAULTS["tikhub_instagram_reels_path"]] = (200, stuck)
+asked.clear()
+check("a list that never moves on is an error after three calls, not a number", "twice" in str(fails(lambda: everything("instagram"))) and len(asked) == 3, len(asked))
+check("TikTok says it by itself, so it isn't counted", "one by one" in str(fails(lambda: everything("tiktok"))) and not platforms.can_count(None, "tiktok"))
+
+print("Instagram from Meta")
+SETTINGS.update(meta_access_token="test", meta_ig_user_id="17841405309211844")
+meta = f"https://graph.facebook.com/{config.DEFAULTS['meta_graph_version']}/17841405309211844"
+MEDIA = [{"id": f"1800{i}", "permalink": f"https://www.instagram.com/{'reel' if i % 2 == 0 else 'p'}/C{i}/", "timestamp": f"2026-0{9 - i}-01T04:00:00+0000", "media_type": ("VIDEO", "IMAGE", "VIDEO", "CAROUSEL_ALBUM")[i % 4], "caption": f"Post {i}",
+          "like_count": 50 + i, "comments_count": 4, **({"view_count": 9000 + i} if i % 2 == 0 else {})} for i in range(8)]
+MEDIA += [{"id": "18009", "permalink": "https://www.instagram.com/p/C9/", "timestamp": "2021-03-01T04:00:00+0000", "media_type": "VIDEO", "caption": "Before Reels", "like_count": 9, "comments_count": 1}]
+
+
+def discovery(params):
+    start = int((re.search(r"after\((\d+)\)", params["fields"]) or [0, 0])[1])
+    size = 4 if "limit(50)" in params["fields"] else 15
+    return {"business_discovery": {"followers_count": 5120, "media_count": 9, "biography": "Hi", "media": {"data": MEDIA[start:start + size], "paging": {"cursors": {"before": str(start), "after": str(start + size)}}}, "id": "1"}, "id": "17841405309211844"}
+
+
+answers[meta] = (200, discovery)
+found = account("instagram", "lumi.my")
+check("a Reel is a VIDEO there, and so is a video from before", [p["kind"] for p in found["posts"]] == ["reel", "photo"] * 4 + ["video"] and numbers(found["posts"][0]) == (9000, 50, 4, None, None), [p["kind"] for p in found["posts"]])
+asked.clear()
+found, whole = everything("instagram")
+check("all of it, until a page comes back empty", (len(found), sum(p["kind"] == "reel" for p in found), whole, len(asked)) == (9, 4, True, 4), (len(found), whole, len(asked)))
+check("the next page is asked for inside the brackets", ".limit(50).after(4){id,permalink" in asked[1][1]["fields"] and ".after" not in asked[0][1]["fields"], asked[1][1]["fields"])
+answers[meta] = (400, {"error": {"message": "(#110) Business account not found", "code": 110}})
+check("a personal account can't be read there", "not found" in str(fails(lambda: everything("instagram"))))
+for name in ("meta_access_token", "meta_ig_user_id"):
+    SETTINGS.pop(name)
+
+print("YouTube")
+SETTINGS["youtube_api_key"] = "test"
+tube = config.DEFAULTS["youtube_api_base"]
+CLIPS = {  # (length, wide, high, day)
+    "short000001": ("PT58S", 562, 1000, "2026-11-02"), "short000002": ("PT2M41S", 562, 1000, "2026-10-02"), "square00001": ("PT3M1S", 1000, 1000, "2026-09-02"), "wide0000001": ("PT45S", 1000, 562, "2026-08-02"),
+    "long0000001": ("PT12M4S", 1000, 562, "2026-07-02"), "before00001": ("PT2M41S", 562, 1000, "2024-03-02"), "stream00001": ("P0D", None, None, "2026-12-02"), "hours000001": ("PT1H0M2S", 562, 1000, "2026-05-02"), "noshape0001": ("PT50S", None, None, "2026-04-02")}
+answers[f"{tube}/channels"] = (200, {"items": [{"id": "UC1", "snippet": {"description": "Food"}, "statistics": {"subscriberCount": "92000", "videoCount": "9", "viewCount": "1"}, "contentDetails": {"relatedPlaylists": {"uploads": "UU1"}}}]})
+answers[f"{tube}/playlistItems"] = (200, lambda params: {"items": [{"contentDetails": {"videoId": key}} for key in list(CLIPS)[int(params.get("pageToken") or 0):][:5 if params["maxResults"] == 50 else 15]], **({"nextPageToken": "5"} if params["maxResults"] == 50 and not params.get("pageToken") else {})})
+answers[f"{tube}/videos"] = (200, lambda params: {"items": [{"id": key, "snippet": {"title": key, "publishedAt": f"{CLIPS[key][3]}T04:00:00Z", "channelId": "UC1"}, "contentDetails": {"duration": CLIPS[key][0]}, "statistics": {"viewCount": "700", "likeCount": "30", "commentCount": "2"},
+                                                         "player": {"embedHtml": "<iframe></iframe>", **({"embedWidth": str(CLIPS[key][1]), "embedHeight": str(CLIPS[key][2])} if CLIPS[key][1] else {})}} for key in params["id"].split(",")]})
+found = {p["external_id"]: p["kind"] for p in account("youtube", "@makan")["posts"]}
+check("a Short is upright or square and three minutes at most, one before October 2024", found == {"short000001": "reel", "short000002": "reel", "square00001": "reel", "wide0000001": "video", "long0000001": "video", "before00001": "video", "stream00001": None, "hours000001": "video", "noshape0001": None}, found)
+check("YouTube only says how wide and high when it's asked with a size", asked[-1][1]["maxHeight"] == 1000 and "player" in asked[-1][1]["part"], asked[-1])
+found, whole = everything("youtube", "makan")
+check("the whole channel, page by page", (len(found), whole, sum(p["kind"] == "reel" for p in found)) == (9, True, 3), (len(found), whole))
+SETTINGS.pop("youtube_api_key")
+
 print("XiaoHongShu")
 note = {"id": "697c0eee000000000a03c308", "title": "吉隆坡护肤", "desc": "马来西亚女生", "time": 1766400000, "liked_count": 1200, "collected_count": 341, "comments_count": 26, "shared_count": 9, "view_count": 0, "user": {"userid": "61b46d790000000010008153", "nickname": "小红", "fans": 9}}
 say("xhs_post", {"code": 0, "data": [{"user": {"userid": "61b46d790000000010008153", "nickname": "小红"}, "note_list": [note]}]}, note_id=note["id"])
@@ -165,9 +291,11 @@ say("xhs_post", {"detail": {"message": "This is a video note"}}, status=400)
 say("xhs_video", {"data": [{**note, "liked_count": "1.2万"}]}, note_id=note["id"])
 check("a video note has an address of its own, and 1.2万 is 12,000", post("xhs", f"https://www.xiaohongshu.com/explore/{note['id']}")["likes"] == 12000)
 say("xhs_profile", {"data": {"desc": "KL 护肤 IK-7H2KQM", "fans": 12034, "liked": 80211, "collected": 100, "ndiscovery": 88, "share_info_v2": {"title": "小红", "content": "x"}}}, user_id="61b46d790000000010008153")
-say("xhs_posts", {"data": {"notes": [{"id": f"65{i:022d}", "display_title": f"笔记{i}", "likes": 300 + i, "collected_count": 80, "comments_count": 12, "share_count": 4, "create_time": 1766400000 - 86400 * i, "user": {"userid": "61b"}} for i in range(4)]}})
+say("xhs_posts", {"data": {"notes": [{"id": f"65{i:022d}", "type": "video" if i == 1 else "normal", "images_list": [{"type": "x"}], "display_title": f"笔记{i}", "likes": 300 + i, "collected_count": 80, "comments_count": 12, "share_count": 4, "create_time": 1766400000 - 86400 * i, "user": {"userid": "61b"}} for i in range(4)]}})
 found = account("xhs", "小红", "61b46d790000000010008153")
 check("the profile and its notes", (found["followers"], found["posts_count"], len(found["posts"]), found["posts"][3]["likes"], found["posts"][0]["caption"]) == (12034, 88, 4, 303, "笔记0"), found)
+
+check("notes with a video and notes with pictures", [p["kind"] for p in found["posts"]] == ["photo", "video", "photo", "photo"], [p["kind"] for p in found["posts"]])
 
 print("The connection test")
 say("instagram_profile", {"user": person})

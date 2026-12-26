@@ -597,11 +597,12 @@
         <t t-call="ittify_kol.app_shell">
             <a class="kp-back" href="/app/creators">Creators</a>
             <div class="ia-head"><div><h1 class="ia-title" t-out="k.name"/>
-                    <p class="ia-sub"><t t-out="', '.join([x for x in [k.kol_location] + k.kol_niche_ids.mapped('name') if x]) or 'No niches or location yet'"/></p></div>
+                    <p t-if="not p" class="ia-sub"><t t-out="', '.join([x for x in [k.kol_location] + k.kol_niche_ids.mapped('name') if x]) or 'No niches or location yet'"/></p></div>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-head-do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <t t-if="k.kol_application == 'new'"><button class="kp-btn kp-btn-hot" name="action" value="to_roster">Say yes</button><button t-if="k.kol_stage == 'prospect'" class="kp-btn kp-btn-quiet" name="action" value="decline">Decline</button></t>
                     <button t-elif="k.kol_stage == 'prospect'" class="kp-btn kp-btn-quiet" name="action" value="to_roster">Move to roster</button>
-                    <button t-if="k.kol_account_ids" class="kp-btn kp-btn-quiet" name="action" value="track">Refresh numbers</button></form></div>
+                    <button t-if="k.kol_account_ids and not k.kol_sample" class="kp-btn kp-btn-quiet" name="action" value="track">Refresh numbers</button>
+                    <button t-if="p and page_open and not page_url" class="kp-btn kp-btn-quiet" name="action" value="page_on">Make a link to show</button></form></div>
 
             <ul t-attf-class="ia-ready#{' is-ready' if bookable else ''}"><li class="ia-ready-say"><t t-if="bookable">Brands can book them online</t><t t-else="">Not bookable online yet</t></li><li t-foreach="ready" t-as="item" t-attf-class="#{'is-done' if item[1] else ''}" t-out="item[0]"/></ul>
 
@@ -611,8 +612,16 @@
             <div t-if="k.kol_niche_pending" class="ia-suggest"><p><b>AI suggests: <t t-out="', '.join(k.kol_niche_suggested_ids.mapped('name'))"/>.</b> <t t-out="k.kol_niche_evidence"/></p>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/><button class="kp-btn" name="action" value="accept_niches">Accept</button><button class="kp-btn kp-btn-quiet" name="action" value="dismiss_niches">Dismiss</button></form></div>
 
-            <section class="ia-block" t-if="stories"><h2 class="ia-h2">Numbers</h2>
-                <t t-foreach="stories" t-as="story"><t t-call="ittify_kol.account_story"/></t></section>
+            <t t-if="p">
+                <section class="kv-team" aria-label="What a brand sees of them"><div class="kv-lime"><t t-call="ittify_kol.creator_street"><t t-set="team" t-value="True"/></t></div>
+                    <t t-call="ittify_kol.creator_ground"/></section>
+                <p t-if="counting or uncounted" class="ia-quiet"><t t-if="counting">Counting every post on <t t-out="' and '.join(platform_names.get(a.platform) for a in counting)"/> now. Refresh in a minute.</t><t t-elif="uncounted.filtered('reels_error')">Counting didn't work: <t t-out="uncounted.filtered('reels_error')[0].reels_error"/></t><t t-else="">Nobody has counted <t t-out="' and '.join(platform_names.get(a.platform) for a in uncounted)"/> yet. Refresh numbers goes through every post.</t></p>
+                <form t-if="page_url" id="page" method="post" t-attf-action="/app/k/#{k.id}/do" class="ia-shares"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
+                    <div><label for="page-link">Link to show</label><input id="page-link" type="text" readonly="readonly" t-att-value="page_url"/><button type="button" data-ia-copy="page-link">Copy</button><a t-att-href="page_url" target="_blank" rel="noopener">Open</a><button name="action" value="page_off" class="is-quiet" data-ia-confirm="Take the link back? Whoever has it can't open the page any more.">Take it back</button></div></form>
+                <div class="kv-more"><t t-call="ittify_kol.creator_posts"><t t-set="team" t-value="True"/></t></div>
+            </t>
+            <section class="ia-block" t-if="stories"><details class="ia-fold" t-att-open="None if p else 'open'"><summary><h2 class="ia-h2">Every number</h2><small>Likes, comments, shares and saves of each account, and its last posts</small></summary>
+                <t t-foreach="stories" t-as="story"><t t-call="ittify_kol.account_story"/></t></details></section>
 
             <section class="ia-block"><h2 class="ia-h2">Usual rates</h2><p class="ia-quiet">What the creator charges you. Brands see your price, never this one.</p>
                 <form method="post" t-attf-action="/app/k/#{k.id}/do" t-if="k.kol_rate_ids"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
@@ -635,7 +644,7 @@
                 <form method="post" t-attf-action="/app/k/#{k.id}/do"><input type="hidden" name="csrf_token" t-att-value="csrf"/>
                     <div class="ia-scroll" t-if="k.kol_account_ids"><table class="ia-table ia-sheet"><thead><tr><th>Account</th><th class="n">Followers</th><th class="n">Median views</th><th class="n">Engagement %</th><th>Updated</th><th><span class="kp-sr">What to do</span></th></tr></thead>
                         <tbody><tr t-foreach="k.kol_account_ids" t-as="a">
-                            <td><a t-if="(a.profile_url or '').startswith('http')" t-att-href="a.profile_url" target="_blank" rel="noopener noreferrer"><span t-attf-class="kp-plat is-#{a.platform}" t-out="a.handle"/></a><span t-else="" t-attf-class="kp-plat is-#{a.platform}" t-out="a.handle"/><small><t t-out="platform_names.get(a.platform)"/><span t-if="a.verified_by" class="ws-true" t-att-title="dict(a._fields['verified_by'].selection)[a.verified_by]">Verified</span></small><small t-if="a.verify_asked" class="ia-soon">Look for <b t-out="a._code()"/> in the bio</small><small t-if="a.last_error" class="kp-late" t-out="a.last_error"/></td>
+                            <td><a t-if="(a.profile_url or '').startswith('http')" t-att-href="a.profile_url" target="_blank" rel="noopener noreferrer"><span t-attf-class="kp-plat is-#{a.platform}" t-out="a.handle"/></a><span t-else="" t-attf-class="kp-plat is-#{a.platform}" t-out="a.handle"/><small><t t-out="platform_names.get(a.platform)"/><span t-if="a.verified_by" class="ws-true" t-att-title="dict(a._fields['verified_by'].selection)[a.verified_by]">Verified</span></small><small t-if="a.verify_asked" class="ia-soon">Look for <b t-out="a._code()"/> in the bio</small><small t-elif="a in brought" class="ia-soon">Added by a brand. Not on their page until you mark it verified</small><small t-if="a.last_error" class="kp-late" t-out="a.last_error"/></td>
                             <td data-label="Followers" class="n"><input class="ia-num" type="text" inputmode="numeric" t-attf-name="followers_#{a.id}" t-att-value="a.followers or ''" t-attf-aria-label="Followers of #{a.handle}"/></td>
                             <td data-label="Median views" class="n"><input class="ia-num" type="text" inputmode="numeric" t-attf-name="median_views_#{a.id}" t-att-value="a.median_views or ''" t-attf-aria-label="Median views of #{a.handle}"/></td>
                             <td data-label="Engagement %" class="n"><input class="ia-num" type="text" inputmode="decimal" t-attf-name="engagement_rate_#{a.id}" t-att-value="round(a.engagement_rate, 2) or ''" t-attf-aria-label="Engagement of #{a.handle}"/></td>
@@ -862,7 +871,7 @@
     <template id="account_story" name="One account's numbers">
         <t t-set="a" t-value="story['account']"/>
         <article class="tk-account">
-            <header><h3><a t-if="(a.profile_url or '').startswith('http')" t-att-href="a.profile_url" target="_blank" rel="noopener noreferrer"><span t-attf-class="kp-plat is-#{a.platform}" t-out="platform_names.get(a.platform)"/> @<t t-out="a.handle.lstrip('@')"/></a><t t-else=""><span t-attf-class="kp-plat is-#{a.platform}" t-out="platform_names.get(a.platform)"/> @<t t-out="a.handle.lstrip('@')"/></t></h3>
+            <header><h3><a t-if="(a.profile_url or '').startswith('http')" t-att-href="a.profile_url" target="_blank" rel="noopener noreferrer"><span t-attf-class="kp-plat is-#{a.platform}" t-out="platform_names.get(a.platform)"/> <t t-out="a._shown(at='@')"/></a><t t-else=""><span t-attf-class="kp-plat is-#{a.platform}" t-out="platform_names.get(a.platform)"/> <t t-out="a._shown(at='@')"/></t></h3>
                 <small><t t-if="a.last_tracked">Read <t t-out="day(a.last_tracked, 'd MMM')"/></t><t t-else="">Typed by hand</t></small></header>
             <p t-if="a.flag" class="tk-flag" t-out="a.flag"/>
             <dl>

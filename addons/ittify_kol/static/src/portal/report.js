@@ -11,6 +11,16 @@ if (pick) {
         count.textContent = fixed[0] + ticks.filter((t) => t.checked).length;
         total.textContent = `${pick.dataset.symbol} ${Math.round(fixed[1] + sum()).toLocaleString("en-MY")}`;
     };
-    ticks.forEach((t) => t.addEventListener("change", show));
+    // Looking at somebody's page in between loses nothing: what was ticked and typed waits in this tab until it's sent. Who has another price or other work by then is asked anew.
+    const place = `answer ${location.pathname}`, typed = [...pick.querySelectorAll("textarea, input:not([type=hidden])")], about = (t) => `${t.dataset.cost} ${t.dataset.work}`;
+    const keep = () => { try { sessionStorage.setItem(place, JSON.stringify([ticks.map((t) => [t.value, about(t), t.checked]), typed.map((f) => [f.name, f.value])])); } catch { /* a browser that keeps nothing */ } };
+    try {
+        const [had, wrote] = JSON.parse(sessionStorage.getItem(place)) || [[], []];
+        had.forEach(([key, what, on]) => ticks.filter((t) => t.value === key && about(t) === what).forEach((t) => { t.checked = on; }));
+        wrote.forEach(([name, value]) => typed.filter((f) => f.name === name).forEach((f) => { f.value = value; }));
+    } catch { /* the same */ }
+    ticks.forEach((t) => t.addEventListener("change", () => { show(); keep(); }));
+    pick.addEventListener("input", keep);
+    pick.addEventListener("submit", () => { try { sessionStorage.removeItem(place); } catch { /* the same */ } });
     show();
 }

@@ -141,9 +141,9 @@
             <section class="kr-people">
                 <article t-foreach="rows" t-as="row" t-att-class="'kr-person is-off' if decided and not row['approved'] else 'kr-person'">
                     <header>
-                        <h2 t-out="row['name']"/>
+                        <h2><a t-if="row['page']" t-att-href="row['page']" t-out="row['name']"/><t t-else="" t-out="row['name']"/></h2>
                         <span class="kr-person-price" t-out="row['price']"/>
-                        <label t-if="asked and row['open']" class="kr-tick"><input type="checkbox" form="kr-pick" name="yes" t-att-value="row['key']" t-att-checked="'checked' if row['yes'] else None" t-att-data-cost="'%.2f' % row['cost']" t-attf-aria-label="Yes to #{row['name']}"/><span>Yes</span></label>
+                        <label t-if="asked and row['open']" class="kr-tick"><input type="checkbox" form="kr-pick" name="yes" t-att-value="row['key']" t-att-checked="'checked' if row['yes'] else None" t-att-data-cost="'%.2f' % row['cost']" t-att-data-work="row['work']" t-attf-aria-label="Yes to #{row['name']}"/><span>Yes</span></label>
                     </header>
                     <p class="kr-person-meta">
                         <t t-out="row['location']"/><t t-if="row['location'] and row['languages']">, </t><t t-out="', '.join(row['languages'])"/>

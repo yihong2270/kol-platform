@@ -5,6 +5,7 @@ Facebook has no public-numbers source here: Facebook figures come from KOL scree
 """
 import logging
 import re
+import time
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
@@ -164,6 +165,12 @@ def engagement_rate(posts, followers):
     return round(100.0 * (sum(totals) / len(totals)) / followers, 2)
 
 
+def watched(platform, posts):
+    """The posts a usual number of views is taken from. Not pictures: on Instagram only their owner sees how often one was looked at, and on TikTok they do otherwise than a video. There they count for who has little else."""
+    moving = [p for p in posts if p.get("kind") != "photo"]
+    return moving if platform == "instagram" or platform == "tiktok" and len(moving) >= 5 else posts
+
+
 def median_views(posts):
     views = sorted(p["views"] for p in posts if p.get("views"))
     if not views:
@@ -172,9 +179,69 @@ def median_views(posts):
     return views[mid] if len(views) % 2 else (views[mid - 1] + views[mid]) // 2
 
 
+# ---------------------------------------------------------------- what a post is
+
+# "reel" is what people watch upright: a Reel, a Short, a TikTok video. "video" is a longer one, "photo" one picture or several.
+# None when the answer doesn't say. The same words as content_format of kol.post, where a photo is a "post".
+PINNED = 3  # so many old posts somebody can keep on top of their page, and of every answer
+ALL_REELS = "2022-07-21"  # from then on Instagram made a Reel of every video
+LONG_SHORTS = "2024-10-15"  # from then on a Short may be three minutes long, before it was one
+
+
+def _instagram_kind(kind, link="", when=""):
+    """Instagram calls a Reel a VIDEO (or 2), and so it does the videos people posted before there were Reels."""
+    kind = str(kind or "").upper()
+    if kind in ("IMAGE", "CAROUSEL_ALBUM", "1", "8"):
+        return "photo"
+    if "/reel/" in (link or "") or kind == "CLIPS":
+        return "reel"
+    return ("reel" if (when or "") >= ALL_REELS else "video") if kind in ("VIDEO", "2") else None
+
+
+def _youtube_kind(item):
+    """YouTube doesn't say what is a Short, only what makes one: upright or square, and three minutes at most. It rounds the seconds up."""
+    long, player = _seconds((item.get("contentDetails") or {}).get("duration")), item.get("player") or {}
+    if not long:
+        return None  # still live, or still to come
+    if long > (181 if ((item.get("snippet") or {}).get("publishedAt") or "") >= LONG_SHORTS else 61):
+        return "video"
+    wide, high = _to_int(player.get("embedWidth")), _to_int(player.get("embedHeight"))
+    return ("reel" if high >= wide else "video") if wide and high else None
+
+
+def _seconds(text):
+    """PT1M5S is 65."""
+    found = re.fullmatch(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?", text or "")
+    return sum(int(n or 0) * size for n, size in zip(found.groups(), (86400, 3600, 60, 1))) if found else 0
+
+
+def _row_kind(row, platform, when):
+    """The same for a post as TikHub gives it."""
+    if platform == "tiktok":  # pictures that go by with music have a list of them
+        return "photo" if _find(row, ("image_post_info", "imagePost"), dict) else "reel"
+    if platform == "xhs":
+        return {"video": "video", "normal": "photo"}.get(_find(row, ("type",)))
+    if _find(row, ("product_type",)) == "clips":
+        return "reel"
+    return _instagram_kind(_find_number(row, ["media_type"]) or {True: "VIDEO", False: "IMAGE"}.get(_find(row, ("is_video",), bool)), when=when)
+
+
+LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+
+
+def _instagram_time(code):
+    """When a post went up, from its own short code: the number it stands for begins with the milliseconds since August 2011. A list of Reels says it nowhere else."""
+    number = 0
+    for letter in (code or "")[:11]:
+        if letter not in LETTERS:
+            return None
+        number = number * 64 + LETTERS.index(letter)
+    return _stamp(((number >> 23) + 1314220021721) // 1000) if number else None
+
+
 # ---------------------------------------------------------------- Instagram
 
-def _instagram(env, username, limit=15):
+def _instagram(env, username, limit=15, after=""):
     token = config.get(env, "meta_access_token")
     ig_user = config.get(env, "meta_ig_user_id")
     if not token or not ig_user:
@@ -182,7 +249,7 @@ def _instagram(env, username, limit=15):
     version = config.get(env, "meta_graph_version")
     fields = (
         f"business_discovery.username({username})"
-        f"{{followers_count,media_count,biography,website,media.limit({limit})"
+        f"{{followers_count,media_count,biography,website,media.limit({limit}){f'.after({after})' if after else ''}"
         "{id,permalink,timestamp,media_type,caption,like_count,comments_count,view_count}}"
     )
     resp, payload = _get("Instagram", f"https://graph.facebook.com/{version}/{ig_user}", params={"fields": fields, "access_token": token})
@@ -192,22 +259,24 @@ def _instagram(env, username, limit=15):
     return payload.get("business_discovery", {})
 
 
+def _media(data):
+    return [{
+        "external_id": media.get("id"),
+        "url": media.get("permalink"),
+        "posted_at": media.get("timestamp"),
+        "caption": media.get("caption"),
+        "kind": _instagram_kind(media.get("media_type"), media.get("permalink"), media.get("timestamp")),
+        **_metrics(media.get("view_count"), media.get("like_count"), media.get("comments_count")),
+    } for media in (data.get("media") or {}).get("data", [])]
+
+
 def instagram_account(env, account):
     if not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")) and config.get(env, "tikhub_api_key"):
         handle = account.handle.lstrip("@")
         profile = _tikhub(env, "instagram_profile", handle)
         return {**_profile(profile), "about": _about(profile, "instagram"), "posts": _tikhub_posts(_tikhub(env, "instagram_posts", handle), "instagram", handle)}
     data = _instagram(env, account.handle.lstrip("@"))
-    posts = []
-    for media in (data.get("media") or {}).get("data", []):
-        posts.append({
-            "external_id": media.get("id"),
-            "url": media.get("permalink"),
-            "posted_at": media.get("timestamp"),
-            "caption": media.get("caption"),
-            **_metrics(media.get("view_count"), media.get("like_count"), media.get("comments_count")),
-        })
-    return {"followers": data.get("followers_count"), "posts_count": data.get("media_count"), "posts": posts,
+    return {"followers": data.get("followers_count"), "posts_count": data.get("media_count"), "posts": _media(data),
             "about": {"bio": data.get("biography") or "", "links": [link for link in [data.get("website")] if link], "email": "", "phone": ""}}
 
 
@@ -264,7 +333,7 @@ def _youtube(env, path, params):
 def _youtube_video_stats(env, video_ids):
     if not video_ids:
         return []
-    data = _youtube(env, "videos", {"part": "statistics,snippet", "id": ",".join(video_ids)})
+    data = _youtube(env, "videos", {"part": "statistics,snippet,contentDetails,player", "id": ",".join(video_ids), "maxWidth": 1000, "maxHeight": 1000})  # with a size it says how wide and how high
     posts = []
     for item in data.get("items", []):
         stats = item.get("statistics", {})
@@ -272,19 +341,22 @@ def _youtube_video_stats(env, video_ids):
             "external_id": item["id"],
             "url": f"https://www.youtube.com/watch?v={item['id']}",
             "posted_at": item.get("snippet", {}).get("publishedAt"),
-            "caption": item.get("snippet", {}).get("title"), "who_id": item.get("snippet", {}).get("channelId"),
+            "caption": item.get("snippet", {}).get("title"), "who_id": item.get("snippet", {}).get("channelId"), "kind": _youtube_kind(item),
             **_metrics(_to_int(stats.get("viewCount")), _to_int(stats.get("likeCount")), _to_int(stats.get("commentCount"))),
         })
     return posts
 
 
-def youtube_account(env, account):
+def _channel(env, account):
     handle = account.handle if account.handle.startswith("@") else "@" + account.handle
     data = _youtube(env, "channels", {"part": "snippet,statistics,contentDetails", "forHandle": handle})
     if not data.get("items"):
         raise PlatformError(f"YouTube: no channel found for {handle}.")
-    channel = data["items"][0]
-    uploads = channel["contentDetails"]["relatedPlaylists"]["uploads"]
+    return data["items"][0], data["items"][0]["contentDetails"]["relatedPlaylists"]["uploads"]
+
+
+def youtube_account(env, account):
+    channel, uploads = _channel(env, account)
     items = _youtube(env, "playlistItems", {"part": "contentDetails", "playlistId": uploads, "maxResults": 15})
     ids = [i["contentDetails"]["videoId"] for i in items.get("items", [])]
     return {
@@ -378,8 +450,9 @@ def _tikhub_posts(payload, platform, who, limit=20):
         when = _find_number(row, ["create_time", "createTime", "taken_at", "time", "timestamp"])
         if when and when > 10 ** 11:
             when //= 1000
+        when = _stamp(when) if when else _instagram_time(str(ident)) if platform == "instagram" else None
         posts.append({"external_id": str(ident), "url": POST_LINK[platform].format(who=who, id=ident), "caption": _caption(row, platform),
-                      "posted_at": _stamp(when) if when else None, **_counts(row)})
+                      "posted_at": when, "kind": _row_kind(row, platform, when), **_counts(row)})
     return posts
 
 
@@ -463,6 +536,11 @@ def can_read(env, platform):
     return platform in ("tiktok", "instagram", "xhs") and bool(config.get(env, "tikhub_api_key"))
 
 
+def our_side(error):
+    """Whether we were the ones who couldn't read it: the key isn't there, or this month's limit is reached. Anything else came from the platform."""
+    return any(why in (error or "") for why in ("not connected yet", "monthly cap"))
+
+
 def can_search(env, platform):
     return can_read(env, platform) and bool(platform == "youtube" or config.get(env, "tikhub_api_key"))  # Meta has no search
 
@@ -476,6 +554,93 @@ def search_talent(env, platform, words):
             seen.add(row["handle"].lower())
             out.append(row)
     return out
+
+
+# ---------------------------------------------------------------- all of them, once
+
+MOST_PAGES = 40  # of 50 posts each. Whoever has more than that gets "more than"
+AGAIN = (3, 10)  # seconds before a page that didn't come is asked for once more
+
+
+def _patiently(ask, *args, **kw):
+    """One page of many. A hiccup on the twentieth would throw away the nineteen that were paid for."""
+    for wait in (*AGAIN, None):
+        try:
+            return ask(*args, **kw)
+        except PlatformError as exc:
+            if not exc.retry or wait is None:
+                raise
+            time.sleep(wait)
+
+
+def _all_from_tikhub(env, handle, since=None):
+    after, cap = None, config.get_int(env, "tikhub_monthly_request_cap", 25000)
+    for _page in range(MOST_PAGES):
+        if not since and usage.add(env, "tikhub", 0) >= cap // 2:  # posts people are paid for are read with the same requests
+            raise PlatformError(f"Half of this month's {cap} TikHub requests are used. The other half is for reading accounts and posts. Count again next month.")
+        answer = _patiently(_tikhub, env, "instagram_reels", handle, first=50, **({"after": after} if after else {}))
+        rows = [row for row in ((edge.get("node") or {}).get("media") or edge.get("node") for edge in _find(answer, ("edges",), list) or []) if row]
+        yield [{**post, "kind": "reel"} for post in _tikhub_posts({"items": rows} if rows else answer, "instagram", handle, limit=100)]  # it's the list of Reels
+        info = _find(answer, ("page_info",), dict) or {}
+        after = info.get("has_next_page") and info.get("end_cursor")
+        if not after:
+            return
+    yield None
+
+
+def _all_from_meta(env, handle):
+    after = ""
+    for _page in range(MOST_PAGES):
+        data = _patiently(_instagram, env, handle, limit=50, after=after)
+        posts, before = _media(data), after
+        yield posts
+        after = (((data.get("media") or {}).get("paging") or {}).get("cursors") or {}).get("after")
+        if not posts or not after or after == before:
+            return
+    yield None
+
+
+def _all_from_youtube(env, account):
+    _about_it, uploads = _patiently(_channel, env, account)
+    page = None
+    for _page in range(MOST_PAGES):
+        items = _patiently(_youtube, env, "playlistItems", {"part": "contentDetails", "playlistId": uploads, "maxResults": 50, **({"pageToken": page} if page else {})})
+        yield _patiently(_youtube_video_stats, env, [i["contentDetails"]["videoId"] for i in items.get("items", [])])
+        page = items.get("nextPageToken")
+        if not page:
+            return
+    yield None
+
+
+def can_count(env, platform):
+    """Whether we can go through everything somebody ever posted there. TikTok says how many videos there are by itself."""
+    return platform in ("instagram", "youtube") and can_read(env, platform)
+
+
+def everything(env, account, since=None):
+    """All Reels of an account, or everything on it where they can't be asked for alone: ([posts], whether that is really all). A paid call for every 50, so only when somebody wants to know.
+    `since` a moment: no further back than that."""
+    if not can_count(env, account.platform):
+        raise PlatformError(f"{account.platform}: posts can't be counted one by one there.")
+    handle = account.handle.lstrip("@")
+    if account.platform == "youtube":
+        pages = _all_from_youtube(env, account)
+    elif config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id"):
+        pages = _all_from_meta(env, handle)
+    else:
+        pages = _all_from_tikhub(env, handle, since)
+    found, whole, stuck = {}, True, False
+    for page in pages:
+        if page is None:
+            whole = False
+            break
+        if stuck:
+            raise PlatformError("The list of posts didn't go on: the same page came back twice.")  # it would never end, and look like fewer than there are
+        stuck = bool(page) and all(post["external_id"] in found for post in page)  # what is pinned to the top comes a second time in its own place, and on the last page there may be nothing else
+        found.update({post["external_id"]: post for post in page})
+        if since and page and (parse_time(page[-1].get("posted_at")) or since) < since:
+            break
+    return list(found.values()), whole
 
 
 # ---------------------------------------------------------------- dispatch

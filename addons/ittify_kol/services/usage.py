@@ -8,8 +8,9 @@ TABLE = "CREATE TABLE IF NOT EXISTS kol_api_use (month text, service text, calls
 
 
 def add(env, service, calls=1, units=0):
-    """Count it. Returns how many calls this month has seen."""
+    """Count it. Returns how many calls this month has seen, so `calls=0` only asks."""
     with env.registry.cursor() as cr:
+        cr.execute("SET TRANSACTION ISOLATION LEVEL READ COMMITTED")  # two at the same moment wait for each other. Otherwise one of them fails, and its job starts again with everything it had paid for
         cr.execute("INSERT INTO kol_api_use VALUES (%s, %s, %s, %s) ON CONFLICT (month, service) DO UPDATE SET calls = kol_api_use.calls + excluded.calls, "
                    "units = kol_api_use.units + excluded.units RETURNING calls", (f"{date.today():%Y-%m}", service, calls, units))
         return cr.fetchone()[0]
