@@ -274,7 +274,7 @@
                 <span t-attf-class="ia-stage is-#{c.state}" t-out="stage_labels.get(c.state)"/>
             </div>
 
-            <ol class="ia-run">
+            <ol t-if="live or c.state != 'done'" class="ia-run">
                 <t t-set="found" t-value="{'now': False}"/>
                 <t t-foreach="steps" t-as="step">
                     <t t-set="is_now" t-value="not step[2] and not found['now']"/>

@@ -97,14 +97,14 @@ def called(make):
 
 
 # The words a price can be named with, by what they stand for
-THINGS = ({"reel", "reels", "video", "videos", "short", "shorts", "视频"}, {"story", "stories"}, {"photo", "photos", "picture", "pictures", "carousel", "static", "gambar", "foto"}, {"live", "lives", "livestream", "hour"})
+THINGS = ({"reel", "reels", "video", "videos", "short", "shorts", "视频"}, {"story", "stories"}, {"photo", "photos", "picture", "pictures", "carousel", "static", "gambar", "foto", "图文"}, {"live", "lives", "livestream", "hour"})
 PLACES = {"instagram": {"instagram", "ig", "insta"}, "tiktok": {"tiktok", "tt"}, "youtube": {"youtube", "yt"}, "facebook": {"facebook", "fb"}, "xhs": {"xiaohongshu", "xhs", "rednote", "小红书"}}
 HAN = re.compile("(小红书|笔记|图文|视频)")
 LASTS = re.compile(r"\b(?:(?:max|up to) )?\d+(?: ?(?:-|to) ?\d+)? ?(?:s|sec|secs|seconds?|min|mins|minutes?)\b")  # Reel 60s, Video (1-3 min)
 AN_HOUR = re.compile(r"\b(?:(?:1|one|an?|per) ?(?:h|hr|hour)|60 ?(?:min|mins|minutes?))\b")  # a LIVE is priced by the hour, so half an hour is something else
 JOINS = {"+", "&", ",", "/", "and", "with", "plus", "dan", "和"}
 NAMED = {"post", "posts", "note", "notes", "笔记", "图文"}.union(*THINGS, *PLACES.values()) - {"hour"}
-TIMES = ((re.compile(r"\b(\d{1,2}) ?[x×] ?(?=[^\W\d_])", re.I), r"\1 "), (re.compile(rf"\b((?:(?:{'|'.join(sorted(NAMED, key=len, reverse=True))})\W{{0,2}})+)[x×] ?(\d{{1,2}})\b", re.I), r"\2 \1"))  # 2x Reels, IG Story x3
+TIMES = ((re.compile(r"\b(\d{1,2}) ?[x×] ?(?=[^\W\d_])", re.I), r"\1 "), (re.compile(rf"\b((?:(?:{'|'.join(sorted(NAMED, key=len, reverse=True))})[^\w+&,/]{{0,2}})+)[x×] ?(\d{{1,2}})\b", re.I), r"\2 \1"))  # 2x Reels, IG Story x3
 
 
 def spaced(text):
@@ -127,7 +127,7 @@ def plain(platform, text):
 
 def told(text):
     """What is made, out of a name with more in it: "Reel with 2 Stories, nett 800" is Reel + 2 Stories. The rest can be a fee, a brand or a phone number, and a brand reads what stands on its plan."""
-    text = spaced(text)
+    text = re.sub(r"\d+(?:[.:/-]\d+)+", " ", spaced(text))  # a sale day, a shape or a range isn't how many: 11.11 Reel, 9:16 video
     for often, said in TIMES:
         text = often.sub(said, text)
     bits, kept, joined = re.findall(r"\d+|[^\W\d_]+|[+&,/]", text), [], False

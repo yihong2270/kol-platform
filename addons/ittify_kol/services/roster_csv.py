@@ -53,8 +53,15 @@ def number(value):
 
 
 def amount(value):
-    """The same for a price or a count somebody types in a form: 1.900 and 1.900,50 are how many write 1,900."""
-    return number(re.sub(r"\.(?=\d{3}\b)", "", re.sub(r",\d{1,2}$", "", str(value or "").strip())))
+    """The same for a price or a count somebody types in a form. Many write 1,900 as 1.900 or 1.900,50, and 1.5k as 1,5k."""
+    text = re.sub(r",(?=\d{1,2} ?[^\W\d_])", ".", re.sub(r",\d{1,2}$", "", str(value or "").strip()))
+    return number(re.sub(r"\.(?=\d{3}\b)", "", text))
+
+
+def priced(value):
+    """What a creator types as a price, or 0 when it can't be one: 1.9 was to be 1.9k, and a brand could book it for RM 2."""
+    much = amount(value)
+    return much if 10 <= much <= 1_000_000 else 0.0
 
 
 def unread(post, *starts):

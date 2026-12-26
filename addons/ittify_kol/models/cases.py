@@ -307,6 +307,7 @@ class KolBookingCases(models.Model):
             return
         if campaign.is_self_serve:
             campaign._refund_free_money(why)
+            campaign._over_without_anyone()
         else:
             campaign.activity_schedule("mail.mail_activity_data_todo", summary=why, user_id=(campaign.user_id or self.env.ref("base.user_admin")).id,
                                        note=_("The client pays RM %s less.", f"{before * (1 - share):,.2f}"))

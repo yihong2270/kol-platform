@@ -878,12 +878,12 @@ page = lina._page()
 check("the creator reads what they get: the main account first, the lower of two for the same thing, and only where there's an account", lina._card_for("creator", page) == theirs, lina._card_for("creator", page))
 check("a brand reads what it pays for the same things, as in a plan", lina._card_for("brand", page) == [(make, pays(fee)) for make, fee in theirs] and pays(700) > 700, lina._card_for("brand", page))
 check("anybody else only what there is a price for", lina._card_for("anybody", page) == [(make, 0) for make, _fee in theirs], lina._card_for("anybody", page))
-for good, platform, names in ((True, "instagram", ("Reel", "IG Reel", "1 Reel", "Reel (max 90 sec)", "Photo post", "Instagram Stories", "Video for the brand", "UGC")), (True, "tiktok", ("Video", "TikTok video 60s", "LIVE, one hour", "LIVE 60 min")), (True, "xhs", ("Note", "笔记", "图文笔记", "小红书视频笔记", "1 小红书笔记")), (False, "xhs", ("2 小红书笔记", "小红书笔记 Lumi 价")), (True, "youtube", ("Shorts", "YT video")),
-                              (False, "instagram", ("2 Stories", "Reel + Story", "Reel RM 1,500", "Reel 1500", "Reel for friends of Lumi", "Reel 012-3456789", "TikTok video", "Reel, whitelisting included", "Special", "UGC photos")), (False, "tiktok", ("LIVE 2 hours", "LIVE 30 min", "TikTok photo", "Reel IG"))):
+for good, platform, names in ((True, "instagram", ("Reel", "IG Reel", "1 Reel", "Reel (max 90 sec)", "Photo post", "Instagram Stories", "Video for the brand", "UGC")), (True, "tiktok", ("Video", "TikTok video 60s", "LIVE, one hour", "LIVE 60 min")), (True, "xhs", ("Note", "笔记", "图文", "图文笔记", "小红书视频笔记", "1 小红书笔记")), (False, "xhs", ("2 小红书笔记", "小红书笔记 Lumi 价")), (True, "youtube", ("Shorts", "YT video")),
+                              (False, "instagram", ("2 Stories", "Reel + Story", "Reel RM 1,500", "Reel 1500", "Reel for friends of Lumi", "Reel 012-3456789", "TikTok video", "Reel, whitelisting included", "Special", "UGC photos")), (False, "tiktok", ("LIVE 2 hours", "LIVE 30 min", "TikTok photo", "TikTok图文", "Reel IG"))):
     wrong = [name for name in names if makes.plain(platform, name) != good]
     check(f"{'plain names for one thing' if good else 'names with more in them, which stay with the team'}: {platform}", not wrong, wrong)
 wrong = {(where, name): Rate._one(where, name) for where, name, right in (("instagram", "Reel with 2 Stories, nett 800", "1 Reel + 2 Stories"), ("instagram", "Reel for Lumi 012-777 8888", "1 Reel"), ("instagram", "2 Stories", "2 Stories"), ("instagram", "Friends of Lumi", "1 post"),
-                                                                           ("instagram", "2x Reels", "2 Reels"), ("instagram", "IG Story (x3)", "3 IG Story"), ("instagram", "1x Reel + 2 x Story, RM 900", "1 Reel + 2 Story"), ("instagram", "Reel 1080x1920", "1 Reel"), ("instagram", "Reel x Lumi", "1 Reel"),
+                                                                           ("instagram", "2x Reels", "2 Reels"), ("instagram", "IG Story (x3)", "3 IG Story"), ("instagram", "1x Reel + 2 x Story, RM 900", "1 Reel + 2 Story"), ("instagram", "Reel 1080x1920", "1 Reel"), ("instagram", "Reel x Lumi", "1 Reel"), ("instagram", "Reel x 11.11", "1 Reel"), ("instagram", "12/12 Reel", "1 Reel"), ("instagram", "Reel, Story x3", "1 Reel + 3 Story"),
                                                                            ("instagram", "1 Reel", "1 Reel"), ("tiktok", "TikTok video", "1 video"), ("tiktok", "LIVE, one hour", "1 LIVE"), ("xhs", "Note", "1 note"), ("xhs", "2x 小红书笔记", "2 小红书 笔记")) if Rate._one(where, name) != right}
 check("what else was typed in a price's name doesn't reach a brand's plan either: only what is made", not wrong, wrong)
 check("whoever has a price can be booked from their page, also for a Story alone; without one, or without an email, nobody", lina._can_book(page) and creator("Story Only", 9_000, instagram_story=200)._can_book({"accounts": [{"platform": "instagram"}]})
@@ -1000,6 +1000,7 @@ check("and follows when they change, with no budget to put right", booked_as(lon
 film = Campaign.search([("name", "=", f"Books a clip {stamp}")])
 typed = edit(film, film="s30")
 check("so does a video for the brand", film.stage_ids.length == "s30" and booked_as(film)[0][1::2] == ("clip", pays(400)), (film.stage_ids.length, booked_as(film)))
+check("its calendar has no tick for a draft: made a Story there, it would ask for one that nobody wanted", film.stage_ids.draft and not film._calendar()["stages"][0]["draft"], (film.stage_ids.draft, film._calendar()["stages"]))
 typed = edit(gone)
 check("for a Story nobody is asked about ads, views or how long it stays", not {"ads", "pay_by", "stay"} & set(typed) and {"quiet", "product"} <= set(typed) and booked_as(gone) == [(lina, "story", "instagram", pays(200))], sorted(typed))
 check("a plan with her alone stays with her alone: no list to pick from, no open job", typed["first"] == "only" and gone.only_first and not gone.open_deal and not gone.ask_only and booked_as(gone)[0][0] == lina)
@@ -1142,14 +1143,21 @@ more.booking_ids.filtered(lambda b: b.state == "offered").action_kol_decline("Bu
 check("a no ends it too when a stage was added that nobody paid yet", waits == ["Later"] and not more._extra() and more.state == "done" and more.payment_state == "refunded" and more.amount_refunded == pays(700), (waits, more.state, more.stage_ids.mapped("name")))
 env.cr.commit()
 theirs_too = unescape(signed_in("team", f"aina{stamp}").get(f"/app/c/{more.id}", headers=phone).text)
-check("the team reads that nobody did it, and isn't sent to a report or to payouts", "Nobody did this one" in theirs_too and "The brand has all of its money back." in theirs_too and "Reported to the brand" not in theirs_too and "Open report" not in theirs_too, re.findall(r'ia-next-say">(.*?)</div>', theirs_too, re.S))
+check("the team reads that nobody did it, and isn't sent to a report or to payouts", "Nobody did this one" in theirs_too and "The brand has all of its money back." in theirs_too and "Reported to the brand" not in theirs_too and "Open report" not in theirs_too and 'class="ia-run"' not in theirs_too, re.findall(r'ia-next-say">(.*?)</div>', theirs_too, re.S))
 check("an app says so too", env["kol.mcp"].with_user(env["res.users"].search([("login", "=", f"farah{stamp}")]))._brand_get_campaign(more.id)["status"] == "over, everything refunded")
+settled = draw(first_ids=[(6, 0, lina.ids)], only_first=True, rows=[("a", "Main creators", 1, "any")], stages=[("a", "Launch", "reel", 1, 22, 26)])
+pay(settled)
+settled.booking_ids.filtered(lambda b: b.state == "offered").action_kol_accept()
+settled.booking_ids._cut_to(0, "Decided by the team")
+check("so does a problem the team decides before the first day, with nothing paid", settled.state == "done" and settled.payment_state == "refunded" and settled.amount_refunded == pays(700), (settled.state, settled.payment_state, settled.amount_refunded))
 several = draw(first_ids=[(6, 0, lina.ids)], budget=20_000, rows=[("a", "Main creators", 2, "any"), ("b", "Reviewers", 2, "small")], stages=[("a", "Launch", "reel", 1, 22, 26), ("b", "Reviews", "youtube", 1, 28, 36)])
 was = several.booking_ids.partner_id
 edit(several, first="only")
 check("a brief for several that's changed to her alone is one line of hers, with what she makes", len(was) > 1 and several._only_one() == lina and len(several.group_ids) == 1 and sorted(booked_as(several)) == sorted([(lina, "reel", "instagram", pays(700))] * 2), (was.mapped("name"), several.group_ids.mapped("name"), booked_as(several)))
 pair = draw(first_ids=[(6, 0, (lina | other).ids)], only_first=True, rows=[("a", "Launch", 1, "any"), ("b", "Reviews", 1, "any")], stages=[("a", "Launch", "reel", 1, 22, 26), ("b", "Reviews", "reel", 1, 28, 36)])
 pay(pair)
+subject = env.ref("ittify_kol.mail_template_brand_confirmed")._render_field("subject", (one_yes | pair).ids)
+check("the email about her yes says whose it is, the one about several says creators", subject == {one_yes.id: f"Lina said yes: {one_yes.name}", pair.id: f"Your creators are confirmed: {pair.name}"}, subject)
 pair.first_ids = lina  # what is left when the other one closes their account
 check("a paid plan for two isn't about one of them when the other leaves", len(pair.booking_ids.partner_id) == 2 and not pair._only_one() and pair._row_name(pair.group_ids[:1]) == "Launch", (pair.booking_ids.partner_id.mapped("name"), pair._only_one()))
 sent = draw(first_ids=[(6, 0, lina.ids)], only_first=True, rows=[("a", "Main creators", 2, "small"), ("b", "Reviewers", 6, "small")], stages=[("a", "Teaser", "story", 2, 16, 20), ("a", "Launch", "reel", 1, 22, 26), ("b", "Reviews", "photo", 1, 28, 36)])
@@ -1213,7 +1221,7 @@ for came, back in (({}, "/my/kol/me?error="), ({"from": "page"}, "/my/kol/me?fro
     check("1.900 is 1,900, and what isn't a number is asked again instead of thrown away" + (", on the way to her page too" if came else ""), reel.price == 1_900 and live.price == 800 and sent_to.startswith(back) and "ask%20me" in sent_to, (reel.price, live.price, sent_to))
     reel.price = 700
     env.cr.commit()
-for typed, right in (("1.900,50", 1_900), ("RM 1,900.50", 1_900.5), ("0", 700), ("2000000", 700)):  # the last two are asked again, not passed over
+for typed, right in (("1.900,50", 1_900), ("RM 1,900.50", 1_900.5), ("1,5k", 1_500), ("1.9", 700), ("0", 700), ("2000000", 700)):  # the last three are asked again, not passed over: nobody works for RM 2
     sent_to = lina_in.post("/my/kol/accounts", headers=phone, data={"csrf_token": ticket_in, f"rate_{reel.id}": typed}).headers.get("Location", "")
     env.cr.commit()
     env.invalidate_all()

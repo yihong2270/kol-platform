@@ -256,7 +256,7 @@
         const x = ev.target, f = x.dataset.f, s = stage(pick), t = s || row(pick);
         if (!f || !t || f === "from" || f === "to") { return; }
         if (x.dataset.held !== pick + f) { keep(); x.dataset.held = pick + f; }  // one step back undoes a whole word, not a letter
-        if (f === "make") { const film = clip(s); if (D.only && s.name === D.called[s.make]) { s.name = D.called[x.value]; } s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); s.draft = clip(s) ? true : film ? false : s.draft; if (clip(s)) { s.send = 3; } if (!D.makes[s.make].long.some(([key]) => key === s.long)) { s.long = s.make === "live" ? "h1" : ""; } edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
+        if (f === "make") { if (D.only && s.name === D.called[s.make]) { s.name = D.called[x.value]; } s.make = x.value; s.after = Math.min(D.makes[s.make].after, limit(s)); if (clip(s)) { s.send = 3; } if (!D.makes[s.make].long.some(([key]) => key === s.long)) { s.long = s.make === "live" ? "h1" : ""; } edit(); $("kc-make").focus(); } else if (f === "auto") { t.n = x.checked ? 0 : 3; edit(); } else { t[f] = f === "draft" ? x.checked : x.value; }
         board(); below();
         if (f === "name") { form.querySelector("#kc-edit h2").textContent = x.value || (s ? "Stage" : "Group"); }
     });

@@ -233,14 +233,14 @@
     </template>
 
     <template id="mail_brand_paid" name="Email: Brand: payment received">
-        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your offers are out</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">Watch the answers</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="object._only_one()">Your offer is out</t><t t-else="">Your offers are out</t></t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label"><t t-if="object._only_one()">See the campaign</t><t t-else="">Watch the answers</t></t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;">We received <strong>RM <t t-out="'{:,.2f}'.format(object.amount_paid)"/></strong> for <strong t-out="object.name"/>. <t t-set="only" t-value="object._only_one()._first()"/><t t-if="only"><t t-out="only"/> has the offer now. We'll email you as soon as there's an answer.</t><t t-else="">Each creator in your plan has the offer now. We'll email you when everyone has answered.</t></p></t>
     </template>
 
     <template id="mail_brand_confirmed" name="Email: Brand: creators confirmed">
-        <t t-call="ittify_kol.mail_frame"><t t-set="title">Your creators are confirmed</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">See my creators</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="object._only_one()"><t t-out="object._only_one()._first()"/> said yes</t><t t-else="">Your creators are confirmed</t></t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label"><t t-if="object._only_one()">See the campaign</t><t t-else="">See my creators</t></t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
         <p style="margin: 0 0 12px;"><t t-set="only" t-value="object._only_one()._first()"/><t t-if="only"><t t-out="only"/> said yes to <strong t-out="object.name"/>.</t><t t-else="">Every offer for <strong t-out="object.name"/> has been answered. You can now see who is booked.</t> Posts start <t t-out="format_date(object.start_date, date_format='M月d日 EEE' if (object.env.lang or '')[:2] == 'zh' else 'EEE d MMM')"/>.</p>
-        <p style="margin: 0 0 12px;" t-if="object.delivery == 'ship'">They need the product before they can post. Their addresses are on your campaign page.</p></t>
+        <p style="margin: 0 0 12px;" t-if="object.delivery == 'ship'">They need the product before they can post. <t t-if="only">Their address is</t><t t-else="">Their addresses are</t> on your campaign page.</p></t>
     </template>
 
     <template id="mail_brand_refund" name="Email: Brand: refund sent">
@@ -259,8 +259,8 @@
     </template>
 
     <template id="mail_brand_plan" name="Email: Brand: plan ready">
-        <t t-call="ittify_kol.mail_frame"><t t-set="title">We found your creators</t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">See the plan</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
-        <p style="margin: 0 0 12px;">Your plan for <strong t-out="object.name"/> is ready, with creators, expected views and the price. Nothing is charged until you pay.</p></t>
+        <t t-call="ittify_kol.mail_frame"><t t-set="title"><t t-if="object._only_one()">Your plan is ready</t><t t-else="">We found your creators</t></t><t t-set="link" t-value="'/brand/c/%s' % object.id"/><t t-set="label">See the plan</t><t t-set="why">You get this because you started a campaign on InstaKOL. Questions? Reply to this email.</t>
+        <p style="margin: 0 0 12px;">Your plan for <strong t-out="object.name"/> is ready, with <t t-if="not object._only_one()">creators, </t>expected views and the price. Nothing is charged until you pay.</p></t>
     </template>
 
     <template id="mail_brand_pitches" name="Email: Brand: creators asked">

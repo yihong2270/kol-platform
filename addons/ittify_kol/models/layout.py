@@ -162,7 +162,7 @@ class KolCampaignLayout(models.Model):
             "budget": int(self.budget or 0),
             "rows": [{"id": str(g.id), "name": g.name, "n": g.wanted, "size": g.size, "own": g.is_own, "who": g.link_ids.ids} for g in self.group_ids],
             "stages": [{"id": str(s.id), "row": str(s.group_id.id), "name": s.name, **named(s), "from": day(s.start_date), "to": day(s.end_date), "after": s.after_days,
-                        "send": s.send_days, "draft": s.draft, "words": s.words or "", "long": s.length or ""} for s in self.stage_ids.filtered(lambda s: not s.removed_on)]})
+                        "send": s.send_days, "draft": s.draft and s.make != "clip", "words": s.words or "", "long": s.length or ""} for s in self.stage_ids.filtered(lambda s: not s.removed_on)]})  # every video for the brand is looked at first: nobody ticked that
 
     @api.model
     def _calendar_typed(self, form):

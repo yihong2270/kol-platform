@@ -127,7 +127,7 @@ form:not(.is-stepping) .st-part:first-of-type { margin-top: 24px; }
 .kb-win {
     position: relative; overflow: hidden; display: flex; align-items: center; min-height: 224px; margin-top: 26px; padding: 30px clamp(22px, 4vw, 46px); border-radius: 14px; background: $lime;
     > div { position: relative; z-index: 1; max-width: 58%; } h2 { font: 700 clamp(36px, 5.2vw, 66px)/.98 $display; letter-spacing: -.04em; text-wrap: balance; } p { margin-top: 12px; font-size: 18px; } .kp-btn { margin-top: 22px; &:hover { background: #fff; color: $ink; } }
-    img { position: absolute; right: 3%; top: 50%; height: 92%; width: auto; transform: translateY(-50%); } @media (max-width: 640px) { min-height: 330px; align-items: flex-start; > div { max-width: none; } img { top: auto; bottom: 6px; right: 8px; height: 172px; transform: none; } }
+    img { position: absolute; right: 3%; top: 50%; height: 92%; width: auto; transform: translateY(-50%); } @media (max-width: 640px) { min-height: 330px; align-items: flex-start; > div { max-width: none; padding-bottom: 148px; } img { top: auto; bottom: 6px; right: 8px; height: 172px; transform: none; } }
 }
 .kb .kb-told { margin-top: 26px; padding: 18px 22px; background: $paper; border-radius: 12px; font-size: 17px; }
 .kb .kb-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 30px; margin-top: 26px; padding: 20px 24px; border-radius: 12px; background: $ink; color: #fff; > div { flex: 1 1 320px; } h2 { font: 700 22px/1.2 $display; letter-spacing: -.018em; } p { margin-top: 4px; color: $quiet-dark; } .kp-btn-hot:hover { background: #fff; } }

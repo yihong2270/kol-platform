@@ -733,7 +733,7 @@ class BrandChannel(http.Controller):
             part["poor"] = (campaign.budget or 0) - total < sum(((prices.get(s.make) or {}).get(part["g"].size) or [0])[0] * s.qty for s in part["g"]._open_stages())
         return self._render("ittify_kol.brand_campaign", {
             "groups": [g for g in groups if g["creators"] or g["missing"]] if len(campaign.group_ids) > 1 else [], "board": campaign._board(live=not draft), "one": campaign._one_stage(),
-            "unseen_makes": [name for make, name in (("story", _("Stories")), ("live", _("LIVEs"))) if campaign.booking_ids.filtered(lambda b, m=make: b.stage_id.make == m and b.state == "shortlisted")], "only_clips": campaign._only_clips(),
+            "unseen_makes": [name for make, name in (("story", _("Stories")), ("live", _("LIVEs")), ("photo", _("photo posts"))) if campaign.booking_ids.filtered(lambda b, m=make: b.stage_id.make == m and b.state == "shortlisted")], "only_clips": campaign._only_clips(),
             "late": [(s.name, day) for s, day in campaign._too_soon()] if draft else [], "drafts": self._drafts(campaign), "clips": self._clips(campaign), "sales": None if draft else self._sales(campaign), "stage_rows": [] if draft else self._stage_rows(campaign), "plan_rows": self._plan_rows(campaign) if draft else [],
             "extra": {"stages": extra, "creators": len(campaign.booking_ids.filtered(lambda b: b.stage_id in extra).partner_id), "total": sum(campaign.booking_ids.filtered(lambda b: b.stage_id in extra).mapped("client_price"))} if extra else None,
             "may_add": campaign._may_add(), "bought": bought,

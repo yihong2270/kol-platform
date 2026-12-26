@@ -12,7 +12,7 @@ from odoo.http import request
 
 from ..models.guard import address
 from ..services import config, dates, links, notes, platforms, turnstile
-from ..services.roster_csv import amount
+from ..services.roster_csv import amount, priced
 from . import steps
 from .brand import EMAIL, ints
 from .portal import LANGUAGES, KolPortal
@@ -43,10 +43,10 @@ def read_accounts(post):
         if held and not held.partner_id._kol_claimable():
             errors.append(_("This account is already with us: %s. Sign in, or ask us for your invite link.", links.called(found[0], found[1])))
             continue
-        followers, views, price = (amount(post.get(f"{name}_{i}")) for name in ("followers", "views", "price"))
+        followers, views, price = amount(post.get(f"followers_{i}")), amount(post.get(f"views_{i}")), priced(post.get(f"price_{i}"))
         ours = platforms.can_read(request.env, found[0])
         known = all(0 < typed <= 500_000_000 or ours and not (post.get(f"{name}_{i}") or "").strip() for name, typed in (("followers", followers), ("views", views)))
-        if not (known and 0 < price <= 1_000_000):
+        if not (known and price):
             post[f"own_{i}"], who = not known, links.called(found[0], found[1])
             errors.append(_("Fill in your price for %s.", who) if known else _("Fill in followers, usual views and your price for %s.", who))
             continue
@@ -102,7 +102,7 @@ class CreatorJoin(http.Controller):
     @staticmethod
     def _from_front(handle, price):
         """What was typed on the front page, as the first account of the form. A name without a link is looked for on TikTok first: people see it and can change it."""
-        found, name, charge = links.find(handle), re.sub(r"[^\w.\-]", "", handle)[:40], amount(price)
+        found, name, charge = links.find(handle), re.sub(r"[^\w.\-]", "", handle)[:40], priced(price)
         return {"link_1": found or (f"tiktok.com/@{name}" if name else ""), "price_1": f"{charge:,.0f}" if charge > 0 else ""}
 
     @staticmethod
@@ -206,21 +206,21 @@ class CreatorJoin(http.Controller):
 
         changed, others = 0, KolPortal._more_prices(partner)
         ours = {f"rate_{rate.id}" for rate in partner.kol_rate_ids} | {more["key"] for more in others}
-        wrong = next((typed.strip()[:30] for key, typed in post.items() if key in ours and typed.strip() and not 0 < amount(typed) <= 1_000_000), "")
+        wrong = next((typed.strip()[:30] for key, typed in post.items() if key in ours and typed.strip() and not priced(typed)), "")
         for more in others:
-            price = amount(post.get(more["key"]))
-            if 0 < price <= 1_000_000:
+            price = priced(post.get(more["key"]))
+            if price:
                 request.env["kol.rate"].sudo().create({"partner_id": partner.id, "platform": more["on"], "content_format": more["format"], "price": price})
                 notes.post(partner, f"Price for a {more['format']} added in the portal: {price:,.0f}.")
                 changed += 1
         for rate in partner.kol_rate_ids:
             typed = post.get(f"rate_{rate.id}")
-            price = amount(typed)
+            price = priced(typed)
             if typed is not None and not typed.strip():
                 notes.post(partner, f"{rate.content_format} on {rate.platform}: price of {rate.price:,.0f} taken off in the portal.")
                 rate.unlink()
                 changed += 1
-            elif 0 < price <= 1_000_000 and price != rate.price:
+            elif price and price != rate.price:
                 notes.post(partner, f"{rate.content_format} on {rate.platform}: price changed from {rate.price:,.0f} to {price:,.0f} in the portal.")
                 rate.price = price
                 changed += 1

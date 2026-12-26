@@ -899,7 +899,7 @@ def main():
     check("not bookable before that", "Not bookable online yet" in staff.get(page).text)
     r = staff.post(page, page + "/do", {"action": "to_roster"})
     check("said yes, now bookable", "Brands can book them online" in r.text, flash(r))
-    r = new.post("/my/kol/me", "/my/kol/accounts", {"action": "add", "link_1": f"instagram.com/join{stamp}", "followers_1": "9m", "views_1": "9m", "price_1": "5"})
+    r = new.post("/my/kol/me", "/my/kol/accounts", {"action": "add", "link_1": f"instagram.com/join{stamp}", "followers_1": "9m", "views_1": "9m", "price_1": "500"})
     check("an account added later waits to be checked", "To check" in staff.get(page).text and "9M" not in boss.get("/brand/estimate?budget=1000&platforms=instagram").text and "creators" in boss.get("/brand/estimate?budget=1000").text)
 
     print("Somebody a brand has in mind, who isn't here yet")

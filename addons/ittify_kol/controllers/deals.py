@@ -5,7 +5,7 @@ from odoo import _, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
-from ..services.roster_csv import amount, ints
+from ..services.roster_csv import ints, priced
 from .portal import KolPortal
 
 
@@ -49,7 +49,7 @@ class KolDeals(KolPortal):
         if request.httprequest.method == "POST":
             request.env["kol.security.event"].sudo()._limit("asks", 30, 86400, f"user{request.env.uid}")
             try:
-                campaign._pitch(partner, amount(price), note, next(iter(ints([group])), 0))
+                campaign._pitch(partner, priced(price), note, next(iter(ints([group])), 0))
             except UserError as exc:
                 return request.redirect(f"/my/kol/deals/{campaign_id}?error=" + quote(exc.args[0]))
             return request.redirect("/my/kol/deals?message=" + quote(_("Sent. If they pick you, you get the offer here and by email.")))

@@ -273,7 +273,7 @@
         <record id="mail_template_brand_confirmed" model="mail.template">
             <field name="name">Brand: creators confirmed</field>
             <field name="model_id" ref="model_kol_campaign"/>
-            <field name="subject">Your creators are confirmed: {{ object.name }}</field>
+            <field name="subject">{{ object._only_one()._first() + ' said yes' if object._only_one() else 'Your creators are confirmed' }}: {{ object.name }}</field>
             <field name="partner_to">{{ object.client_id.id }}</field>
             <field name="auto_delete" eval="True"/>
             <field name="body_html" type="html"><t t-call="ittify_kol.mail_brand_confirmed"/></field>
