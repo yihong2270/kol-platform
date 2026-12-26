@@ -34,7 +34,7 @@ if [ "$WORKERS" = "0" ]; then export LIVE_PORT="$HTTP_PORT"; else export LIVE_PO
 export CLOUDFLARE_SECRET="${ORIGIN_SECRET:-$(head -c 32 /dev/urandom | base64 | tr -d '+/=')}"
 
 # settings <file> <address> <port> <workers> <timed work> <jobs at once> <memory to restart at> <memory to stop at>
-# Counting somebody's Reels takes minutes, so only one of the jobs at once may do that (root.count): an ID or a plan never waits for it.
+# Counting somebody's Reels and getting their pictures takes minutes, so only one of the jobs at once may do that (root.count): an ID or a plan never waits for it.
 settings() {
   ( umask 077; cat > "$1" <<CONF
 [options]

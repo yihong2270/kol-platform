@@ -49,7 +49,7 @@
         <h2>Your people and your lists</h2>
         <ul>
             <li>People you add to your company see everything, or only the brands you choose for them. Take somebody off when they leave.</li>
-            <li>Whoever has the link to a list you share sees names, public profiles and public numbers. Creators on InstaKOL have a page there too: their public posts, how many campaigns they finished here, and that we checked who they are. Never fees or contacts. You can switch the link off.</li>
+            <li>Whoever has the link to a list you share sees names, public profiles and public numbers. Creators you found through InstaKOL have a page there too: their photo, their public posts with pictures, how many campaigns they finished here, and that we checked who they are. Never fees or contacts. You can switch the link off.</li>
         </ul>
         <h2>Your own creators</h2>
         <ul>
@@ -85,6 +85,7 @@
             <li>When the offer asks for no competitors, don't promote another brand of the same kind until the day it says.</li>
             <li>When the offer says the brand posts the video itself, you send the video and don't post it. The brand may use it on its own accounts and website and in its ads for one year. Everything in it, the music too, has to be yours to give.</li>
             <li>Never buy followers, views or likes. Posts with bought numbers aren't paid.</li>
+            <li>Brands see a page about you here: your photo, your public posts with their pictures, and public numbers. Never your fee, or how to reach you.</li>
         </ul>
         <h2>As an ad</h2>
         <ul>
@@ -129,6 +130,7 @@
             <li t-if="who != 'off'">Creators who show who they are: pictures of your IC or passport and of your face, your name, number, date of birth and sex as they stand on the card, and your face described in numbers, so that a computer can compare it. We cover what the card says about your faith. This is sensitive information, so we only take it after a yes of its own.</li>
             <li>Everybody: messages and questions you send here, problems you report and the pictures with them, what you agreed to, and when and from which address you signed in.</li>
             <li>Public profiles: name, followers and numbers of posts that anyone can see on TikTok, Instagram, YouTube, Facebook and XiaoHongShu, also of people who haven't joined, when a company tracks them or we look for creators. Also an email address, phone number or link you put there for people to reach you.</li>
+            <li>If you're with us or asked to join: small copies of your profile photo and of the pictures of your posts, as anybody sees them there.</li>
         </ul>
         <p>Most of it comes from you. Some comes from public profiles, or from a company that has you on its list.</p>
         <h2>What it's for</h2>
@@ -147,7 +149,7 @@
             <li>A creator sees a brand's name, product and brief once they say yes. Never its contact details or what it paid.</li>
             <li>When you report a problem, the other side reads it and sees your pictures. What a creator tells us about their own payment stays with us.</li>
             <li>A brand that asks for a creator by name hears whether they want to. Nothing else, and never their contacts.</li>
-            <li>Whoever has the link to a list of creators, or to one creator's page, sees their names, public profiles, public posts and numbers, how many campaigns they finished here, and that we checked who they are.</li>
+            <li>Whoever has the link to a list of creators, or to one creator's page, sees their names and photos, public profiles, public posts with their pictures and numbers, how many campaigns they finished here, and that we checked who they are.</li>
             <li>On our team, only campaign managers can open IC numbers and bank accounts, and every time is logged. Our finance team gets a list to pay from.</li>
             <li t-if="who != 'off'">Pictures of your IC and your face: only campaign managers, and every time is logged. They're encrypted on our own server, and no other company compares them. A brand only reads that we checked you.</li>
             <li>Services that work for us, each only for its own part: Railway (hosting, Singapore), Stripe (payments), Anthropic's Claude (reads briefs, uploaded lists, screenshots and questions, and writes scripts), Brevo (email), Meta (WhatsApp messages), TikHub (public numbers) and Cloudflare (protection). They may keep it outside Malaysia.</li>
@@ -158,6 +160,7 @@
         <ul>
             <li>Drafts: a month after the stage they were for. Videos a brand posts itself: 90 days after it has them. Delivery addresses: six weeks after the campaign.</li>
             <li>How to reach somebody who hasn't joined: a year after we last wrote, or until they say no.</li>
+            <li>Small copies of your profile photo and of the pictures of your posts: as long as your page here shows them.</li>
             <li>When and from where you signed in: six months.</li>
             <li t-if="who != 'off'">Your IC and your face, in pictures and numbers: as long as you're here. What you didn't finish goes after two days, what we couldn't accept after 90. If we've paid you, the front of your card stays with the payments.</li>
             <li>Payments and what you agreed to: seven years, for the tax authorities.</li>

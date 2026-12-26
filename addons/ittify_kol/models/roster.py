@@ -34,7 +34,7 @@ class KolContent(models.Model):
     comments = fields.Integer()
     shares = fields.Integer()
     saves = fields.Integer()
-    missed = fields.Boolean("Not in the last answer", help="Taken down, or only out of sight for a while. Nobody sees it any more, and it's gone for good once the next answer hasn't got it either.")
+    missed = fields.Boolean("Not in the last answer", help="Taken down, or only out of sight for a while. The creator's page leaves it out until an answer has it again. If the next one hasn't got it either, it's deleted.")
     engagements = fields.Integer(compute="_compute_engagements", store=True)
 
     _sql_constraints = [("account_post_unique", "unique(account_id, external_id)", "This post is already recorded.")]
@@ -87,6 +87,17 @@ class KolContent(models.Model):
             WHERE kind IS NULL AND platform IN ('tiktok', 'instagram')""" + (" AND account_id = %s" if account else ""), (account.id,) if account else None)
         if self.env.cr.rowcount:
             self.invalidate_model(["kind"])
+
+    @api.model
+    def _give_since(self):
+        """Posts from before `kept_since` was kept (setup.py runs it on every start). The last answer says it, as in _store(): its posts were written at the same moment, and the oldest three of them may be pinned to the top.
+        Whoever has no more posts than we keep has nothing in between."""
+        self.env.flush_all()
+        self.env.cr.execute("""UPDATE kol_account a SET kept_since = (
+                SELECT c.posted_at FROM kol_content c WHERE c.account_id = a.id AND c.posted_at IS NOT NULL AND c.write_date = (SELECT max(write_date) FROM kol_content WHERE account_id = a.id) ORDER BY c.posted_at OFFSET %s LIMIT 1)
+            WHERE a.kept_since IS NULL AND COALESCE(a.posts_count, 0) NOT BETWEEN 1 AND (SELECT count(*) FROM kol_content c WHERE c.account_id = a.id)""", (platforms.PINNED,))
+        if self.env.cr.rowcount:
+            self.env["kol.account"].invalidate_model(["kept_since"])
 
 
 class KolAccountContent(models.Model):

@@ -97,20 +97,21 @@ def renew(env, platform, access, refresh):
 
 def _tiktok_me(env, access):
     data = _call("GET", config.get(env, "tiktok_api") + "/v2/user/info/", "TikTok", headers={"Authorization": f"Bearer {access}"},
-                 params={"fields": "open_id,username,display_name,follower_count,likes_count,video_count"})
+                 params={"fields": "open_id,username,display_name,follower_count,likes_count,video_count,avatar_large_url"})
     user = (data.get("data") or {}).get("user") or {}
     if not user.get("username"):
         raise ConnectError("TikTok didn't share your username. Tick every box when it asks.")
     return {"handle": user["username"], "external_id": user.get("open_id") or "", "followers": user.get("follower_count") or 0,
-            "total_likes": user.get("likes_count"), "posts_count": user.get("video_count")}
+            "total_likes": user.get("likes_count"), "posts_count": user.get("video_count"), "portrait": list(filter(None, [user.get("avatar_large_url")]))}
 
 
 def _instagram_me(env, access):
     data = _call("GET", f"{config.get(env, 'instagram_api')}/{config.get(env, 'meta_graph_version')}/me", "Instagram",
-                 params={"fields": "user_id,username,followers_count,media_count", "access_token": access})
+                 params={"fields": "user_id,username,followers_count,media_count,profile_picture_url", "access_token": access})
     if not data.get("username"):
         raise ConnectError("Instagram didn't share your username. It needs a Creator or Business account.")
-    return {"handle": data["username"], "external_id": str(data.get("user_id") or ""), "followers": data.get("followers_count") or 0, "posts_count": data.get("media_count")}
+    return {"handle": data["username"], "external_id": str(data.get("user_id") or ""), "followers": data.get("followers_count") or 0, "posts_count": data.get("media_count"),
+            "portrait": list(filter(None, [data.get("profile_picture_url")]))}
 
 
 def read_account(env, platform, access):
@@ -118,22 +119,22 @@ def read_account(env, platform, access):
     if platform == "tiktok":
         me = _tiktok_me(env, access)
         data = _call("POST", config.get(env, "tiktok_api") + "/v2/video/list/", "TikTok", json={"max_count": 20}, headers={"Authorization": f"Bearer {access}"},
-                     params={"fields": "id,title,video_description,create_time,share_url,view_count,like_count,comment_count,share_count"})
+                     params={"fields": "id,title,video_description,create_time,share_url,view_count,like_count,comment_count,share_count,cover_image_url"})
         posts = [{"external_id": str(v.get("id")), "url": (v.get("share_url") or f"https://www.tiktok.com/@{me['handle']}/video/{v.get('id')}").split("?")[0],
-                  "caption": v.get("video_description") or v.get("title") or "", "kind": "photo" if "/photo/" in (v.get("share_url") or "") else "reel",
+                  "caption": v.get("video_description") or v.get("title") or "", "kind": "photo" if "/photo/" in (v.get("share_url") or "") else "reel", "cover": list(filter(None, [v.get("cover_image_url")])),
                   "posted_at": datetime.fromtimestamp(v["create_time"], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if v.get("create_time") else None,
                   **platforms._metrics(v.get("view_count"), v.get("like_count"), v.get("comment_count"), v.get("share_count"))}
                  for v in (data.get("data") or {}).get("videos") or []]
     else:
         me = _instagram_me(env, access)
         data = _call("GET", f"{config.get(env, 'instagram_api')}/{config.get(env, 'meta_graph_version')}/me/media", "Instagram", params={
-            "fields": "id,caption,permalink,timestamp,media_type,like_count,comments_count", "limit": 20, "access_token": access})
+            "fields": "id,caption,permalink,timestamp,media_type,like_count,comments_count,media_url,thumbnail_url", "limit": 20, "access_token": access})
         posts = [{"external_id": m.get("id"), "url": m.get("permalink"), "caption": m.get("caption") or "", "posted_at": m.get("timestamp"),
-                  "kind": platforms._instagram_kind(m.get("media_type"), m.get("permalink"), m.get("timestamp")),
+                  "kind": platforms._instagram_kind(m.get("media_type"), m.get("permalink"), m.get("timestamp")), "cover": platforms.media_cover(m),
                   **platforms._metrics(None, m.get("like_count"), m.get("comments_count"))} for m in data.get("data") or []]
         for post in posts:  # what a Reel was watched stands nowhere else in what a sign-in gives
             post.update({k: v for k, v in instagram_insights(env, post["external_id"], access).items() if k in ("views", "shares", "saves")})
-    return {"followers": me["followers"], "total_likes": me.get("total_likes"), "posts_count": me.get("posts_count"), "posts": posts}
+    return {"followers": me["followers"], "total_likes": me.get("total_likes"), "posts_count": me.get("posts_count"), "portrait": me["portrait"], "posts": posts}
 
 
 def instagram_stories(env, access):

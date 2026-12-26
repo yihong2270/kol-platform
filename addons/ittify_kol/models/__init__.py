@@ -52,3 +52,4 @@ from . import sales
 from . import client_page
 from . import identity
 from . import creator_page
+from . import covers

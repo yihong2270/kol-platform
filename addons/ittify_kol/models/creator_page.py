@@ -8,20 +8,24 @@ import re
 import secrets
 from collections import Counter
 from datetime import timedelta
+from urllib.parse import quote
 
 from odoo import _, fields, models
 from odoo.exceptions import UserError
 from odoo.tools import consteq, hmac
 
-from ..services import makes, platforms, words
+from ..services import links, makes, platforms, words
 from .explore import SIZES
 from .reference import PLATFORMS, day_of
 
 _logger = logging.getLogger(__name__)
+FACE = "profile"  # what stands for the photo on a profile, among the pictures of posts (models/covers.py)
 BEST = 6  # of all time, kept with the count: posts older than the last 40 aren't (KEEP_POSTS)
 COUNT_AGAIN = 30  # days, when somebody asks for fresh numbers
 ENOUGH = 5  # posts, before one of them can be called a usual one
+KNOWN = 50  # of the newest that were counted, by their link: more than one answer holds
 LATEST = 24  # posts on the page
+NOTES = 1 / 3  # of its followers count when we choose what the page is about: a brand asks first how often something is watched, and nobody outside can see that on XiaoHongShu or Facebook
 LOST = timedelta(days=45)  # nobody could read an account for that long, though we tried: it's private now, or gone
 MONTH, WEEK = timedelta(days=30), timedelta(days=7)
 YOUNG = timedelta(days=3)  # a post that was read this soon after it went up isn't done yet
@@ -80,7 +84,7 @@ class KolAccountReels(models.Model):
     reels_best = fields.Json("Best Reels", readonly=True, copy=False)
     reels_years = fields.Json("Reels by year", readonly=True, copy=False, help="[year, how many, what a usual one was watched], oldest first")
     reels_upto = fields.Datetime("Newest post when they were counted", readonly=True, copy=False)
-    reels_last = fields.Json("The newest ones that were counted", readonly=True, copy=False, help="A list of Reels has the moment one was uploaded, a list of posts the moment it went up. So these are known by their link.")
+    reels_last = fields.Json("The newest ones that were counted", readonly=True, copy=False, help="By their link: see _had().")
     reels_on = fields.Date("Reels counted on", readonly=True, copy=False)
     reels_error = fields.Char("Why they couldn't be counted", readonly=True, copy=False)
 
@@ -89,6 +93,15 @@ class KolAccountReels(models.Model):
     def _reads(self):
         """{account: when its numbers were read last}. `last_tracked` is also the last time it didn't work."""
         return dict(self.env["kol.metric.snapshot"].sudo()._read_group([("account_id", "in", self.ids), ("post_id", "=", False), ("source", "=", "public")], ["account_id"], ["captured_at:max"]))
+
+    def _live(self):
+        """Where their profile is. The address we were given, or the one their name makes. A XiaoHongShu profile has a long number in its address: without that nobody can say where it is."""
+        self.ensure_one()
+        if (self.profile_url or "").startswith("http"):
+            return self.profile_url
+        name = self.external_id or self.handle if self.platform == "xhs" else self.handle
+        name = (name or "").strip().lstrip("@")
+        return links.page_of(self.platform, quote(name)) if name and (self.platform != "xhs" or re.fullmatch(r"[0-9a-f]{20,}", name)) else ""
 
     def _made(self):
         """How many they ever made here: [{n, what, more, kind, every}]. Only what was counted one by one, or what the platform says itself, which is `every` post, whatever it is."""
@@ -137,7 +150,7 @@ class KolAccountReels(models.Model):
         kind = self._shows(rows)
         mine, others = ([r for r in rows[:LATEST] if (kind in ("", r["kind"])) == ours] for ours in (True, False))
         views, likes = ([r[of] for r in mine if r[of]] for of in ("views", "likes"))
-        if len(views) >= ENOUGH or not rows and self.median_views:
+        if len(views) >= ENOUGH or not rows and self.median_views and makes.in_public(self.platform, kind):
             return {"n": middle(views) if not self.median_views or any(r["views"] for r in others) else self.median_views, "of": "views", "what": called(self.platform, kind, False)}
         n = middle(likes) if len(likes) >= ENOUGH else 0 if rows else self.avg_likes
         return {"n": n, "of": "likes", "what": called(self.platform, kind, False) if rows or kind != "reel" else "post"} if n else None
@@ -163,7 +176,7 @@ class KolAccountReels(models.Model):
         over = round_down(sorted(old, reverse=True)[-(-len(old) * 8 // 10) - 1] - 1)
         return {"n": len([v for v in old if v > over]), "of": len(old), "over": over} if over else None
 
-    def _best(self, rows, most=4):
+    def _best(self, rows, most=3):
         """(the best ones, out of what: {n, which, what}). The best ever where everything was counted, together with what came since. Otherwise the best of those we keep."""
         self.ensure_one()
         here = {same(r["url"]) for r in rows} | {same(p.url) for p in self.content_ids.filtered("missed")}
@@ -226,11 +239,14 @@ class KolAccountReels(models.Model):
         """Go through all of them. What they say is kept by a job of its own, done in a moment: when somebody else writes to the account right then, that one is tried again, and nothing is paid for twice."""
         self.ensure_one()
         me = self.sudo()
+        if not me.exists() or me.partner_id.kol_closed_on:
+            return False
         try:
             posts, whole = platforms.everything(self.env, me)
             if not posts and "reel" in me.content_ids.mapped("kind"):
                 raise platforms.PlatformError(_("Nothing came back, though there are some."))
             said = me._sum_up(posts, whole)
+            me._pictured()._ask_covers(posts, best=said["values"]["reels_best"]) if me._pictured() else None
         except platforms.PlatformError as exc:
             said = {"values": {"reels_error": str(exc)[:250]}}  # the number from before stays
         me.with_delay(priority=1, identity_key=f"kol-reels-{self.id}", description=f"Keep the count of {self.display_name}")._keep_count(**said)
@@ -240,6 +256,8 @@ class KolAccountReels(models.Model):
         self._keep_count(**self._sum_up(posts, whole, kinds))
 
     def _keep_count(self, values, numbers=(), gone=()):
+        if not self.exists() or self.partner_id.kol_closed_on:
+            return  # they left while we were counting
         Content = self.env["kol.content"]
         Content.browse(gone).exists().unlink()
         for ident, found in numbers:
@@ -253,7 +271,7 @@ class KolAccountReels(models.Model):
         gone = self.content_ids.filtered(lambda p: p.kind in kinds and same(p.url) not in here and (whole or stopped and p.posted_at and p.posted_at > stopped))
         numbers = [[p.id, {"missed": False, **{k: here[same(p.url)][k] for k in ("views", "likes", "comments", "kind") if here[same(p.url)].get(k) is not None}}] for p in self.content_ids if same(p.url) in here]
         reels = [(when[id(p)], p) for p in posts if p.get("kind") == "reel"]
-        times, newest = sorted(at for at, _p in reels if at), sorted(((at, same(p.get("url"))) for at, p in reels if at), reverse=True)[:5]
+        times, newest = sorted(at for at, _p in reels if at), sorted(((at, same(p.get("url"))) for at, p in reels if at), reverse=True)[:KNOWN]
         return {"gone": gone.ids, "numbers": numbers, "values": {
             "reels": len(reels), "reels_more": not whole, "reels_since": day_of(times[0]) if times else False, "reels_views": sum(p.get("views") or 0 for _at, p in reels),
             "reels_years": [year for year in self._years([], reels, reels) if whole or stopped and year[0] > day_of(stopped).year] if len(times) == len(reels) else False,  # where counting stopped, that year isn't whole
@@ -279,10 +297,14 @@ class KolAccountReels(models.Model):
             seen.setdefault(day_of(at).year, []).append(p.get("views") or 0)
         return [[year, n, middle(seen[year]) if len(seen.get(year, ())) == n else usual] for year, (n, usual) in sorted(count.items())]
 
+    def _had(self, url, at):
+        """Whether the count has this one already. The newest are known by their link: a list of Reels has the moment one was uploaded, a list of posts the moment it went up, and that can be days later."""
+        return at <= self.reels_upto or same(url) in (self.reels_last or [])
+
     def _seen_again(self, more, gone):
         """What was watched more since they were counted counts too. What isn't up any more doesn't, and isn't among their best."""
         def counted(p):
-            return p.kind == "reel" and p.posted_at and p.posted_at <= self.reels_upto
+            return p.kind == "reel" and p.posted_at and self._had(p.url, p.posted_at)
         if self.reels_upto and self.platform != "tiktok":  # TikTok says how many there are by itself
             links, lost = {same(p.url) for p in gone}, gone.filtered(counted)
             less = Counter(day_of(p.posted_at).year for p in lost)
@@ -306,11 +328,14 @@ class KolAccountReels(models.Model):
             return
 
         def came(posts):
-            return [(at, p) for p in posts if (at := platforms.parse_time(p.get("posted_at"))) and at > self.reels_upto and same(p.get("url")) not in (self.reels_last or [])]
+            return [(at, p) for p in posts if (at := platforms.parse_time(p.get("posted_at"))) and not self._had(p.get("url"), at)]
         newer = came(posts)
         if len(newer) > max(len(posts) - platforms.PINNED - 1, 8):
+            if not platforms.can_count(self.env, self.platform):  # they were few enough for one answer once, and there is no other way to count them
+                self.write({"reels_best": False, "reels_upto": False, "reels_last": False, "reels_on": False})
+                return
             try:
-                posts = list({same(p.get("url")): p for p in platforms.everything(self.env, self, since=self.reels_upto)[0] + posts}.values())
+                data["posts"] = posts = list({same(p.get("url")): p for p in platforms.everything(self.env, self, since=self.reels_upto)[0] + posts}.values())
             except platforms.PlatformError as exc:
                 _logger.info("The new Reels of %s wait for the next read: %s", self.display_name, exc)
                 return
@@ -320,6 +345,7 @@ class KolAccountReels(models.Model):
             dated = [(at, p) for p in posts if (at := platforms.parse_time(p.get("posted_at")))]
             fresh, here = ([(at, p) for at, p in rows if p.get("kind") == "reel"] for rows in (newer, dated))
             self.write({"reels": self.reels + len(fresh), "reels_views": self.reels_views + sum(p.get("views") or 0 for _at, p in fresh), "reels_upto": max(at for at, _p in newer),
+                        "reels_last": ([same(p.get("url")) for _at, p in sorted(newer, key=lambda row: row[0], reverse=True)] + (self.reels_last or []))[:KNOWN],
                         "reels_years": self.reels_years and self._years(self.reels_years, fresh, here)})
 
 
@@ -400,37 +426,39 @@ class ResPartnerPage(models.Model):
             return None
         Content, reads, names = self.env["kol.content"].sudo(), accounts._reads(), dict(PLATFORMS)
         rows = {a: [a._row(p, reads.get(a)) for p in Content.search([("account_id", "=", a.id), ("missed", "=", False), ("posted_at", ">=" if a.kept_since else "!=", a.kept_since)])] for a in accounts}
-        main = next((a for a in accounts if rows[a]), accounts[:1])
-        mine, read = rows[main], reads.get(main)
+        pictures = accounts._shown_as()
+        main = max((a for a in accounts if rows[a]), key=lambda a: a.followers * (1 if makes.in_public(a.platform, "reel") else NOTES), default=accounts[:1])
+        accounts, mine, read, urls = main | accounts, rows[main], reads.get(main), {a: a._live() for a in accounts}
         kind, latest, followers = main._shows(mine), mine[:LATEST], sum(accounts.mapped("followers"))
         size = next((key for key, (low, high) in SIZES.items() if low <= followers < high), "") if followers else ""
         made = main._made()
         count = next((row for row in made if row["kind"] == kind), made[0] if made else None)
         if count:
             counted = main.reels_on and count["kind"] == "reel"
-            count = {**count, "since": main.reels_since if counted and not main.reels_more else False, "views": main.reels_views if counted else 0, "likes": main.total_likes if main.platform in ("tiktok", "xhs") else 0, "one_by_one": bool(counted),
-                     "before": count["n"] - len([r for r in latest if count["every"] or r["kind"] == count["kind"]])}
-        usual, kinds, (best, best_of) = main._usual_one(mine), Counter(r["kind"] for r in latest), main._best(mine)
+            count = {**count, "since": main.reels_since if counted and not main.reels_more else False, "views": main.reels_views if counted else 0, "likes": main.total_likes if main.platform in ("tiktok", "xhs") else 0, "one_by_one": bool(counted)}
+        usual, (best, best_of) = main._usual_one(mine), main._best(mine)
+        face_of = next((a for a in accounts if (a.id, FACE) in pictures), main)
+        for account, posts in [*rows.items(), (main, best)]:
+            for r in posts:
+                r["pic"] = pictures.get((account.id, same(r["url"])))
         return {
-            "name": me.name, "first": me._first(), "city": me.kol_location or "", "niches": me.kol_niche_ids.mapped("name"), "languages": me.kol_language_ids.mapped("name"),
+            "name": me.name, "first": me._first(), "city": "" if reaches(me.kol_location or "") else me.kol_location or "", "niches": me.kol_niche_ids.mapped("name"), "languages": me.kol_language_ids.mapped("name"),
             "size": SIZE_WORDS[size][0] if size else "", "means": SIZE_WORDS[size][1] if size else "", "followers": followers, "platform": main.platform, "platform_name": names.get(main.platform, ""), "kind": kind,
-            "count": count, "years": main._by_year() if count and count["one_by_one"] else [], "share": {"n": kinds[kind], "of": len(latest), "what": called(main.platform, kind)} if kind and latest else None,
-            "also": [{**row, "platform": a.platform, "platform_name": names.get(a.platform, "")} for a in accounts for row in a._made() if not (a == main and count and row["kind"] == count["kind"])],
-            "usual": usual, "pace": main._pace(mine, read), "steady": main._steady(mine, read), "latest": latest, "posts": called(main.platform, kind if kinds[kind] == len(latest) else ""), "best": best, "best_of": best_of,
-            "mix": self._page_mix(main, latest, kind, usual), "accounts": [{
-                "platform": a.platform, "platform_name": names.get(a.platform, ""), "at": a._shown(at="@", instead=""), "url": a.profile_url if (a.profile_url or "").startswith("http") else "", "followers": a.followers, "usual": a._usual_one(rows[a]),
-                "engagement": a.engagement_rate, "growth": a.growth_30d, "last": day_of(a.last_post_at or None), "made": a._made(), "theirs": bool(a.verified_by),
+            "count": count, "years": main._by_year() if count and count["one_by_one"] else [],
+            "usual": usual, "pace": main._pace(mine, read), "steady": main._steady(mine, read), "latest": latest, "others": self._page_others(main, latest, kind), "best": best, "best_of": best_of, "accounts": [{
+                "platform": a.platform, "platform_name": names.get(a.platform, ""), "at": a._shown(at="@", instead=""), "url": urls[a], "main": a == main, "followers": a.followers, "usual": a._usual_one(rows[a]),
+                "engagement": a.engagement_rate, "growth": a.growth_30d, "last": day_of(a.last_post_at or None), "made": a._made(), "likes": a.total_likes if a.platform in ("tiktok", "xhs") else 0, "theirs": bool(a.verified_by), "kind": a._shows(rows[a]), "latest": rows[a][:LATEST],
                 "read_on": day_of(reads[a]) if a in reads and read and reads[a] < read - WEEK else False} for a in accounts],
-            "work": self._page_work(), "checked": bool(me.kol_known_on), "drawing": words.picture("", me.kol_niche_ids.mapped("name")), "read_on": day_of(read),
+            "face": {"pic": pictures.get((face_of.id, FACE)), "url": urls[face_of], "platform_name": names.get(face_of.platform, "")}, "work": self._page_work(), "checked": bool(me.kol_known_on), "drawing": words.picture("", me.kol_niche_ids.mapped("name")), "read_on": day_of(read),
         }
 
-    def _page_mix(self, account, latest, kind, usual):
-        """What they make, out of the latest posts: [{what, n, of, usual}]. Nothing when it's all the same, and nothing usual about three photos."""
-        found = []
-        for one, n in sorted(Counter(r["kind"] for r in latest).items(), key=lambda row: (-row[1], row[0] != kind)):
+    def _page_others(self, account, latest, kind):
+        """What else they make there, most of it first: {kind: {what, n, usual}}. Photo posts next to Reels, long videos next to Shorts. Three photos have no usual one."""
+        found = {}
+        for one, n in Counter(r["kind"] for r in latest if kind not in ("", r["kind"])).most_common():
             views, likes = (middle(r[of] for r in latest if r["kind"] == one) for of in ("views", "likes"))
-            found.append({"what": called(account.platform, one, n != 1), "n": n, "of": len(latest), "usual": usual if one == kind else {"n": views or likes, "of": "views" if views else "likes"} if n >= ENOUGH and (views or likes) else None})
-        return found if len(found) > 1 else []
+            found[one] = {"what": called(account.platform, one, n != 1), "n": n, "usual": {"n": views or likes, "of": "views" if views else "likes"} if n >= ENOUGH and (views or likes) else None}
+        return found
 
     def _page_work(self):
         """What they finished through InstaKOL: {campaigns, posts, views, seen}. No brand's name, and nothing a company did with its own creators.

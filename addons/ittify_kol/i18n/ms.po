@@ -1620,6 +1620,11 @@ msgid "Brands can now book you on InstaKOL. When one does, you get an email with
 msgstr "Jenama kini boleh menempah anda di InstaKOL. Apabila ada tempahan, anda menerima e-mel dengan taklimat, tarikh dan bayaran anda. Tambah butiran bank sekarang supaya bayaran pertama tidak tertangguh."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
+msgid "Brands see a page about you here: your photo, your public posts with their pictures, and public numbers. Never your fee, or how to reach you."
+msgstr "Jenama melihat satu halaman tentang anda di sini: foto anda, siaran awam anda dengan gambarnya, dan angka awam. Tidak sekali-kali bayaran anda, atau cara menghubungi anda."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "Brands: your name, company, email, phone, tax number, briefs, campaigns and payments. Stripe handles your card. We never see or store its number."
 msgstr "Jenama: nama, syarikat, e-mel, telefon, nombor cukai, taklimat, kempen dan bayaran anda. Stripe mengendalikan kad anda. Kami tidak pernah melihat atau menyimpan nombornya."
@@ -2590,6 +2595,11 @@ msgstr "Jika anda tidak mahu kamera atau komputer menyemak identiti anda, tulis 
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "If you sign in with TikTok, Instagram or YouTube"
 msgstr "Jika anda log masuk dengan TikTok, Instagram atau YouTube"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "If you're with us or asked to join: small copies of your profile photo and of the pictures of your posts, as anybody sees them there."
+msgstr "Jika anda bersama kami atau memohon untuk menyertai: salinan kecil foto profil anda dan gambar siaran anda, seperti yang dilihat sesiapa sahaja di sana."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -4923,6 +4933,11 @@ msgid "Slow down a moment"
 msgstr "Perlahan sebentar"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "Small copies of your profile photo and of the pictures of your posts: as long as your page here shows them."
+msgstr "Salinan kecil foto profil anda dan gambar siaran anda: selagi halaman anda di sini memaparkannya."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views
 msgid "So this job pays"
 msgstr "Jadi kerja ini dibayar"
@@ -5560,6 +5575,12 @@ msgstr "Produk tidak sampai, atau tidak seperti yang diterangkan"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel
 msgid "The product is on its way"
 msgstr "Produk dalam penghantaran"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "The rest is saved. Leave phone numbers, emails and links out of your name and city: brands write to you here."
+msgstr "Yang lain sudah disimpan. Jangan letak nombor telefon, e-mel atau pautan dalam nama dan bandar anda: jenama menulis kepada anda di sini."
 
 #. module: ittify_kol
 #. odoo-python
@@ -6842,8 +6863,8 @@ msgstr "Identiti anda"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
-msgid "Whoever has the link to a list of creators, or to one creator's page, sees their names, public profiles, public posts and numbers, how many campaigns they finished here, and that we checked who they are."
-msgstr "Sesiapa yang ada pautan kepada senarai pencipta, atau kepada halaman seorang pencipta, melihat nama, profil awam, siaran awam dan angka mereka, berapa banyak kempen yang mereka siapkan di sini, dan bahawa kami telah menyemak siapa mereka."
+msgid "Whoever has the link to a list of creators, or to one creator's page, sees their names and photos, public profiles, public posts with their pictures and numbers, how many campaigns they finished here, and that we checked who they are."
+msgstr "Sesiapa yang ada pautan kepada senarai pencipta, atau kepada halaman seorang pencipta, melihat nama dan foto mereka, profil awam, siaran awam dengan gambar dan angkanya, berapa banyak kempen yang mereka siapkan di sini, dan bahawa kami telah menyemak siapa mereka."
 
 #. module: ittify_kol
 #. odoo-python

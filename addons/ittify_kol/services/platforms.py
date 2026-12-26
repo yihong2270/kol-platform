@@ -239,24 +239,74 @@ def _instagram_time(code):
     return _stamp(((number >> 23) + 1314220021721) // 1000) if number else None
 
 
+# ---------------------------------------------------------------- pictures
+
+# Where an answer has the picture of a post, best first, and the photo of whoever posts there.
+COVER = {"instagram": ("image_versions2", "image_versions", "display_resources", "thumbnail_url", "display_url", "display_uri", "thumbnail_src"),
+         "tiktok": ("image_post_info", "imagePost", "origin_cover", "originCover", "cover"), "xhs": ("images_list", "image_list", "cover")}
+PORTRAIT = {"instagram": ("hd_profile_pic_url_info", "hd_profile_pic_versions", "profile_pic_url_hd", "profile_pic_url"),
+            "tiktok": ("avatarLarger", "avatar_larger", "avatarMedium", "avatar_medium", "avatarThumb", "avatar_thumb"), "xhs": ("imageb", "images", "avatar", "image")}
+SEVERAL = ("images", "images_list", "image_list")  # different pictures. Any other list has the same one in different sizes
+BIG = 400  # pixels wide are enough: on a phone three of them stand next to each other
+UNREADABLE = re.compile(r"\.hei[cf]\b|format/(?:heif|reif|avif)", re.I)
+
+
+def _sizes(value, name=""):
+    """[(wide, high, address)] of what an answer has under the name of a picture: an address, {"url_list": [...]}, {"candidates": [{"url", "width"}]}, or a list of those."""
+    if isinstance(value, str):
+        return [(0, 0, value)] if re.match(r"https?://", value) else []
+    if isinstance(value, list):
+        return [one for row in (value[:1] if name in SEVERAL else value) for one in _sizes(row)]
+    if not isinstance(value, dict):
+        return []
+    wide, high = (next((n for n in (_to_int(value.get(k)) for k in keys) if n), 0) for keys in (("width", "config_width", "imageWidth"), ("height", "config_height", "imageHeight")))
+    inside = next((k for k in ("candidates", "items", "url_list", "urlList", "display_image", "imageURL", *SEVERAL) if value.get(k)), None)
+    if inside:
+        return [(w or wide, h or high, link) for w, h, link in _sizes(value[inside], inside)]
+    return [(wide, high, value[k]) for k in ("url", "src", "url_default", "url_size_large", "url_pre", "original") if isinstance(value.get(k), str) and value[k].startswith("http")]
+
+
+def _readable(sizes):
+    """Without what we can't open: newer formats that a phone's own app asks for. XiaoHongShu writes the format into the address, so there the same picture may come as another one."""
+    return [(wide, high, link) for wide, high, link in sizes if not UNREADABLE.search(link)] or [(wide, high, other) for wide, high, link in sizes if (other := re.sub(r"format/(?:heif|reif|avif)", "format/webp", link)) != link]
+
+
+def picture_links(data, names, post=True):
+    """Where one picture can be fetched from, the best way first: big enough and no bigger, in its own shape, and in a format we can open. The addresses only work for hours or days."""
+    stack, found = [data], []
+    while stack and not found:
+        item = stack.pop(0)
+        if isinstance(item, dict):
+            found = next((sizes for sizes in (_readable(_sizes(item.get(name), name)) for name in names) if sizes), [])
+            stack.extend(v for k, v in item.items() if not post or not NOT_THE_POST.search(str(k)))
+        elif isinstance(item, list):
+            stack.extend(item)
+    shape = found[0][0] / found[0][1] if found and found[0][0] and found[0][1] else 0  # Instagram has square cuts of the same picture further down
+    found = [(wide, link) for wide, high, link in found if not (shape and wide and high and abs(wide / high - shape) > .04 * shape)]
+    return list(dict.fromkeys(link for _wide, link in sorted(found, key=lambda one: (0 < one[0] < BIG, abs(one[0] - BIG)))))[:3]
+
+
 # ---------------------------------------------------------------- Instagram
 
-def _instagram(env, username, limit=15, after=""):
+MEDIA = "id,permalink,timestamp,media_type,caption,like_count,comments_count,view_count"
+
+
+def _instagram(env, username, limit=15, after="", what=""):
+    """What Meta says about somebody else's account: `what`, or its numbers with the latest posts."""
     token = config.get(env, "meta_access_token")
     ig_user = config.get(env, "meta_ig_user_id")
     if not token or not ig_user:
         raise PlatformError("Instagram is not connected yet, so numbers don't update by themselves.")
-    version = config.get(env, "meta_graph_version")
-    fields = (
-        f"business_discovery.username({username})"
-        f"{{followers_count,media_count,biography,website,media.limit({limit}){f'.after({after})' if after else ''}"
-        "{id,permalink,timestamp,media_type,caption,like_count,comments_count,view_count}}"
-    )
-    resp, payload = _get("Instagram", f"https://graph.facebook.com/{version}/{ig_user}", params={"fields": fields, "access_token": token})
-    if resp.status_code != 200 or "error" in payload:
+    page = f"followers_count,media_count,biography,website,media.limit({limit}){f'.after({after})' if after else ''}"
+    for fields in [what] if what else [f"{page}{{{MEDIA},media_url,thumbnail_url}}", f"{page}{{{MEDIA}}}"]:  # should Meta ever keep the pictures to itself, the numbers still come
+        resp, payload = _get("Instagram", f"https://graph.facebook.com/{config.get(env, 'meta_graph_version')}/{ig_user}",
+                             params={"fields": f"business_discovery.username({username}){{{fields}}}", "access_token": token})
         error = payload.get("error") or {}
-        raise PlatformError(f"Instagram: {error.get('message', resp.text)[:300]}", retry=error.get("code") in (1, 2, 4, 17, 32, 613) or resp.status_code >= 500)
-    return payload.get("business_discovery", {})
+        if resp.status_code == 200 and not error:
+            return payload.get("business_discovery", {})
+        if error.get("code") != 100:  # a field it doesn't know, or doesn't give
+            break
+    raise PlatformError(f"Instagram: {error.get('message', resp.text)[:300]}", retry=error.get("code") in (1, 2, 4, 17, 32, 613) or resp.status_code >= 500)
 
 
 def _media(data):
@@ -266,15 +316,35 @@ def _media(data):
         "posted_at": media.get("timestamp"),
         "caption": media.get("caption"),
         "kind": _instagram_kind(media.get("media_type"), media.get("permalink"), media.get("timestamp")),
+        "cover": media_cover(media),
         **_metrics(media.get("view_count"), media.get("like_count"), media.get("comments_count")),
     } for media in (data.get("media") or {}).get("data", [])]
+
+
+def media_cover(media):
+    """A video's own address is the video, and its picture has another one."""
+    link = media.get("thumbnail_url") or (media.get("media_url") if media.get("media_type") != "VIDEO" else "")
+    return [link] if link else []
+
+
+def portrait(env, account):
+    """The photo on a profile, where the read didn't bring it. Meta lists it among what only its owner may ask for, though it answers: so it's asked for by itself, and a no doesn't cost the numbers."""
+    if account.platform != "instagram" or not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")):
+        return []
+    try:
+        link = _instagram(env, account.handle.lstrip("@"), what="profile_picture_url").get("profile_picture_url")
+    except PlatformError as exc:
+        _logger.info("No photo of @%s from Meta: %s", account.handle, exc)
+        return []
+    return [link] if link else []
 
 
 def instagram_account(env, account):
     if not (config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id")) and config.get(env, "tikhub_api_key"):
         handle = account.handle.lstrip("@")
         profile = _tikhub(env, "instagram_profile", handle)
-        return {**_profile(profile), "about": _about(profile, "instagram"), "posts": _tikhub_posts(_tikhub(env, "instagram_posts", handle), "instagram", handle)}
+        return {**_profile(profile), "about": _about(profile, "instagram"), "portrait": picture_links(profile, PORTRAIT["instagram"], post=False),
+                "posts": _tikhub_posts(_tikhub(env, "instagram_posts", handle), "instagram", handle)}
     data = _instagram(env, account.handle.lstrip("@"))
     return {"followers": data.get("followers_count"), "posts_count": data.get("media_count"), "posts": _media(data),
             "about": {"bio": data.get("biography") or "", "links": [link for link in [data.get("website")] if link], "email": "", "phone": ""}}
@@ -341,10 +411,18 @@ def _youtube_video_stats(env, video_ids):
             "external_id": item["id"],
             "url": f"https://www.youtube.com/watch?v={item['id']}",
             "posted_at": item.get("snippet", {}).get("publishedAt"),
-            "caption": item.get("snippet", {}).get("title"), "who_id": item.get("snippet", {}).get("channelId"), "kind": _youtube_kind(item),
+            "caption": item.get("snippet", {}).get("title"), "who_id": item.get("snippet", {}).get("channelId"), "kind": _youtube_kind(item), "cover": _youtube_cover(item),
             **_metrics(_to_int(stats.get("viewCount")), _to_int(stats.get("likeCount")), _to_int(stats.get("commentCount"))),
         })
     return posts
+
+
+def _youtube_cover(item):
+    """A Short's wide picture is another moment of it, darkened at the sides. The upright one has a name when somebody chose it. Otherwise it's where YouTube's own pages take it from, which is written down nowhere."""
+    sizes = (item.get("snippet") or {}).get("thumbnails") or {}
+    chosen, large, small, old = ((sizes.get(name) or {}).get("url") for name in ("shortsAspectRatio", "maxres", "medium", "high"))
+    upright = [chosen, f"https://i.ytimg.com/vi/{item['id']}/oar2.jpg"] if _youtube_kind(item) == "reel" else []
+    return [link for link in (*upright, large, small, old) if link][:3]
 
 
 def _channel(env, account):
@@ -365,6 +443,7 @@ def youtube_account(env, account):
         "total_views": _to_int(channel["statistics"].get("viewCount")),
         "external_id": channel["id"],
         "about": {"bio": (channel.get("snippet") or {}).get("description") or "", "links": [], "email": "", "phone": ""},
+        "portrait": picture_links((channel.get("snippet") or {}).get("thumbnails") or {}, ("high", "medium", "default")),
         "posts": _youtube_video_stats(env, ids),
     }
 
@@ -452,14 +531,15 @@ def _tikhub_posts(payload, platform, who, limit=20):
             when //= 1000
         when = _stamp(when) if when else _instagram_time(str(ident)) if platform == "instagram" else None
         posts.append({"external_id": str(ident), "url": POST_LINK[platform].format(who=who, id=ident), "caption": _caption(row, platform),
-                      "posted_at": when, "kind": _row_kind(row, platform, when), **_counts(row)})
+                      "posted_at": when, "kind": _row_kind(row, platform, when), "cover": picture_links(row, COVER[platform]), **_counts(row)})
     return posts
 
 
 def tiktok_account(env, account):
     handle = account.handle.lstrip("@")
     profile = _tikhub(env, "tiktok_profile", handle)
-    return {**_profile(profile), "about": _about(profile, "tiktok"), "posts": _tikhub_posts(_tikhub(env, "tiktok_posts", handle, count=20, sort_type=0), "tiktok", handle)}
+    return {**_profile(profile), "about": _about(profile, "tiktok"), "portrait": picture_links(profile, PORTRAIT["tiktok"], post=False),
+            "posts": _tikhub_posts(_tikhub(env, "tiktok_posts", handle, count=20, sort_type=0), "tiktok", handle)}
 
 
 def tiktok_post(env, post, exact=False):
@@ -473,7 +553,7 @@ def tiktok_post(env, post, exact=False):
 def xhs_account(env, account):
     who = account.external_id or account.handle
     profile = _tikhub(env, "xhs_profile", who)
-    return {**_profile(profile), "about": _about(profile, "xhs"), "posts": _tikhub_posts(_tikhub(env, "xhs_posts", who), "xhs", who)}
+    return {**_profile(profile), "about": _about(profile, "xhs"), "portrait": picture_links(profile, PORTRAIT["xhs"], post=False), "posts": _tikhub_posts(_tikhub(env, "xhs_posts", who), "xhs", who)}
 
 
 def xhs_post(env, post, exact=False):

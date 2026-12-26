@@ -41,8 +41,8 @@ def _public(host, port):
     return sorted(found, key=lambda ip: ":" in ip)[0]
 
 
-def _open(link, until):
-    """(status, where to next, kind, the first megabyte) of one address."""
+def _open(link, until, most=MOST, look=LOOK):
+    """(status, where to next, kind, the first `most` bytes) of one address."""
     found = urlsplit(link)
     host, port = found.hostname, found.port or (443 if found.scheme == "https" else 80)
     if found.scheme not in ("http", "https") or not host or port not in (80, 443) or found.username:
@@ -54,29 +54,28 @@ def _open(link, until):
         pool = urllib3.HTTPSConnectionPool(address, port, timeout=wait, retries=False, server_hostname=name, assert_hostname=name, cert_reqs="CERT_REQUIRED", ca_certs=certifi.where())
     else:
         pool = urllib3.HTTPConnectionPool(address, port, timeout=wait, retries=False)
-    answer = pool.request("GET", (found.path or "/") + (f"?{found.query}" if found.query else ""), headers={**LOOK, "Host": name}, redirect=False, preload_content=False, decode_content=False)
+    answer = pool.request("GET", (found.path or "/") + (f"?{found.query}" if found.query else ""), headers={**look, "Host": name}, redirect=False, preload_content=False, decode_content=False)
     try:
         data = b""
-        while len(data) < MOST and time.monotonic() < until:
+        while len(data) < most and time.monotonic() < until:
             piece = answer.read(65_536, decode_content=False)
             if not piece:
                 break
             data += piece
         if (answer.headers.get("Content-Encoding") or "").lower() == "gzip":
-            data = zlib.decompressobj(31).decompress(data, MOST)  # never more than that, whatever was packed in it
-        return answer.status, answer.headers.get("Location"), (answer.headers.get("Content-Type") or "").lower(), data[:MOST]
+            data = zlib.decompressobj(31).decompress(data, most)  # never more than that, whatever was packed in it
+        return answer.status, answer.headers.get("Location"), (answer.headers.get("Content-Type") or "").lower(), data[:most]
     finally:
         answer.close()
         pool.close()
 
 
-def fetch(link):
-    """The page as text, after its redirects."""
+def get(link, most=MOST, look=LOOK):
+    """(kind, the first `most` bytes) of what is behind a link, after its redirects. services/pictures.py gets covers with it."""
     until = time.monotonic() + SECONDS
-    link = link if re.match(r"https?://", link, re.I) else f"https://{link}"
     for _hop in range(HOPS):
         try:
-            status, target, kind, data = _open(link, until)
+            status, target, kind, data = _open(link, until, most, look)
         except (urllib3.exceptions.HTTPError, OSError, ValueError, zlib.error) as exc:
             raise NotRead("didn't answer") from exc
         if status in (301, 302, 303, 307, 308) and target:
@@ -84,15 +83,21 @@ def fetch(link):
             continue
         if status != 200:
             raise NotRead(f"answered {status}")
-        if "html" not in kind:
-            raise NotRead("isn't a web page")
-        said = re.search(r"charset=[\"']?([\w-]+)", kind) or re.search(rb"<meta[^>]+charset=[\"']?([\w-]+)", data[:3000], re.I)
-        code = said.group(1) if said else "utf-8"
-        try:
-            return data.decode(code if isinstance(code, str) else code.decode("ascii"), "replace")
-        except LookupError:
-            return data.decode("utf-8", "replace")
+        return kind, data
     raise NotRead("sent us in circles")
+
+
+def fetch(link):
+    """The page as text."""
+    kind, data = get(link if re.match(r"https?://", link, re.I) else f"https://{link}")
+    if "html" not in kind:
+        raise NotRead("isn't a web page")
+    said = re.search(r"charset=[\"']?([\w-]+)", kind) or re.search(rb"<meta[^>]+charset=[\"']?([\w-]+)", data[:3000], re.I)
+    code = said.group(1) if said else "utf-8"
+    try:
+        return data.decode(code if isinstance(code, str) else code.decode("ascii"), "replace")
+    except LookupError:
+        return data.decode("utf-8", "replace")
 
 
 def _clean(text, most=2000):

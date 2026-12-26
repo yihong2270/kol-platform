@@ -1,9 +1,10 @@
-"""Pictures that stand in for what people would upload in the sample campaigns: a draft of a video, the insights of a post, a card and a face.
-Drawn here, so nothing in the handbooks shows somebody's real account, identity card or face. The card looks like nobody's: it says it's a test, and no real
+"""Pictures that stand in for what people would upload in the sample campaigns: a draft of a video, the insights of a post, a card and a face, and the covers of what they posted.
+Drawn here, so nothing in the handbooks shows somebody's real account, post, identity card or face. The card looks like nobody's: it says it's a test, and no real
 number has 00 where the state stands.
 
     python3 design/handbook/stills.py        # writes design/handbook/out/stills/*.png
 """
+import re
 import sys
 from pathlib import Path
 
@@ -47,6 +48,17 @@ def seen(who, look="straight", view="-95 -20 390 260", size=(1260, 840), ground=
     return size[0] // 2, STYLE + f'<svg viewBox="{view}" style="display:block;width:{size[0] // 2}px;height:{size[1] // 2}px;background:{ground}" preserveAspectRatio="xMidYMid slice">{drawn(who, look)}</svg>', size[1] // 2
 
 
+SOFT, PEACH, GREY, CORAL = "#E4F7AF", "#FFCDBF", "#CBC6BC", "#FF6A4D"  # never lime or ink: those are behind the pictures on a creator's page
+GROUNDS = {1: (PEACH, SOFT), 2: (PEACH, SOFT), 3: (SOFT, GREY), 4: (CORAL, PEACH), 5: (CORAL, PEACH), 6: (SOFT, PEACH), 7: (PEACH, SOFT), 8: (CORAL, PEACH), 9: (CORAL, SOFT), 10: (SOFT, GREY), 11: (PEACH, GREY), 12: (SOFT, PEACH)}
+
+
+def cover(n, again):
+    """What somebody posted: one of the drawings, or the same one the other way round, larger and on another ground, so twelve of them fill a page."""
+    start, end, rest = re.fullmatch(r'(<svg[^>]*><path d="M0 0H90V160H0Z" fill=")#\w{6}("/>)(.*)</svg>\s*', (ART / f"post-{n}.svg").read_text(), re.S).groups()
+    turned = ' transform="translate(45 88) rotate(-8) scale(-1.18 1.18) translate(-45 -88)"' if again else ""
+    return 270, STYLE + f"<style>svg{{display:block;width:270px;height:480px}}</style>{start}{GROUNDS[n][again]}{end}<g{turned}>{rest}</g></svg>", 480
+
+
 def card(who, name, number, back=False):
     """A card for the pictures of the identity check."""
     inside = f"""<div class="n">{number}</div><div class="s"></div><div class="s" style="width:52%"></div>""" if back else f"""<div class="n">{number}</div><div class="w">{name}</div><div class="s"></div><div class="s" style="width:34%"></div>
@@ -62,7 +74,9 @@ PICTURES = {"draft-1": still("post-2"), "draft-2": still("post-3"), "draft-3": s
             **{f"{key}-{side}": card(who, name, number, side == "back") for key, who, name, number in (("vivian", "mei", "Vivian Chong", "900101-00-0027"), ("tiara", "aisyah", "Tiara Zahra", "900101-00-0016"), ("nurin", "aisyah", "Nurin Sofea", "900101-00-0013"))
                for side in ("front", "back")},
             **{f"{key}-{look}": seen(who, look) for key, who in (("vivian", "mei"), ("tiara", "aisyah")) for look in LOOKS},
-            **{f"{key}-portrait": seen(who, view="24 0 152 190", size=(640, 800), ground="#FF6A4D") for key, who in (("vivian", "mei"), ("nurin", "aisyah"))}, **{f"{key}-best": seen(who, view="24 0 152 190", size=(640, 800)) for key, who in (("vivian", "mei"), ("nurin", "aisyah"))}}
+            **{f"{key}-portrait": seen(who, view="24 0 152 190", size=(640, 800), ground="#FF6A4D") for key, who in (("vivian", "mei"), ("nurin", "aisyah"))}, **{f"{key}-best": seen(who, view="24 0 152 190", size=(640, 800)) for key, who in (("vivian", "mei"), ("nurin", "aisyah"))},
+            **{f"cover-{n}{'b' if again else 'a'}": cover(n, again) for n in GROUNDS for again in (False, True)},
+            **{f"photo-{who}": (240, STYLE + f'<svg viewBox="12 14 176 176" style="display:block;width:240px;height:240px;background:#DFDCD5">{P.PEOPLE[who]()}</svg>', 240) for who in P.PEOPLE}}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

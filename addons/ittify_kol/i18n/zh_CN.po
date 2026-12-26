@@ -1620,6 +1620,11 @@ msgid "Brands can now book you on InstaKOL. When one does, you get an email with
 msgstr "品牌现在可以在 InstaKOL 上预约你。有预约时，你会收到包含简报、日期和酬劳的电邮。请现在填写银行资料，以免第一笔款项延迟。"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_creator
+msgid "Brands see a page about you here: your photo, your public posts with their pictures, and public numbers. Never your fee, or how to reach you."
+msgstr "品牌会在这里看到一个关于你的页面：你的头像、你的公开帖子及其图片，以及公开数据。绝不包括你的酬劳或联系方式。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "Brands: your name, company, email, phone, tax number, briefs, campaigns and payments. Stripe handles your card. We never see or store its number."
 msgstr "品牌：你的姓名、公司、电邮、电话、税号、简报、活动和付款记录。银行卡由 Stripe 处理，我们看不到也不保存卡号。"
@@ -2590,6 +2595,11 @@ msgstr "如果你不想用相机或由电脑核实身份，请写信给我们：
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
 msgid "If you sign in with TikTok, Instagram or YouTube"
 msgstr "如果你用 TikTok、Instagram 或 YouTube 登录"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "If you're with us or asked to join: small copies of your profile photo and of the pictures of your posts, as anybody sees them there."
+msgstr "如果你已加入或申请加入：你的头像和帖子图片的小尺寸副本，与任何人在平台上看到的一样。"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
@@ -4923,6 +4933,11 @@ msgid "Slow down a moment"
 msgstr "请慢一点"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
+msgid "Small copies of your profile photo and of the pictures of your posts: as long as your page here shows them."
+msgstr "你的头像和帖子图片的小尺寸副本：你在这里的页面还显示它们时一直保留。"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_views
 msgid "So this job pays"
 msgstr "所以这份工作支付"
@@ -5560,6 +5575,12 @@ msgstr "产品没收到，或与描述不符"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_parcel
 msgid "The product is on its way"
 msgstr "产品已寄出"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/portal.py:0
+msgid "The rest is saved. Leave phone numbers, emails and links out of your name and city: brands write to you here."
+msgstr "其他内容已保存。名字和城市里请不要写电话、电邮或链接：品牌会在这里联系你。"
 
 #. module: ittify_kol
 #. odoo-python
@@ -6842,8 +6863,8 @@ msgstr "你的身份"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
-msgid "Whoever has the link to a list of creators, or to one creator's page, sees their names, public profiles, public posts and numbers, how many campaigns they finished here, and that we checked who they are."
-msgstr "拿到创作者名单链接，或某位创作者页面链接的人，能看到他们的名字、公开主页、公开帖子和数据，他们在这里完成了多少个活动，以及我们核实过他们的身份。"
+msgid "Whoever has the link to a list of creators, or to one creator's page, sees their names and photos, public profiles, public posts with their pictures and numbers, how many campaigns they finished here, and that we checked who they are."
+msgstr "拿到创作者名单链接，或某位创作者页面链接的人，能看到他们的名字和头像、公开主页、公开帖子及其图片和数据，他们在这里完成了多少个活动，以及我们核实过他们的身份。"
 
 #. module: ittify_kol
 #. odoo-python

@@ -11,11 +11,15 @@ creator charges something else, and what is added isn't what InstaKOL adds.
 Everyone's password is `demo-pass-1234`. The team: admin/admin and aina@instakol.example. Everything is made the way people make it, so the pages look the way they look for real.
 """
 import base64
+import functools
 import io
 import os
 import random
 
 from odoo.modules import get_module_path
+
+from odoo.addons.ittify_kol.models.creator_page import FACE, same
+from odoo.addons.ittify_kol.services import pictures
 
 ROOT = os.path.abspath(os.path.join(get_module_path("ittify_kol"), "..", ".."))
 exec(open(os.path.join(ROOT, "scripts/test_kit.py")).read(), globals())  # noqa: S102
@@ -85,13 +89,24 @@ LINES = {
     "Tech": """Phone under RM 800|Two weeks without my laptop|Earbuds on the LRT|A desk for small rooms|What I sold this year|Camera test at Merdeka 118|Fast charging, slowly explained|Is the old one still fine""",
     "xhs": """吉隆坡护肤日记|空瓶记：这五支会回购|Mid Valley 逛街一日|油皮夏天怎么防晒|平价面膜红黑榜|通勤五分钟淡妆|换季泛红急救|新山两天一夜|药妆店必买清单|唇釉试色合集|租房改造第一周|妈妈也能用的精华""",
 }
+HUNG = {  # which drawings are the covers of their posts, one after the other (stills.py draws them)
+    "Beauty": "2a 5a 4b 3a 11a 7b 10a 6a 12b 1a 2b 4a 5b 11b 7a 3b 6b 12a 10b 1b", "Food": "9a 6b 5a 8b 1a 12a 9b 6a 5b 8a 1b", "Tech": "10a 4b 12a 6a 10b 4a 12b 1a", "xhs": "11a 2b 7a 4b 12a 3a 11b 2a 7b 4a 12b 10a"}
+PHOTO = {**dict.fromkeys(("Kavitha", "Priya", "Shalini"), "priya"), **dict.fromkeys(("Danial", "Izzat", "Adam", "Haziq"), "hafiz"), **dict.fromkeys(("Marcus", "Ben"), "jason"), **dict.fromkeys(("Chloe", "Jasmine", "Vivian", "Emily", "Grace", "Joey", "Hazel", "Amanda", "Celine", "Wong"), "mei")}
 MADE = {"Aisyah Rahman": (312, 5.8), "Chloe Tan": (148, 3.1), "Jasmine Lee": (506, 6.4), "Tiara Zahra": (884, 7.2), "Marcus Lee": (164, 4.5)}  # Reels, and for how many years
+
+
+@functools.lru_cache(None)
+def copy_of(name):
+    """A drawing, made small the way a cover from a platform is."""
+    path = os.path.join(STILLS, f"{name}.png")
+    return os.path.exists(path) and pictures.small(open(path, "rb").read())
 
 
 def lately(account, name, topic):
     """As many above their usual number as below it, and one that everybody saw."""
     dice, now, code, usual = random.Random(name + account.platform), fields.Datetime.now(), account.platform, account.median_views
-    lines = [line.strip() for line in LINES["xhs" if code == "xhs" else topic if topic in LINES else "Beauty"].split("|")]
+    about = "xhs" if code == "xhs" else topic if topic in LINES else "Beauty"
+    lines = [line.strip() for line in LINES[about].split("|")]
     link = {"instagram": "https://www.instagram.com/p/{}/", "tiktok": f"https://www.tiktok.com/@{account.handle}/video/{{}}", "youtube": "https://www.youtube.com/watch?v={}", "xhs": "https://www.xiaohongshu.com/explore/{}"}[code]
     most, other = {"instagram": ("reel", "photo"), "youtube": ("reel", "video"), "xhs": ("photo", "video")}.get(code, ("reel", "reel"))
     times = [1, dice.uniform(4, 13)] + [dice.uniform(1.03, 1.9) for _ in range(8)] + [dice.uniform(.45, .97) for _ in range(9)]
@@ -115,6 +130,12 @@ def lately(account, name, topic):
                    "posts_30d": len(account.content_ids.filtered(lambda p: p.posted_at > now - timedelta(days=30)))})
     if code in ("instagram", "youtube"):
         account._count_in(posts)
+    hung = HUNG[about].split()
+    drawn = {same(p["url"]): f"cover-{hung[i % len(hung)]}" for i, p in enumerate(posts)}
+    for post, file in {FACE: f"photo-{PHOTO.get(name.split()[0], 'aisyah')}", **{post: drawn[post] for post in account._needs()}}.items():
+        if picture := copy_of(file):
+            env["kol.cover"].create({"account_id": account.id, "post": post, "picture": base64.b64encode(picture[0]), "wide": picture[1], "high": picture[2]})
+    account.covers_on = today
     for ago in range(56, -1, -7):
         env["kol.metric.snapshot"].create({"account_id": account.id, "source": "public", "followers": round(account.followers * (1 - account.growth_30d / 100 * ago / 30)), "captured_at": now - timedelta(days=ago, minutes=5)})
 
@@ -298,7 +319,8 @@ Roster = env["kol.roster"]
 lists = Roster.create([{"company_id": brand.id, "name": "Skincare regulars", "partner_ids": [(6, 0, (sun | balm).booking_ids.partner_id[:5].ids)]}, {"company_id": False, "name": "Beauty, under RM 1,000", "partner_ids": [(6, 0, [WHO[n].id for n in ("Sara Iman", "Kavitha Nair", "Fatin Adlina", "Grace Lim")])]}])
 for name, handle, platform, followers, views, price, city in (("Alya Batrisyia", "alya.glow", "tiktok", 38200, 14500, 650, "Shah Alam"), ("Ben Ooi", "benmakan", "instagram", 21400, 8900, 480, "Ipoh"), ("Shalini Raj", "shaliniraj", "tiktok", 55900, 19800, 900, "Penang")):
     new = Partner.create({"name": name, "is_kol": True, "kol_stage": "prospect", "kol_application": "new", "email": f"{handle.replace('.', '')}@example.com", "kol_location": city, "kol_niche_ids": [(6, 0, [NICHES["Beauty" if platform == "tiktok" else "Food"]])]})
-    env["kol.account"].create({"partner_id": new.id, "platform": platform, "handle": handle, "followers": followers, "median_views": views, "engagement_rate": 5.2, "last_tracked": fields.Datetime.now()})
+    theirs = env["kol.account"].create({"partner_id": new.id, "platform": platform, "handle": handle, "followers": followers, "median_views": views, "engagement_rate": 5.2, "last_tracked": fields.Datetime.now()})
+    lately(theirs, name, "Beauty" if platform == "tiktok" else "Food")
     env["kol.rate"].create({"partner_id": new.id, "platform": platform, "content_format": "Video" if platform == "tiktok" else "Reel", "price": price})
 login(Partner.search([("name", "=", "Alya Batrisyia")]), "alyaglow@example.com")
 found = env["kol.talent.search"]._add({"platform": "tiktok", "handle": "nadia.skin", "external_id": "", "name": "Nadia Zulkifli", "url": "https://www.tiktok.com/@nadia.skin", "followers": 18400, "bio": "Skincare murah tapi power"}, "Search: skincare")

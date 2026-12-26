@@ -239,11 +239,53 @@ asked.clear()
 check("a list that never moves on is an error after three calls, not a number", "twice" in str(fails(lambda: everything("instagram"))) and len(asked) == 3, len(asked))
 check("TikTok says it by itself, so it isn't counted", "one by one" in str(fails(lambda: everything("tiktok"))) and not platforms.can_count(None, "tiktok"))
 
+print("Pictures")
+before = dict(answers)
+
+
+def pic(name, kind="jpg"):
+    return f"https://scontent.cdninstagram.com/v/t51.71878-15/{name}_n.{kind}?stp=dst-jpg_e15&oh=00_AfA&oe=695A0000"
+
+
+maker = {"username": "lumi.my", "follower_count": 5120, "profile_pic_url": pic("me-small"), "hd_profile_pic_url_info": {"url": pic("me"), "width": 1080, "height": 1080}, "hd_profile_pic_versions": [{"url": pic("me-320"), "width": 320, "height": 320}]}
+cover = {"candidates": [{"width": 1080, "height": 1920, "url": pic("big")}, {"width": 640, "height": 1136, "url": pic("right")}, {"width": 240, "height": 426, "url": pic("small")}, {"width": 640, "height": 640, "url": pic("square")}]}
+shown = [
+    {"code": "DUajw4YkA", "taken_at": 1766400000, "product_type": "clips", "user": maker, "image_versions2": cover, "clips_metadata": {"music_info": {"music_asset_info": {"cover_artwork_uri": pic("song")}}}},
+    {"code": "DUajw4YkB", "taken_at": 1766400000, "media_type": 1, "user": maker, "image_versions": {"additional_items": {"first_frame": {"url": pic("frame"), "width": 640}}, "items": cover["candidates"]}, "thumbnail_url": pic("thumb")},
+    {"code": "DUajw4YkC", "taken_at": 1766400000, "media_type": 8, "user": maker, "coauthor_producers": [maker], "carousel_media": [{"image_versions2": {"candidates": [{"width": 1080, "height": 1350, "url": pic("first")}]}}, {"image_versions2": cover}]},
+    {"code": "DUajw4YkD", "taken_at": 1766400000, "media_type": 2, "user": maker, "display_uri": None, "thumbnail_url": pic("only")},
+    {"code": "DUajw4YkE", "taken_at": 1766400000, "media_type": 1, "user": maker}]
+say("instagram_profile", {"user": maker})
+say("instagram_posts", {"items": shown})
+found = account("instagram", "lumi.my")
+check("the cover of a Reel: big enough, then the bigger one, never the square cut", found["posts"][0]["cover"] == [pic("right"), pic("big"), pic("small")], found["posts"][0]["cover"])
+check("the other way Instagram names it", found["posts"][1]["cover"] == found["posts"][0]["cover"], found["posts"][1]["cover"])
+check("the first of several, one by its address alone, and none from somebody's photo", [p["cover"] for p in found["posts"][2:]] == [[pic("first")], [pic("only")], []], [p["cover"] for p in found["posts"][2:]])
+check("their own photo", found["portrait"] == [pic("me")], found["portrait"])
+tok = "https://p16-sign-sg.tiktokcdn.com/tos-alisg-p-0037/abc~tplv-tiktokx-origin{}?x-expires=1766500000&x-signature=xyz"
+clip = {"aweme_id": "7218695166157385900", "create_time": 1766400000, "music": {"cover_large": {"url_list": [tok.format(".song")]}}, "author": {"avatar_thumb": {"url_list": [tok.format(".me")]}}}
+found = platforms._tikhub_posts({"aweme_list": [
+    {**clip, "video": {"cover": {"url_list": [tok.format(".cover.jpeg")], "width": 720, "height": 720}, "origin_cover": {"url_list": [tok.format(".heic"), tok.format(".webp"), tok.format(".jpeg")], "width": 360, "height": 640}}},
+    {**clip, "aweme_id": "2", "video": {"cover": {"url_list": [tok.format(".cover.jpeg")]}, "origin_cover": {"url_list": [tok.format(".heic")]}}},
+    {**clip, "aweme_id": "3", "video": {"cover": {"url_list": [tok.format(".still.jpeg")]}}, "image_post_info": {"images": [{"display_image": {"url_list": [tok.format(".one.jpeg")], "width": 1080, "height": 1440}}, {"display_image": {"url_list": [tok.format(".two.jpeg")]}}]}},
+    {**clip, "aweme_id": "4", "video": {"originCover": tok.format(".web.jpeg"), "cover": tok.format(".web-cut.jpeg")}}]}, "tiktok", "sugar")
+check("TikTok: the whole picture, without the format nobody can open", found[0]["cover"] == [tok.format(".webp"), tok.format(".jpeg")] and found[1]["cover"] == [tok.format(".cover.jpeg")], [p["cover"] for p in found[:2]])
+check("the first of its pictures, and the way the web says it", [p["cover"] for p in found[2:]] == [[tok.format(".one.jpeg")], [tok.format(".web.jpeg")]], [p["cover"] for p in found[2:]])
+check("a photo on TikTok, however it comes", platforms.picture_links({"userInfo": {"user": {"avatarThumb": tok.format(".s"), "avatarLarger": tok.format(".l")}}}, platforms.PORTRAIT["tiktok"], post=False) == [tok.format(".l")]
+      and platforms.picture_links({"user": {"avatar_larger": {"url_list": [tok.format(".heic"), tok.format(".jpeg")]}}}, platforms.PORTRAIT["tiktok"], post=False) == [tok.format(".jpeg")])
+red = "http://sns-na-i3.xhscdn.com/notes_pre_post/1040g3k8{}?imageView2/2/w/576/format/{}/q/46&sign=abc&t=695A"
+found = platforms._tikhub_posts({"notes": [{"id": f"65{i:022d}", "type": "normal", "create_time": 1766400000, "images_list": [{"url": red.format(name, kind), "width": 1242, "height": 1660, "fileid": "x"}, {"url": red.format("second", "jpg")}], "user": {"userid": "61b", "images": red.format("me", "jpg")}}
+                                           for i, (name, kind) in enumerate((("a", "jpg"), ("b", "heif")))]}, "xhs", "61b")
+check("XiaoHongShu: the first picture, asked for in a format we can open", [p["cover"] for p in found] == [[red.format("a", "jpg")], [red.format("b", "webp")]], [p["cover"] for p in found])
+check("a photo there", platforms.picture_links({"data": {"images": red.format("me", "jpg"), "nickname": "小红"}}, platforms.PORTRAIT["xhs"], post=False) == [red.format("me", "jpg")])
+answers.clear()
+answers.update(before)
+
 print("Instagram from Meta")
 SETTINGS.update(meta_access_token="test", meta_ig_user_id="17841405309211844")
 meta = f"https://graph.facebook.com/{config.DEFAULTS['meta_graph_version']}/17841405309211844"
 MEDIA = [{"id": f"1800{i}", "permalink": f"https://www.instagram.com/{'reel' if i % 2 == 0 else 'p'}/C{i}/", "timestamp": f"2026-0{9 - i}-01T04:00:00+0000", "media_type": ("VIDEO", "IMAGE", "VIDEO", "CAROUSEL_ALBUM")[i % 4], "caption": f"Post {i}",
-          "like_count": 50 + i, "comments_count": 4, **({"view_count": 9000 + i} if i % 2 == 0 else {})} for i in range(8)]
+          "like_count": 50 + i, "comments_count": 4, **({"view_count": 9000 + i, "thumbnail_url": pic(f"cover{i}"), "media_url": pic(f"video{i}", "mp4")} if i % 2 == 0 else {"media_url": pic(f"photo{i}")})} for i in range(8)]
 MEDIA += [{"id": "18009", "permalink": "https://www.instagram.com/p/C9/", "timestamp": "2021-03-01T04:00:00+0000", "media_type": "VIDEO", "caption": "Before Reels", "like_count": 9, "comments_count": 1}]
 
 
@@ -256,6 +298,17 @@ def discovery(params):
 answers[meta] = (200, discovery)
 found = account("instagram", "lumi.my")
 check("a Reel is a VIDEO there, and so is a video from before", [p["kind"] for p in found["posts"]] == ["reel", "photo"] * 4 + ["video"] and numbers(found["posts"][0]) == (9000, 50, 4, None, None), [p["kind"] for p in found["posts"]])
+check("the picture of a video isn't the video", [p["cover"] for p in found["posts"][:2] + found["posts"][-1:]] == [[pic("cover0")], [pic("photo1")], []], [p["cover"] for p in found["posts"][:2]])
+answers[meta] = (lambda params: 200 if "thumbnail_url" not in params["fields"] else 400, lambda params: discovery(params) if "thumbnail_url" not in params["fields"] else {"error": {"message": "(#100) Tried accessing nonexisting field (thumbnail_url)", "code": 100}})
+found = account("instagram", "lumi.my")
+check("should it keep the pictures to itself, the numbers still come", (len(found["posts"]), found["followers"], found["posts"][0]["views"]) == (9, 5120, 9000), found["followers"])
+her = SimpleNamespace(platform="instagram", handle="lumi.my", external_id="")
+answers[meta] = (200, {"business_discovery": {"profile_picture_url": pic("me"), "id": "1"}, "id": "17841405309211844"})
+asked.clear()
+check("her photo is asked for by itself", platforms.portrait(None, her) == [pic("me")] and asked[0][1]["fields"] == "business_discovery.username(lumi.my){profile_picture_url}", asked)
+answers[meta] = (400, {"error": {"message": "(#10) Application does not have permission for this action", "code": 10}})
+check("and a no costs nothing else", platforms.portrait(None, her) == [])
+answers[meta] = (200, discovery)
 asked.clear()
 found, whole = everything("instagram")
 check("all of it, until a page comes back empty", (len(found), sum(p["kind"] == "reel" for p in found), whole, len(asked)) == (9, 4, True, 4), (len(found), whole, len(asked)))
@@ -271,12 +324,17 @@ tube = config.DEFAULTS["youtube_api_base"]
 CLIPS = {  # (length, wide, high, day)
     "short000001": ("PT58S", 562, 1000, "2026-11-02"), "short000002": ("PT2M41S", 562, 1000, "2026-10-02"), "square00001": ("PT3M1S", 1000, 1000, "2026-09-02"), "wide0000001": ("PT45S", 1000, 562, "2026-08-02"),
     "long0000001": ("PT12M4S", 1000, 562, "2026-07-02"), "before00001": ("PT2M41S", 562, 1000, "2024-03-02"), "stream00001": ("P0D", None, None, "2026-12-02"), "hours000001": ("PT1H0M2S", 562, 1000, "2026-05-02"), "noshape0001": ("PT50S", None, None, "2026-04-02")}
-answers[f"{tube}/channels"] = (200, {"items": [{"id": "UC1", "snippet": {"description": "Food"}, "statistics": {"subscriberCount": "92000", "videoCount": "9", "viewCount": "1"}, "contentDetails": {"relatedPlaylists": {"uploads": "UU1"}}}]})
+answers[f"{tube}/channels"] = (200, {"items": [{"id": "UC1", "snippet": {"description": "Food", "thumbnails": {"default": {"url": "https://yt3.ggpht.com/ytc/abc=s88", "width": 88, "height": 88}, "medium": {"url": "https://yt3.ggpht.com/ytc/abc=s240", "width": 240, "height": 240}, "high": {"url": "https://yt3.ggpht.com/ytc/abc=s800", "width": 800, "height": 800}}}, "statistics": {"subscriberCount": "92000", "videoCount": "9", "viewCount": "1"}, "contentDetails": {"relatedPlaylists": {"uploads": "UU1"}}}]})
 answers[f"{tube}/playlistItems"] = (200, lambda params: {"items": [{"contentDetails": {"videoId": key}} for key in list(CLIPS)[int(params.get("pageToken") or 0):][:5 if params["maxResults"] == 50 else 15]], **({"nextPageToken": "5"} if params["maxResults"] == 50 and not params.get("pageToken") else {})})
-answers[f"{tube}/videos"] = (200, lambda params: {"items": [{"id": key, "snippet": {"title": key, "publishedAt": f"{CLIPS[key][3]}T04:00:00Z", "channelId": "UC1"}, "contentDetails": {"duration": CLIPS[key][0]}, "statistics": {"viewCount": "700", "likeCount": "30", "commentCount": "2"},
+answers[f"{tube}/videos"] = (200, lambda params: {"items": [{"id": key, "snippet": {"title": key, "publishedAt": f"{CLIPS[key][3]}T04:00:00Z", "channelId": "UC1", "thumbnails": {
+                                                             "medium": {"url": f"https://i.ytimg.com/vi/{key}/mqdefault.jpg", "width": 320, "height": 180}, "high": {"url": f"https://i.ytimg.com/vi/{key}/hqdefault.jpg"}, **({"maxres": {"url": f"https://i.ytimg.com/vi/{key}/maxresdefault.jpg"}} if key[-1] == "1" else {}),
+                                                             **({"shortsAspectRatio": {"url": f"https://i.ytimg.com/vi/{key}/chosen.jpg", "width": 1080, "height": 1920}} if key == "short000002" else {})}}, "contentDetails": {"duration": CLIPS[key][0]}, "statistics": {"viewCount": "700", "likeCount": "30", "commentCount": "2"},
                                                          "player": {"embedHtml": "<iframe></iframe>", **({"embedWidth": str(CLIPS[key][1]), "embedHeight": str(CLIPS[key][2])} if CLIPS[key][1] else {})}} for key in params["id"].split(",")]})
 found = {p["external_id"]: p["kind"] for p in account("youtube", "@makan")["posts"]}
 check("a Short is upright or square and three minutes at most, one before October 2024", found == {"short000001": "reel", "short000002": "reel", "square00001": "reel", "wide0000001": "video", "long0000001": "video", "before00001": "video", "stream00001": None, "hours000001": "video", "noshape0001": None}, found)
+pictures = {p["external_id"]: [link.rsplit("/", 1)[1] for link in p["cover"]] for p in account("youtube", "@makan")["posts"]}
+check("a Short has an upright picture, a long video a wide one", [pictures[key] for key in ("short000001", "short000002", "long0000001")] == [["oar2.jpg", "maxresdefault.jpg", "mqdefault.jpg"], ["chosen.jpg", "oar2.jpg", "mqdefault.jpg"], ["maxresdefault.jpg", "mqdefault.jpg", "hqdefault.jpg"]], pictures)
+check("the channel's picture", account("youtube", "@makan")["portrait"] == ["https://yt3.ggpht.com/ytc/abc=s800"], account("youtube", "@makan")["portrait"])
 check("YouTube only says how wide and high when it's asked with a size", asked[-1][1]["maxHeight"] == 1000 and "player" in asked[-1][1]["part"], asked[-1])
 found, whole = everything("youtube", "makan")
 check("the whole channel, page by page", (len(found), whole, sum(p["kind"] == "reel" for p in found)) == (9, True, 3), (len(found), whole))

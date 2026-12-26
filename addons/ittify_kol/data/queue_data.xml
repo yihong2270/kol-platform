@@ -32,6 +32,13 @@
         <field name="company_id" eval="False"/>
     </record>
 
+    <!-- The line for counting Reels and getting pictures (root.count in odoo/start.sh). Without a record of its own nobody clears away what is done. -->
+    <record id="channel_count" model="queue.job.channel">
+        <field name="name">count</field>
+        <field name="parent_id" ref="queue_job.channel_root"/>
+        <field name="capacity">1</field>
+    </record>
+
     <!-- Overview cards -->
     <record id="queue_briefs" model="kol.queue">
         <field name="name">Briefs to shortlist</field>

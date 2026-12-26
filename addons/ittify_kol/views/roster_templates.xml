@@ -69,7 +69,7 @@
             <form method="post" class="ia-inline ws-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/>
                 <t t-if="share"><input type="text" readonly="readonly" id="list-link" t-att-value="share" aria-label="Link to this list"/><button type="button" class="kp-btn" data-ia-copy="list-link">Copy link</button><button class="ia-text is-quiet" name="do" value="unshare">Take the link back</button></t>
                 <button t-else="" class="kp-btn" name="do" value="share">Make a link</button></form>
-            <p class="kp-hint">They see names, accounts and public numbers, and a page about everybody who is on InstaKOL. No fees, no contacts, no notes.</p></details>
+            <p class="kp-hint">They see names, accounts and public numbers, and a page about each of our creators<t t-if="roster.company_id">, not about those you brought yourself</t>. No fees, no contacts, no notes.</p></details>
         <details class="kb-fold"><summary>Copy, rename or delete</summary>
             <form method="post" class="ia-inline ws-inline"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><input type="text" name="name" maxlength="60" t-att-value="roster.name" aria-label="Name of this list"/><button class="kp-btn" name="do" value="name">Rename</button><button class="kp-btn kp-btn-quiet" name="do" value="copy">Make a copy</button><button class="ia-text is-quiet" name="do" value="delete" data-ia-confirm="Delete this list? The creators stay where they are.">Delete</button></form></details>
         <p t-if="alike and rows" class="kp-hint"><a t-attf-href="/brand/new?alike=#{roster.id}">Find more creators like them</a></p>

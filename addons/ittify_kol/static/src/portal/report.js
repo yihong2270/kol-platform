@@ -1,5 +1,21 @@
-// Client report: the "Save as PDF" button.
-document.querySelectorAll("[data-print]").forEach((button) => button.addEventListener("click", () => window.print()));
+// Client report and a creator's page: the "Save as PDF" button. Pictures further down only load once somebody gets there, and paper has all of them: they start as soon as a hand is near the button.
+const later = [...document.querySelectorAll("img[loading=lazy]")], load = () => later.forEach((picture) => { picture.loading = "eager"; });
+document.querySelectorAll("[data-print]").forEach((button) => {
+    ["pointerenter", "touchstart", "focus"].forEach((when) => button.addEventListener(when, load, { once: true, passive: true }));
+    button.addEventListener("click", async () => {
+        load();
+        if (later.some((picture) => !picture.complete)) {
+            await Promise.race([Promise.allSettled(later.map((picture) => picture.decode())), new Promise((done) => setTimeout(done, 3000))]);
+        }
+        window.print();
+    });
+});
+window.addEventListener("beforeprint", load);
+
+// A picture on a creator's page that doesn't come: then the words below it are what there is to see. Who it is stands next to their photo.
+const without = (picture) => picture.closest?.(".kv-pic, .kv-face") && picture.remove();
+document.addEventListener("error", (event) => without(event.target), true);
+document.querySelectorAll(".kv-pic img:not([loading]), .kv-face img").forEach((picture) => picture.complete && !picture.naturalWidth && without(picture));
 
 // The page where a client picks its creators: how many are ticked, and what they cost together.
 const pick = document.getElementById("kr-pick");

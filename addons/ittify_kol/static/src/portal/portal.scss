@@ -83,7 +83,7 @@ body.kp {
 .kp-top, .kp-next, .kb-top, .kb-foot, .kb-buy, .kb-ask, .ws-bulk, .kb-paybar, .ki-stage, .ia-rail, .ia-next, .ia-stickybar, .ka.is-team .ka-side { --ring: #fff; }
 .is-land:not(.is-night) .kb-top { --ring: #{$ink}; }  // the front pages' bar has the colour of what it lies on
 
-.kp-skip {
+.kp .kp-skip {
     position: absolute; left: -999px; top: 8px; background: $ink; color: #fff; padding: 8px 12px; border-radius: 8px; z-index: 50;
     &:focus { left: 8px; }
 }

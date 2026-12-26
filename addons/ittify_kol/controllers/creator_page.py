@@ -3,26 +3,28 @@
     /shortlist/creator/<token>      one creator's own link
     /shortlist/list/<token>/<key>   the same page, for somebody who has the link to a list they're on
     /shortlist/<token>/<key>        and for the client of a campaign the team runs, who picks from its page
+    /shortlist/picture/<key>        a picture on any of them
 
-What it says is `_page()` in models/creator_page.py. How it's drawn is worked out here, so the templates only put it down.
+What it says is `_page()` in models/creator_page.py. How it hangs is worked out here (`drawn()`), so the templates only put it down.
 """
+import re
+
 from odoo import fields, http
 from odoo.http import request
 from odoo.tools import format_date
 
-from ..models.creator_page import behind, called
+from ..models.creator_page import behind, same
 from ..services import dates
 from .portal import compact
 from .report import KolClientReport
 
-# The latest posts stand next to each other like houses in a street, and all of these are shares of how high it can be.
-LINE = .26  # where a usual one ends, on every page: a creator is compared with themselves
-ROOM = .8  # the third best one ends here at most, so two that everybody saw don't press the rest flat
-NEARLY = 1.25  # when the best one is only this much too tall, all of them shrink a little. Taller than that, it's cut and says so
-SECOND = .84  # where the second best ends when it has to be cut as well
-CLOSE = .06  # this near to a usual one, a bar ends on the line
-FEW = .7  # the best of somebody new, who has no usual one yet. The room above it is for what each bar says
-MARKS = ((420, 6, 11, 5), (800, 5, 8, 3), (1500, 4, 6, 2))  # up to so many posts: how wide and high the mark for each is, and what's between two. The more there are, the smaller
+# How many pictures hang where: rows of three on a phone, and on a laptop of six. Long videos lie down, two and four in a row
+BEST, BESIDE = 3, 6  # the best ones, and how many of the latest have room next to them on a laptop
+MOST = {"tall": 12, "note": 12, "photo": 12, "long": 10}  # of the latest
+ROW = 6  # of anything else: photo posts, another platform. Of long videos it's a large one and four small ones
+HARDLY = 3  # with fewer than this there's nothing to hang
+OVER = 1.02  # so much more than a usual one is better than usual
+TABS = {"instagram": (r"https?://(?:www\.)?instagram\.com/[\w.]+", {"reel": "reels/"}), "youtube": (r"https?://(?:www\.|m\.)?youtube\.com/(?:@[^/]+|(?:channel|c|user)/[^/]+)", {"reel": "shorts", "video": "videos"})}
 
 
 def page_url(partner):
@@ -35,9 +37,19 @@ def day(date, pattern=None):
     return format_date(request.env, date, date_format=pattern or ("d MMM y" if dates.far(date, fields.Date.context_today(request.env.user)) else "d MMM")) if date else ""
 
 
+def roughly(n):
+    """27,684 as 28,000: seven bars next to each other have no room for more, and it says no less."""
+    return round(n, 2 - len(str(n))) if n >= 100 else n
+
+
 def said(names):
     """beauty, food and travel"""
     return " and ".join(filter(None, [", ".join(names[:-1]), names[-1]])) if names else ""
+
+
+def upper(words):
+    """Photo posts, for the start of a line. Names keep their own capitals: TikToks."""
+    return words[:1].upper() + words[1:]
 
 
 def tongue(words):
@@ -45,64 +57,89 @@ def tongue(words):
     return "zh-Hans" if any("\u4e00" <= c <= "\u9fff" for c in words) else None
 
 
-def street(p):
-    """The latest posts as bars, oldest first, and the line that a usual one reaches. None when there's nothing to draw.
-    Somebody with a handful of posts (`few`) has no usual one, so no line either: each bar says its own number and what it was about."""
-    here = [r for r in reversed(p["latest"]) if p["kind"] in ("", r["kind"])]
-    of, line = (p["usual"]["of"], p["usual"]["n"]) if p["usual"] else ("views" if any(r["views"] for r in here) else "likes", 0)
-    here = [r for r in here if r[of]]
-    if not here:
+def _where(account, kind):
+    """Where all of them are on the platform itself: Reels, Shorts and videos have a page of their own there."""
+    profile, tabs = TABS.get(account["platform"], ("", {}))
+    plain = account["url"].split("?")[0].split("#")[0].rstrip("/")
+    return f"{plain}/{tabs[kind]}" if kind in tabs and re.fullmatch(profile, plain) else account["url"]
+
+
+def _shape(platform, kind):
+    """How a cover lies: most stand upright, a picture note is wider, a photo wider still, and a long video lies down."""
+    return "long" if (platform, kind) == ("youtube", "video") else "note" if platform == "xhs" else "photo" if kind == "photo" else "tall"
+
+
+def tile(r, usual, first=False):
+    """One post on the wall. The number below is as large as it's good: with four times what a usual one gets it has four times the ink (--x is how tall it is, the root of that)."""
+    of = "views" if r["views"] else "likes"
+    times = r[of] / usual["n"] if usual and usual["of"] == of and usual["n"] else 0
+    return {**r, "of": of, "n": r[of], "x": round(min(max(times, .1), 25) ** .5, 3) if times else 1, "over": times > OVER, "times": int(times) if first and times >= 2 else 0, "live": r["url"].startswith("http"), "first": first}
+
+
+def fill(rows, door, most, across=3):
+    """(the posts, the door): full rows, with the way to all the others in the last place. A handful is all there is, so nothing is left out and nothing is behind a door."""
+    if len(rows) < 5 or not door:
+        return rows[:most], None
+    n = min(most, len(rows) + 1)
+    return rows[:n - n % across - 1], door
+
+
+def wall(p):
+    """The pictures, in the order they hang: the best ones, the latest, then what else they make and where else they post."""
+    home, kind, latest = next(a for a in p["accounts"] if a["main"]), p["kind"], p["latest"]
+    best, others = p["best"][:BEST], [k for k, row in p["others"].items() if row["n"] >= HARDLY]
+    up, usual = {same(r["url"]) for r in best}, lambda r: p["usual"] if kind in ("", r["kind"]) else (p["others"].get(r["kind"]) or {}).get("usual")
+    rest = [r for r in latest if same(r["url"]) not in up]
+    mine = [r for r in rest if kind in ("", r["kind"])]
+    if len(mine) < HARDLY:  # hardly any lately: then the latest are whatever they are
+        mine, others = rest, []
+    if len(best) < BEST or len(mine) < HARDLY:  # somebody new. None of a handful is the best of anything
+        best, mine, others = [], latest, []
+    shape, count = _shape(home["platform"], kind), p["count"]
+    door = home["url"] and {"words": f"All {many(count)} {count['what']}" if count and not count["more"] and count["n"] > 1 else f"More on {home['platform_name']}", "url": _where(home, count["kind"] if count else kind)}
+    shown, way = fill(mine, door, MOST[shape], 2 if shape == "long" else 3)
+    walls = []
+    for k in others:
+        row, here = p["others"][k], _shape(home["platform"], k)
+        some = [r for r in latest if r["kind"] == k]
+        some = sorted(some, key=lambda r: (-r["views"], -r["likes"])) if here == "long" else some  # one of them hangs larger than the rest
+        posts, on = fill(some, home["url"] and {"words": f"More on {home['platform_name']}", "url": _where(home, k)}, 5 if here == "long" else ROW, 5 if here == "long" else 3)
+        walls.append({"title": upper(row["what"]), "short": row["what"], "usual": row["usual"], "shape": here, "tiles": [tile(r, row["usual"]) for r in posts], "door": on, "strip": False})
+    for a in p["accounts"]:
+        posts = [r for r in a["latest"] if a["kind"] in ("", r["kind"])]
+        posts, here = (posts, _shape(a["platform"], a["kind"])) if len(posts) >= HARDLY else (a["latest"], _shape(a["platform"], ""))
+        if a["main"] or len(posts) < HARDLY:
+            continue
+        made, twice = next((m for m in a["made"] if a["kind"] in ("", m["kind"]) or m["every"]), None), len([b for b in p["accounts"] if b["platform"] == a["platform"]]) > 1
+        posts, on = fill(posts, a["url"] and {"words": f"All {many(made)} {made['what']}" if made and not made["more"] else f"More on {a['platform_name']}", "url": _where(a, a["kind"])}, ROW)
+        walls.append({"title": f"The latest on {a['platform_name']}" + (f", {a['at']}" if twice and a["at"] else ""), "short": a["platform_name"], "usual": a["usual"], "shape": here, "tiles": [tile(r, a["usual"]) for r in posts], "door": on, "strip": True})
+    if not latest and not walls:
         return None
-    n, by = len(here), sorted(range(len(here)), key=lambda i: -here[i][of])
-    best = here[by[0]][of]
-    top = max(line / LINE, here[by[min(2, n - 1)]][of] / ROOM) if line else best / FEW
-    if best <= top * NEARLY:
-        top = max(top, best)
-    at, second, bars = by[0], by[1] if n > 1 else None, []
-    for i, r in enumerate(here):
-        near, cut = line and abs(r[of] - line) <= line * CLOSE, r[of] > top
-        bars.append({**r, "n": r[of], "cut": cut, "own": not line or cut and i == second, "over": bool(line and r[of] > line and not near), "late": 2 * i >= n,
-                     "high": round(line / top if near else SECOND if cut and i == second else min(r[of] / top, 1), 3), "left": line and at > i})
-    side = (" is-late" if 2 * at >= n else "") + (" is-late-thin" if at > .3 * n else "")  # which way the words on top of the best one go. On a phone there's room above the words on the left
-    return {"bars": bars, "best": bars[at], "side": side, "of": of, "times": int(best // line) if line else 0, "least": min(r[of] for r in here), "few": not line, "what": called(p["platform"], p["kind"], n != 1),
-            "young": len([r for r in here if r["young"]]), "style": f"--line:{line / top:.3f};--top:{max(b['high'] for b in bars)};--n:{n};--before:{at / n:.4f};--after:{(n - 1 - at) / n:.4f}"}
+    of, hung = p["best_of"], [*best, *shown, *(r for w in walls for r in w["tiles"])]
+    return {"bare": not any(r["pic"] for r in hung), "by": "watched" if best and best[0]["views"] else "liked", "of": " ".join(filter(None, ["of", of["which"], many(of), "" if count and of["what"] == count["what"] else of["what"]])) if of else "", "shape": shape, "few": len(shown) < 5 and not best,
+            "best": [tile(r, usual(r), i == 0) for i, r in enumerate(best)], "latest": [tile(r, usual(r)) for r in shown], "door": way, "walls": walls}
 
 
-def marks(n):
-    """A mark for each of n posts, in rows: what an <svg> needs to draw them."""
-    wide, high, gap = next(size for most, *size in MARKS if n <= most)
-    each, step, down = (560 + gap) // (wide + gap), wide + gap, high + gap
-    return {"wide": each * step - gap, "high": -(-n // each) * down - gap, "path": "".join(f"M{i % each * step} {i // each * down}h{wide}v{high}h-{wide}z" for i in range(n))}
+def many(row):
+    """312, 1,240 or 12.3K, and a plus where there are more than we could turn the pages of."""
+    return (f"{row['n']:,}" if row["n"] < 10_000 else compact(row["n"])) + ("+" if row.get("more") else "")
 
 
-def others(count, rows):
-    """and 540 TikToks: what they made besides the number that is written large. A second account on the same platform is in the table of platforms only."""
-    rows = [r for i, r in enumerate(rows) if (r["platform"], r["what"]) not in [(o["platform"], o["what"]) for o in (count, *rows[:i])]]
-    return "and " + ", ".join(f"{r['n']:,}{'+' if r['more'] else ''} {r['platform_name'] + ' ' if r['what'] in ('video', 'videos', 'post', 'posts') else ''}{r['what']}" for r in rows) if rows else ""
+def _stats(p):
+    """The three numbers next to the name: how many, what a usual one gets, who follows. What isn't known makes room for the next."""
+    count, usual, home = p["count"], p["usual"], next(a for a in p["accounts"] if a["main"])
+    return [row for row in (count and (many(count), count["what"]), usual and (compact(usual["n"]), f"usual {usual['of']}"), p["followers"] and (compact(p["followers"]), "followers"),
+                            home["engagement"] and (f"{home['engagement']:.1f}%", "engagement")) if row][:3]
 
 
-def _hero(p, where):
-    """The one number that is written large: how many they made. Until somebody counted, what a usual one gets, and without any posts how many follow them."""
-    count, usual = p["count"], p["usual"]
-    if count:
-        return {"of": "count", "n": f"{count['n']:,}{'+' if count['more'] else ''}", "what": count["what"], "small": f"since {day(count['since'], 'MMMM y')}" if count["since"] else "", "also": others({**count, "platform": p["platform"]}, p["also"])}
-    if usual:
-        return {"of": "usual", "n": compact(usual["n"]), "what": f"{usual['of']} on a usual {usual['what']}", "small": "", "also": ""}
-    return {"of": "followers", "n": compact(p["followers"]), "what": f"followers on {said(where)}", "small": "", "also": ""}
-
-
-def _facts(p):
-    """What the bars add up to, three lines at most: [(what is large, the rest)]."""
-    count, steady, pace, out = p["count"], p["steady"], p["pace"], []
-    if count and count["views"] and count["n"] > 2:
-        out.append((compact(count["views"]), f"views on {'' if count['more'] else 'all '}{count['n']:,}{' of them' if count['more'] else ''}"))
-    elif count and count["likes"]:
-        out.append((compact(count["likes"]), "likes in all"))
-    if steady:
-        out.append((f"All of the latest {steady['of']}" if steady["n"] == steady["of"] else f"{steady['n']} of the latest {steady['of']}", f"got over {compact(steady['over'])} views"))
-    if pace:
-        out.append((f"About {pace['n']}", f"new {pace['what']} a {pace['per']}"))
-    return out
+def _years(p):
+    """Year by year, the last seven of them: how many they made, and what a usual one got. A year with a handful has no usual one, and with none at all the bars are how many there were."""
+    count, years = p["count"], p["years"][-7:]
+    if not count or count["n"] < 10 or len(years) < 2:
+        return None
+    of = "usual" if any(y["usual"] for y in years) else "n"
+    most = max(y[of] for y in years)
+    return {"of": of, "rows": [{**y, "high": round(y[of] / most, 3), "bar": roughly(y[of]) if of == "usual" else y[of]} for y in years]}
 
 
 def _places(p):
@@ -117,13 +154,11 @@ def drawn(p):
     """All that the templates in views/creator_page_templates.xml need for one creator."""
     if not p:
         return {"p": None}
-    topics, where = [n if n.isupper() else n.lower() for n in p["niches"][:3]], list(dict.fromkeys(a["platform_name"] for a in p["accounts"] if a["followers"]))
+    topics = [n if n.isupper() else n.lower() for n in p["niches"][:3]]
     kind = " ".join(filter(None, [p["size"], said(topics), "creator", p["city"] and f"in {p['city']}"]))
-    hero, bars, count, years = _hero(p, where), street(p), p["count"], p["years"] if len(p["years"]) > 1 else []
-    most, before = max((y["n"] for y in years), default=0), count["before"] if count and bars and not count["more"] else 0
-    return {"p": p, "hero": hero, "street": bars, "facts": _facts(p), "places": _places(p), "kind_line": kind[:1].upper() + kind[1:], "compact": compact, "day": day, "tongue": tongue,
-            "years": [{**y, "wide": round(y["n"] / most, 3)} for y in years] if count and count["n"] >= 10 else [], "marks": {**marks(before), "n": before} if not years and 10 <= before <= MARKS[-1][0] else None,
-            "more_lines": [line for line in (f"{compact(p['followers'])} followers on {said(where)}" if where and hero["of"] != "followers" else "", p["languages"] and f"Posts in {said(p['languages'])}") if line]}
+    hung, years = wall(p), _years(p)
+    rest = ", ".join([*dict.fromkeys(w["short"] for w in (hung["walls"] if hung else [])), *(["year by year"] if years else []), "followers and engagement"])
+    return {"p": p, "kind_line": upper(kind), "stats": _stats(p), "wall": hung, "years": years, "places": _places(p), "rest": upper(rest), "compact": compact, "many": many, "day": day, "tongue": tongue, "said": said}
 
 
 class CreatorPage(KolClientReport):
@@ -143,14 +178,25 @@ class CreatorPage(KolClientReport):
         campaign = self._found("kol.campaign", "shortlist_token", token)
         return self._below(campaign, f"/shortlist/{token}", key, pick=campaign._client_asked())
 
+    @http.route("/shortlist/picture/<string:key>", type="http", auth="public", methods=["GET"], sitemap=False, save_session=False)
+    def picture(self, key, **kw):
+        """One picture on such a page. It isn't counted among the pages somebody opens: one of those has dozens."""
+        cover = len(key) >= 20 and request.env["kol.cover"].sudo().search([("key", "=", key)], limit=1)
+        if not cover or not cover._open_to(request.env.user):
+            return request.make_response("", status=404)
+        answer = request.env["ir.binary"].sudo()._get_stream_from(cover, "picture", mimetype="image/webp").get_response(as_attachment=False)
+        answer.headers["Cache-Control"] = "private, max-age=86400"  # a day: whoever leaves isn't in other people's browsers for long
+        return answer
+
     def _found(self, model, field, token):
         """What a secret link belongs to, or a page that says it leads nowhere."""
         self._slow()
         return len(token) >= 20 and request.env[model].sudo().search([(field, "=", token)], limit=1) or self._lost()
 
     def _below(self, place, back, key, pick=False):
-        """Somebody on a list or a client's page. Whoever isn't on it any more leads back to it. `pick`: they can be ticked there."""
+        """Somebody on a list or a client's page. Whoever isn't on it any more leads back to it. `pick`: there people can be ticked, as long as they aren't confirmed yet."""
         partner = behind(place._pages(), key)
+        pick = bool(partner and pick) and any(b.partner_id == partner and b.state in ("shortlisted", "proposed") for b in place.booking_ids)
         return self._show(partner._page(), back={"url": back, "name": place.name, "pick": pick}) if partner else request.redirect(back)
 
     @staticmethod

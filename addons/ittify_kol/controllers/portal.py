@@ -14,9 +14,10 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..models.blind import LOOKS
+from ..models.creator_page import reaches
 from ..models.reference import LANGUAGES, TIMEZONE, day_of
 from ..models.selfserve import ACCEPTED
-from ..services import connect, dates, links, makes, messaging, notes
+from ..services import connect, dates, links, makes, messaging, notes, words
 from ..services.roster_csv import as_date, ints
 from ..services.words import GAP
 from odoo.tools import format_date, format_datetime
@@ -603,10 +604,13 @@ class KolPortal(CustomerPortal):
 
         def picked(model, field):
             return env[model].sudo().browse(ints(form.getlist(field))[:8]).exists().ids
+        reach = words.contact(name) or reaches(location)  # both stand on their page, which nobody looks at before a brand does. A name can look like an address: aina.my
         partner.sudo().write({
-            "name": name.strip()[:80] or partner.sudo().name, "kol_location": location.strip()[:80] or False, "kol_ship_to": ship_to.strip()[:600] or False,
+            **({} if reach else {"name": name.strip()[:80] or partner.sudo().name, "kol_location": location.strip()[:80] or False}), "kol_ship_to": ship_to.strip()[:600] or False,
             "kol_niche_ids": [(6, 0, picked("kol.niche", "niche"))], "kol_language_ids": [(6, 0, picked("kol.language", "language"))], "kol_niche_locked": True,
             "kol_never_ids": [(6, 0, picked("kol.touchy", "never"))], "kol_tied_ids": [(6, 0, picked("kol.niche", "tied") if as_date(tied_until) else [])], "kol_tied_until": as_date(tied_until) or False})
+        if reach:
+            return request.redirect("/my/kol/me?error=" + quote(_("The rest is saved. Leave phone numbers, emails and links out of your name and city: brands write to you here.")) + "#about")
         return request.redirect("/my/kol/me?message=" + quote(_("Saved.")) + "#about")
 
     @http.route("/my/kol/booking/<int:booking_id>/upload", type="http", auth="user", methods=["POST"], max_content_length=MOST_AT_ONCE)

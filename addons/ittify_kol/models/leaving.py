@@ -144,7 +144,7 @@ class ResPartnerLeaving(models.Model):
                    ["Under contract for", ", ".join(partner.kol_tied_ids.mapped("name")) + (f", until {partner.kol_tied_until}" if partner.kol_tied_until else "")], ["Delivery address", partner.kol_ship_to],
                    ["Name as in IC", partner.kol_legal_name], ["IC number", partner.kol_ic_number], *self._identity_copy(), ["Bank", bank.bank_id.name], ["Account number", bank.acc_number], ["Account holder", bank.acc_holder_name],
                    ["Joined", when(partner.create_date)], ["Privacy consent for payment details", when(partner.kol_privacy_consent_at)], ["Email about deals", "on" if partner.kol_deal_mail else "off"], ["WhatsApp about jobs", "on" if partner.kol_whatsapp else "off"],
-                   ["Link to your page", "yes" if partner.kol_page_token else "no"]]
+                   ["Link to your page", "yes" if partner.kol_page_token else "no"], ["Pictures of your profile and posts, copied small from the platforms", len(partner.kol_account_ids.cover_ids.filtered("wide")) or "none"]]
             states = {"offered": "Offer", "declined": "Ended", "approved": "Booked", "posted": "Posted", "insights_due": "Insights due", "insights_ok": "Results in", "billed": "To be paid", "paid": "Paid"}
             sheets = [
                 ("Accounts", ["Platform", "Name", "Link", "Followers", "Usual views", "Reels or Shorts", "Views of them all", "The first one", "Year by year", "Your prices"], [
@@ -237,12 +237,13 @@ class ResPartnerLeaving(models.Model):
         accounts = self.kol_account_ids
         self.env["kol.forgotten"]._remember(accounts)
         self.env["kol.content"].sudo().search([("account_id", "in", accounts.ids)]).unlink()
+        accounts.sudo().cover_ids.unlink()
         self.env["kol.metric.snapshot"].sudo().search([("account_id", "in", accounts.ids), ("post_id", "=", False)]).unlink()
         used = bookings.account_id
         (accounts - used).unlink()
         for account in accounts & used:
             account.write({"handle": f"closed-{account.id}", "profile_url": False, "external_id": False, "recent_captions": False, "followers": 0, "median_views": 0, "engagement_rate": 0, "link_access": False,
-                           "reels": 0, "reels_more": False, "reels_since": False, "reels_views": 0, "reels_best": False, "reels_years": False, "reels_upto": False, "reels_last": False, "kept_since": False, "reels_on": False, "reels_error": False,
+                           "reels": 0, "reels_more": False, "reels_since": False, "reels_views": 0, "reels_best": False, "reels_years": False, "reels_upto": False, "reels_last": False, "kept_since": False, "reels_on": False, "reels_error": False, "covers_on": False,
                            "link_refresh": False, "verify_code": False, "verify_asked": False, "active": False})
         for post in bookings.post_ids:  # its numbers belong to the brand's report, the way to the person doesn't
             post.write({"url": HOMES.get(post.platform, "https://instagram.com/"), "external_id": False, "last_error": False, "ad_code": False})

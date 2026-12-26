@@ -186,6 +186,7 @@ class KolSecurityEvent(models.Model):
             cr.execute("DELETE FROM kol_guard_hit WHERE ends < %s; DELETE FROM kol_guard_block WHERE ends < %s", (time.time(), time.time()))
         self.sudo().search([("at", "<", fields.Datetime.subtract(fields.Datetime.now(), days=180))]).unlink()
         self.env["res.partner"].sudo()._cron_leaving()
+        self.env["kol.cover"].sudo()._tidy()
         self.env["mail.mail"].sudo().search([("state", "in", ("cancel", "exception")), ("create_date", "<", fields.Datetime.subtract(fields.Datetime.now(), days=14))], limit=2000).unlink()
 
 

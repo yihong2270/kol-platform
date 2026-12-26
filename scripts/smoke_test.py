@@ -156,6 +156,10 @@ def main():
     staff, manager, admin = (Person(base, args.db, getattr(args, n)) for n in ("staff", "manager", "admin"))
     kol = Person(base, args.db, args.kol, "creator")
 
+    def rpc(model, method, *what, **more):
+        """Straight to the database as the administrator, for what only an email or a platform could do."""
+        return admin.s.post(f"{base}/web/dataset/call_kw/{model}/{method}", json={"jsonrpc": "2.0", "method": "call", "params": {"model": model, "method": method, "args": list(what), "kwargs": more}}).json().get("result")
+
     print("The look")
     visitor = Person(base, args.db)
     page, theirs = visitor.get("/brand"), visitor.get("/creator")
@@ -279,7 +283,16 @@ def main():
     seen = visitor.get(link)
     check("whoever has the link reads it without a login", seen.status_code == 200 and f"Import {stamp}" in seen.text and "noindex" in seen.text, (link, seen.status_code))
     check("no fee, no email, no way back into the app", not re.search(r"RM ?900|@example\.com|/app/", seen.text) and "argin" not in seen.text)
-    calm("it", seen, words=120)
+    their = rpc("kol.account", "search", [["partner_id", "=", int(imported)], ["platform", "=", "instagram"]])[0]
+    up = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+    rpc("kol.content", "create", [{"account_id": their, "external_id": f"{kind}{n}x{stamp}", "url": f"https://www.instagram.com/{'reel' if kind == 'reel' else 'p'}/{kind}{n}x{stamp}/", "kind": kind, "caption": f"Raya look {n}", "views": (9_000 + 700 * n) * (kind == "reel"), "likes": 800 + n,
+                                   "posted_at": str(up - datetime.timedelta(days=2 * n + 5))[:19]} for kind, many in (("reel", 16), ("photo", 6)) for n in range(many)])
+    full = visitor.get(link)
+    tiles = re.findall(r'<li class="kv-tile.*?</li>', full.text, re.S)
+    check("then their Reels and photo posts hang there, and each opens the post itself", len(tiles) > 12 and all(re.search(r'target="_blank" rel="noopener noreferrer" href="https://www\.instagram\.com/', t) for t in tiles) and "Photo posts" in full.text and "Most watched" in full.text, (len(tiles), tiles[:1]))
+    check("the team has the same on top of its page", staff.get(own).text.count('class="kv-tile') == len(tiles))
+    calm("somebody new", seen, words=60)
+    calm("somebody with 22 posts", full, words=260)
     check("an address like it opens nothing", visitor.get(link[:-1] + ("a" if link[-1] != "a" else "b")).status_code == 404 and visitor.get("/shortlist/creator/" + "é" * 24).status_code == 404)
     r = staff.post(own, f"{own}/do", {"action": "page_off"})
     check("taken back, it opens nothing either", visitor.get(link).status_code == 404 and "page-link" not in r.text and "page_on" in r.text, flash(r))
@@ -701,9 +714,6 @@ def main():
     second = r.url.split("?")[0].rsplit("/", 1)[-1]
     calm("an agency's campaigns", agency.get("/brand"))
     check("one brand at a time", f"/brand/c/{second}" in agency.get(f"/brand?for={house}").text and f"/brand/c/{first}" not in agency.get(f"/brand?for={house}").text)
-    def rpc(model, method, *what, **more):
-        """Straight to the database as the administrator, for what only an email could do."""
-        return admin.s.post(f"{base}/web/dataset/call_kw/{model}/{method}", json={"jsonrpc": "2.0", "method": "call", "params": {"model": model, "method": method, "args": list(what), "kwargs": more}}).json().get("result")
     rpc("res.users", "write", rpc("res.users", "search", [["login", "=", f"ag{stamp}@example.com"]]), {"kol_email_unsure": False})
     agency.post("/brand/company", "/brand/company/do", {"action": "invite", "name": "Adam", "email": f"adam{stamp}@example.com"})
     r = agency.get("/brand/company")
