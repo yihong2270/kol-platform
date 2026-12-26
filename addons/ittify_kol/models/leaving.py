@@ -239,7 +239,7 @@ class ResPartnerLeaving(models.Model):
         (accounts - used).unlink()
         for account in accounts & used:
             account.write({"handle": f"closed-{account.id}", "profile_url": False, "external_id": False, "recent_captions": False, "followers": 0, "median_views": 0, "engagement_rate": 0, "link_access": False,
-                           "link_refresh": False, "verify_code": False, "verify_asked": False, "active": False})
+                           "link_refresh": False, "link_until": False, "link_id": False, "link_error": False, "verify_code": False, "verify_asked": False, "active": False})
         for post in bookings.post_ids:  # its numbers belong to the brand's report, the way to the person doesn't
             post.write({"url": HOMES.get(post.platform, "https://instagram.com/"), "external_id": False, "last_error": False, "ad_code": False})
         self.kol_rate_ids.unlink()

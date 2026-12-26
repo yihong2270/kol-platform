@@ -10,7 +10,7 @@ from types import SimpleNamespace
 
 import requests
 
-from . import config, usage
+from . import config, links, usage
 
 _logger = logging.getLogger(__name__)
 TIMEOUT = 30
@@ -461,6 +461,14 @@ def can_read(env, platform):
     if platform == "instagram" and config.get(env, "meta_access_token") and config.get(env, "meta_ig_user_id"):
         return True
     return platform in ("tiktok", "instagram", "xhs") and bool(config.get(env, "tikhub_api_key"))
+
+
+def by_itself(env):
+    """Once the keys for TikTok and Instagram are in, creators don't type followers and views any more. The addresses where they still have to, because nobody can
+    read them (services/links.py knows them); nothing until then, and everybody fills in both. XiaoHongShu shows no views: they're counted from likes and saves."""
+    if not all(can_read(env, p) for p in ("tiktok", "instagram")):
+        return None
+    return " ".join(host for platform, hosts in links.HOSTS.items() if not can_read(env, platform) for host in hosts)
 
 
 def can_search(env, platform):

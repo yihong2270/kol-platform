@@ -32,8 +32,7 @@ DEFAULTS = {
     "youtube_api_base": "https://www.googleapis.com/youtube/v3",
     # Creators signing in with their platform (services/connect.py)
     "tiktok_authorize_url": "https://www.tiktok.com/v2/auth/authorize/", "tiktok_api": "https://open.tiktokapis.com",
-    "instagram_authorize_url": "https://www.instagram.com/oauth/authorize", "instagram_token_url": "https://api.instagram.com/oauth/access_token",
-    "instagram_api": "https://graph.instagram.com",
+    "instagram_authorize_url": "https://www.facebook.com/dialog/oauth", "instagram_api": "https://graph.facebook.com/v27.0",  # Meta's "Unified Login": the only one new apps get
     "google_authorize_url": "https://accounts.google.com/o/oauth2/v2/auth", "google_token_url": "https://oauth2.googleapis.com/token",
     "tikhub_monthly_request_cap": "25000",
     "whatsapp_graph_version": "v25.0", "whatsapp_api": "https://graph.facebook.com",
@@ -75,8 +74,9 @@ ENV_VARS = {
     "stripe_webhook_secret": "STRIPE_WEBHOOK_SECRET",
     "tiktok_client_key": "TIKTOK_CLIENT_KEY",
     "tiktok_client_secret": "TIKTOK_CLIENT_SECRET",
-    "instagram_app_id": "INSTAGRAM_APP_ID",
-    "instagram_app_secret": "INSTAGRAM_APP_SECRET",
+    "meta_app_id": "META_APP_ID",
+    "meta_app_secret": "META_APP_SECRET",
+    "instagram_config_id": "INSTAGRAM_CONFIG_ID",
     "google_client_id": "GOOGLE_CLIENT_ID",
     "google_client_secret": "GOOGLE_CLIENT_SECRET",
     "turnstile_site_key": "TURNSTILE_SITE_KEY",

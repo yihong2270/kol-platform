@@ -1,12 +1,11 @@
 import logging
-import re
 from datetime import timedelta
 
 from odoo.addons.queue_job.job import identity_exact
 
 from odoo import api, fields, models
 
-from ..services import ai, notes, platforms
+from ..services import ai, links, notes, platforms
 from .reference import PLATFORMS
 
 _logger = logging.getLogger(__name__)
@@ -53,10 +52,8 @@ class KolAccount(models.Model):
     def _shown(self, at="", instead=None):
         """Its name the way people know it. The address of a XiaoHongShu profile only holds a long number: then the platform's name stands in for it, or `instead`."""
         self.ensure_one()
-        name = (self.handle or "").lstrip("@")
-        if self.platform == "xhs" and re.fullmatch(r"[0-9a-f]{20,}", name):
-            return dict(PLATFORMS)["xhs"] if instead is None else instead
-        return at + name
+        name = links.called(self.platform, self.handle, at)
+        return instead if instead is not None and self.platform == "xhs" and name == "XiaoHongShu" else name
 
     # ------------------------------------------------------------ tracking
 
@@ -111,7 +108,7 @@ class KolAccount(models.Model):
         if data.get("external_id"):
             values["external_id"] = data["external_id"]
         if posts:
-            values["median_views"] = platforms.median_views(posts)
+            values["median_views"] = platforms.median_views(posts) or self.median_views  # XiaoHongShu shows none: what somebody told us stays
             values["engagement_rate"] = platforms.engagement_rate(posts, data.get("followers") or self.followers)
             values["recent_captions"] = "\n".join(p.get("caption") or "" for p in posts if p.get("caption"))[:6000]
         self.write(values)

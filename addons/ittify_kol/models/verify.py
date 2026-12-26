@@ -26,7 +26,8 @@ class KolAccountVerified(models.Model):
     verify_asked = fields.Boolean("Wants a person to check", copy=False, index=True)
     link_access = fields.Char(copy=False, groups="base.group_system")   # encrypted, never shown
     link_refresh = fields.Char(copy=False, groups="base.group_system")  # encrypted, never shown
-    link_until = fields.Datetime(copy=False, groups="base.group_system")
+    link_until = fields.Datetime(copy=False, groups="base.group_system")  # empty: it doesn't run out
+    link_id = fields.Char(copy=False, index=True, groups="base.group_system")  # the account's number inside that sign-in. It stays when they change their name
     link_error = fields.Char(copy=False)
 
     def _verified(self, how):
@@ -64,27 +65,27 @@ class KolAccountVerified(models.Model):
         """A creator signed in with a platform: put that account on their profile, proved."""
         Account = self.sudo().with_context(active_test=False)
         account = Account.search([("platform", "=", platform), "|", ("handle", "=ilike", me["handle"]), ("handle", "=ilike", f"@{me['handle']}")], limit=1)
-        if not account and me.get("external_id"):  # they changed their username since
-            account = Account.search([("platform", "=", platform), ("partner_id", "=", partner.id), ("external_id", "=", me["external_id"])], limit=1)
+        if not account and me.get("link_id"):  # they changed their username since
+            account = Account.search([("platform", "=", platform), ("partner_id", "=", partner.id), "|", ("link_id", "=", me["link_id"]), ("external_id", "=", me["link_id"])], limit=1)
         if account and account.partner_id != partner:
             holder = account.partner_id
             if holder._kol_claimable():
                 partner._kol_absorb(holder)
-            elif account.verified_by == "login":
+            elif account.verified_by == "login" or platform == "instagram" and account.verified_by:  # at Meta whoever looks after an account can share it, not only its owner
                 raise UserError(_("@%s is already connected to another login. Write to us if that isn't you.", me["handle"]))
             else:  # the platform just told us whose it is, which beats what somebody typed
                 notes.post(holder, _("@%s moved to %s, who signed in with the platform.", me["handle"], partner.name))
                 account.partner_id = partner
         if not account:
             account = Account.create({"partner_id": partner.id, "platform": platform, "handle": me["handle"], "followers": me.get("followers") or 0})
-        values = {"handle": me["handle"], "link_error": False}
-        if me.get("external_id") and platform != "tiktok":  # TikTok's is private to our app, not the public one
+        values = {"handle": me["handle"], "link_error": False, "link_id": me.get("link_id") or False}
+        if me.get("external_id"):
             values["external_id"] = me["external_id"]
         if me.get("followers"):
             values["followers"] = me["followers"]
         if me.get("access") and vault.ready():
             values.update(link_access=vault.lock(me["access"]), link_refresh=vault.lock(me["refresh"]) if me.get("refresh") else False,
-                          link_until=fields.Datetime.now() + timedelta(seconds=int(me["seconds"])))
+                          link_until=fields.Datetime.now() + timedelta(seconds=int(me["seconds"])) if me.get("seconds") else False)
         account.write(values)
         account._verified("login")
         account.with_delay(priority=10, description=f"Official numbers of {me['handle']}")._track()
@@ -95,7 +96,7 @@ class KolAccountVerified(models.Model):
         self.ensure_one()
         account = self.sudo()
         access = vault.unlock(account.link_access or "")
-        if not access or account.platform not in connect.ready(self.env):
+        if not access or account.platform not in connect.ready(self.env) or account.platform == "instagram" and not account.link_id:
             return ""
         spare = timedelta(minutes=30) if account.platform == "tiktok" else timedelta(days=10)
         if account.link_until and account.link_until - spare < fields.Datetime.now():
@@ -107,18 +108,18 @@ class KolAccountVerified(models.Model):
                     return ""
                 return access
             account.write({"link_access": vault.lock(access), "link_refresh": vault.lock(refresh) if refresh else False,
-                           "link_until": fields.Datetime.now() + timedelta(seconds=int(seconds))})
+                           "link_until": fields.Datetime.now() + timedelta(seconds=int(seconds)) if seconds else False})
         return access
 
     def _unlink_login(self):
-        self.sudo().write({"link_access": False, "link_refresh": False, "link_until": False, "link_error": False})
+        self.sudo().write({"link_access": False, "link_refresh": False, "link_until": False, "link_error": False, "link_id": False})
 
     def _read_numbers(self):
         """Official numbers first; the public ones when there is no sign-in or it stopped working."""
         access = self._access()
         if access:
             try:
-                return connect.read_account(self.env, self.platform, access)
+                return connect.read_account(self.env, self.platform, access, self.sudo().link_id)
             except connect.ConnectError as exc:
                 self.link_error = str(exc)[:200]
         return platforms.fetch_account(self.env, self)
@@ -151,7 +152,7 @@ class KolPostOfficial(models.Model):
         try:
             code = platforms._instagram_shortcode(self.url)
             if not self.external_id or not self.external_id.isdecimal():
-                hit = next((p for p in connect.read_account(self.env, "instagram", access)["posts"] if platforms._instagram_shortcode(p["url"] or "") == code), None)
+                hit = next((p for p in connect.read_account(self.env, "instagram", access, account.link_id)["posts"] if platforms._instagram_shortcode(p["url"] or "") == code), None)
                 if not hit:
                     return done
                 self.external_id = hit["external_id"]
@@ -174,7 +175,7 @@ class KolPostOfficial(models.Model):
         When that doesn't work out, the creator is asked for a screenshot like anyone else."""
         now = fields.Datetime.now()
         try:
-            mine = next((s for s in connect.instagram_stories(self.env, access) if s["posted_at"] and (links.post(s["url"]) or {}).get("id") == self.external_id), None)
+            mine = next((s for s in connect.instagram_stories(self.env, access, self.account_id.link_id) if s["posted_at"] and (links.post(s["url"]) or {}).get("id") == self.external_id), None)
         except connect.ConnectError as exc:
             self.account_id.link_error = str(exc)[:200]
             return False

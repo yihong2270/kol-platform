@@ -643,9 +643,10 @@
                         <div t-foreach="accounts" t-as="account" class="kp-row kp-account">
                             <span class="kp-row-main">
                                 <strong t-out="account._shown('@')"/>
-                                <small><span t-attf-class="kp-plat is-#{account.platform}" t-out="platforms.get(account.platform)"/><t t-if="account.followers">, <t t-out="compact(account.followers)"/> <span>followers</span></t></small>
+                                <small><span t-attf-class="kp-plat is-#{account.platform}" t-out="platforms.get(account.platform)"/><t t-if="account.followers">, <t t-out="compact(account.followers)"/> <span>followers</span></t><t t-elif="reads and not account.last_tracked and account.platform != 'facebook'"><t t-out="', '"/><span>reading your numbers</span></t></small>
                                 <small t-if="account.verified_by"><span class="kp-chip is-ok">Verified</span><button t-if="account.sudo().link_access" class="kp-textbtn kp-off" formaction="/my/kol/verify" name="action" t-attf-value="off:#{account.id}">Disconnect</button></small>
                                 <small t-if="not account.active or partner.kol_application == 'new' and partner.kol_stage == 'prospect'"><span class="kp-chip is-soon">Being checked</span></small>
+                                <small t-if="account.last_error and not account.followers" class="kp-late">We couldn't read this profile. Is the link right? Add it again with your numbers.</small>
                             </span>
                             <span class="kp-account-rates">
                                 <label t-foreach="partner.kol_rate_ids.filtered(lambda r: r.platform == account.platform)" t-as="rate"><span><t t-out="rate.content_format"/> (<t t-out="symbol"/>)</span><input type="text" inputmode="numeric" t-attf-name="rate_#{rate.id}" t-att-value="'{:,.0f}'.format(rate.price)"/></label>
@@ -822,8 +823,9 @@
         <t t-set="left" t-value="[a for a in accounts if not a.verified_by]"/>
         <details t-if="left or can_connect" class="kp-proof" id="verify"><summary>Verify your accounts</summary>
             <div t-if="can_connect" class="kp-proof-go"><a t-foreach="can_connect" t-as="p" class="kp-btn kp-btn-quiet" t-attf-href="/my/kol/connect/#{p}">Sign in with <t t-out="platforms.get(p)"/></a></div>
-            <p t-if="can_connect" class="kp-hint">We read your numbers and never post anything. With Instagram connected you don't need to send screenshots. Paste a Story's link while it's still up.</p>
-            <details t-foreach="left" t-as="a" t-att-open="'open' if len(left) == 1 and not can_connect else None"><summary>@<t t-out="a.handle.lstrip('@')"/> on <t t-out="platforms.get(a.platform)"/></summary>
+            <p t-if="can_connect" class="kp-hint">We read your followers and views, keep them up to date, and never post anything.</p>
+            <p t-if="'instagram' in can_connect" class="kp-hint">Instagram needs a Creator or Business account in a Meta business portfolio. Both are free, and you send no more screenshots.</p>
+            <details t-foreach="left" t-as="a" t-att-open="'open' if len(left) == 1 and not can_connect else None"><summary>Use a code in your bio: <t t-out="a._shown('@')"/> (<t t-out="platforms.get(a.platform)"/>)</summary>
                 <p t-if="a.verify_asked" class="kp-chip is-soon">Our team is checking this one</p>
                 <ol><li>Put this code anywhere in your bio: <b class="kp-code" t-out="codes.get(a.id)"/></li><li>Save your profile and wait a minute.</li><li>Press Check. You can take the code out afterwards.</li></ol>
                 <form method="post" action="/my/kol/verify"><input type="hidden" name="csrf_token" t-att-value="request.csrf_token()"/><button class="kp-btn" name="action" t-attf-value="bio:#{a.id}">Check my bio</button></form></details>

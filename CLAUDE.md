@@ -223,6 +223,9 @@ More choices make people slower (Hick's law), and so do more words, so every pag
 - The heading font on the site has one weight, 700 (`design/fonts.py` cuts it out of the full one). The families "Text Before" and "Heading Before" are fonts a phone already has, stretched to the width of ours: measure them again when a font changes.
 - Browsers fetch pages ahead. Opening a talk marks it as read, so `/*/talk/*` is left out of the speculation rules and answers 503 to `Sec-Purpose: prefetch`. Do the same for any page that changes something by being opened.
 
+- Since October 2026 a new Meta app only gets the "Unified Login" for Instagram: `facebook.com/dialog/oauth` with a `config_id`, `graph.facebook.com`, and the accounts somebody shared under `/me/assigned_instagram_accounts`. Nearly every example on the web is still the older one (`instagram_business_*`, `graph.instagram.com`), which new apps can't set up. At Meta whoever looks after an account can share it, not only its owner: that's why it never takes a proved one from somebody (`_linked()`).
+- `link_id` is an account's number inside its owner's sign-in, `external_id` the one everybody can see. They're different on Instagram and TikTok, and the daily read writes the second one.
+- Followers and views are typed only where we can't read them: `platforms.by_itself()` tells the form, `numbers.js` opens the fold for those addresses. XiaoHongShu shows no views, so plans count them from likes and saves (`UNSEEN`), unless somebody typed them: a read never replaces known views with 0.
 - MediaPipe for Python from 0.10.33 and for the web from 0.10.22 on report home. Stay with the pinned ones (`odoo/identity-requirements.txt`, `static/lib/vision`), and keep the face model the same file for both.
 - The camera is off on every page but `/my/kol/identity` (`Permissions-Policy` in `models/guard.py`), and only that page may run WebAssembly. A browser gives a camera to `https` and `localhost` only.
 - What the browser finds in the camera's picture only picks good moments. Whatever counts is looked at again by the server.
@@ -255,6 +258,7 @@ odoo shell -d test --no-http < scripts/roster_test.py    # the same: lists, aski
 odoo shell -d test --no-http < scripts/login_test.py     # the same: first and lost passwords, whose address it is, what is said while email isn't connected
 odoo shell -d test --no-http < scripts/case_test.py      # the same: answers from the record, questions before a yes, one message to everyone, problems and their money
 odoo shell -d test --no-http < scripts/writer_test.py    # the same: briefs from a link, scripts, with stand-ins for a shop and Claude
+odoo shell -d test --no-http < scripts/connect_test.py   # the same: signing in with TikTok, Instagram and YouTube, with stand-ins for the three, and joining without typing numbers
 odoo shell -d test --no-http < scripts/identity_test.py  # the same: who a creator is, with a stand-in for the engine and the real score
 odoo shell -d test --no-http < scripts/clients_test.py   # the same: agencies, their brands, and people who only see some of them
 python3 scripts/smoke_test.py --url http://localhost:8069 --db test --staff ... --manager ... --admin ... --kol ...

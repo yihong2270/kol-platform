@@ -14,9 +14,10 @@ from odoo.exceptions import UserError
 from odoo.http import request
 
 from ..models.blind import LOOKS
+from ..models.join import RATE_FORMAT
 from ..models.reference import LANGUAGES, TIMEZONE, day_of
 from ..models.selfserve import ACCEPTED
-from ..services import connect, dates, links, makes, messaging, notes
+from ..services import connect, dates, links, makes, messaging, notes, platforms
 from ..services.roster_csv import as_date, ints
 from ..services.words import GAP
 from odoo.tools import format_date, format_datetime
@@ -342,7 +343,7 @@ class KolPortal(CustomerPortal):
             "bank_tail": (bank.acc_number or "")[-4:],
             "banks": MALAYSIAN_BANKS,
             "platforms": dict(request.env["kol.account"]._fields["platform"]._description_selection(request.env)),
-            "symbol": request.env.company.currency_id.symbol, "whatsapp_on": messaging.on(request.env), "can_connect": connect.ready(request.env),
+            "symbol": request.env.company.currency_id.symbol, "whatsapp_on": messaging.on(request.env), "can_connect": connect.ready(request.env), "reads": platforms.by_itself(request.env), "own_script": "numbers",
             "who": partner._identity_when(), "check": partner._identity(), "niches": request.env["kol.niche"].sudo().search([]), "touchy": request.env["kol.touchy"].sudo().search([]), "talk": request.env["kol.language"].sudo().search([]),
             "codes": {a.id: a._code() for a in partner.with_context(active_test=False).kol_account_ids if not a.verified_by},
         })
@@ -350,8 +351,11 @@ class KolPortal(CustomerPortal):
     @staticmethod
     def _more_prices(partner):
         """A Story, a photo post, a Short, a LIVE and a video a brand posts itself each have a price of their own. Whoever never gave one is asked for it, and
-        sees what offers go by until then."""
+        sees what offers go by until then. An account they signed in with has no price at all yet: its usual one comes first."""
         accounts, rows, prices = partner.with_context(active_test=False).kol_account_ids, [], partner.kol_rate_ids.filtered(lambda r: r.price > 0)
+        for platform in dict.fromkeys(accounts.mapped("platform")):
+            if not prices.filtered(lambda r, on=platform: r.platform == on and makes.kind(on, r.content_format) == makes.kind(on, RATE_FORMAT[on])):
+                rows.append({"account": accounts.filtered(lambda a, on=platform: a.platform == on)[:1].id, "key": f"usual_{platform}", "name": RATE_FORMAT[platform], "guess": 0, "on": platform})
         names = {"story": _("Story"), "photo": _("Photo post"), "short": _("Short"), "live": _("LIVE, one hour")}
         for make, (usual, _share) in makes.GUESSED.items():
             if make == "clip":

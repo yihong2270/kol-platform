@@ -155,6 +155,12 @@ msgstr "%s boleh meminta satu perubahan."
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "%s can't be reached right now. Try again in a minute."
+msgstr "%s tidak dapat dihubungi sekarang. Cuba lagi sebentar lagi."
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/portal.py:0
 msgid "%s is required."
 msgstr "%s diperlukan."
@@ -206,6 +212,12 @@ msgstr "%s membayar anda sendiri, jadi tanya mereka di sini."
 #: code:addons/ittify_kol/models/stages.py:0
 msgid "%s posts"
 msgstr "%s siaran"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "%s said no. Try again in a minute."
+msgstr "%s menolak permintaan ini. Cuba lagi sebentar lagi."
 
 #. module: ittify_kol
 #. odoo-python
@@ -972,6 +984,11 @@ msgid "<span>on the way</span>"
 msgstr "<span>dalam proses</span>"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "<span>reading your numbers</span>"
+msgstr "<span>sedang membaca angka anda</span>"
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.door_choose
 msgid "<strong>I'm a brand</strong>"
 msgstr "<strong>Saya sebuah jenama</strong>"
@@ -986,18 +1003,6 @@ msgstr "<strong>Saya pencipta kandungan</strong>"
 #: code:addons/ittify_kol/models/verify.py:0
 msgid "@%s is already connected to another login. Write to us if that isn't you."
 msgstr "@%s sudah disambungkan ke akaun log masuk lain. Hubungi kami jika itu bukan anda."
-
-#. module: ittify_kol
-#. odoo-python
-#: code:addons/ittify_kol/controllers/join.py:0
-msgid "@%s is already with us. Sign in, or ask us for your invite link."
-msgstr "@%s sudah ada dengan kami. Log masuk, atau minta pautan jemputan anda."
-
-#. module: ittify_kol
-#. odoo-python
-#: code:addons/ittify_kol/controllers/connect.py:0
-msgid "@%s is connected and verified."
-msgstr "@%s telah disambungkan dan disahkan."
 
 #. module: ittify_kol
 #. odoo-python
@@ -1854,6 +1859,18 @@ msgid "Confirm your email to finish signing up. We sent a link to"
 msgstr "Sahkan e-mel anda untuk melengkapkan pendaftaran. Kami menghantar pautan ke"
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/connect.py:0
+msgid "Connected and verified: %s."
+msgstr "Disambungkan dan disahkan: %s."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/connect.py:0
+msgid "Connected and verified: %s. Now add your price."
+msgstr "Disambungkan dan disahkan: %s. Sekarang isi harga anda."
+
+#. module: ittify_kol
 #: model:ir.model,name:ittify_kol.model_kol_mcp_client model:ir.model.fields.selection,name:ittify_kol.selection__kol_security_event__kind__app
 msgid "Connected app"
 msgstr "Aplikasi disambung"
@@ -2190,8 +2207,14 @@ msgstr "Fail tidak dapat diterima sekarang. Tampal pautannya."
 #. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/join.py:0
-msgid "Fill in followers, usual views and your price for @%s."
-msgstr "Isi pengikut, tontonan biasa dan harga anda untuk @%s."
+msgid "Fill in followers, usual views and your price for %s."
+msgstr "Isi jumlah pengikut, tontonan biasa dan harga anda untuk %s."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/join.py:0
+msgid "Fill in your price for %s."
+msgstr "Isi harga anda untuk %s."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_deal
@@ -2230,6 +2253,11 @@ msgstr "Kecergasan"
 #: code:addons/ittify_kol/controllers/tracking.py:0 code:addons/ittify_kol/static/src/dashboard/explore.xml:0 model:ir.model.fields,field_description:ittify_kol.field_kol_account__message_follower_ids model:ir.model.fields,field_description:ittify_kol.field_kol_booking__message_follower_ids model:ir.model.fields,field_description:ittify_kol.field_kol_campaign__message_follower_ids model:ir.model.fields,field_description:ittify_kol.field_kol_metric_snapshot__followers model:ir.model.fields,field_description:ittify_kol.field_kol_submission__message_follower_ids model_terms:ir.ui.view,arch_db:ittify_kol.account_story model_terms:ir.ui.view,arch_db:ittify_kol.app_creator model_terms:ir.ui.view,arch_db:ittify_kol.app_creators model_terms:ir.ui.view,arch_db:ittify_kol.app_list model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.brand_choose model_terms:ir.ui.view,arch_db:ittify_kol.brand_list model_terms:ir.ui.view,arch_db:ittify_kol.brand_people model_terms:ir.ui.view,arch_db:ittify_kol.join_account model_terms:ir.ui.view,arch_db:ittify_kol.portal_numbers model_terms:ir.ui.view,arch_db:ittify_kol.view_kol_campaign_form
 msgid "Followers"
 msgstr "Pengikut"
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.join_account
+msgid "Followers and views<small>We read them from your profile</small>"
+msgstr "Pengikut dan tontonan<small>Kami membacanya daripada profil anda</small>"
 
 #. module: ittify_kol
 #: model:kol.niche,name:ittify_kol.niche_food
@@ -2656,6 +2684,17 @@ msgstr "InstaKOL, oleh"
 #: model_terms:ir.ui.view,arch_db:ittify_kol.talk_thread
 msgid "InstaKOL, from the record. Only you see this"
 msgstr "InstaKOL, daripada rekod. Hanya anda nampak ini"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "Instagram didn't share your username. It needs a Creator or Business account."
+msgstr "Instagram tidak berkongsi nama pengguna anda. Ia perlu akaun Creator atau Business."
+
+#. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
+msgid "Instagram needs a Creator or Business account in a Meta business portfolio. Both are free, and you send no more screenshots."
+msgstr "Instagram memerlukan akaun Creator atau Business dalam portfolio perniagaan Meta. Kedua-duanya percuma, dan anda tidak perlu lagi menghantar tangkapan skrin."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.invited
@@ -3302,6 +3341,12 @@ msgstr "Kata laluan baharu sekali lagi"
 #: model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__client_said__no model:ir.model.fields.selection,name:ittify_kol.selection__kol_booking__move_ok__no model_terms:ir.ui.view,arch_db:ittify_kol.app_connect model_terms:ir.ui.view,arch_db:ittify_kol.brand_campaign model_terms:ir.ui.view,arch_db:ittify_kol.creator_pick model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
 msgid "No"
 msgstr "Tidak"
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "No Instagram account was shared. Choose yours when Instagram asks. It has to be a Creator or Business account."
+msgstr "Tiada akaun Instagram dikongsi. Pilih akaun anda apabila Instagram bertanya. Ia mestilah akaun Creator atau Business."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_campaigns model_terms:ir.ui.view,arch_db:ittify_kol.portal_home
@@ -5200,6 +5245,12 @@ msgstr "Terima kasih. Kami beritahu selepas semua orang menjawab."
 
 #. module: ittify_kol
 #. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "That Google account has no YouTube channel."
+msgstr "Akaun Google itu tiada saluran YouTube."
+
+#. module: ittify_kol
+#. odoo-python
 #: code:addons/ittify_kol/controllers/doors.py:0
 msgid "That code didn't match. Wait for the next one and try again."
 msgstr "Kod itu tidak sepadan. Tunggu kod seterusnya dan cuba lagi."
@@ -5771,6 +5822,12 @@ msgid "They're already on this campaign."
 msgstr "Mereka sudah berada dalam kempen ini."
 
 #. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/controllers/join.py:0
+msgid "This account is already with us: %s. Sign in, or ask us for your invite link."
+msgstr "Akaun ini sudah bersama kami: %s. Log masuk, atau minta pautan jemputan anda daripada kami."
+
+#. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.identity_camera
 msgid "This app doesn't give us the camera. Open this page in Chrome or Safari, or send photos instead."
 msgstr "Aplikasi ini tidak membenarkan kami menggunakan kamera. Buka halaman ini dalam Chrome atau Safari, atau hantar gambar sahaja."
@@ -5909,6 +5966,12 @@ msgstr "Ini satu-satunya peringatan kami."
 #: code:addons/ittify_kol/controllers/brand.py:0 code:addons/ittify_kol/controllers/connect.py:0 code:addons/ittify_kol/controllers/doors.py:0 code:addons/ittify_kol/controllers/join.py:0 code:addons/ittify_kol/controllers/reset.py:0
 msgid "Tick the box to show you're a person, then try again."
 msgstr "Tandakan kotak untuk tunjukkan anda manusia, kemudian cuba lagi."
+
+#. module: ittify_kol
+#. odoo-python
+#: code:addons/ittify_kol/services/connect.py:0
+msgid "TikTok didn't share your username. Tick every box when it asks."
+msgstr "TikTok tidak berkongsi nama pengguna anda. Tandakan semua kotak apabila ia bertanya."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.mail_kol_draft_due
@@ -6159,6 +6222,11 @@ msgid "Use PNG or JPEG screenshots, or an MP4 recording, under 15 MB each."
 msgstr "Gunakan tangkapan skrin PNG atau JPEG, atau rakaman MP4, bawah 15 MB setiap satu."
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
+msgid "Use a code in your bio:"
+msgstr "Guna kod dalam bio anda:"
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/models/guard.py:0
 msgid "Use a password of at least 10 characters."
@@ -6323,6 +6391,11 @@ msgid "We couldn't find your post for"
 msgstr "Kami tidak jumpa siaran anda untuk"
 
 #. module: ittify_kol
+#: model_terms:ir.ui.view,arch_db:ittify_kol.portal_me
+msgid "We couldn't read this profile. Is the link right? Add it again with your numbers."
+msgstr "Kami tidak dapat membaca profil ini. Betulkah pautannya? Tambah sekali lagi bersama angka anda."
+
+#. module: ittify_kol
 #. odoo-python
 #: code:addons/ittify_kol/controllers/identity.py:0
 msgid "We couldn't see your face."
@@ -6470,8 +6543,8 @@ msgstr "Kami bayar anda pada"
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
-msgid "We read your numbers and never post anything. With Instagram connected you don't need to send screenshots. Paste a Story's link while it's still up."
-msgstr "Kami membaca angka anda dan tidak pernah menyiar apa-apa. Dengan Instagram disambungkan, anda tidak perlu hantar tangkapan skrin. Tampal pautan Story semasa ia masih dipaparkan."
+msgid "We read your followers and views, keep them up to date, and never post anything."
+msgstr "Kami membaca pengikut dan tontonan anda, mengemas kininya, dan tidak pernah menyiarkan apa-apa."
 
 #. module: ittify_kol
 #: model_terms:ir.ui.view,arch_db:ittify_kol.terms_privacy
@@ -8111,7 +8184,7 @@ msgstr "daripada bayaran anda adalah untuk itu"
 
 #. module: ittify_kol
 #. odoo-python
-#: code:addons/ittify_kol/controllers/app.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_job model_terms:ir.ui.view,arch_db:ittify_kol.portal_proof
+#: code:addons/ittify_kol/controllers/app.py:0 model_terms:ir.ui.view,arch_db:ittify_kol.app_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_agreement model_terms:ir.ui.view,arch_db:ittify_kol.portal_job
 msgid "on"
 msgstr "pada"
 
