@@ -11,6 +11,7 @@ make the job start over.
 """
 import base64
 import json
+import logging
 import random
 import secrets
 from datetime import timedelta
@@ -21,6 +22,8 @@ from odoo.exceptions import UserError
 from ..services import config, notes, vault
 from ..services import identity as engine
 from .reference import day_of
+
+_logger = logging.getLogger(__name__)
 
 STATES = [("open", "Not finished"), ("checking", "Being checked"), ("review", "To check"), ("passed", "Checked"), ("again", "Asked again"), ("refused", "Not accepted")]
 SENT = ("checking", "review", "passed")  # they did their part
@@ -410,8 +413,10 @@ class KolIdentity(models.Model):
     def _try(self):
         """In a job, after every start: whether the engine runs on this server. Settings shows it."""
         said = engine.ready()
-        self.env["ir.config_parameter"].sudo().set_param("ittify_kol.identity_engine", "ok" if said.get("ok") else str(said.get("what") or said.get("why") or "?")[:200])
-        return bool(said.get("ok"))
+        state = "ok" if said.get("ok") else str(said.get("what") or said.get("why") or "?")[:200]
+        self.env["ir.config_parameter"].sudo().set_param("ittify_kol.identity_engine", state)
+        _logger.info("InstaKOL identity engine: %s", state)  # the deploy log is where it's looked for first
+        return state == "ok"
 
     @api.model
     def _rules(self):
